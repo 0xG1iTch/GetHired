@@ -1,124 +1,130 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>GetHired team map</title>
-<meta name="claude:search" content="Visual map of the GetHired hackathon project for its three builders: architecture coloured by owner, the student's path through the app, how a community story moves the ranking, the order of work by checkpoint, and every task with its feature and finish line. White page with pink, blue and orange lanes. Also: project plan, roadmap, architecture diagram, task split.">
+<meta name="claude:search" content="Simple team guide for the GetHired hackathon app. Five small drawn screens show what the app does, four boxes show what happens when a student asks a question, and each of the three builders picks their name to see only their own tasks in order. Yellow header, white page, one colour per person. Also: project plan, onboarding page, task list, how it works.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#101116);--ink:light-dark(#14151b,#f1f1f5);--soft:light-dark(#555866,#b3b6c4);--line:light-dark(#d5d7e0,#363946);
---M:light-dark(#ffcfe1,#5c1238);--A:light-dark(#cfdcff,#1b2f80);--Y:light-dark(#ffdcae,#633a05);--T:light-dark(#e8e9ef,#2a2d39);
---Mk:light-dark(#b3124f,#ff9cc3);--Ak:light-dark(#1240c8,#a5bbff);--Yk:light-dark(#934c00,#ffc27a);--Tk:light-dark(#3b3e4b,#d3d5e0)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121317);--ink:light-dark(#15161c,#f3f3f6);--soft:light-dark(#50535f,#b9bcc9);--line:light-dark(#d9dbe3,#3a3d49);--sun:light-dark(#ffe66b,#3a3208);--card:light-dark(#fff,#1c1e25);
+--M:light-dark(#ffb8d4,#8a1c52);--A:light-dark(#b9ccff,#2a45b0);--Y:light-dark(#ffc885,#8a4d00)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,b.id{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
-h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(25px,3.2vw,34px);max-width:26ch}h3{font-size:19px}
-p{margin:.5em 0 0;max-width:68ch}a{color:var(--Ak)}
-section,header{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}section>*,header>*{max-width:1240px;margin-inline:auto}
-section+section{border-top:1px solid var(--line)}
-.scroll{overflow-x:auto;display:flex;gap:22px;margin-top:16px}.scroll a{flex:none;padding:10px 0}
-.M{background:var(--M)}.A{background:var(--A)}.Y{background:var(--Y)}.T{background:var(--T)}
-.who{display:block;font-size:13px;font-weight:600}.M .who,.M .id{color:var(--Mk)}.A .who,.A .id{color:var(--Ak)}.Y .who,.Y .id{color:var(--Yk)}.T .who,.T .id{color:var(--Tk)}
-/* architecture */
-#arch{margin-top:22px}
-.layer{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;align-items:center}
-.layer>div{display:flex;flex-wrap:wrap;gap:8px}.layer>div>div{flex:1 1 118px;padding:11px 13px;border-radius:6px;font-weight:600;line-height:1.25}
-.layer small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
-.flow{margin:7px 0 7px 184px;font-size:14px;color:var(--soft);display:flex;gap:8px;align-items:center}
-.flow svg{flex:none}
-/* journey */
-.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:0;margin-top:22px;list-style:none}
-.steps li{padding:14px;border-radius:6px;background:var(--T)}.steps h3{font-size:17px}.steps p{font-size:14px}
-.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.tags span{padding:2px 8px;border-radius:4px;font-size:13px;font-weight:600}
-.steps .tags .T{outline:1px solid var(--line)}
-/* tie-break */
-.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}
-.bar{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
-.bar div{padding:9px 12px;border-radius:5px;background:var(--T);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.bar .Y{background:var(--Y)}.band{margin:14px 0 0 34px;font-size:13px;color:var(--soft)}
-/* order */
-.row{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.row>div{padding:11px 13px;border-radius:6px}.row .when{padding-left:0}.when b{font-family:"Space Grotesk";font-size:18px;display:block}.when span{font-size:14px;color:var(--soft)}
-.row ul{margin:0;padding:0;list-style:none}.row li+li{margin-top:5px}.row .all{grid-column:2/-1}
-.goal{grid-column:2/-1;padding:2px 0 8px!important;font-size:14px;color:var(--soft)}
-.zz{margin:10px 0 2px 158px;font-size:14px;color:var(--soft)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(27px,3.6vw,38px)}h3{font-size:20px}p{margin:10px 0 0;max-width:62ch}
+header,section{padding:clamp(30px,4.5vw,60px) max(5vw,16px)}header>*,section>*{max-width:1180px;margin-inline:auto}
+header{background:var(--sun)}header>p{font-size:19px}
+.n{display:inline-block;font-style:normal;font-size:14px;font-weight:600;padding:2px 10px;border-radius:99px;margin:8px 4px 0 0}
+.M{background:var(--M)}.A{background:var(--A)}.Y{background:var(--Y)}
+/* five screens */
+.shots{list-style:none;padding:0;margin-top:30px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
+.shots p{font-size:15.5px;margin-top:5px}.shots h3{margin-top:14px}
+.ui{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:12px;height:190px;font-size:13.5px;line-height:1.35;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+.ui b{font-size:14px}.ui div{border:1.5px solid var(--line);border-radius:8px;padding:7px 9px}.ui .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ui .two{display:flex;gap:6px;border:0;padding:0}.ui .two div{flex:1;text-align:center;padding:7px 3px}.ui .me{align-self:flex-end;border-radius:12px 12px 2px 12px}.ui small{display:block;font-size:13px;color:var(--soft)}
+/* inside */
+.box{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px;margin-top:28px}
+.box>div{position:relative;border:2px solid var(--line);border-radius:14px;padding:16px;transition:.2s}
+.box>div+div::before{content:"";position:absolute;left:-28px;top:50%;width:19px;height:12px;margin-top:-6px;background:var(--ink);clip-path:polygon(0 38%,58% 38%,58% 0,100% 50%,58% 100%,58% 62%,0 62%)}
+.box>div.hit{border-color:var(--ink);background:var(--sun)}.box p{font-size:15.5px;margin-top:5px}
+.steps{list-style:none;padding:0;margin-top:24px}
+.steps button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;width:100%;padding:12px;border-radius:10px;min-height:44px}
+.steps button b{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-size:15px}
+.steps button[aria-pressed=true]{background:var(--sun)}.steps button[aria-pressed=true] b{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 /* tasks */
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px;align-items:start}
-.cols>div{border-radius:8px;padding:18px}.cols ol{list-style:none;margin:14px 0 0;padding:0}
-.cols li{background:var(--bg);border-radius:6px;padding:12px 14px;margin-top:8px}
-.cols li p{font-size:14px;margin-top:5px}.cols li .f{color:var(--soft)}
-.cols li strong{line-height:1.3;display:block}
-table{border-collapse:collapse;width:100%;margin-top:18px}td,th{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--soft)}
-code{font-size:.92em;overflow-wrap:anywhere}.list{padding-left:20px;margin:14px 0 0}.list li{margin-top:6px}
-@media(max-width:900px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.cols{grid-template-columns:1fr}}
-@media(max-width:640px){.layer,.two{grid-template-columns:1fr}.layer{gap:6px}.flow{margin-left:0}.steps{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr;margin-top:20px}.row .all,.goal{grid-column:1}.when{padding-bottom:0!important}.zz{margin-left:0}}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.pick button{font:inherit;color:inherit;cursor:pointer;text-align:left;border:3px solid transparent;border-radius:14px;padding:14px 16px;min-height:44px}
+.pick button[aria-pressed=true]{border-color:var(--ink)}.pick strong{font:700 clamp(16px,2.6vw,23px)/1.15 "Space Grotesk",Inter,sans-serif;display:block;overflow-wrap:anywhere}.pick span{font-size:15px}
+.when{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;padding:26px 0;border-bottom:1px solid var(--line)}
+.when header{all:unset;display:block}.when header p{font-size:15.5px;color:var(--soft);margin-top:6px}
+.t{border-radius:12px;padding:15px 17px}.t+.t{margin-top:10px}.t.all{background:none;border:2px solid var(--line)}
+.t h3{display:flex;justify-content:space-between;gap:14px}.t h3 small{font:400 14px/1.6 Inter,sans-serif;white-space:nowrap;flex:none}
+.t p{margin-top:6px;font-size:16px}
+.rules{padding-left:22px;margin-top:16px}.rules li{margin-top:9px;max-width:62ch}
+a{color:inherit;font-weight:600}
+@media(max-width:920px){.shots{grid-template-columns:1fr;gap:22px}.shots li{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:18px;align-items:center}.ui{height:180px}.shots h3{margin-top:0}
+.box{grid-template-columns:1fr;gap:30px}.box>div+div::before{left:50%;top:-22px;margin:0 0 0 -9px;transform:rotate(90deg)}}
+@media(max-width:640px){.when{grid-template-columns:1fr;gap:14px}.pick{gap:8px}.pick button{padding:11px 10px}.pick span{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header>
-<h1>GetHired team map</h1>
-<p>One app, three builders. We submit Thursday 24 December at 12:00, two hours before the deadline. Every box below is coloured by who builds it.</p>
-<nav class="scroll" aria-label="Sections"><a href="#student">Student's path</a><a href="#rank">The key moment</a><a href="#order">Order of work</a><a href="#tasks">Tasks</a><a href="#shared">Who waits for whom</a><a href="#rules">Finished means</a><a href="https://trello.com/b/SutI1Jr4/gethired-hackathon">Trello board</a></nav>
-<div id="arch" role="img" aria-label="Five layers. Screens and the agent both call the same service functions, which read Postgres with access rules and call 42, GitHub and the model."></div>
+<h1>What we are building</h1>
+<p>A 1337 student connects their projects, sees which jobs fit them, and learns how to prepare from students who already applied there.</p>
+<ol class="shots">
+<li><div class="ui"><b>Connect</b><div class="on">GitHub connected</div><div class="on">42 connected</div><div>Continue</div></div><div><h3>1. Connect</h3><p>Sign in with GitHub, then add 42.</p><i class="n A">Abderrahmane</i><i class="n Y">Aymane</i></div></li>
+<li><div class="ui"><b>Webserv</b><div>You wrote the HTTP parser?</div><div class="two"><div class="on">Yes, me</div><div>Not me</div></div></div><div><h3>2. Confirm skills</h3><p>We guess skills from projects. The student says what is really theirs.</p><i class="n M">Mohamed</i></div></li>
+<li><div class="ui"><b>Jobs for you</b><div class="on">Backend intern, Atlas Labs<br>3 from 1337 worked here</div><div>Backend intern, Company B</div></div><div><h3>3. See jobs</h3><p>Best fit first. If two jobs are close, the one where 1337 students worked wins.</p><i class="n A">Abderrahmane</i><i class="n M">Mohamed</i></div></li>
+<li><div class="ui"><b>Atlas Labs</b><div>"Two interviews. They asked about SQL joins."<small>1337 student, 2026</small></div><div>Share your story</div></div><div><h3>4. Read stories</h3><p>Students tell how the interview went. No names shown.</p><i class="n Y">Aymane</i></div></li>
+<li><div class="ui"><b>Chat</b><div class="on me">How do I prepare?</div><div>Practise SQL joins.<small>From: a student's story</small></div></div><div><h3>5. Prepare</h3><p>The chat gives one thing to practise and shows where it comes from.</p><i class="n M">Mohamed</i><i class="n Y">Aymane</i></div></li>
+</ol>
+<p style="font-size:15px">Example screens with invented companies.</p>
 </header>
-<section id="student"><h2>What the student does, and which tasks make it work</h2><ol class="steps" id="steps"></ol></section>
-<section id="rank"><h2>The moment to show the judges: one contribution moves the shortlist</h2>
-<p>Fit scores never change. Inside the same five-point band, a company where 1337 students have worked goes first, but only once at least three of them agreed to be counted.</p>
-<div class="two">
-<div><h3>Two people agreed: hidden</h3><p class="band">Band 80 to 85</p><div class="bar"><b>1</b><div><span>Company B</span><b>84.0</b></div></div><div class="bar"><b>2</b><div class="Y"><span>Atlas Labs</span><b>82.9</b></div></div><p class="band">Band 75 to 80</p><div class="bar"><b>3</b><div><span>Company C</span><b>78.0</b></div></div></div>
-<div><h3>A third person agrees: visible</h3><p class="band">Band 80 to 85</p><div class="bar"><b>1</b><div class="Y"><span>Atlas Labs, 3 from 1337</span><b>82.9</b></div></div><div class="bar"><b>2</b><div><span>Company B</span><b>84.0</b></div></div><p class="band">Band 75 to 80</p><div class="bar"><b>3</b><div><span>Company C</span><b>78.0</b></div></div></div>
-</div><p>Fictional companies. Company C can never jump a band, however many people worked there.</p></section>
-<section id="order"><h2>Order of work: finish your box before the checkpoint</h2><div id="rows"></div></section>
-<section id="tasks"><h2>Your tasks, top to bottom</h2><p>Setup and the shared finish are in the order above. Details and changes live in <code>TASKS.md</code>.</p><div class="cols" id="cols"></div></section>
-<section id="shared"><h2>Who waits for whom</h2><p>By Wednesday 01:00 each of these functions exists and returns fixture data, so nobody is blocked.</p>
-<table class="stack"><thead><tr><th>Function</th><th>Made by</th><th>Used by</th></tr></thead><tbody id="waits"></tbody></table>
-<p>Shared by all three: <code>lib/contracts.ts</code> (frozen tonight, a change needs both others), <code>fixtures/paths.json</code> (the only skill names allowed), and <code>main</code> (always deploys).</p></section>
-<section id="rules"><div class="two" style="margin-top:0"><div><h2>Finished means</h2><ol class="list"><li>The "done when" line is true on the deployed app</li><li>Type check, lint and tests pass</li><li>New logic has a test; new user data has an access rule tried with a second account</li><li>Loading, empty and error states exist; phone and keyboard work</li><li>Fictional data is labelled</li><li>One teammate reviewed the PR</li></ol></div>
-<div><h2>If we are late, cut in this order</h2><ol class="list"><li>Story assistant (the normal form stays)</li><li>Live 42 offers (the labelled catalogue stays)</li><li>GitHub import (42 projects and manual entry stay)</li><li>Reporting a story and editing an approved one</li><li>Preferences beyond engagement type and city</li></ol><p><b>Never cut:</b> access rules, consent and withdrawal, the tie-break, sources on answers, labels on fictional data.</p></div></div></section>
+<section>
+<h2>How it works inside</h2>
+<p>The app has four parts. Tap a step to see which part is working.</p>
+<div class="box" id="box">
+<div><h3>Screens</h3><p>What the student sees and clicks.</p><i class="n M">Mohamed</i><i class="n Y">Aymane</i></div>
+<div><h3>Chat agent</h3><p>Uses an AI model to understand the question. It can read, never change anything.</p><i class="n M">Mohamed</i></div>
+<div><h3>Our functions</h3><p>The real work: find jobs, score them, get stories.</p><i class="n A">Abderrahmane</i><i class="n Y">Aymane</i><i class="n M">Mohamed</i></div>
+<div><h3>Database</h3><p>Keeps everything, and blocks people from data that isn't theirs.</p><i class="n A">Abderrahmane</i><i class="n Y">Aymane</i></div>
+</div>
+<ol class="steps" id="steps"></ol>
+<p>Normal buttons skip the chat agent and go straight to our functions. So if the AI breaks, the app still works.</p>
+</section>
+<section style="padding-top:0">
+<h2>What do I do?</h2>
+<p>Pick your name. Start at the top and go down. The small code is the card on the <a href="https://trello.com/b/SutI1Jr4/gethired-hackathon">Trello board</a>.</p>
+<div class="pick" id="pick"></div>
+<div id="list" aria-live="polite"></div>
+</section>
+<section style="padding-top:0">
+<h2>Three rules</h2>
+<ol class="rules"><li><b>One task at a time.</b> Finish it before you open the next one.</li><li><b>Waiting for someone? Use fake data and continue.</b> Swap in the real thing later.</li><li><b>Done means it works online,</b> not only on your laptop, and one teammate checked it.</li></ol>
+</section>
 <script>{
-const N={M:'Mohamed',A:'Abderrahmane',Y:'Aymane',T:'Everyone'},$=i=>document.getElementById(i);
+const $=i=>document.getElementById(i),N={Y:['Aymane','Stories, companies, app frame'],M:['Mohamed','Chat, skills, job pages'],A:['Abderrahmane','Database, sign-in, job ranking']};
+const steps=[['The student types "Prepare me for this job".',[0]],['The agent works out what is needed: this job, the student\'s skills, and stories about the company.',[1]],['It asks our functions to get them.',[2]],['The database gives back only what this student is allowed to see.',[3]],['The student gets one tip, with a link to where it came from.',[0]]];
+const when=[['Tuesday','before 20:00','The empty site is online.'],['Tuesday night','before 01:00','You can sign in and see a job list with fake data.'],['Wednesday','before 14:00','The student\'s own skills change the job list.'],['Wednesday','before 21:00','Stories and the full chat work.'],['Wednesday night','before 01:00','Everything was tested once. No new features after this.'],['Thursday','before 10:00','The demo is ready.'],['Thursday','before 12:00','Sent. The real deadline is 14:00.']];
+// person, when, code, task, done when, wait for
 const tasks=[
-['S1','Y',0,'Scaffold, CI and deploy','Foundation','','a commit from each of us reaches the public URL'],
-['S2','A',0,'Supabase, GitHub sign-in app, first tables','Foundation','','all three connect, and user B reads none of user A\'s rows'],
-['S3','M',0,'Model key and 42 app; test 42 offers','Foundation','','the results are written down, live offers yes or no'],
-['S4','T',0,'Read and approve lib/contracts.ts together','Foundation','','all three approved it'],
-['M1','M',1,'Chat panel with one streamed answer','Prepare','S1, S3','it streams on the deployed app and shows its tool step'],
-['M2','M',1,'Opportunities list and role page','Find a role','S4, then A7','it works on fixtures by Wed 01:00 and on real data by Wed 21:00, with sources shown and the list position kept'],
-['A1','A',1,'GitHub sign-in and protected pages','Sign in','S1, S2','signed-out visitors land on sign-in and a refresh keeps the session'],
-['A2','A',1,'Matching engine with tests','Find a role','S4','tests pass for 82.9 above 84.0 with history, 78.0 below both, and fit only'],
-['Y1','Y',1,'App shell, sign-in and connections screens','Sign in','S1','every section opens on desktop and phone'],
-['Y2','Y',1,'Companies and short experience form','Learn','S2','save and skip both lead on, and another account can\'t see the record'],
-['M3','M',2,'Projects to skills, confirmed by the student','Prove skills','A4 or its stub','invented files and unknown skills are dropped; adding by hand works without the model'],
-['M4','M',2,'Paths and preferences screens','Choose a path','A6','the student can override the suggestion and the shortlist updates'],
-['A5','A',2,'Job catalogue import with source rules','Find a role','S2','tests reject foreign, unknown-country, expired and no-permission jobs'],
-['A3','A',2,'Link 42 and import projects','Sign in','S3, A1','a real account works, a wrong state is refused, a failure can be retried'],
-['A6','A',2,'Career paths and suggestions','Choose a path','listEvidence stub','up to three paths with evidence and an uncertainty'],
-['A7','A',2,'Real shortlist and match explanation','Find a role','A2, A5, M3, Y3','rejecting the HTTP evidence changes the shortlist'],
-['Y3','Y',2,'Placement count and consent switch','Learn','Y2','tests show interviews don\'t count, 2 people stay hidden, and removed consent hides the count'],
-['Y4','Y',2,'Story lifecycle: draft to withdrawal','Learn','Y2','readers see approved text only, never the author; withdrawal is immediate'],
-['M5','M',3,'Full agent: seven tools, limits, stop and retry','Prepare','A7, Y6','"prepare me for the second role" uses the list on screen and links a real source'],
-['A4','A',3,'Import chosen GitHub repos','Sign in','A1','importing twice makes no duplicates'],
-['A8','A',3,'Access test with two accounts','Foundation','Y4','the wrong user gets nothing from any private record'],
-['Y6','Y',3,'AI practice suggestion with sources','Prepare','Y4','it always links an approved story or the listing, and a template works without the model'],
-['Y5','Y',3,'Company page and "Others encountered"','Learn','Y4','it filters by field and says "Limited shared history" when empty'],
-['M6','M',4,'Agent checks: 20 prompts','Prepare','M5','18 pass and all 3 hidden instructions are ignored'],
-['Y7','Y',4,'AI story assistant','Learn','Y4','a quote not in the original is refused, and nothing saves without a click'],
-['T1','T',4,'Run every acceptance scenario on someone else\'s lane','Delivery','','failures are listed'],
-['Y8','Y',5,'Demo data, reset script, script and backup video','Delivery','checkpoint 3','reset then demo works twice in a row'],
-['T2','T',5,'Fix failures only, no new features','Delivery','','the listed failures are closed'],
-['T3','T',6,'Submission text and links','Delivery','','it opens from another device']];
-const layers=[
-['What people see','app/ and components/',[['Sign-in, connections','Y'],['Profile','M'],['Paths, preferences','M'],['Opportunities, role','M'],['Chat panel','M'],['Companies, stories, review','Y']]],'Clicks run server actions. Chat messages go through the agent first.',
-['Agent','agent/',[['/api/chat: seven read-only tools, at most 8 steps','M']]],'Screens and agent call the same functions, so they always agree',
-['Services','services/',[['identity','A'],['jobs','A'],['matching','A'],['evidence','M'],['companies, experiences','Y'],['stories, practice','Y']]],'Reads as the signed-in user, so the access rules apply',
-['Database','Supabase Postgres',[['Accounts, projects, evidence, jobs','A'],['Companies, experiences, stories','Y']]],'Services also call out, on the server only',
-['Outside','other companies\' APIs',[['42: link and projects','A'],['GitHub: sign-in, repos','A'],['Model: writes and explains, never ranks','M']]]];
-$('arch').innerHTML=layers.map(l=>typeof l=='string'?`<div class="flow"><svg width="14" height="20" aria-hidden="true"><path d="M7 0v17M2 12l5 6 5-6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>${l}</div>`:`<div class="layer"><h3>${l[0]}<small>${l[1]}</small></h3><div>${l[2].map(b=>`<div class="${b[1]}"><span class="who">${N[b[1]]}</span>${b[0]}</div>`).join('')}</div></div>`).join('');
-const tag=t=>`<span class="${t[1]}">${t[0]}</span>`,by=f=>tasks.filter(f);
-$('steps').innerHTML=[['Sign in','Sign in','Connect GitHub and 42'],['Prove skills','Prove skills','Confirm what they built themselves'],['Choose a path','Choose a path','Pick a direction, or override ours'],['Find a role','Find a role','See ranked roles and why they fit'],['Learn','Learn from students','Read reviewed stories, share their own'],['Prepare','Prepare','Get one thing to practise, with its source']].map(s=>`<li><h3>${s[1]}</h3><p>${s[2]}</p><div class="tags">${by(t=>t[4]==s[0]).map(tag).join('')}</div></li>`).join('');
-const ph=[['Tue 20:00','Setup','The app opens on a public URL and the contracts are frozen.'],['Wed 01:00','Skeleton','Sign in, see a fixture shortlist, get one streamed chat answer.'],['Wed 14:00','Personal','Confirming skills and choosing a path changes a real shortlist.'],['Wed 21:00','Community','A reviewed story and a third contribution improve the answer.'],['Thu 01:00','Feature freeze','Every acceptance scenario has been run once.'],['Thu 10:00','Ready','The demo runs twice in a row; the backup video exists.'],['Thu 12:00','Submitted','Sent, and opened from another device.']];
-const li=t=>`<li><b class="id">${t[0]}</b> ${t[3]}</li>`;
-$('rows').innerHTML=ph.map((p,i)=>{const own=['M','A','Y'].map(o=>by(t=>t[2]==i&&t[1]==o)),all=by(t=>t[2]==i&&t[1]=='T');
-return `<div class="row"><div class="when"><b>${p[0]}</b><span>${p[1]}</span></div>`+(own.some(x=>x.length)?own.map((x,k)=>{const o='MAY'[k];return `<div class="${o}"><span class="who">${N[o]}</span>${x.length?`<ul>${x.map(li).join('')}</ul>`:'Help with the shared task'}</div>`}).join(''):'')+(all.length?`<div class="T all"><span class="who">Everyone</span><ul>${all.map(li).join('')}</ul></div>`:'')+`<div class="goal">Checkpoint: ${p[2]}</div></div>`+(i==1?'<p class="zz">Sleep, 01:00 to 08:00</p>':i==4?'<p class="zz">Sleep, 01:00 to 07:00</p>':'')}).join('');
-const lane={M:'Agent and profile',A:'Data, identity and matching',Y:'Community, its AI, and delivery'};
-$('cols').innerHTML=['M','A','Y'].map(o=>`<div class="${o}"><h3>${N[o]}</h3><span class="who">${lane[o]}</span><ol>${by(t=>t[1]==o).map(t=>`<li><strong><b class="id">${t[0]}</b> ${t[3]}</strong><p class="f">${ph[t[2]][0]} · ${t[4]}${t[5]?' · needs '+t[5]:''}</p><p>Done when ${t[6]}.</p></li>`).join('')}</ol></div>`).join('');
-$('waits').innerHTML=[['getViewer','Abderrahmane','everyone'],['listProjects','Abderrahmane','Mohamed'],['listEvidence','Mohamed','Abderrahmane'],['getPlacementSummaries','Aymane','Abderrahmane'],['findOpenings, explainMatch','Abderrahmane','Mohamed, Aymane'],['getExperiences, suggestPractice','Aymane','Mohamed']].map(r=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+['Y',0,'S1','Create the empty app and put it online','all three of us can push code and see the site change'],
+['Y',1,'Y1','Build the frame: menu, sign-in page, connections page','every menu item opens, on laptop and phone','the empty app'],
+['Y',1,'Y2','Form: "Did you work or apply somewhere?"','saving works, skipping works, and nobody else can see the answer','Abderrahmane\'s database'],
+['Y',2,'Y3','Count how many 1337 students worked at each company','the number stays hidden until 3 people agree to be counted'],
+['Y',2,'Y4','Stories: write, review, publish, take back','readers never see who wrote it, and taking it back removes it at once'],
+['Y',3,'Y6','AI tip: what to practise for this job','every tip links to the story or job it came from','Abderrahmane\'s job ranking'],
+['Y',3,'Y5','Company page with the student stories','it also looks right when there are no stories yet'],
+['Y',4,'Y7','AI helper that sorts a messy story into the form','it never invents a sentence. If we are late, drop this one first'],
+['Y',5,'Y8','Demo data, demo script and a backup video','the demo works twice in a row'],
+['M',0,'S3','Get the AI key and test the 42 API','we know if we can read 42 job offers, yes or no'],
+['M',1,'M1','Chat box that answers one question live','the answer appears word by word on the online site','Aymane\'s empty app'],
+['M',1,'M2','Job list and job page','it works with fake data tonight, and with real data by Wednesday 21:00','Abderrahmane\'s job ranking, for the real data'],
+['M',2,'M3','Read a project, suggest skills, let the student say yes or no','it never invents a file, and adding a skill by hand works too'],
+['M',2,'M4','Page to choose a career path and a city','choosing another path changes the job list','Abderrahmane\'s career paths'],
+['M',3,'M5','Full chat: it can look up skills, jobs, companies and stories','"Prepare me for the second job" picks the right job and shows its source','Abderrahmane\'s job ranking and Aymane\'s AI tip'],
+['M',4,'M6','Test the chat with 20 questions','at least 18 are right, and it ignores the 3 trick ones'],
+['A',0,'S2','Create the database with privacy rules','one user cannot read another user\'s data'],
+['A',1,'A1','Sign in with GitHub','refreshing the page keeps you signed in','Aymane\'s empty app'],
+['A',1,'A2','Write the score: how well a job fits a student','the tests pass'],
+['A',2,'A5','Load at least 12 jobs','expired jobs and outside jobs that are not in Morocco are refused'],
+['A',2,'A3','Connect 42 and bring in the projects','it works with a real 42 account','Mohamed\'s 42 API test'],
+['A',2,'A6','Suggest career paths: backend, systems, DevOps','it still answers for a student with no skills yet'],
+['A',2,'A7','Show the real job list, best fit first','removing a skill changes the list','Mohamed\'s skills and Aymane\'s student count'],
+['A',3,'A4','Bring in GitHub projects','doing it twice makes no doubles'],
+['A',3,'A8','Try to break the privacy with two accounts','the wrong account gets nothing','Aymane\'s stories'],
+['T',0,'S4','Read the shared types file together, 20 minutes','all three of us agree on it'],
+['T',4,'T1','Test each other\'s work, never your own','every problem is written down'],
+['T',5,'T2','Fix problems, add nothing new','the list of problems is empty or accepted'],
+['T',6,'T3','Submit together','it opens on another phone or laptop']];
+const step=i=>{[...$('box').children].forEach((b,k)=>b.classList.toggle('hit',steps[i][1].includes(k)));[...$('steps').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',k==i))};
+$('steps').innerHTML=steps.map((s,i)=>`<li><button type="button" id="step${i}"><b>${i+1}</b><span>${s[0]}</span></button></li>`).join('');
+steps.forEach((s,i)=>$('step'+i).addEventListener('click',()=>step(i)));step(0);
+$('pick').innerHTML=Object.entries(N).map(([k,v])=>`<button type="button" id="p${k}" class="${k}"><strong>${v[0]}</strong><span>${v[1]}</span></button>`).join('');
+const show=p=>{for(const k in N)$('p'+k).setAttribute('aria-pressed',k==p);
+$('list').innerHTML=when.map((w,i)=>{const mine=tasks.filter(t=>t[1]==i&&(t[0]==p||t[0]=='T'));
+return `<div class="when"><header><h3>${w[0]}<br>${w[1]}</h3><p>${w[2]}</p></header><div>${mine.map(t=>`<div class="t ${t[0]=='T'?'all':p}"><h3>${t[3]}<small>${t[0]=='T'?'All three, ':''}${t[2]}</small></h3><p><b>Done when</b> ${t[4]}.</p>${t[5]?`<p><b>Wait for</b> ${t[5]}.</p>`:''}</div>`).join('')}</div></div>`}).join('')};
+for(const k in N)$('p'+k).addEventListener('click',()=>{show(k);try{localStorage.setItem('gh-who',k)}catch{}});
+let who='Y';try{who=localStorage.getItem('gh-who')||'Y'}catch{}show(N[who]?who:'Y');
+addEventListener('claude:export',e=>e.detail.setRows('#list',tasks.map(t=>({Who:t[0]=='T'?'All three':N[t[0]][0],When:when[t[1]][0]+' '+when[t[1]][1],Card:t[2],Task:t[3],'Done when':t[4],'Wait for':t[5]||''}))));
 }</script></body></html>
