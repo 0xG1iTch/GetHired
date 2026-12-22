@@ -5,7 +5,7 @@ description: Verify GetHired and prepare the hackathon demo and pitch. Use at a 
 # Demo and pitch
 
 ## Verify
-Run every row of "Acceptance scenarios" in `docs/implementation-plan.md` on the deployed build, with two accounts (use the playwright tools).
+Run acceptance tests T01 to T16 in `docs/implementation-plan.md` on the deployed build, with two accounts (use the playwright tools).
 Report each as pass, fail or not tested. Also: no stories, no offers, unknown geography, expired job, provider down, model down, phone width.
 
 ## Demo (3 minutes)

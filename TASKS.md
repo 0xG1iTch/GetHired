@@ -3,7 +3,26 @@
 Submission: **Thu 24 Dec 2026, 14:00**. We submit at 12:00 and keep two hours spare.
 How it is built: [system design](docs/system-design.md). Shared types: [`lib/contracts.ts`](lib/contracts.ts).
 See it as a picture: open [`docs/team-map.html`](docs/team-map.html) in a browser. Track progress on the [Trello board](https://trello.com/b/SutI1Jr4/gethired-hackathon). If they differ, this file wins.
-This file replaces the team assignments and hour-by-hour schedule in `docs/implementation-plan.md`. Its acceptance scenarios and demo script still apply.
+This file replaces the owners A to D and the hour-by-hour schedule in `docs/implementation-plan.md`. Its acceptance tests T01 to T16 and demo script still apply.
+
+## One plan from two
+
+On 22 Dec two plans were written at the same time: this one, and Abderrahmane's full specification in `docs/`. The product, services, agent tools and ranking are the same in both. **Proposed merge, final when all three approve it (S4):**
+
+| Topic | We build | From |
+|---|---|---|
+| Product rules, privacy, counting, story lifecycle, source permissions | As specified, none dropped | `docs/`, `README.md` |
+| Model access | OpenAI-compatible endpoint set by environment variables | `docs/architecture.md` ARCH-05 |
+| Path label strong or tentative, "needs confirmation" jobs, last-checked date | Added to `lib/contracts.ts` | `docs/contracts.md` |
+| Shapes in code | One file, `lib/contracts.ts` | this plan |
+| IDs | Supabase UUIDs and slugs, not prefixed ULIDs: `auth.uid()` in access rules is a UUID | this plan |
+| "The second one" in chat | The request carries `visibleJobIds`; the spec's request has no list | this plan |
+| Project evidence score | Jobs list task slugs; free-text responsibilities can't be scored without a model | this plan |
+| Demo data | The demo account and its fictional records count among themselves, so Atlas can go from 2 to 3. They never mix with real records | both, needed for the demo |
+
+**After the hackathon:** Docker self-hosted run (ARCH-04, PLAN-13), event outbox, saved conversations, request replay by `requestId`, Zustand workspace store, license and import-boundary checks in CI, partner job feeds, equivalent-job grouping.
+
+Old owner letters: A = Abderrahmane (evidence: Mohamed), B = Aymane, C = Abderrahmane (agent: Mohamed; practice: Aymane), D = Aymane (chat and opportunity screens: Mohamed).
 
 ## Who owns what
 
@@ -98,8 +117,8 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 
 - [ ] **S1 · Aymane** · Scaffold Next.js, Tailwind, shadcn/ui, `.nvmrc` with Node 24, CI, Vercel. **Done when** a commit from each of the three of us reaches the public URL.
 - [ ] **S2 · Abderrahmane** · Supabase project, GitHub OAuth app, first migration (`profiles`, `provider_identities`, `projects`, `evidence`, `sources`, `jobs`) with RLS. **Done when** all three can connect and user B reads none of user A's rows.
-- [ ] **S3 · Mohamed** · Model key with a spending limit; register the 42 app; call `/v2/me` and `/v2/offers`. **Done when** the results are written under "Decisions" below, including live offers yes or no.
-- [ ] **S4 · All** · Read `lib/contracts.ts` together for 20 minutes. **Done when** all three have approved it.
+- [ ] **S3 · Mohamed** · Model key with a spending limit; register the 42 app; call `/v2/me` and `/v2/offers`. The model sits behind an OpenAI-compatible endpoint; check one tool call and one structured output. **Done when** the results are written under "Decisions" below, including live offers yes or no.
+- [ ] **S4 · All** · Read "One plan from two" above and `lib/contracts.ts` together for 20 minutes. **Done when** all three approved the merge pull request and it is on `main`.
 
 ### Abderrahmane: data, identity and matching
 
@@ -134,7 +153,13 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 
 ### Together, from Wed night
 
-- [ ] **T1** · Run every acceptance scenario in `docs/implementation-plan.md`, each of us testing someone else's lane.
+- [ ] **T1** · Run acceptance tests T01 to T16 in `docs/implementation-plan.md` on the deployed app. Mohamed runs Aymane's, Abderrahmane runs Mohamed's, Aymane runs Abderrahmane's. **Done when** each is marked pass, fail or not built.
+
+| Lane under test | Acceptance tests | Run by |
+|---|---|---|
+| Abderrahmane | T01, T05, T06, T07, T12, T16 | Aymane |
+| Mohamed | T03, T04, T11, T13, T14 | Abderrahmane |
+| Aymane | T02, T08, T09, T10, T15 | Mohamed |
 - [ ] **T2** · Fix failures only. No new features.
 - [ ] **T3** · Submission text and links, checked against the judging criteria.
 
@@ -153,6 +178,8 @@ Never cut: RLS, consent and withdrawal, the tie-break, sources on every answer, 
 | When | Decision | By |
 |---|---|---|
 | 22 Dec | GitHub to sign in; 42 linked through our own route | proposed in the system design |
+| 22 Dec | Model through an OpenAI-compatible endpoint | Abderrahmane |
+| | One plan from two (table above) | S4, all three |
 | | Live 42 offers: yes or no | S3 |
 | | Model and provider | S3 |
 | | Judging criteria and submission format | ? |

@@ -8,6 +8,7 @@ Owners, tasks, checkpoints and cut list: `TASKS.md`. Design: `docs/system-design
 
 ## Stack
 Next.js App Router + TypeScript, Tailwind + shadcn/ui, Supabase (Auth, Postgres, RLS), Vercel AI SDK + Zod, Vercel.
+Model access: `@ai-sdk/openai-compatible` with base URL, model and key from server environment variables, not a vendor SDK or the AI Gateway.
 Layout: `docs/architecture.md` "Suggested layout". Pin versions at setup; check current vendor docs before using an API from memory.
 
 ## Order of work

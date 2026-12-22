@@ -1,84 +1,260 @@
-# GetHired UI and UX
+# GetHired UI and UX specification (normative)
 
-[Product overview](../README.md) · [Architecture](architecture.md) · [Build plan](implementation-plan.md)
+[Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [Job sourcing](job-sourcing.md) · [Build plan](implementation-plan.md)
 
-This specification describes the intended MVP experience. Names, employers and example numbers are fictional unless explicitly connected to a real source.
+**Status** — intended MVP experience. Names, employers and numbers are fictional unless connected to a real source.
+**Conventions** — [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) keywords apply. Requirement IDs use the prefix `UX`. Data shapes and component props are in [contracts](contracts.md).
+**Accessibility baseline** — [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA and [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/) patterns are REQUIRED, not optional.
 
-**Application structure**
+---
 
-Use persistent navigation for Opportunities, Career paths, Companies, My profile and My experiences. Returning students land on their shortlist. A contributor can go directly to a company without setting up a search.
+## 1. Application structure and navigation (normative)
 
-The main workspace holds the current record. A collapsible agent panel sits alongside it on desktop. On tablets it becomes a drawer, and on phones it occupies a separate full-screen view with a return action. Preserve filters, scroll position, selected records and unsaved edits when opening or closing chat.
+Persistent navigation covers five areas: **Opportunities**, **Career paths**, **Companies**, **My profile** and **My experiences**. The main workspace holds the current record. A collapsible agent panel sits beside it on desktop.
 
-A visible context chip identifies the selected role or company. Chat supports suggested actions and free text. Show actual completed tool steps, such as “Checked 12 listings,” only when the operation reports that result.
+| ID | Requirement |
+|---|---|
+| UX-01 | A returning student MUST land on their shortlist. A contributor MUST be able to open any company and choose **Share experience** without creating a search. |
+| UX-02 | The agent panel MUST sit beside the workspace on desktop, become a drawer on tablet and a separate full-screen view with a return action on phone. |
+| UX-03 | Opening or closing chat MUST preserve filters, scroll position, selected records and unsaved edits. |
+| UX-04 | A visible context chip MUST identify the selected role or company. |
+| UX-05 | Chat MUST support suggested actions and free text. |
+| UX-06 | Progress text such as "Checked 12 listings" MUST be shown only when the operation actually reported that result. Placeholder counts MUST NOT be invented. |
+| UX-07 | Every core task (register, connect, browse, search, edit profile, contribute, withdraw) MUST be usable with chat closed. |
+| UX-08 | Destructive or publishing actions MUST be reachable only from the user's own controls or an explicit confirmation card, never from a link in generated text. |
 
-**Screen sequence**
+---
 
-| Screen | Content and primary action | Agent role |
+## 2. Screen contracts (normative)
+
+| Screen | Required content | Primary action | Agent role | Empty or failure state |
+|---|---|---|---|---|
+| Registration | Provider sign-in (GitHub or 42 Intra), explanation of what the student will discover | Continue with provider | Brief introduction only; no compulsory conversation | Provider unavailable → show the other route and retry |
+| Connections | Independent Intra and GitHub status, selected repositories, retry, continue | Retry or continue | Explain why an import needs clarification | Failed source keeps the other source; reconnect |
+| Early experience | Worked or interned, applied or interviewed, no experience, skip | Save quick record or continue | Help choose company and field | Skip leads to the same profile screen |
+| Profile review | Imported projects, possible skills, evidence locations, contribution confirmation | Confirm or remove each contribution | Ask focused questions about uncertain ownership | No public repositories → manual entry labeled student-reported |
+| Career paths | Up to three directions, supporting projects, one uncertainty each, choose action | Choose path or pick another field | Compare paths, respect stated interest | Too little evidence → tentative paths and one question |
+| Search preferences | Role type, field, location, start period, compensation, acceptable unknowns | Save preferences | Turn natural language into a proposed editable search | Unknowns shown as filters, not hidden |
+| Opportunities | Scope tabs **All eligible**, **42 Network**, **Morocco**; source, location, freshness and explanation on cards | Open role | Search, filter and explain ordering | No matches → show which filters excluded roles and propose specific changes |
+| Role details | **Employer asks**, **You can show**, **Others encountered** | Open original offer; ask for preparation | Suggest one next action for this exact role | No story → listing-based advice, clearly labeled |
+| Company | Overview, current openings, interview experiences, work experiences, filter by field | Read story or open role | Retrieve relevant accounts and cite them | Limited shared history; no current roles |
+| Experience editor | Private draft, sharing choices, preview, submit, withdraw, delete | Preview then submit or save privately | Optional help clarifying wording without inventing events | Withdrawn → confirmation and optional retained private record |
+
+| ID | Requirement |
+|---|---|
+| UX-09 | Field and skill IDs shown to the student MUST match the shared vocabulary. A screen MUST NOT invent a field label that differs from the career catalogue. |
+| UX-10 | The company page MUST distinguish interview-only accounts from reports of started work with text and structure, not color alone. |
+| UX-11 | Public stories MUST show role, field, broad date (year) and a self-reported label. They MUST NOT show contributor identity or contact details. |
+| UX-12 | Company history MUST be shown only at field level where publishable. "Limited shared history" MUST replace a hidden count, never "0". |
+
+---
+
+## 3. Onboarding and early experience (normative)
+
+The early question runs while profile imports continue. It MUST stay short enough to finish in under one minute.
+
+| Choice | Asks for now | Can contribute |
 |---|---|---|
-| Registration | Sign in through a supported provider, then connect the second. Explain what the student will discover. | Brief introduction. No compulsory conversation. |
-| Connections | Independent Intra and GitHub statuses, selected repositories, retry and continue controls. | Explain why an import needs clarification. |
-| Early experience | Worked or interned, applied or interviewed, no experience, skip. Capture a short record. | Help select the correct company and field. |
-| Profile review | Imported projects, possible skills, evidence locations and personal contribution confirmation. | Ask focused questions about uncertain ownership. |
-| Career paths | Up to three directions, supporting projects, an uncertainty and a choose action. | Compare paths and respect the student's interests. |
-| Search preferences | Role type, chosen field, location, start period, compensation and acceptable unknowns. | Turn natural language into a proposed editable search. |
-| Opportunities | All eligible, 42 Network and Morocco scope controls. Source, location, freshness and explanation on cards. | Search, filter and explain ordering. |
-| Role details | Employer requirements, student evidence, gaps and comparable 1337 experiences. | Suggest one next action for this exact role. |
-| Company | Overview, current openings, interviews and working experiences filtered by field. | Retrieve relevant accounts and cite them. |
-| Experience editor | Private draft, sharing choices, preview, submit for review and withdrawal. | Optional help clarifying wording without inventing events. |
+| I work or worked there | Company, role, field, internship or job, approximate start year, current or former | Placement in that field, only with aggregate consent |
+| I applied or interviewed | Company, target role, field, year, furthest stage and outcome | Application route and interview evidence only; never a placement |
+| I have no experience yet | Nothing further | Continue immediately |
+| Skip for now | Nothing further | Offer **Add experience** later in the profile |
 
-**Onboarding behavior**
+| ID | Requirement |
+|---|---|
+| UX-13 | The early question MUST save progress so a student can leave and continue later. Skipping MUST lead to the same profile and discovery screens (PROD-01). |
+| UX-14 | An application record MUST ask only for the stage reached and outcome. Detailed interview questions MUST NOT be forced on someone who received no reply. |
+| UX-15 | Imported skills MUST stay provisional until the student confirms the underlying contribution. Each claim MUST be removable, and the next recommendation MUST reflect the removal immediately. |
+| UX-16 | "Only someone who confirms starting work counts" MUST be implemented as an explicit confirmation control. Choosing an outcome or leaving the screen MUST NOT imply it. |
+| UX-17 | Company normalization MUST ask the student to confirm the canonical company and field. A "new company" suggestion MUST be allowed when no name fits. Ambiguous names MUST be held out of shared counts (ARCH-E6). |
 
-Keep experience collection short enough to complete while profile imports run. A quick employment record asks for company, role, field, internship or job, approximate year and whether work actually started. An application record asks for the stage reached and outcome. Do not force detailed interview questions on someone who only received no reply.
+---
 
-Skipping must lead to the same profile and discovery screens. Save onboarding progress so students can reconnect later. Imported skills stay provisional until the student confirms the underlying contribution. Each claim can be removed and the next recommendation reflects the correction.
+## 4. Opportunity details (normative)
 
-**Opportunity details**
+Opening a role MUST preserve the shortlist position. The role shows three visually distinct sections with source labels:
 
-Opening a role preserves the shortlist. Show three visually distinct sections with source labels.
+- **Employer asks** — current requirements, responsibilities, education wording, application details and source date.
+- **You can show** — confirmed personal work mapped to those requirements. Unsupported skills stay visible as unknown or gaps.
+- **Others encountered** — comparable interview or work experiences with role, broad date and source account.
 
-- **Employer asks** presents current requirements, responsibilities, education wording and application details.
-- **You can show** maps confirmed personal work to those requirements. Unsupported skills remain visible as unknown or gaps.
-- **Others encountered** displays comparable interview or work experiences, with role, broad date and source account.
+| ID | Requirement |
+|---|---|
+| UX-18 | The action button MUST use the destination required by the source and say **Open original offer** or **Apply on source**. |
+| UX-19 | Clicking the offer link MUST NOT record an application as submitted or change any experience record (PROD-07). |
+| UX-20 | When company history affects ordering, the role card MUST say so. **Sort by fit only** MUST remove that influence and reorder the list. |
+| UX-21 | A fit score MUST NOT be presented as a hiring probability. Missing mandatory skills MUST remain visible even on a high-scoring role. |
+| UX-22 | A role marked **Needs confirmation** MUST quote the posting's education or eligibility wording verbatim and MUST NOT appear as fully eligible. |
+| UX-23 | Unknown listing detail MUST show as "Insufficient detail" outside the scored list when both requirements and responsibilities are missing. |
 
-Provide **Open original offer** using the destination required by the source. A click never records an application as submitted. Company history can break a close fit tie, and **Sort by fit only** removes that influence. Avoid presenting a fit score as the probability of being hired.
+---
 
-**Company experience and sharing**
+## 5. Contribution states and sharing controls (normative)
 
-A student can read a useful story without contacting its author. Include application route, stage sequence, question themes, assessment format and advice. Separate interview-only experiences from reports of started work.
-
-| State | What the contributor sees | What readers see |
+| State | Contributor sees | Readers and agent see |
 |---|---|---|
 | Private draft | Editable record and sharing controls | Nothing |
 | Submitted | In review, with withdraw action | Nothing until approved |
 | Approved | Published revision and edit or withdraw actions | Only approved, redacted content |
 | Edited | New revision awaiting review | Previous approved version, unless withdrawn or reported |
 | Reported | Hidden pending review | Story unavailable |
-| Withdrawn | Confirmation and optional retained private record | No story or dependent preparation card |
+| Withdrawn | Confirmation and optional retained private record | No story and no dependent preparation card |
 
-Aggregate permission is an independent checkbox. A person may authorize grouped placement counts without publishing a story. They can revoke either choice separately. Deleting an experience removes both. A small group may remain undisclosed even after a contribution is saved.
-
-**The agent's interactions**
-
-For “Find me an internship and help me prepare,” show a shortlist, open the chosen role, retrieve the relevant company accounts and offer one practice task. For “I didn't build that part,” show a proposed profile correction and let the student confirm it. For “Share this,” open the publication preview with explicit audience and approval controls.
-
-Ask questions through compact choice cards with a free-text alternative. Mark a submitted answer so it cannot be sent twice. Tool errors get a retry action and preserve the last valid view. Background updates never take focus from a draft.
-
-**Empty and unavailable states**
-
-| Situation | Response |
+| ID | Requirement |
 |---|---|
-| No public repositories | Manual contribution entry and a student-reported label |
-| Too little career evidence | Tentative suggestions and a question about interests |
-| No company stories | Listing-based preparation with a clear source label |
-| No placement history | “Limited shared history,” with no negative judgment |
-| No matching jobs | Explain restrictive filters and offer specific changes for confirmation |
-| Expired or inaccessible role | Stop recommending it and offer related eligible roles |
-| Model unavailable | Keep browsing, editing, ranking and withdrawal usable |
-| 42 access required | Offer connection or reconnection without exposing the restricted content |
+| UX-24 | Private, add to anonymous totals, and publish a story MUST be separate controls. Aggregate consent MUST be an independent checkbox, usable without publishing a story. |
+| UX-25 | The contributor MUST see a plain-language preview of the exact redacted text before submission (ARCH-57). |
+| UX-26 | Revoking aggregate consent and withdrawing a story MUST be separate actions. **Delete experience** MUST remove both permissions and the record (ARCH-53). |
+| UX-27 | After a contribution is saved, the UI MUST state that a small group may remain undisclosed. |
+| UX-28 | Reporting a story MUST be available to any signed-in reader from the story. After a report, the reader sees the story as unavailable pending review. |
+| UX-29 | Editing MUST explain that the current approved version stays visible until reviewers approve the new one. |
+| UX-30 | Withdrawal MUST confirm that the story and any preparation card that used it disappear immediately. |
 
-**Design references**
+---
 
-Use the interaction patterns examined in Reactive Resume's [assistant dock](https://github.com/reactive-resume/reactive-resume/blob/0d44d18061487c6138e8aa2365212b64f58ab83c/apps/web/src/features/assistant/dock.tsx), [question cards](https://github.com/reactive-resume/reactive-resume/blob/0d44d18061487c6138e8aa2365212b64f58ab83c/apps/web/src/features/assistant/question-card.tsx) and [approval UI](https://github.com/reactive-resume/reactive-resume/blob/0d44d18061487c6138e8aa2365212b64f58ab83c/apps/web/src/features/assistant/tool-approvals.tsx) as references. These are design inspirations, not dependencies already adopted by GetHired.
+## 6. Agent interaction (normative)
 
-Use semantic controls, keyboard navigation, restored focus after closing panels and text labels alongside colors. Do not hide required actions behind hover. On a phone, keep the selected item visible when switching between workspace and conversation.
+For "Find me an internship and help me prepare", the agent shows a shortlist, opens the chosen role, retrieves relevant company accounts and offers one practice task. For "I didn't build that part", it shows a proposed profile correction for confirmation. For "Share this", it opens the publication preview with audience and approval controls.
+
+| ID | Requirement |
+|---|---|
+| UX-31 | Clarifying questions MUST use compact choice cards with a free-text alternative. |
+| UX-32 | A submitted answer MUST be marked and MUST NOT be sent twice. Double click or retry MUST NOT duplicate the message. |
+| UX-33 | Tool errors MUST show a retry action and preserve the last valid view. |
+| UX-34 | Background updates MUST NOT take focus from a draft or replace it (ARCH-67). |
+| UX-35 | Chat MUST resolve "the second one" against the shortlist the student saw, even if data changed since. Ambiguous references MUST trigger a question (ARCH-30). |
+| UX-36 | The agent MUST propose mutations only as a confirmation card with a summary the student can accept or cancel. Accepting MUST call the authenticated action; cancelling MUST change nothing. |
+| UX-37 | The agent MUST NOT claim a task is done unless the matching tool result succeeded. Failed steps MUST stay visible. |
+| UX-38 | Agent text MUST NOT be rendered as HTML. Responses MUST render through the registered components in [contracts](contracts.md#8-ui-and-component-contracts-owner-d-data-from-all-owners). |
+
+---
+
+## 7. Accessibility and responsive requirements (normative)
+
+| ID | Requirement |
+|---|---|
+| UX-39 | Every interactive element MUST be a semantic control with an accessible name and visible keyboard focus. Keyboard navigation MUST reach every core task. |
+| UX-40 | Closing a panel or dialog MUST restore focus to the element that opened it. |
+| UX-41 | Color MUST NOT be the only carrier of meaning. State labels (mandatory, needs confirmation, unavailable, approved) MUST include text. |
+| UX-42 | Text and control contrast MUST meet WCAG 2.2 AA. Touch targets MUST meet the minimum size in WCAG 2.2. |
+| UX-43 | No required action MAY appear only on hover. |
+| UX-44 | On a phone, switching between workspace and conversation MUST keep the selected item visible above the composer. |
+| UX-45 | Streaming progress MUST be announced politely to screen readers (live region) or be reachable in order, without interrupting typing. |
+| UX-46 | Layout MUST work at 200% zoom and narrow widths without horizontal scrolling of primary content. |
+| UX-47 | Motion MUST respect `prefers-reduced-motion`. Custom animations are not part of the MVP. |
+
+---
+
+## 8. Wording and trust rules (normative)
+
+| ID | Requirement |
+|---|---|
+| UX-48 | "Limited shared history" MUST be used for hidden or missing counts. Negative phrasing such as "no 1337 hires" MUST NOT be derived from missing data. |
+| UX-49 | Employer requirements, applicant reports and preparation advice MUST be labeled as separate sources. |
+| UX-50 | A company story MUST NOT promise a repeat interview, an offer or a company policy. |
+| UX-51 | Demo, fixture or fictional content MUST carry a visible demo label everywhere it appears (PROD-12). |
+| UX-52 | Source name, attribution and last-check date MUST be shown on every job card as required by the source policy. |
+| UX-53 | The app MUST state that link clicks do not record applications and that contributors control publication. |
+| UX-54 | UI text MUST avoid universal scores, "best company" claims and predicted acceptance odds (PROD-11). |
+
+---
+
+## 9. Frameworks and tools (normative)
+
+All required UI tools MUST be open source under an OSI-approved license. Components consume typed artifacts and view models from [contracts](contracts.md); they MUST NOT fetch, score, count or filter on their own (CON-06).
+
+| Purpose | Tool | License | Constraint it enforces |
+|---|---|---|---|
+| App shell and routing | Next.js App Router | MIT | Server-rendered pages and authenticated server actions; secret-free client bundle |
+| Components | React, shadcn/ui, Radix UI | MIT | Accessible primitives (dialog, tabs, disclosure) and semantic controls |
+| Styling | Tailwind CSS | MIT | Consistency; no functional behavior in styles |
+| Workspace state | Zustand | MIT | Typed store for panel, selection, shortlist version and drafts (contract shape) |
+| Schema validation | Zod (shared contracts) | MIT | Chat events, selected context and action payloads validated before use |
+| Agent panel streaming | Vercel AI SDK UI helpers / shared SSE client | Apache-2.0 | Consumes typed `ChatEvent` streams from the server route; the browser never calls the inference endpoint directly |
+| Markdown and text rendering | Plain text or `react-markdown` (MIT) without raw HTML, plus DOMPurify if HTML is ever allowed | MIT / Apache-2.0 OR MPL-2.0 | No unsanitized HTML from stories, jobs or the model |
+| Accessibility lint | `eslint-plugin-jsx-a11y` | MIT | Build-time hints for ARIA and keyboard rules |
+| End-to-end tests | Playwright | Apache-2.0 | Core flow tests on desktop and narrow viewport |
+| Accessibility checks | axe-core with Playwright | MPL-2.0 | Automated WCAG checks on main screens |
+| Unit and component tests | Vitest, Testing Library | MIT | Component states for empty, suppressed, error and draft-safe refresh |
+
+Enforcement rules:
+
+| ID | Requirement |
+|---|---|
+| UX-55 | Agent and server text MUST render as text or through registered typed components. `dangerouslySetInnerHTML` is forbidden unless the content is passed through the sanitizer and tested. |
+| UX-56 | Every external link (offer, source, evidence) MUST pass the shared `HttpUrl` validation before rendering. Non-http(s) schemes MUST be rejected. |
+| UX-57 | Components MUST NOT call services directly for agent artifacts; they receive an `Artifact` and emit named events (see contracts). |
+| UX-58 | Playwright tests MUST cover the core journey and the key empty/error states (no story, model down, narrow screen, keyboard-only path). |
+| UX-59 | Automated accessibility checks MUST run in CI on the main screens; manual keyboard and screen-reader checks remain required for the release gate (PLAN rules). |
+
+---
+
+## 10. Expected edge cases and best solutions (normative)
+
+### 10.1 Empty and unavailable states
+
+| ID | Situation | Required response |
+|---|---|---|
+| UX-E1 | No public repositories | Manual contribution entry and a "student-reported" label |
+| UX-E2 | Too little career evidence | Tentative suggestions and one question about interests |
+| UX-E3 | No company stories | Listing-based preparation with a clear source label |
+| UX-E4 | No placement history | "Limited shared history", with no negative judgment |
+| UX-E5 | No matching jobs | Explain which filters excluded roles and offer specific changes for confirmation |
+| UX-E6 | Expired or inaccessible role | Stop recommending it and offer related eligible roles |
+| UX-E7 | Model unavailable | Keep browsing, editing, ranking and withdrawal usable; show retry for explanations |
+| UX-E8 | 42 access required | Offer connect or reconnect without exposing restricted content |
+
+### 10.2 Interaction edge cases
+
+| ID | Case | Required solution |
+|---|---|---|
+| UX-E9 | Model streaming stops midway | Keep completed tool results and last valid view; mark the turn incomplete; offer retry (UX-33). |
+| UX-E10 | Background summary or job update arrives while the student edits a profile or story draft | Do not replace the draft or steal focus; show a non-blocking notice; refresh after save or navigation (ARCH-67). |
+| UX-E11 | Story is withdrawn or reported while the student is reading it | Change the view to "unavailable", remove source-dependent practice cards, keep the back path (ARCH-62). |
+| UX-E12 | Chat is asked about "the second one" after the shortlist changed | Use stored result IDs of the displayed list; ask which item if ambiguity remains (UX-35). |
+| UX-E13 | Student clicks **Open original offer** twice or returns later | The link click records nothing; the role remains in the shortlist; the source link is unchanged (UX-19). |
+| UX-E14 | Choice card answer is double-clicked or retried on a slow network | Disable after first accepted send; server rejects duplicates by message/request ID (UX-32). |
+| UX-E15 | Only one source imported, or one source failed | Show each source status separately; keep usable evidence; show reconnect (UX-02 screen contract, ARCH-75). |
+| UX-E16 | Ambiguous company name entered in the quick record | Ask the student to confirm the canonical company and field; keep the record private until resolved (UX-17). |
+| UX-E17 | Small group count is on the edge (for example two consenting contributors plus the viewer) | Never show a number or "only one more needed"; show "Limited shared history" only (ARCH-52). |
+| UX-E18 | Session expires during an edit or chat | Preserve the draft, return to sign-in, restore the view after login without losing edits. |
+| UX-E19 | Long story, many themes or long job title | Wrap text without truncating required facts (mandatory skills, source, date); no hidden content behind hover (UX-43). |
+| UX-E20 | User opens chat on a phone while reading a role | Selected role stays visible above the composer; back returns to the same role and scroll position (UX-44, UX-03). |
+| UX-E21 | Screen reader user follows streamed tool steps | Announce completion politely once; do not re-announce every token (UX-45). |
+| UX-E22 | Fit-only toggle is changed while a role is open | Shortlist reorders in place, the open role keeps its identity, and the ordering signal in the explanation updates (UX-20). |
+| UX-E23 | Fixture or demo account appears in a shared screen | Visible demo label; the data is isolated from live summaries and matches (UX-51). |
+
+---
+
+## 11. References
+
+### Standards
+
+| Reference | Use |
+|---|---|
+| [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) · [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) | Normative keywords |
+| [WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Accessibility level AA baseline |
+| [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/) | Roles, states and properties |
+| [WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/) | Dialog, disclosure, tab and keyboard patterns |
+| [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) | External link validation |
+
+### Tools and libraries
+
+| Tool | Reference |
+|---|---|
+| Next.js | <https://nextjs.org/docs> |
+| shadcn/ui | <https://ui.shadcn.com> |
+| Radix UI | <https://www.radix-ui.com> |
+| Tailwind CSS | <https://tailwindcss.com> |
+| Zustand | <https://zustand.docs.pmnd.rs> |
+| Zod | <https://zod.dev> |
+| AI SDK OpenAI-compatible providers | <https://ai-sdk.dev/providers/openai-compatible-providers> |
+| Playwright | <https://playwright.dev> |
+| axe-core | <https://github.com/dequelabs/axe-core> |
+| DOMPurify | <https://github.com/cure53/DOMPurify> |
+
+### Design references (informative)
+
+Interaction patterns examined in Reactive Resume's [assistant dock](https://github.com/reactive-resume/reactive-resume/blob/0d44d18061487c6138e8aa2365212b64f58ab83c/apps/web/src/features/assistant/dock.tsx), [question cards](https://github.com/reactive-resume/reactive-resume/blob/0d44d18061487c6138e8aa2365212b64f58ab83c/apps/web/src/features/assistant/question-card.tsx) and [approval UI](https://github.com/reactive-resume/reactive-resume/blob/0d44d18061487c6138e8aa2365212b64f58ab83c/apps/web/src/features/assistant/tool-approvals.tsx). These are design inspirations, not adopted dependencies.
+
+Project documents: [Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [Job sourcing](job-sourcing.md) · [Build plan](implementation-plan.md)

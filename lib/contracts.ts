@@ -41,8 +41,10 @@ export const CareerPath = z.object({
 });
 export const PathSuggestion = z.object({
   pathId: Slug,
+  label: z.enum(["strong", "tentative"]), // strong = at least two core skills confirmed
   evidenceIds: z.array(Id),
   uncertainty: z.string(),
+  clarifyingQuestion: z.string().nullable(), // set when tentative
 });
 export const Preferences = z.object({
   engagement: Engagement, // hard filter, the rest are soft
@@ -131,12 +133,14 @@ export const Job = z.object({
   startsOn: Day.nullable(),
   postedOn: Day,
   expiresOn: Day.nullable(),
+  lastCheckedAt: z.iso.datetime(),
   applyUrl: z.url(),
   isFictional: z.boolean(),
 });
 const Part = z.number().min(0).max(1).nullable(); // null = category empty, left out and rescaled
 export const Match = z.object({
   job: Job,
+  eligibility: z.enum(["eligible", "needs-confirmation"]), // excluded jobs are never returned
   fit: z.number().min(0).max(100),
   band: z.number().int().min(0).max(20), // floor(fit / 5)
   parts: z.object({ path: Part, skills: Part, evidence: Part, preferences: Part }),

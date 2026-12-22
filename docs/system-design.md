@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [Tasks and roadmap](../TASKS.md) · [Architecture proposal](architecture.md) · [Job sourcing](job-sourcing.md) · [UI and UX](ui-ux.md)
 
-The version we build: three people, submission Thu 24 Dec 2026, 14:00. It narrows `architecture.md`; where the two differ, this file wins.
+The version we build: three people, submission Thu 24 Dec 2026, 14:00. It narrows `architecture.md` and `contracts.md` (full specification by Abderrahmane); where they differ, this file wins until the submission.
 Shapes and function signatures live in code, in [`lib/contracts.ts`](../lib/contracts.ts), and are not repeated here.
 
 ## What it must do
@@ -47,6 +47,7 @@ The one structural rule: **screens and agent tools call the same functions in `s
 | Accounts link only by an explicit click | Supabase auto-links sign-ins that share a verified email. With GitHub as the only sign-in, that never triggers | Recheck before adding a second sign-in provider |
 | Matching is plain TypeScript, no model | Same input, same order; testable; works with the model down | Hand-written skill list |
 | Skills come from one fixed list (`fixtures/paths.json`) | Jobs, evidence and paths compare by exact slug, so no embeddings | New skills are added by hand |
+| The model is reached through an OpenAI-compatible endpoint (`@ai-sdk/openai-compatible`); base URL, model and key are server environment variables | Changing provider is configuration only (Abderrahmane, ARCH-05) | The model must support tool calling and structured output; S3 checks both |
 | Chat history lives in the browser session only | Withdrawn stories cannot survive in saved chats, and it removes two tables | No history after a reload |
 | Jobs come from a JSON catalogue first, 42 offers second | We don't know yet whether our 42 app may read offers | Task S3 decides by checkpoint 0 |
 
@@ -84,7 +85,8 @@ The one structural rule: **screens and agent tools call the same functions in `s
 | Preferences | 10 | met soft preferences / soft preferences that are set |
 
 3. **Sort** by band (`floor(fit / 5)`), then visible same-field placement history (yes or no, never the count), then exact fit, then newest. "Sort by fit only" skips the placement step.
-4. No required skills and no tasks: `insufficientDetail` is true, and the card says so.
+4. A hard condition the listing leaves unclear (for example education) gives `needs-confirmation`, quotes the listing, and stays out of the ranked list.
+5. No required skills and no tasks: `insufficientDetail` is true, and the card says so.
 
 The weights are prototype guesses. A fit score is never shown as a chance of being hired.
 
