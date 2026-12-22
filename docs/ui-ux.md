@@ -170,6 +170,7 @@ All required UI tools MUST be open source under an OSI-approved license. Compone
 | Styling | Tailwind CSS | MIT | Consistency; no functional behavior in styles |
 | Workspace state | Zustand | MIT | Typed store for panel, selection, shortlist version and drafts (contract shape) |
 | Schema validation | Zod (shared contracts) | MIT | Chat events, selected context and action payloads validated before use |
+| Agent panel streaming | Vercel AI SDK UI helpers / shared SSE client | Apache-2.0 | Consumes typed `ChatEvent` streams from the server route; the browser never calls the inference endpoint directly |
 | Markdown and text rendering | Plain text or `react-markdown` (MIT) without raw HTML, plus DOMPurify if HTML is ever allowed | MIT / Apache-2.0 OR MPL-2.0 | No unsanitized HTML from stories, jobs or the model |
 | Accessibility lint | `eslint-plugin-jsx-a11y` | MIT | Build-time hints for ARIA and keyboard rules |
 | End-to-end tests | Playwright | Apache-2.0 | Core flow tests on desktop and narrow viewport |
@@ -247,6 +248,7 @@ Enforcement rules:
 | Tailwind CSS | <https://tailwindcss.com> |
 | Zustand | <https://zustand.docs.pmnd.rs> |
 | Zod | <https://zod.dev> |
+| AI SDK OpenAI-compatible providers | <https://ai-sdk.dev/providers/openai-compatible-providers> |
 | Playwright | <https://playwright.dev> |
 | axe-core | <https://github.com/dequelabs/axe-core> |
 | DOMPurify | <https://github.com/cure53/DOMPurify> |

@@ -636,6 +636,7 @@ Chat turn boundary (Owner C defines the handler, Owner D consumes events):
 - Request: `POST /api/chat` with `{ conversationId?: ConversationId, selectedContext: SelectedContext, message: string }` (max 4000 chars), validated by schema.
 - Response: server-sent events with `data:` payloads of `ChatEvent`: `text_delta`, `tool_call`, `tool_result` (`{ toolCallId, artifact: Artifact }`), `confirmation_request` (`{ action, summary, payload }`), `error` (`{ code, retryable }`), `done` (`{ messageId, conversationId }`).
 - The handler MUST apply the step limit, timeout, tool allowlist and untrusted-content wrapping itself. They MUST NOT depend on model compliance alone (ARCH-23 to ARCH-28).
+- Model access MUST use the server-side OpenAI-compatible inference endpoint configured by environment variables (base URL, model name, API key). Changing the inference website or model MUST change configuration only, not tool schemas, prompts or event shapes (ARCH-05, ARCH-33).
 
 ---
 
@@ -781,5 +782,6 @@ Parallel build rules:
 | [Crockford Base32 / ULID](https://github.com/ulid/spec) | ID alphabet and sortable format |
 | [Zod](https://zod.dev) | Schema validation |
 | [Vercel AI SDK](https://ai-sdk.dev/docs/introduction) | Tool calling and streaming event model |
+| [AI SDK OpenAI-compatible providers](https://ai-sdk.dev/providers/openai-compatible-providers) | OpenAI-style inference endpoints |
 
 Project documents: [Product overview](../README.md) · [Architecture](architecture.md) · [Job sourcing](job-sourcing.md) · [UI and UX](ui-ux.md) · [Build plan](implementation-plan.md)

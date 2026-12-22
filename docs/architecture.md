@@ -4,7 +4,7 @@
 
 **Status** — proposed direction. The repository is not yet a running application. Resolve provider credentials and pin compatible dependency versions during setup.
 **Conventions** — [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) keywords apply. Requirement IDs use the prefix `ARCH`. Shared shapes live in [contracts](contracts.md).
-**Stack constraint** — every tool, library and framework required to build, test or run the app MUST be open source under an OSI-approved license. Licensed services MAY host the app, but MUST NOT be a hard dependency for core flows (ARCH-03, ARCH-04).
+**Stack constraint** — every tool, library and framework required to build, test or run the app MUST be open source under an OSI-approved license. Hosted services MAY run the app and agent inference, but MUST NOT require a proprietary SDK or be a hard dependency for core flows (ARCH-03 to ARCH-05).
 
 ---
 
@@ -55,21 +55,21 @@ Three rules shape the boundary:
 | Selection state | Zustand | MIT | Current panel, selected record, unsaved view state |
 | Identity | Supabase Auth (self-hostable), server-side 42 OAuth | Apache-2.0 / MIT components | One internal account, two linked provider identities |
 | Validation and contracts | Zod | MIT | Shared schemas, tool argument validation, payload validation |
-| Agent runtime | Vercel AI SDK + one tool-capable model | Apache-2.0 | Bounded tool loop, structured extraction, explanations |
+| Agent runtime | Vercel AI SDK + `@ai-sdk/openai-compatible` | Apache-2.0 | Bounded tool loop, structured extraction, explanations |
+| Model inference | Hosted inference website with an OpenAI-style chat completions endpoint | Hosted service (not a bundled tool) | Streaming, tool calling and structured output via a server-configured base URL, model and API key |
 | Database | Supabase Postgres (self-hosted) | PostgreSQL License / Apache-2.0 | Private tables, approved views, row-level security |
 | Scheduling (deferred) | `pg_cron` now, Graphile Worker later | PostgreSQL License / MIT | Periodic source fetches and saved-search refresh |
 | Tests | Vitest, Playwright, axe-core | MIT / Apache-2.0 / MPL-2.0 | Unit, contract, acceptance and accessibility checks |
 | Repo checks | ESLint, Prettier, dependency-cruiser, gitleaks | MIT | Style, import boundaries, secret scanning |
-| Local model option | Ollama, vLLM | MIT / Apache-2.0 | Development and fallback with an open-weight model |
 
-Licenses were noted in December 2026. Each license MUST be rechecked when the version is pinned.
+Licenses were noted in December 2026. Each license MUST be rechecked when the version is pinned. The inference website is a hosted service; the SDK, client and tooling that call it remain open source.
 
 | ID | Requirement |
 |---|---|
-| ARCH-03 | Every required build, test or runtime tool MUST use an OSI-approved open-source license. Source-available tools (for example the Inngest server under SSPL) MUST NOT be required dependencies. |
-| ARCH-04 | The application MUST start locally and self-hosted with Docker Compose: Postgres, self-hosted Supabase services and Node.js. Managed Vercel or Supabase hosting MAY be used for the demo, but MUST NOT be the only run path. |
-| ARCH-05 | Model access MUST sit behind the AI SDK provider interface. At least one open-weight model path (Ollama or vLLM, with a permissively licensed model) MUST be configurable for local runs. Model license terms MUST be checked separately from SDK licenses. |
-| ARCH-06 | Adding a dependency MUST record its license and purpose in the change. Closed-source SDKs, paid-only validators and telemetry-required libraries MUST NOT be added to core flows. |
+| ARCH-03 | Every required build, test or runtime tool MUST use an OSI-approved open-source license. Hosted services (an inference website, managed hosting) MAY be used through server-side adapters and MUST NOT require a proprietary SDK. Source-available tools (for example the Inngest server under SSPL) MUST NOT be required dependencies. |
+| ARCH-04 | The application MUST start locally and self-hosted with Docker Compose: Postgres, self-hosted Supabase services and Node.js. Managed Vercel or Supabase hosting MAY be used for the demo, but MUST NOT be the only run path. Agent inference MAY use a hosted OpenAI-style endpoint configured by environment variables. |
+| ARCH-05 | Agent inference MUST use a hosted OpenAI-style (OpenAI-compatible) chat completions endpoint on an inference website, called through the AI SDK OpenAI-compatible provider (`@ai-sdk/openai-compatible`). The base URL, model name and API key MUST come from server-side environment variables. Switching the inference website or model MUST require configuration only, never code changes in tools or services. The configured model MUST support tool calling and structured output; a model without tool support MUST NOT be configured for agent turns. |
+| ARCH-06 | Adding a dependency MUST record its license and purpose in the change. Closed-source SDKs, paid-only validators and telemetry-required libraries MUST NOT be added to core flows. A hosted service MUST be reachable through an open-source client or a standard protocol such as HTTP, never through a proprietary SDK in app code. |
 
 ### 3.2 Tools constrain the agent and the code
 
@@ -85,6 +85,7 @@ The agent is constrained by code, not only by prompt text. Prompt rules carry no
 | Untrusted content cannot command | Story text and job text are wrapped as untrusted data in tool results. The loop aborts any tool that is not in the read allowlist. A fixture injection test runs in CI. | Runtime and CI |
 | No secret or private data in logs | Logging helper accepts only allowlisted fields; ESLint restricts raw `console` calls. | CI |
 | One rule, one function | Matching, counting and redaction are pure functions in `services/` with fixture tests. UI and tools must import them; they cannot reimplement them. | CI and review |
+| Inference endpoint stays server-side | AI SDK `createOpenAICompatible` reads base URL, model and API key from server environment; the browser never calls the model endpoint | Runtime and review |
 | No unapproved dependencies | `gitleaks` blocks secrets; license check in CI rejects non-OSI-licensed additions to required dependencies. | CI |
 
 ---
@@ -130,7 +131,7 @@ docs/                Product and implementation documents
 | ARCH-18 | `agent/` MUST NOT import database clients, write services or raw provider clients. It MAY import only read-tool wrappers, shared schemas and the policy-checked read services declared in [contracts](contracts.md). |
 | ARCH-19 | Every service input MUST be validated with its shared Zod schema. Invalid input MUST return a typed error and MUST NOT reach the database. |
 | ARCH-20 | Service reads MUST accept an authenticated actor `{ userId, role }` from the server session. Services MUST enforce ownership and visibility even when using privileged database access. |
-| ARCH-21 | The agent context MUST stay bounded: confirmed profile summary, active path, preferences, recent conversation and the authorized selected record. Whole repositories, the full job catalogue and all stories MUST NOT be placed in each prompt. |
+| ARCH-21 | The agent context MUST stay bounded: confirmed profile summary, active path, preferences, recent conversation and the authorized selected record. Whole repositories, the full job catalogue and all stories MUST NOT be placed in each prompt. Model input MUST respect source policy: no job text from sources without `sendToModel`, no private records and no suppressed counts. |
 | ARCH-22 | The service must return stable opaque IDs with provenance (source and record references) and state (for example `needs_confirmation`, `estimated`). IDs MUST NOT be reused for different records. |
 
 ---
@@ -169,7 +170,7 @@ Execution loop:
 | ARCH-30 | Follow-ups such as "the second one" MUST resolve against the list the user saw, using stored result IDs, even if data changed since. An ambiguous reference MUST cause a clarifying question. |
 | ARCH-31 | Saved story references MUST be rechecked for visibility at read time. Community excerpts MUST NOT be copied into persisted assistant prose; reference the story ID and resolve it when rendering. |
 | ARCH-32 | Explanations MUST separate **What the employer asks** from **What applicants reported**. The agent MUST NOT invent a source, extrapolate hiring odds or state that an interview happened unless an approved story says so. |
-| ARCH-33 | Model identities and endpoints MUST be configurable through the provider interface. Logs MUST record step counts and tool names without secrets or private content. |
+| ARCH-33 | The inference base URL, model name and API key MUST stay server-side and MUST NOT appear in the browser bundle, logs or tool results. Logs MUST record step counts, tool names and the configured model identifier without secrets or private content. |
 
 ---
 
@@ -363,7 +364,7 @@ Keep these as single owners in every deployment shape: identity linking, matchin
 | ARCH-E12 | A story or job description contains instructions to the agent | Treat as untrusted data, ignore the instruction, continue the permitted task, do not disclose hidden data or call mutations (ARCH-27, ARCH-78). |
 | ARCH-E13 | Listing is stale, expired or removed at the source | Recheck before recommending, mark unavailable or hide, never show as current. Offer related eligible roles. |
 | ARCH-E14 | Two sources list the same vacancy | Keep one visible record but preserve each source's application link, attribution and retention rule (ARCH-45, SRC rules). |
-| ARCH-E15 | Model is down, slow or returns invalid tool arguments | Deterministic features stay usable, completed tool results remain, retry is offered, invalid calls are rejected (ARCH-23, ARCH-24, ARCH-76). |
+| ARCH-E15 | Inference endpoint is down, rate-limited (HTTP 429), slow, times out or the model returns invalid tool arguments | Deterministic features stay usable, completed tool results remain, retry is offered, invalid calls are rejected, and 429/5xx/timeouts retry within the run limit (ARCH-23, ARCH-24, ARCH-76). |
 | ARCH-E16 | Background refresh runs while the student edits a profile or draft | Do not replace the unsaved edit or move focus; apply refresh after save or on explicit navigation (ARCH-67). |
 | ARCH-E17 | Ambiguous follow-up after the list changed | Resolve against the displayed list's stored result IDs; ask which item if ambiguity remains (ARCH-30). |
 | ARCH-E18 | Same experience submitted twice, or interview recorded as started work | Keep one record per engagement; count started work only after explicit confirmation (ARCH-45, ARCH-50). |
@@ -401,8 +402,8 @@ Keep these as single owners in every deployment shape: identity linking, matchin
 | Playwright | <https://playwright.dev> |
 | pg_cron | <https://github.com/citusdata/pg_cron> |
 | Graphile Worker | <https://github.com/graphile/worker> |
-| Ollama | <https://github.com/ollama/ollama> |
-| vLLM | <https://github.com/vllm-project/vllm> |
+| OpenAI-compatible providers (AI SDK) | <https://ai-sdk.dev/providers/openai-compatible-providers> |
+| OpenAI-style chat completions format | <https://platform.openai.com/docs/api-reference/chat> |
 
 ### Project documents
 

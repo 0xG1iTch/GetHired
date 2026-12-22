@@ -39,7 +39,7 @@ These are journeys within one account. Sharing is optional. Students with no exp
 
 - **Job pools.** Two pools: 42 Network offers available to the student, and external offers located in Morocco. The first build can start with a small, permitted Moroccan catalogue. Scaling to more sources is a design constraint, not an MVP requirement. See [job sourcing](docs/job-sourcing.md).
 - **Career paths.** Backend engineering, systems programming, DevOps and infrastructure, frontend engineering, full-stack engineering.
-- **Agent.** A contextual assistant beside the workspace. It reads, compares, explains and prepares previews. Explicit user actions control all changes.
+- **Agent.** A contextual assistant beside the workspace. Inference runs on a hosted inference website with an OpenAI-style endpoint, configured on the server. It reads, compares, explains and prepares previews. Explicit user actions control all changes.
 
 ### Student journey (informative)
 
@@ -159,6 +159,7 @@ When a requirement cannot be met in the hackathon window, the team MUST record: 
 | [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) | Timestamp format for stored dates |
 | [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) | URI syntax for source and evidence links |
 | [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) | Application security baseline |
+| [AI SDK OpenAI-compatible providers](https://ai-sdk.dev/providers/openai-compatible-providers) | OpenAI-style inference endpoints used by the agent |
 | [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/) | Prompt injection and excessive agency threats for the agent |
 
 Document-specific standards and tools are listed in each document.

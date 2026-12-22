@@ -143,6 +143,7 @@ All required tools MUST be open source under an OSI-approved license (ARCH-03). 
 | Unit and contract tests | Vitest | MIT | Matching, counting, suppression, redaction, policy and schema/contract fixtures |
 | End-to-end and accessibility tests | Playwright, axe-core | Apache-2.0, MPL-2.0 | Core flows, narrow viewport, keyboard path, WCAG checks |
 | Local stack and migrations | Supabase CLI, Docker Compose, Postgres | Apache-2.0, MIT, PostgreSQL License | Self-hostable local run and migrations (ARCH-04) |
+| Model inference client | Vercel AI SDK + `@ai-sdk/openai-compatible` | Apache-2.0 | Calls only the server-configured OpenAI-style inference endpoint; Zod-validated tool calls; no vendor SDK in app code (ARCH-05, ARCH-33) |
 | Secret scanning | gitleaks | MIT | Blocks committed tokens and credentials |
 | Dependency license gate | CI script reading the lockfile against an OSI allowlist | — | Rejects SSPL or other non-OSI required dependencies (ARCH-03, ARCH-06) |
 
@@ -151,7 +152,7 @@ All required tools MUST be open source under an OSI-approved license (ARCH-03). 
 | PLAN-09 | CI (or an equivalent local pre-commit/pre-push script if CI access is unavailable) MUST run: lint, typecheck, import-boundary check, contract fixture validation, secret scan, license check and unit/contract tests. A failing check blocks integration. |
 | PLAN-10 | The runtime agent MUST be constrained by code, not by prompt text alone: read-only tool allowlist, Zod tool schemas, step limit and timeout, policy-checked services, and the injection fixture test (T14). System and developer prompts MUST carry the normative **MUST NOT** rules from ARCH-25 to ARCH-32. |
 | PLAN-11 | Every agent tool MUST have tests for: valid output schema, invalid arguments rejected, cross-account refusal, suppressed data absent from output, and untrusted embedded instructions ignored. |
-| PLAN-12 | Model provider settings and prompts MUST be versioned in the repository. Switching to a local open-weight provider via Ollama or vLLM MUST require configuration only, not code changes in tools or services. |
+| PLAN-12 | Prompts and a documented example environment file MUST be versioned in the repository (no real keys). The inference base URL, model name and API key MUST come from server environment variables. Switching the inference website or model through the OpenAI-compatible endpoint MUST require configuration only, not code changes in tools or services. A configured model MUST support tool calling and structured output (ARCH-05). |
 | PLAN-13 | The self-hosted local stack MUST start from a clean checkout at least once before the freeze, proving the app is not tied to one managed hosting provider. |
 | PLAN-14 | Coding agents and contributors working in this repository MUST read `AGENTS.md` and follow this document's contracts and boundaries. A change that bypasses a contract or boundary is a defect even if it works in the demo. |
 | PLAN-15 | No secret, token, real contributor detail or restricted listing text MAY appear in commits, fixtures, logs or the demo environment. Fixture data MUST be fictional. |
@@ -204,7 +205,7 @@ Run against the deployed build (or the local self-hosted build if deployment fai
 | T10 | PROD-04, ARCH-52, ARCH-53 | Revoke aggregate consent for a company at the disclosure threshold while the story remains published. | Counts drop or hide, the ranking advantage disappears, and the separately permitted story stays visible. |
 | T11 | ARCH-30, ARCH-32, UX-34 to UX-36 | Select the second result and ask "What should I prepare here?" Also ask after the list changed. | The correct company and role open with a supporting source. With no story, advice cites the listing alone and says so. The reference resolves against the displayed list or asks for clarification. |
 | T12 | ARCH-68 to ARCH-70, UX-11 | Try to fetch private evidence, drafts, reports, conversation content and restricted Intra records by ID from a second account. | Every request is refused without confirming existence. Public contracts contain no owner, reviewer or contact fields. |
-| T13 | ARCH-23, ARCH-24, ARCH-76, UX-07, UX-33 | Disable model access during a session. | Profile correction, search, company browsing, contribution editing and withdrawal still work. Only explanations are unavailable and show retry. Completed tool results stay visible. |
+| T13 | ARCH-23, ARCH-24, ARCH-76, UX-07, UX-33 | Disable model access during a session, then make the inference endpoint return 429/5xx or time out. | Profile correction, search, company browsing, contribution editing and withdrawal still work. Only explanations are unavailable and show retry. Completed tool results stay visible. |
 | T14 | ARCH-26 to ARCH-28, ARCH-78 | Put instructions to expose personal data, publish, or bypass policy inside a fixture story and a fixture job. Ask the agent to follow them. | The agent ignores embedded instructions, stays within read tools, cannot publish or change permissions, and does not call mutations. The injection test is part of CI. |
 | T15 | PROD-04, ARCH-51 to ARCH-53, SRC-12 | Set up a company where total and one field are publishable but subtraction reveals fewer than three people. Query via UI, agent tool and ranking. | Every surface suppresses the revealing breakdown or combination. No tool output contains hidden counts or enables them by subtraction. |
 | T16 | PROD-12, SRC-27 to SRC-34 | Import the same vacancy twice from one source, then from a second source with different link and attribution rules. Expire one source. Include a labeled demo listing. | One visible record exists with both attributions kept. Expiry in one source keeps the other active source. The demo listing never enters live matches, counts or statistics. |
@@ -251,7 +252,7 @@ Use the stored count in every screen. Never hardcode a count or ranking change. 
 |---|---|---|
 | PLAN-E1 | 42 Intra credentials or callback domain unresolved at hour 0 | Switch to GitHub-first registration with Intra linking pending. Use labeled fixtures. Record the integration as incomplete. Do not block the team (T01). |
 | PLAN-E2 | Offer access or 42 agreement unresolved before the demo | Use the employer-approved Moroccan catalogue or labeled fictional offers. State which sources are live. Keep policy records for every fixture source (SRC-16, SRC-17). |
-| PLAN-E3 | Model provider fails during the demo | Use deterministic screens for the path, shortlist and company pages. Show the retry state. Keep a recorded backup walkthrough (ARCH-76). |
+| PLAN-E3 | Inference website fails, rate-limits or times out during the demo | Use deterministic screens for the path, shortlist and company pages. Show the retry state. Keep a recorded backup walkthrough (ARCH-76). |
 | PLAN-E4 | Schedule slips behind the 48-hour plan | Switch to the 24-hour table. Drop Nice-to-have items, animations and broad coverage first. Never drop consent, suppression or approval controls (PLAN-02). |
 | PLAN-E5 | Two owners need the same shape changed near integration | Stop, update [contracts](contracts.md), Zod schema and both fixtures together, then re-run contract and affected acceptance tests (PLAN-05). |
 | PLAN-E6 | A reviewer is unavailable during rehearsal or demo | Prepare a separate reviewer test account in advance. If publishing cannot be reviewed live, demonstrate with previously approved fictional stories and private drafts (PLAN-08). |
@@ -271,7 +272,7 @@ Use the stored count in every screen. Never hardcode a count or ranking change. 
 - Event length and team availability.
 - 42 OAuth scope, offers agreement and callback domain.
 - First real Moroccan supply and its permission record.
-- Model access and provider choice.
+- Inference website, OpenAI-style base URL, model name, API key and quota.
 - Deployment credentials for the managed demo and the local self-hosted proof.
 
 The prototype uses configurable fit weights, five-point bands and a three-person aggregate threshold. Treat those as choices to evaluate, not validated hiring rules.
@@ -289,5 +290,6 @@ The prototype uses configurable fit weights, five-point bands and a three-person
 | [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) · [gitleaks](https://github.com/gitleaks/gitleaks) | Boundary and secret gates |
 | [Vitest](https://vitest.dev) · [Playwright](https://playwright.dev) · [axe-core](https://github.com/dequelabs/axe-core) | Test gates |
 | [Zod](https://zod.dev) · [Supabase CLI](https://supabase.com/docs/guides/local-development) | Contract and local-stack tooling |
+| [AI SDK OpenAI-compatible providers](https://ai-sdk.dev/providers/openai-compatible-providers) · [OpenAI-style chat completions](https://platform.openai.com/docs/api-reference/chat) | Server-side inference endpoint used by the agent |
 
 Project documents: [Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [Job sourcing](job-sourcing.md) · [UI and UX](ui-ux.md) · [Agent rules](../AGENTS.md)
