@@ -105,7 +105,7 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 | Wed 01:00 | M1, A1, M2 on fixtures | S2 first, Y1, A2 | stubs |
 | Wed 14:00 | A3, A5, M3 | Y2, Y3, A7 | |
 | Wed 21:00 | A6, M4, M2 on real data, M5 | Y4, Y6, Y5 | |
-| Thu 01:00 | A4, M6 | A8, Y7 | T1 |
+| Thu 01:00 | A4, M6 | A8, Y9, Y7 | T1 |
 | Thu 10:00 | help with T2 | Y8 | T2 |
 | Thu 12:00 | | | T3 |
 
@@ -119,7 +119,7 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 | Find a role | A2, A5, A7, M2 |
 | Learn from students | Y2, Y3, Y4, Y5, Y7 |
 | Prepare with the agent | M1, M5, M6, Y6 |
-| Foundation and delivery | S1 to S4, A8, Y8, T1 to T3 |
+| Foundation and delivery | S1 to S4, A8, Y8, Y9, T1 to T3 |
 
 ## A task is finished when
 
@@ -158,7 +158,7 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 - [ ] **A2** · Matching engine as pure functions. *Needs S4.* **Done when** tests show 82.9 with history above 84.0 without, 78.0 below both, empty parts rescaled, and "fit only" ignoring history.
 - [ ] **A7** · `findOpenings` and `explainMatch` on real data. *Needs A2, A5, M3, Y3.* **Done when** rejecting the HTTP evidence changes the shortlist on the deployed app.
 - [ ] **A8** · Access test with two accounts. *Needs Y4.* **Done when** a script requests every private table and record by ID as the wrong user and gets nothing.
-- [ ] **Y1** · App shell, navigation, sign-in and connections screens, chat slot. *Needs S1.* **Done when** every section opens on desktop and phone, and each connection shows its own status.
+- [x] **Y1** · App shell, navigation, sign-in and connections screens, chat slot. *Needs S1.* **Done when** every section opens on desktop and phone, and each connection shows its own status.
 - [ ] **Y2** · Companies with aliases (tables exist since S2), short experience form with skip. *Needs S2.* **Done when** save and skip both lead on to the profile, and a second account can't see the record.
 - [ ] **Y3** · `getPlacementSummaries` and the consent switch. *Needs Y2.* **Done when** tests show interviews and unstarted offers don't count, duplicates count once, 2 people stay hidden, and removing consent hides the count again.
 - [ ] **Y4** · Stories: draft, preview, submit, review, approve, report, withdraw. *Needs Y2.* **Done when** readers see approved text only, never the author, and withdrawal removes it at once.
@@ -166,6 +166,7 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 - [ ] **Y6** · AI practice suggestion with sources. *Needs Y4, `explainMatch`.* **Done when** every suggestion links an approved story or the listing, a withdrawn story is never cited, and the template appears with the model off.
 - [ ] **Y7** · AI story assistant: free text into fields, names flagged for removal. *Needs Y4.* **Done when** a quote missing from the original is refused by code and nothing is saved without the contributor's click.
 - [ ] **Y8** · Demo data, reset script, three-minute script, backup video. *Needs checkpoint 3.* **Done when** reset then demo works twice in a row and touches fictional records only.
+- [ ] **Y9** · Full UI and UX design pass over the real screens. The look from Y1 is version 1. Mohamed reviews changes to their own screens. *Needs Y5, M2, M4.* **Done when** the demo path looks like one product on laptop and phone, with no sideways scrolling and no accessibility errors.
 
 ### Together, from Wed night
 
