@@ -3,7 +3,7 @@
 services:
   app:
     build: .
-    ports: ["127.0.0.1:3000:3000"]
+    ports: ["127.0.0.1:4000:4000"]
     env_file: [{ path: .env.local, required: false }]
     extra_hosts: ["host.docker.internal:host-gateway"]
     read_only: true
