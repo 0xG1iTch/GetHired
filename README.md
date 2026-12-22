@@ -101,9 +101,11 @@ Mohamed confirms that he built an HTTP parser and configured Docker services. He
 
 | Document | Purpose |
 |---|---|
+| [Tasks and roadmap](TASKS.md) | Who does what, shared parts, checkpoints and when a task is finished |
+| [System design](docs/system-design.md) | The version we are building: data model, matching, agent and decisions |
 | [UI and UX](docs/ui-ux.md) | Screens, navigation, agent behavior, contribution states and responsive layouts |
 | [Job sourcing](docs/job-sourcing.md) | Worldwide Intra scope, Morocco filtering, candidate providers and source permissions |
 | [Architecture](docs/architecture.md) | Proposed stack, data model, matching, agent tools and updates |
 | [Implementation plan](docs/implementation-plan.md) | Priorities, ownership, build sequence, acceptance checks and demo |
 
-These documents replace earlier planning drafts for repository work. They describe a proposed build, with technical choices and the four-person, 48-hour schedule remaining working assumptions.
+These documents replace earlier planning drafts for repository work. They describe a proposed build, with technical choices remaining working assumptions.

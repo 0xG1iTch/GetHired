@@ -2,6 +2,8 @@
 
 [Product overview](../README.md) · [UI and UX](ui-ux.md) · [Job sourcing](job-sourcing.md) · [Architecture](architecture.md)
 
+> **Updated 22 Dec 2026:** we are three people. Assignments and schedule now live in [TASKS.md](../TASKS.md). Feature order, acceptance scenarios and the demonstration below still apply.
+
 Working assumption — four teammates and 48 elapsed hours. Confirm event rules and team availability before using the schedule. This plan replaces the earlier CV-first and autonomous-job-hunt priorities with the current product scope. Checkboxes describe pending work.
 
 **Feature order**

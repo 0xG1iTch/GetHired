@@ -1,0 +1,133 @@
+# GetHired tasks and roadmap
+
+Submission: **Thu 24 Dec 2026, 14:00**. We submit at 12:00 and keep two hours spare.
+How it is built: [system design](docs/system-design.md). Shared types: [`lib/contracts.ts`](lib/contracts.ts).
+This file replaces the team assignments and hour-by-hour schedule in `docs/implementation-plan.md`. Its acceptance scenarios and demo script still apply.
+
+## Who owns what
+
+| | Mohamed (@0xG1iTch) | Abderrahmane (@MasterSwords1) | Aymane (@shank187) |
+|---|---|---|---|
+| **Lane** | Agent and profile | Data, identity and matching | Community, its AI, and delivery |
+| **Why** | LLM apps, tool calling, evals, React | Node/TypeScript backends, data integrity, rules engine | Full-stack React and Node, wants backend and AI |
+| **AI part** | Agent, project-to-skills | none, on purpose: ranking must be exact | Story assistant, practice suggestion |
+| **Screens** | Profile, paths and preferences, opportunities, role, chat | none | Shell, sign-in, connections, experience, company, review |
+| **Folders** | `agent/`, `app/api/chat/`, `components/chat/`, `services/evidence.ts`, `app/(app)/{profile,paths,opportunities}/` | `supabase/`, `sources/`, `lib/supabase/`, `services/{identity,jobs,matching}.ts`, `app/auth/`, `app/api/connect/` | `services/{companies,experiences,stories,practice}.ts`, `app/(app)/{companies,experiences,review,connections}/`, `components/shell/`, `scripts/` |
+
+You own a folder: you decide inside it and you review PRs that touch it.
+
+## Shared between us
+
+| Shared thing | Keeper | Rule |
+|---|---|---|
+| `lib/contracts.ts` | all three | Frozen at checkpoint 0. A change needs both others to approve |
+| `supabase/migrations/` | Abderrahmane | One new file per change, never edit an old one. Aymane writes the community tables, Abderrahmane reviews |
+| `fixtures/paths.json` (skill list) | Abderrahmane | The only skill names allowed anywhere |
+| `fixtures/*.json` (demo data) | Aymane | Fictional and labelled as such |
+| `components/ui/` (shadcn) | Aymane | Add components freely, don't restyle them |
+| Role page | Mohamed | Aymane supplies the "Others encountered" and practice blocks as components |
+| `.env.example` | whoever adds a variable | Names only. Real keys go through a private channel, never git or the group chat |
+| `main` | all three | Always deploys. Short branches, one PR per task, one review |
+
+Who waits for whom, so stub these first:
+
+| Function | Made by | Used by |
+|---|---|---|
+| `getViewer` | Abderrahmane | everyone |
+| `listProjects` | Abderrahmane | Mohamed (evidence) |
+| `listEvidence` | Mohamed | Abderrahmane (matching) |
+| `getPlacementSummaries` | Aymane | Abderrahmane (ranking) |
+| `findOpenings`, `explainMatch` | Abderrahmane | Mohamed (screens, agent), Aymane (practice) |
+| `getExperiences`, `suggestPractice` | Aymane | Mohamed (agent, role page) |
+
+**Stub rule:** by checkpoint 1 every function above exists and returns fixture data in the contract's shape. Nobody waits for the real one.
+
+## Roadmap
+
+| Checkpoint | When | The deployed app can |
+|---|---|---|
+| **0. Setup** | Tue 20:00 | Open on a public URL; keys work; contracts frozen; 42 offers decided |
+| **1. Skeleton** | Wed 01:00 | Sign in, see a ranked fixture shortlist, get one streamed tool answer in chat |
+| *sleep* | 01:00 to 08:00 | |
+| **2. Personal** | Wed 14:00 | Import projects, confirm evidence, choose a path, see the shortlist change |
+| **3. Community** | Wed 21:00 | Publish a story after review, move a close tie with a third contribution, get a cited practice tip |
+| **4. Feature freeze** | Thu 01:00 | Pass one full run of the acceptance scenarios, failures listed |
+| *sleep* | 01:00 to 07:00 | |
+| **5. Ready** | Thu 10:00 | Run the demo twice in a row without help; backup video recorded |
+| **6. Submitted** | Thu 12:00 | Submission sent and opened from another device |
+
+At each checkpoint: 15 minutes together, on the deployed app, not on a laptop. Not there? Cut from the list below, don't move the checkpoint.
+
+## A task is finished when
+
+1. Its "Done when" line is true on the **deployed** app.
+2. Type check, lint and tests pass in CI.
+3. New logic has a test. New user data has an RLS policy, tried with a second account.
+4. Loading, empty and error states exist, and it works at phone width and by keyboard.
+5. Fictional data is labelled.
+6. One teammate reviewed the PR, and the box here is ticked in that same PR.
+
+## Tasks
+
+### Setup, until Tue 20:00
+
+- [ ] **S1 · Aymane** · Scaffold Next.js, Tailwind, shadcn/ui, `.nvmrc` with Node 24, CI, Vercel. **Done when** a commit from each of the three of us reaches the public URL.
+- [ ] **S2 · Abderrahmane** · Supabase project, GitHub OAuth app, first migration (`profiles`, `provider_identities`, `projects`, `evidence`, `sources`, `jobs`) with RLS. **Done when** all three can connect and user B reads none of user A's rows.
+- [ ] **S3 · Mohamed** · Model key with a spending limit; register the 42 app; call `/v2/me` and `/v2/offers`. **Done when** the results are written under "Decisions" below, including live offers yes or no.
+- [ ] **S4 · All** · Read `lib/contracts.ts` together for 20 minutes. **Done when** all three have approved it.
+
+### Abderrahmane: data, identity and matching
+
+- [ ] **A1** · GitHub sign-in, `getViewer`, protected pages. *Needs S1, S2.* **Done when** signed-out visitors land on sign-in and the session survives a refresh.
+- [ ] **A2** · Matching engine as pure functions. *Needs S4.* **Done when** tests show 82.9 with history above 84.0 without, 78.0 below both, empty parts rescaled, and "fit only" ignoring history.
+- [ ] **A3** · Link 42 and import projects; token discarded. *Needs S3, A1.* **Done when** it works with a real account, a wrong `state` is refused, a failure can be retried, and one 42 account can't be linked to two users.
+- [ ] **A4** · Import chosen public GitHub repos. *Needs A1.* **Done when** importing twice creates no duplicates and a 42 failure leaves GitHub data alone.
+- [ ] **A5** · Job catalogue import through the source policy, 12 or more jobs. *Needs S2.* **Done when** tests reject a non-Moroccan job, an unknown country, an expired job and a source without `store`.
+- [ ] **A6** · Path list and `suggestPaths` (at least backend, systems, DevOps). *Needs the `listEvidence` stub.* **Done when** it returns up to three paths with evidence and an uncertainty, and still answers with no evidence.
+- [ ] **A7** · `findOpenings` and `explainMatch` on real data. *Needs A2, A5, M3, Y3.* **Done when** rejecting the HTTP evidence changes the shortlist on the deployed app.
+- [ ] **A8** · Access test with two accounts. *Needs Y4.* **Done when** a script requests every private table and record by ID as the wrong user and gets nothing.
+
+### Mohamed: agent and profile
+
+- [ ] **M1** · Chat panel and `/api/chat` with one tool on fixtures. *Needs S1, S3.* **Done when** the answer streams on the deployed app with its tool step shown.
+- [ ] **M2** · Opportunities list and role page on fixtures, then real data. *Needs S4, later A7.* **Done when** the three sections (employer asks, you can show, others encountered) show their sources, and going back keeps the list position.
+- [ ] **M3** · Project to skills: proposals with a source, then confirm or reject on the profile screen. *Needs A4 or its stub.* **Done when** invented files and unknown skills are dropped by code, and adding by hand works with the model off.
+- [ ] **M4** · Paths and preferences screens. *Needs A6.* **Done when** the student can override the suggestion and the shortlist updates.
+- [ ] **M5** · All seven tools, the context chip, the step and time limits, stop and retry. *Needs A7, Y6.* **Done when** "prepare me for the second role" uses the list on screen and links a real source.
+- [ ] **M6** · Agent checks: 20 prompts with expected tools, including 3 with instructions hidden in a job or story. *Needs M5.* **Done when** at least 18 pass and all 3 hidden instructions are ignored.
+
+### Aymane: community, its AI, and delivery
+
+- [ ] **Y1** · App shell, navigation, sign-in and connections screens, chat slot. *Needs S1.* **Done when** every section opens on desktop and phone, and each connection shows its own status.
+- [ ] **Y2** · Community tables, companies with aliases, short experience form with skip. *Needs S2.* **Done when** save and skip both lead on to the profile, and a second account can't see the record.
+- [ ] **Y3** · `getPlacementSummaries` and the consent switch. *Needs Y2.* **Done when** tests show interviews and unstarted offers don't count, duplicates count once, 2 people stay hidden, and removing consent hides the count again.
+- [ ] **Y4** · Stories: draft, preview, submit, review, approve, report, withdraw. *Needs Y2.* **Done when** readers see approved text only, never the author, and withdrawal removes it at once.
+- [ ] **Y5** · Company page and the "Others encountered" block. *Needs Y4.* **Done when** it filters by field and shows "Limited shared history" when empty.
+- [ ] **Y6** · AI practice suggestion with sources. *Needs Y4, `explainMatch`.* **Done when** every suggestion links an approved story or the listing, a withdrawn story is never cited, and the template appears with the model off.
+- [ ] **Y7** · AI story assistant: free text into fields, names flagged for removal. *Needs Y4.* **Done when** a quote missing from the original is refused by code and nothing is saved without the contributor's click.
+- [ ] **Y8** · Demo data, reset script, three-minute script, backup video. *Needs checkpoint 3.* **Done when** reset then demo works twice in a row and touches fictional records only.
+
+### Together, from Thu 01:00
+
+- [ ] **T1** · Run every acceptance scenario in `docs/implementation-plan.md`, each of us testing someone else's lane.
+- [ ] **T2** · Fix failures only. No new features.
+- [ ] **T3** · Submission text and links, checked against the judging criteria.
+
+## If we are late, cut in this order
+
+1. Story assistant (Y7); the normal form stays
+2. Live 42 offers; the labelled catalogue stays
+3. GitHub import (A4); 42 projects and manual entry stay
+4. Reporting a story, and editing an approved one
+5. Preferences beyond engagement type and city
+
+Never cut: RLS, consent and withdrawal, the tie-break, sources on every answer, labels on fictional data.
+
+## Decisions
+
+| When | Decision | By |
+|---|---|---|
+| 22 Dec | GitHub to sign in; 42 linked through our own route | proposed in the system design |
+| | Live 42 offers: yes or no | S3 |
+| | Model and provider | S3 |
+| | Judging criteria and submission format | ? |

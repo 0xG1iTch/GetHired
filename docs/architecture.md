@@ -2,6 +2,8 @@
 
 [Product overview](../README.md) · [UI and UX](ui-ux.md) · [Job sourcing](job-sourcing.md) · [Build plan](implementation-plan.md)
 
+> **Updated 22 Dec 2026:** the version we build is in [system-design.md](system-design.md), which wins where the two differ.
+
 This is the proposed implementation direction. The repository is not yet a running application. Resolve provider credentials and pin compatible dependency versions during setup.
 
 **Stack and boundaries**
