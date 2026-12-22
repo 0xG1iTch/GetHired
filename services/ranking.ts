@@ -1,0 +1,116 @@
+// Owner: Aymane. A2: the matching engine as pure functions (docs/system-design.md "Matching", ARCH-38 to ARCH-42).
+// No database, no model, no clock: the same input always gives the same order (ARCH-40). A7 feeds it real data in matching.ts.
+// Source policy, entitlement and geography come first and live in one place, the policy service (A5, SRC-01 to SRC-12):
+// pass only jobs it allowed. This file applies the rest of ARCH-38: active state, then the student's hard constraints.
+import { AppError, type CareerPath, type Evidence, type Job, type Match, type PlacementSummary, type Preferences } from "@/lib/contracts";
+
+// Prototype guesses (system-design: "The weights are prototype guesses"), kept in one place so they can be tuned (§7.2).
+export const WEIGHTS = { path: 30, skills: 35, evidence: 25, preferences: 10 } as const;
+export const BAND_WIDTH = 5; // Match.band is floor(fit / 5) in lib/contracts.ts
+
+export type Parts = Match["parts"];
+export type Student = { path: CareerPath | null; evidence: Evidence[]; preferences: Preferences };
+
+/** Active state and hard constraints. `null` = excluded: never returned, not even as "needs confirmation". */
+export function eligibility(job: Job, engagement: Job["engagement"], today: string): Match["eligibility"] | null {
+  if (job.expiresOn !== null && job.expiresOn < today) return null; // ISO dates compare as text; open on its last day
+  if (job.engagement !== engagement) return null;
+  if (job.educationText !== null) return "needs-confirmation"; // a condition we can't check: quote it, keep it out of the ranking
+  return "eligible";
+}
+
+/** Skill -> IDs of the evidence that shows it. Only evidence the student confirmed counts (ARCH-34). */
+function confirmedBySkill(evidence: Evidence[]): Map<string, string[]> {
+  const bySkill = new Map<string, string[]>();
+  for (const e of evidence) if (e.status === "confirmed") bySkill.set(e.skill, [...(bySkill.get(e.skill) ?? []), e.id]);
+  return bySkill;
+}
+
+const ratio = (hits: number, total: number) => (total === 0 ? null : hits / total);
+
+/**
+ * Soft preferences part: met preferences / preferences the student set, or null when none is set.
+ * Engagement is not here: it is a hard filter in eligibility().
+ * A preference is set when it has a value: `cities` non-empty, `startFrom` or `minMonthlyMad` not null.
+ * `remoteOk` is not a preference of its own; it can only widen what meets `cities`.
+ */
+export function scorePreferences(job: Job, prefs: Preferences): number | null {
+  // The denominator is what the student set, so a value the listing leaves out counts as not met: vagueness earns nothing.
+  const met: boolean[] = [];
+  if (prefs.cities.length > 0) {
+    const remote = prefs.remoteOk && (job.remote === "morocco-only" || job.remote === "wider");
+    const city = job.city?.trim().toLowerCase();
+    met.push(remote || prefs.cities.some((c) => c.trim().toLowerCase() === city));
+  }
+  if (prefs.startFrom !== null) met.push(job.startsOn !== null && job.startsOn >= prefs.startFrom);
+  if (prefs.minMonthlyMad !== null) met.push(job.monthlyMad !== null && job.monthlyMad >= prefs.minMonthlyMad);
+  return met.length === 0 ? null : met.filter(Boolean).length / met.length;
+}
+
+/** Each part from 0 to 1, or null when the category is empty (left out and rescaled). */
+export function scoreParts(job: Job, student: Student): Parts {
+  const shown = confirmedBySkill(student.evidence);
+  const { path } = student;
+  return {
+    path: path === null ? null : job.field === path.field ? 1 : path.relatedFields.includes(job.field) ? 0.5 : 0,
+    skills: ratio(job.requiredSkills.filter((s) => shown.has(s)).length, job.requiredSkills.length),
+    // A task is covered when a confirmed project shows the same slug (TASKS.md: jobs list task slugs, no free text).
+    evidence: ratio(job.tasks.filter((t) => shown.has(t)).length, job.tasks.length),
+    preferences: scorePreferences(job, student.preferences),
+  };
+}
+
+/** Weighted sum over the parts that aren't empty, rescaled to 100 and rounded to one decimal. */
+export function fitScore(parts: Parts, weights: Record<keyof Parts, number> = WEIGHTS): number {
+  let points = 0;
+  let total = 0;
+  for (const key of Object.keys(weights) as (keyof Parts)[]) {
+    const part = parts[key];
+    if (part === null) continue;
+    points += weights[key] * part;
+    total += weights[key];
+  }
+  return total === 0 ? 0 : Math.round((points / total) * 1000) / 10;
+}
+
+/** One job for one student. `placement` is the company's summary for the job's own field, from the community service. */
+export function matchJob(job: Job, student: Student, placement: PlacementSummary, today: string): Match | null {
+  const status = eligibility(job, student.preferences.engagement, today);
+  if (status === null) return null;
+  // History from another company or field would move the job for the wrong reason (ARCH-41: same-field history only).
+  if (placement.companyId !== job.companyId || placement.field !== job.field) {
+    throw new AppError("invalid", "Placement summary is for another company or field");
+  }
+  const shown = confirmedBySkill(student.evidence);
+  const parts = scoreParts(job, student);
+  const fit = fitScore(parts);
+  return {
+    job,
+    eligibility: status,
+    fit,
+    band: Math.floor(fit / BAND_WIDTH),
+    parts,
+    met: job.requiredSkills.filter((s) => shown.has(s)).map((skill) => ({ skill, evidenceIds: shown.get(skill)! })),
+    missing: job.requiredSkills.filter((s) => !shown.has(s)), // stays visible even on a high score (§7.2)
+    insufficientDetail: job.requiredSkills.length === 0 && job.tasks.length === 0,
+    placement,
+  };
+}
+
+/**
+ * Default order (ARCH-41): band, then visible same-field history (yes or no, never the count), then exact fit, then newest.
+ * Fit only drops the history step. "Needs confirmation" and "insufficient detail" go after the ranked list.
+ */
+export function rankMatches(matches: Match[], opts: { fitOnly?: boolean } = {}): Match[] {
+  const outside = (m: Match) => (m.eligibility !== "eligible" || m.insufficientDetail ? 1 : 0);
+  const history = (m: Match) => (!opts.fitOnly && m.placement.visible ? 1 : 0);
+  return matches.toSorted(
+    (a, b) =>
+      outside(a) - outside(b) ||
+      b.band - a.band ||
+      history(b) - history(a) ||
+      b.fit - a.fit ||
+      b.job.postedOn.localeCompare(a.job.postedOn) ||
+      a.job.id.localeCompare(b.job.id), // last resort, so equal jobs never swap between calls
+  );
+}

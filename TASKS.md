@@ -48,7 +48,7 @@ Abderrahmane left on 22 Dec. The A tasks keep their codes (A1 to A8) so cards, b
 | **Why** | Has the 42 developer access; LLM apps, tool calling, evals | Full-stack, wants backend and AI; ranking uses the company counts |
 | **AI part** | Agent, project-to-skills | Story assistant, practice suggestion. Ranking has none, on purpose: it must be exact |
 | **Screens** | Profile, paths and preferences, opportunities, role, chat | Shell, sign-in, connections, experience, company, review |
-| **Folders** | `agent/`, `sources/`, `app/api/{chat,connect}/`, `app/auth/`, `components/chat/`, `services/{identity,evidence,jobs,paths}.ts`, `lib/oauth.ts`, `app/(app)/{profile,paths,opportunities}/` | `supabase/`, `lib/supabase/`, `services/{matching,companies,experiences,stories,practice}.ts`, `app/(app)/{companies,experiences,review,connections}/`, `components/shell/`, `scripts/` |
+| **Folders** | `agent/`, `sources/`, `app/api/{chat,connect}/`, `app/auth/`, `components/chat/`, `services/{identity,evidence,jobs,paths}.ts`, `lib/oauth.ts`, `app/(app)/{profile,paths,opportunities}/` | `supabase/`, `lib/supabase/`, `services/{matching,ranking,companies,experiences,stories,practice}.ts`, `app/(app)/{companies,experiences,review,connections}/`, `components/shell/`, `scripts/` |
 
 Every service already exists as a placeholder on fictional data (`services/identity.ts`, `evidence.ts`, `matching.ts`, `community.ts`). Replace yours behind the same functions. `community.ts` stays the entry point for companies, experiences, stories and practice. `suggestPaths` is written in `services/paths.ts` and called from `matching.ts`, so we don't edit the same file.
 Start everything: `make` (needs Docker running, and Node 24 through nvm). It prints the addresses, and moves to free ports when one is busy. `make docker` runs the production image, `make stop` stops everything, `make check` before a pull request, `make help` lists the rest.
@@ -155,7 +155,7 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 
 ### Aymane: ranking, community, its AI, and delivery
 
-- [ ] **A2** · Matching engine as pure functions. *Needs S4.* **Done when** tests show 82.9 with history above 84.0 without, 78.0 below both, empty parts rescaled, and "fit only" ignoring history.
+- [x] **A2** · Matching engine as pure functions. *Needs S4.* **Done when** tests show 82.9 with history above 84.0 without, 78.0 below both, empty parts rescaled, and "fit only" ignoring history.
 - [ ] **A7** · `findOpenings` and `explainMatch` on real data. *Needs A2, A5, M3, Y3.* **Done when** rejecting the HTTP evidence changes the shortlist on the deployed app.
 - [ ] **A8** · Access test with two accounts. *Needs Y4.* **Done when** a script requests every private table and record by ID as the wrong user and gets nothing.
 - [x] **Y1** · App shell, navigation, sign-in and connections screens, chat slot. *Needs S1.* **Done when** every section opens on desktop and phone, and each connection shows its own status.
