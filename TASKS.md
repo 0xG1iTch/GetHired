@@ -105,7 +105,7 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 | Wed 01:00 | M1, A1, M2 on fixtures | S2 first, Y1, A2 | stubs |
 | Wed 14:00 | A3, A5, M3 | Y2, Y3, A7 | |
 | Wed 21:00 | A6, M4, M2 on real data, M5 | Y4, Y6, Y5 | |
-| Thu 01:00 | A4, M6 | A8, Y7 | T1 |
+| Thu 01:00 | A4, M6 | A8, Y9, Y7 | T1 |
 | Thu 10:00 | help with T2 | Y8 | T2 |
 | Thu 12:00 | | | T3 |
 
@@ -166,6 +166,7 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 - [ ] **Y6** · AI practice suggestion with sources. *Needs Y4, `explainMatch`.* **Done when** every suggestion links an approved story or the listing, a withdrawn story is never cited, and the template appears with the model off.
 - [ ] **Y7** · AI story assistant: free text into fields, names flagged for removal. *Needs Y4.* **Done when** a quote missing from the original is refused by code and nothing is saved without the contributor's click.
 - [ ] **Y8** · Demo data, reset script, three-minute script, backup video. *Needs checkpoint 3.* **Done when** reset then demo works twice in a row and touches fictional records only.
+- [ ] **Y9** · Full UI and UX design pass over the real screens. The look from Y1 is version 1. Mohamed reviews changes to their own screens. *Needs Y5, M2, M4.* **Done when** the demo path looks like one product on laptop and phone, with no sideways scrolling and no accessibility errors.
 
 ### Together, from Wed night
 
