@@ -119,7 +119,7 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 | Find a role | A2, A5, A7, M2 |
 | Learn from students | Y2, Y3, Y4, Y5, Y7 |
 | Prepare with the agent | M1, M5, M6, Y6 |
-| Foundation and delivery | S1 to S4, A8, Y8, T1 to T3 |
+| Foundation and delivery | S1 to S4, A8, Y8, Y9, T1 to T3 |
 
 ## A task is finished when
 
