@@ -2,43 +2,56 @@
 
 > Turn your 1337 projects into career opportunities, and learn from the students who got there before you.
 
+**Status** — planning repository. This repository holds specifications only. No application code exists yet.
+**Audience** — product, design, engineering and demo team.
+**Build assumption** — four teammates and 48 elapsed hours. A 24-hour fallback exists in the [implementation plan](docs/implementation-plan.md).
+**Date** — 22 December 2026.
+
+---
+
+## 1. Product summary (informative)
+
 GetHired is an agentic career platform for 1337 students and alumni. It helps students understand which career paths fit their work, find relevant internships and junior jobs, and prepare using firsthand experiences from other 1337 applicants and employees.
 
-The product connects three kinds of information. Intra and GitHub describe the student's learning and projects. Job offers describe what employers need. Community contributions describe where 1337 students have worked and what they encountered during recruitment.
+The product joins three distinct sources of information.
 
-**Project status**
+| Source | What it can tell a student | Limit |
+|---|---|---|
+| 42 Intra, selected GitHub projects and the student's corrections | What the student studied, what they personally built and which roles use that work | A team repository alone cannot establish individual ownership. |
+| Firsthand 1337 experiences | Where people report working, in which fields, how they applied and what they encountered | One account cannot establish a company-wide policy or guarantee a repeat process. |
+| Dated job and internship listings | Which roles are advertised, what the employer asks for and where to apply | A company can have 1337 alumni and no current openings. |
 
-This repository currently documents the planned hackathon MVP. The flows and capabilities below describe the intended product. Integration access, live coverage and implementation status will be recorded as the team builds it.
+A student who built a shell, an HTTP server or a containerized application can still ask: which internship should I apply for, and which part of my work proves I can do it? Company knowledge is also scattered across private conversations. GetHired makes that knowledge available through voluntary contributions.
 
-**Why we are building this**
+The first release proves one thing: the combination of confirmed student work and community knowledge improves a real choice. Success means a student can name a relevant role, explain why it fits, and identify one thing to prepare.
 
-A student may have built a shell, an HTTP server or a containerized application and still struggle to answer a practical question. Which internship should I apply for, and which part of my work proves I can do it?
-
-Company knowledge is also scattered across private conversations. One student knows how a technical interview went. Another knows which team welcomed a 1337 intern. GetHired makes that experience available to the next applicant through voluntary contributions.
-
-Our goal is for a student to leave their first session with a direction, a relevant opportunity and a concrete preparation action.
-
-**Who uses GetHired**
+### Who GetHired serves (informative)
 
 | Student | What they need |
 |---|---|
-| Looking for a first internship | Career guidance, relevant offers and help explaining their projects |
-| Already working or previously employed | A way to share their company, field and experience, and explore their next role |
+| Looking for a first internship | Career guidance, relevant offers and help explaining projects |
+| Working or previously employed | A way to share company, field and experience, and explore a next role |
 | Applied or interviewed without joining | A way to share interview stages, assessment themes and advice |
 
-These are different journeys within one account. Sharing an experience is always optional, and students with no experience get the same access to discovery.
+These are journeys within one account. Sharing is optional. Students with no experience get the same access to discovery.
 
-**The student journey**
+### First-release scope (informative)
 
-1. **Register and connect.** The student creates an account and connects 42 Intra and GitHub. They choose which available projects and public repositories to include. Each connection has its own status so a failed import does not erase other work.
-2. **Add experience early.** While the profile imports run, we ask whether the student has worked, interned or applied at a company. A short entry captures the company, role, field, approximate date and outcome. They can skip or keep the record private. Detailed stories can come later.
-3. **Confirm personal contributions.** GetHired translates projects into possible skills and shows the supporting evidence. The student confirms what they personally built. For example, they can claim the HTTP parser in a shared Webserv project while leaving out a teammate's socket implementation.
-4. **Explore career directions.** The agent suggests up to three paths with reasons and uncertainties. Backend engineering, systems programming and DevOps are possible directions, depending on the student's actual work. The student can choose another interest and revise their path later.
-5. **Define the search.** The student chooses internship or junior job, field, location, availability and preferences such as compensation. They can use controls or describe the goal in chat.
-6. **Discover opportunities.** The shortlist combines career fit, skills, project evidence and preferences. Relevant 1337 work history can help distinguish closely matched roles. Every result explains what supports it and what remains unknown.
-7. **Learn about the company.** The student reads approved experiences about application routes, interview stages, question themes, coding assessment formats, responsibilities and mentorship. Reports remain attached to a role and approximate year.
-8. **Prepare and apply.** The agent suggests one useful next action based on the student's gaps and available sources. The student follows the required application link and submits externally.
-9. **Return and contribute.** A student can report a later interview, unanswered application, rejection, offer or started internship. They choose whether that experience remains private, contributes to grouped statistics or becomes a published story.
+- **Job pools.** Two pools: 42 Network offers available to the student, and external offers located in Morocco. The first build can start with a small, permitted Moroccan catalogue. Scaling to more sources is a design constraint, not an MVP requirement. See [job sourcing](docs/job-sourcing.md).
+- **Career paths.** Backend engineering, systems programming, DevOps and infrastructure, frontend engineering, full-stack engineering.
+- **Agent.** A contextual assistant beside the workspace. It reads, compares, explains and prepares previews. Explicit user actions control all changes.
+
+### Student journey (informative)
+
+1. **Register and connect.** Create an account, then connect 42 Intra and GitHub. Choose which projects and public repositories to include.
+2. **Add experience early.** While imports run, answer whether you have worked, interned or applied at a company. This is optional and can be skipped.
+3. **Confirm contributions.** Confirm what you personally built. For example, claim the HTTP parser in Webserv and leave out a teammate's socket implementation.
+4. **Explore career directions.** Get up to three paths with reasons and uncertainties. Choose one, or pick another field.
+5. **Define the search.** Set role type, field, location, start period and compensation preferences, through controls or chat.
+6. **Discover opportunities.** Read the ranked shortlist. Every result explains supporting evidence and remaining unknowns.
+7. **Learn about the company.** Read approved experiences: application routes, stages, topics, assessment formats, responsibilities and mentorship.
+8. **Prepare and apply.** Follow a sourced preparation action and open the original offer. GetHired never submits an application.
+9. **Return and contribute.** Report a later outcome and choose what to share: keep private, add to grouped totals, or publish a story.
 
 ```mermaid
 flowchart TD
@@ -54,56 +67,98 @@ flowchart TD
     I --> F
 ```
 
-**How the agent fits**
+---
 
-The agent accompanies a usable platform. Students can browse, filter, edit and contribute through ordinary screens. They can also ask the agent to carry out a sequence of steps and bring the relevant result into the workspace.
+## 2. Normative product rules
 
-> Find me a backend internship in Casablanca at a company where 1337 students have worked, then tell me what I should prepare.
+The keywords **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are used as defined in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174). See section 4 for the full convention.
 
-For that request, the agent consults the confirmed profile, searches eligible offers, checks comparable community history, explains the matches and opens an opportunity with a preparation suggestion. It remembers the selected role and preferences so follow-ups such as “Why this one?” have a clear meaning.
-
-The agent can ask focused questions when evidence is missing. It shows where an answer came from and proposes changes for review. The student controls profile corrections, publishing and external applications.
-
-The first version demonstrates agency through coordinated actions within a session. Recurring discovery and proactive notifications are planned enhancements.
-
-**The community knowledge**
-
-Company pages are organized around useful experience. Students can describe how they applied, the stages they reached, topics they discussed, the format of a coding assessment and what they learned while working there.
-
-Employment history and interview history serve different purposes. Only someone who confirms starting a job or internship can contribute to a placement count. An interview account can still improve preparation. A report of no reply does not prove rejection or explain its cause.
-
-Company information is field-specific wherever the data supports it. A report about backend internships cannot establish hiring experience in DevOps. Missing reports mean limited shared information. Past placements do not guarantee a future offer.
-
-Private records, permission to contribute to grouped totals and permission to publish a story are separate choices. Contributors preview their text, can withdraw it and can update outcomes. Public stories exclude identifying details and confidential assessment material.
-
-**Where opportunities come from**
-
-- **42 Network** contains worldwide offers available through the approved Intra integration and the student's access.
-- **Morocco** contains external listings located in Morocco, including remote positions explicitly restricted to Morocco under our initial scope.
-
-Every offer retains its source, freshness and required application link. We use permitted feeds, APIs and employer contributions. Partner results with limited reuse rights stay outside the permanent catalogue. See the [job sourcing plan](docs/job-sourcing.md) for the integration decisions still to resolve.
-
-**MVP priorities**
-
-| Priority | Features |
+| ID | Rule |
 |---|---|
-| Must have | Registration and both profile connections, optional early experience entry, editable evidence, career guidance, company directory, reviewed stories, sourced offers, explainable matching and the contextual agent |
-| Nice to have | Conversational story interviews, recurring searches, alerts, CV generation, comparisons, application tracking, mock interviews and learning quests |
-| Dropped | Automatic applications, universal company friendliness scores, predicted acceptance rates, compulsory contributions, referral credits, unauthorized scraping and confidential assessment banks |
+| PROD-01 | Contribution MUST be optional. "No experience yet", "skip" and "keep private" MUST all lead to the same guidance and discovery screens. |
+| PROD-02 | Records MUST be private by default. Permission to join anonymous totals and permission to publish a story MUST be separate choices. |
+| PROD-03 | Only a confirmed started job or internship counts as a placement. Interviews, rejections, unanswered applications and unstarted offers MUST NOT increase a placement count. |
+| PROD-04 | Placements MUST count distinct consenting accounts once per company and field. Groups below three contributors MUST be suppressed, including inside agent tool results and ranking. The overall count MUST be computed separately and MUST NOT be derived by summing fields. |
+| PROD-05 | Missing data MUST be treated neutrally. Show "Limited shared history", never a negative label. |
+| PROD-06 | Every path suggestion, match and preparation tip MUST show a visible source or a stated uncertainty. The app MUST NOT fabricate a source. |
+| PROD-07 | The agent MUST NOT link accounts, change profiles, publish, withdraw, delete or apply to jobs. Only explicit authenticated user actions MAY do these. |
+| PROD-08 | Employer requirements and applicant reports MUST stay visually and semantically separate. A past hire MUST NOT waive a stated eligibility requirement. |
+| PROD-09 | A fit score MUST NOT be presented as a hiring probability. Access MUST NOT require contribution, credits or payment. |
+| PROD-10 | Every stored offer MUST carry a source ID and MUST pass the source policy contract before reaching a student, the agent, the shared catalogue or an external model. |
+| PROD-11 | GetHired MUST NOT provide universal company ratings, predicted acceptance odds, automated applications or confidential assessment banks. |
+| PROD-12 | Demo and fixture data MUST be visibly labeled and isolated from real statistics. |
 
-The first release should prove that the combination of student work and community knowledge improves a real choice. Success means the student can name a relevant role, explain why it fits and identify something useful to prepare.
+The canonical requirement lists are in the numbered requirement tables of each document: `ARCH-nn` in [architecture](docs/architecture.md), `CON-nn` in [contracts](docs/contracts.md), `SRC-nn` in [job sourcing](docs/job-sourcing.md), `UX-nn` in [UI and UX](docs/ui-ux.md), `PLAN-nn` in the [implementation plan](docs/implementation-plan.md).
 
-**Example journey**
+---
 
-Mohamed confirms that he built an HTTP parser and configured Docker services. He chooses backend and finds two similarly suitable internships. Atlas Labs, a fictional company, has publishable reports of 1337 backend interns, which helps distinguish its offer. An approved applicant story mentions SQL joins. The agent suggests practicing that topic and points to the source. The original employer requirements remain visible, and Mohamed decides whether to apply.
+## 3. Project documents
 
-**Project documents**
+| Document | Purpose | Normative content |
+|---|---|---|
+| [Contracts](docs/contracts.md) | Shared Zod schemas, service calls, agent tool contracts, actions, events, component props, fixtures for parallel work | `CON-nn`, edge cases `CON-E1...` |
+| [Architecture](docs/architecture.md) | Stack, service boundaries, agent constraints, data model, counting, story lifecycle, security, scaling, open-source tools | `ARCH-nn`, edge cases `ARCH-E1...` |
+| [Job sourcing](docs/job-sourcing.md) | Geographic pools, source policy contract, connector lifecycle, normalization, deduplication, tools | `SRC-nn`, edge cases `SRC-E1...` |
+| [UI and UX](docs/ui-ux.md) | Screens, navigation, contribution states, agent interaction, accessibility, tooling | `UX-nn`, edge cases `UX-E1...` |
+| [Implementation plan](docs/implementation-plan.md) | Priorities, ownership, 48-hour schedule, acceptance tests, demo, release blockers, repo tooling | `PLAN-nn`, tests `T01...` |
+| [AGENTS.md](AGENTS.md) | Rules for coding agents and contributors, and a summary of runtime agent constraints | Hard rules, checks, definition of done |
 
-| Document | Purpose |
+`GetHired-PRD.md` in the repository root is the earlier draft. These documents replace it. If this file and a document conflict, the document's normative statement wins, and the conflict MUST be fixed in the same change.
+
+---
+
+## 4. Reading conventions (normative)
+
+### 4.1 Normative keywords
+
+- **Normative** text states requirements. Implementation and process MUST follow it.
+- **Informative** text gives context, rationale or examples. It does not add requirements.
+- Keywords appear in **bold uppercase**: **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **MAY**, **OPTIONAL**. Their meaning follows [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) as clarified by [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174).
+- Lowercase words such as "must" in prose are informative unless the sentence carries a bold keyword.
+- A **MUST** rule is a release blocker when violated. A documented gap is acceptable only for a Must-have feature that cannot be completed; it MUST be labeled in the demo and in the final report.
+
+### 4.2 Requirement IDs, edge cases and tests
+
+| Form | Meaning | Where |
+|---|---|---|
+| `PROD-nn` | Product rule | This file, section 2 |
+| `ARCH-nn` | Architecture, data, agent, security requirement | [architecture](docs/architecture.md) |
+| `CON-nn` | Shared schema, service, tool, event or component contract | [contracts](docs/contracts.md) |
+| `SRC-nn` | Sourcing and source policy requirement | [job sourcing](docs/job-sourcing.md) |
+| `UX-nn` | Interface and interaction requirement | [UI and UX](docs/ui-ux.md) |
+| `PLAN-nn` | Build, process and release requirement | [implementation plan](docs/implementation-plan.md) |
+| `<PREFIX>-E#` | Expected edge case and required solution | Edge-case section of each document |
+| `Tnn` | Acceptance test on the deployed build | [implementation plan](docs/implementation-plan.md) |
+| `A`, `B`, `C`, `D` | Team owner | [implementation plan](docs/implementation-plan.md) |
+
+### 4.3 Configurable build assumptions
+
+These values are initial choices, not validated hiring rules. They MUST be configurable in one place and MUST be covered by tests.
+
+| Setting | Initial value | Changed by |
+|---|---|---|
+| Fit weights | Career path 30, required skills 35, project evidence 25, soft preferences 10 | Config + matching tests |
+| Company tie band | Five points (for example 80.0–84.99) | Config + matching tests |
+| Aggregate display threshold | Three distinct contributors | Config + counting tests |
+| Placement window | Last three calendar years, including the current year | Config + counting tests |
+| Agent tool loop limit | Eight model steps | Config |
+| Agent execution timeout | Fixed per-run timeout | Config |
+| Contribution target time | Under one minute for a quick record | Rehearsal measurement |
+
+### 4.4 Reporting gaps
+
+When a requirement cannot be met in the hackathon window, the team MUST record: the requirement ID, what is missing, the visible label shown to users, and the fallback in use. A fixture, a stub or a simulated connection MUST NOT be described as a live integration.
+
+---
+
+## 5. References
+
+| Reference | Use in this project |
 |---|---|
-| [UI and UX](docs/ui-ux.md) | Screens, navigation, agent behavior, contribution states and responsive layouts |
-| [Job sourcing](docs/job-sourcing.md) | Worldwide Intra scope, Morocco filtering, candidate providers and source permissions |
-| [Architecture](docs/architecture.md) | Proposed stack, data model, matching, agent tools and updates |
-| [Implementation plan](docs/implementation-plan.md) | Priorities, ownership, build sequence, acceptance checks and demo |
+| [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) · [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) | Normative keywords in all documents |
+| [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) | Timestamp format for stored dates |
+| [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) | URI syntax for source and evidence links |
+| [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) | Application security baseline |
+| [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/) | Prompt injection and excessive agency threats for the agent |
 
-These documents replace earlier planning drafts for repository work. They describe a proposed build, with technical choices and the four-person, 48-hour schedule remaining working assumptions.
+Document-specific standards and tools are listed in each document.

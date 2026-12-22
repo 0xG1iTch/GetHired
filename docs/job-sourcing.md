@@ -1,70 +1,254 @@
-# GetHired job sourcing plan
+# GetHired job sourcing and policy specification (normative)
 
-[Product overview](../README.md) · [Architecture](architecture.md) · [Build plan](implementation-plan.md)
+[Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [UI and UX](ui-ux.md) · [Build plan](implementation-plan.md)
 
-This plan incorporates the source review performed on 22 December 2026. Provider availability and terms must be checked when activating an integration. No commercial subscription or distribution partnership has been established for this project.
+**Status** — proposed sourcing plan. No connector exists yet. Provider availability and terms MUST be checked when an integration is activated.
+**Conventions** — [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) keywords apply. Requirement IDs use the prefix `SRC`. Contracts are defined in [contracts](contracts.md).
+**Horizon** — the hackathon build focuses on Morocco external sources and the 42 Network pool available to the student. The design MUST allow more sources to be added without app or agent changes.
+**Terms notice** — no commercial subscription or distribution partnership exists for this project.
 
-**Geographic scope**
+---
+
+## 1. Geographic scope (normative)
 
 | Pool | Included offers | Access |
 |---|---|---|
-| 42 Network | Worldwide offers available to the application and student | Respect the integration agreement and individual entitlement |
-| Morocco | External jobs physically located in Morocco and remote roles explicitly restricted to Morocco | Respect each source's distribution conditions |
+| 42 Network (`network_42`) | Worldwide offers available to the application and the student | Respect the integration agreement and each student's entitlement |
+| Morocco (`morocco_external`) | External jobs physically located in Morocco, and remote roles explicitly restricted to Morocco | Respect each source's distribution conditions |
 
-Our initial interpretation of Morocco-only excludes broadly worldwide, MENA and multi-country remote roles from the external pool, even if applicants in Morocco are eligible. Provider nationality is not a filter. An international API may supply Moroccan jobs. Unknown geography waits for review.
+| ID | Requirement |
+|---|---|
+| SRC-01 | The Morocco pool MUST include only roles located in Morocco, or remote roles whose stated restriction is Morocco only. |
+| SRC-02 | Broadly worldwide, MENA and multi-country remote roles MUST stay out of the Morocco pool, even if applicants in Morocco are eligible. Provider nationality MUST NOT be a filter. An international API MAY supply Moroccan jobs. |
+| SRC-03 | A record with unknown country or unknown remote restriction MUST go to review and MUST NOT appear in any pool until classified. |
+| SRC-04 | The 42 Network pool MUST be filtered by the source policy and the individual student's entitlement. A role accessible to one student MUST NOT be exposed to another. |
+| SRC-05 | The UI MUST offer scope controls: **All eligible**, **42 Network** and **Morocco**. Each control MUST apply the pool rule on the server. |
 
-**Source priorities**
+---
 
-| Source | Intended use | Activation decision |
+## 2. Source policy contract (normative)
+
+The source policy is the permission record for one source. It is defined as `SourcePolicy` in [contracts](contracts.md#35-source-policy-and-job-owner-c).
+
+| Field | Meaning |
+|---|---|
+| `sourceId`, `name`, `scope`, `audience` | Identity and who may see records |
+| `capabilities` | Separate booleans: `retrieve`, `display`, `store`, `rank`, `sendToModel` |
+| `permissionReference`, `reviewDate`, `termsUrl`, `takedownContact` | Evidence of permission, review date, terms link and takedown path |
+| `retentionDays`, `attributionText`, `linkRule`, `rateLimitPerMinute`, `version` | Storage limit, required credit, link rule, fetch limit and policy version |
+
+| ID | Requirement |
+|---|---|
+| SRC-06 | Every source MUST have a `SourcePolicy` record with a permission reference and a review date before any record from it is stored, shown, ranked or sent to a model. |
+| SRC-07 | Permissions MUST be evaluated separately for retrieve, display, store, rank and `sendToModel`. Permission for one capability MUST NOT imply another. |
+| SRC-08 | Only the backend `policy.check` service MAY apply these decisions. The agent, UI and connectors MUST NOT override or skip a policy decision. |
+| SRC-09 | A missing, expired or ambiguous policy MUST fail closed: no store, no display, no ranking, no model access. The gap MUST be recorded for review. |
+| SRC-10 | If matching is allowed but external model processing is not resolved, matching MUST use permitted structured fields locally. Raw or full text MUST NOT be sent to a model. |
+| SRC-11 | If only display is allowed, records MUST stay in a transient partner-search view. They MUST NOT enter the shared catalogue, logs, public snippets, summaries, caches, another student's chat or any model prompt. |
+| SRC-12 | Restricted listings MUST NOT leak through company summaries, explanations, error messages, logs or dedupe groups. |
+| SRC-13 | Policy changes MUST increment `version`, keep an audit record and trigger recomputation of affected jobs, matches and caches (`source.policy_changed`). |
+| SRC-14 | Records MUST be deleted when their retention period ends or when the source requires removal. Deletion MUST refresh matches, ties and company openings. |
+
+---
+
+## 3. Source priorities and activation gates
+
+### 3.1 Source table (informative)
+
+| Source | Intended use | Activation gate |
 |---|---|---|
-| [42 Offers API](https://api.intra.42.fr/apidoc/2.0/offers.html) | Primary integration using GET /v2/offers and GET /v2/offers/:id | Test real app access, fields, pagination and country coverage. Confirm intended display, retention and processing against the applicable 42 agreement. |
-| Moroccan employers or career staff | Small permitted catalogue supplied through CSV, JSON or a posting form | Record permission, agreed fields, application destination and takedown contact. Build the form later if manual import suffices. |
-| [Jobdata API](https://jobdataapi.com/job-post-data-backfill-for-morocco/) | Evaluation of Morocco filtering and internship coverage | Limited public testing is available according to the reviewed [plans](https://jobdataapi.com/accounts/pricing/). Production use and ownership limitations require review before subscription. |
-| [Himalayas](https://himalayas.app/docs/remote-jobs-api) | Optional Morocco-only remote offers | Follow [API terms §113](https://himalayas.app/terms), including source credit, supplied application links, expiry handling and restrictions on redistribution. Check external model processing separately. |
-| [Optioncarrière partner search](https://www.optioncarriere.ma/partners/api) | Optional user-triggered partner search | The reviewed [free terms](https://www.optioncarriere.ma/partners/api/terms-and-conditions) restrict independent indexing and competing search uses. Confirm GetHired's use before enabling it. |
-| [Optioncarrière data API](https://www.optioncarriere.ma/recruiter/jobs-data-api) | Possible licensed production supply | Resolve permitted display, storage, ranking and processing before purchasing. |
-| [Stagiaires.ma](https://www.stagiaires.ma/contact), [Jobsquare](https://api.jobsquare.ma/) | Distribution partnership candidates | No unrestricted catalogue feed was established. Jobsquare's reviewed partner API serves a partner's own listings. |
-| ReKrute and Emploi.ma | Potential future agreements | Reviewed [ReKrute terms](https://www.rekrute.com/mentions-legales.html) and [Emploi.ma terms](https://www.emploi.ma/conditions-generales-utilisation) restrict public reuse. Keep automated ingestion off without a separate agreement. |
+| [42 Offers API](https://api.intra.42.fr/apidoc/2.0/offers.html) | Primary integration using `GET /v2/offers` and `GET /v2/offers/:id` | Test real app access, fields, pagination and country coverage. Confirm display, retention and processing against the 42 agreement. |
+| Moroccan employers or career staff | Small permitted catalogue via CSV, JSON or a posting form | Record permission, agreed fields, application destination and takedown contact. A manual import is enough first. |
+| [Jobdata API](https://jobdataapi.com/job-post-data-backfill-for-morocco/) | Evaluation of Morocco filtering and internship coverage | Limited public testing per the reviewed [plans](https://jobdataapi.com/accounts/pricing/). Review production use and ownership limits before any subscription. |
+| [Himalayas](https://himalayas.app/docs/remote-jobs-api) | Optional Morocco-only remote offers | Follow [API terms §113](https://himalayas.app/terms): credit, supplied application links, expiry handling, redistribution limits. Check external model processing separately. |
+| [Optioncarrière partner search](https://www.optioncarriere.ma/partners/api) | Optional user-triggered partner search | The reviewed [free terms](https://www.optioncarriere.ma/partners/api/terms-and-conditions) restrict independent indexing and competing search. Confirm GetHired's use before enabling. |
+| [Optioncarrière data API](https://www.optioncarriere.ma/recruiter/jobs-data-api) | Possible licensed production supply | Resolve permitted display, storage, ranking and processing before purchase. |
+| [Stagiaires.ma](https://www.stagiaires.ma/contact), [Jobsquare](https://api.jobsquare.ma/) | Distribution partnership candidates | No unrestricted catalogue feed exists. Jobsquare's partner API serves a partner's own listings only. |
+| ReKrute, Emploi.ma | Potential future agreements | Reviewed [ReKrute terms](https://www.rekrute.com/mentions-legales.html) and [Emploi.ma terms](https://www.emploi.ma/conditions-generales-utilisation) restrict public reuse. Automated ingestion MUST stay off without a separate agreement. |
 
-The [Intra terms](https://profile.intra.42.fr/legal/terms/6) reviewed for the project contain reuse and extraction restrictions. The existence of an endpoint alone does not settle the application's rights. A permitted student-facing integration can still require a restricted audience. Confirm the agreement with 1337 or 42 before describing live ingestion as ready. Keep labeled fixtures available for a demo if access remains unresolved.
+The [Intra terms](https://profile.intra.42.fr/legal/terms/6) contain reuse and extraction restrictions. The existence of an endpoint does not grant permission. Confirm the agreement with 1337 or 42 before describing live ingestion as ready. Keep labeled fixtures for the demo if access stays unresolved.
 
-**What the initial API checks established**
+### 3.2 Historical API samples (informative, not product metrics)
 
 | Anonymous request | Observed first page | Limit |
 |---|---|---|
-| Jobdata /api/jobs/?country_code=MA | Twenty records with Morocco as their only country, five tagged internships across fields | A single sample does not establish freshness, relevant volume or ongoing reliability. |
-| Himalayas /jobs/api/search?country=MA&exclude_worldwide=true | Twenty roles open to Morocco, only one with Morocco as its sole location restriction | Apply our own geography check after the provider filter. |
+| Jobdata `/api/jobs/?country_code=MA` | Twenty records with Morocco as their only country, five tagged internships across fields | One sample does not establish freshness, volume or reliability. |
+| Himalayas `/jobs/api/search?country=MA&exclude_worldwide=true` | Twenty roles open to Morocco, only one with Morocco as its sole location restriction | Apply the project's own geography check after the provider filter. |
 
-These are historical samples from the research session. Do not turn their counts into product metrics or assume the same results at demo time.
+Do not turn these counts into product metrics or assume the same results at demo time.
 
-**Connector lifecycle**
+### 3.3 Activation rules (normative)
 
-1. Register the source with its permission reference, allowed audience, retention period, attribution, rate limits and allowed uses.
-2. Fetch only through the documented or approved method. Keep credentials on the server.
-3. Normalize title, company, field, location, remote eligibility, employment type, required skills, preferred skills, education wording, application URL and relevant dates. Preserve missing values.
-4. Apply geography and audience rules before returning records to a student or an agent.
-5. Store only if permitted. Keep search-only partner results transient and out of the shared catalogue.
-6. Deduplicate by source ID, then group possible equivalents without losing each source's access and attribution obligations.
-7. Recheck availability before recommending an offer. Mark expired or removed records unavailable and remove restricted data when retention ends.
+| ID | Requirement |
+|---|---|
+| SRC-15 | A connector MUST NOT be enabled until its source table gate is satisfied and its policy record is reviewed. |
+| SRC-16 | Automated ingestion MUST NOT be built for sources whose terms forbid reuse (ReKrute, Emploi.ma, and any unnamed source without a documented method) unless a separate agreement is recorded. |
+| SRC-17 | Prototyping MUST NOT use real student sessions or credentials to reach any source. |
+| SRC-18 | [Reverse API Engineer](https://github.com/kalil0321/reverse-api-engineer) MAY be used only as an engineering aid outside the MVP, where the operator approves the method and the data use. It grants no permission. |
+| SRC-19 | Where automation is permitted, robots directives per [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309) and documented rate limits MUST be respected in addition to the policy record. |
 
-The application destination belongs to the source record. A provider may require its own application URL, so the interface says **Open original offer** or **Apply on source** rather than promising a direct employer link everywhere.
+---
 
-**Source policy contract**
+## 4. Connector lifecycle (normative)
 
-Store source ID, scope, audience, allowed operations, review date, permission reference, retention, attribution text and link rules. Treat permission to retrieve, display, store, rank and send to an external model as separate capabilities. Only the backend applies these decisions. The agent cannot override them.
+Each source has one connector in `sources/<sourceId>/` that returns normalized candidate records to the ingestion service. It does not write to the database or call the agent directly.
 
-If matching is allowed but external AI processing is unresolved, use permitted structured fields with local matching. If only display is allowed, keep the result in a partner-search view. Do not expose restricted listings through company summaries, logs, public snippets or another user's chat.
+1. **Register.** Create or update the `SourcePolicy`: permission reference, audience, capabilities, retention, attribution, rate limits, allowed uses.
+2. **Fetch.** Use only the documented or approved method. Keep credentials on the server. Respect rate limits, pagination and timeouts.
+3. **Normalize.** Map into the normalized fields in section 5. Preserve unknown values.
+4. **Apply geography and audience rules** before returning a record to a student or an agent.
+5. **Store only if permitted.** Search-only results stay transient and out of the shared catalogue.
+6. **Deduplicate** by source ID, then group possible equivalents without losing each source's access and attribution duties.
+7. **Recheck availability** before recommending. Mark expired or removed records unavailable. Delete restricted data when retention ends.
 
-**Partners without an API**
+| ID | Requirement |
+|---|---|
+| SRC-20 | Connectors MUST be pure fetch-and-normalize components: no direct database writes, no UI imports, no agent imports. Ingestion MUST validate every record against the `Job` contract before storing. |
+| SRC-21 | Connector fetches MUST validate URLs, allow only `http` or `https`, limit redirects and response size, apply a timeout, and parse content as data. Fetched content MUST NOT be executed (ARCH-72). |
+| SRC-22 | Foreign text (descriptions, titles, HTML) MUST be stored as bounded plain text, never rendered as HTML from the source unchanged. |
+| SRC-23 | Connector outputs MUST be deterministic for a fixed saved response, so tests can run on stored fixtures without network access. |
+| SRC-24 | The application destination belongs to the source record. The UI MUST say **Open original offer** or **Apply on source** rather than promising a direct employer link everywhere. |
+| SRC-25 | Manual imports MUST be labeled as manual and carry the reviewer and import date. |
+| SRC-26 | Each fetch MUST record `lastCheckedAt` and an outcome (success, partial, failed). Failed fetches MUST NOT fabricate data or a fresh timestamp. |
 
-Request a feed or export first. An approved careers page with structured data may be enough. If automation is explicitly permitted, agree on pages, frequency and withdrawal handling.
+---
 
-[Reverse API Engineer](https://github.com/kalil0321/reverse-api-engineer) remains an optional engineering aid outside the MVP. Use it only where the operator approves the method and data use. Its availability supplies no additional permission. Do not use real student sessions or credentials to prototype a connector.
+## 5. Normalized job record and deduplication (normative)
 
-**Partner request draft**
+The record shape is `Job` in [contracts](contracts.md#35-source-policy-and-job-owner-c). It includes: employer and title, role type (internship or junior job), field IDs, pool, locations, remote scope and restriction, employment type, education wording, compensation, required and preferred skills, responsibilities and tasks, original application URL, attribution, source ID, external ID, posting and deadline dates, last-check time, availability and demo flag.
+
+| ID | Requirement |
+|---|---|
+| SRC-27 | Deduplication MUST first use the stable pair `(sourceId, externalId)`. Re-fetching MUST update the same record idempotently. |
+| SRC-28 | Equivalent jobs from different sources MAY be grouped. The group MUST keep each source's application link, attribution, visibility and retention rule. Losing a source's attribution or access rule is forbidden. |
+| SRC-29 | If one source expires or removes a job that another source still provides, only the active source's listing stays visible. |
+| SRC-30 | Canonical URLs MAY be used for equivalence grouping after stripping tracking parameters, but MUST NOT replace the source's required application destination in `applicationUrl`. |
+| SRC-31 | Unknown fields MUST stay unknown (`null`), never filled from another source's record in the same group. |
+| SRC-32 | Company IDs MUST use the canonical company registry and approved aliases. An ambiguous employer name MUST be held out until reviewed (ARCH-E6). |
+| SRC-33 | Skill and field IDs MUST come from the shared vocabulary. A model-assisted extraction MUST return schema-valid values and MUST NOT bypass policy or expose restricted text. |
+| SRC-34 | Every stored job MUST carry `isDemo`. Demo records MUST NEVER enter live matches, statistics or company counts. |
+
+---
+
+## 6. Geography filter (normative decision table)
+
+| Case | Morocco pool | Network pool |
+|---|---|---|
+| On-site or hybrid role with country `MA` | Include | Only if the 42 source provides it |
+| Remote role with restriction `morocco_only` | Include | Only if the 42 source provides it |
+| Remote role with restriction `worldwide` | Exclude | Subject to 42 policy and entitlement |
+| Remote role with restriction `mena` or multi-country | Exclude | Subject to 42 policy and entitlement |
+| Role outside Morocco | Exclude | Subject to 42 policy and entitlement |
+| Country or remote restriction unknown | Quarantine for review | Quarantine for review |
+
+The check MUST live in one server function used by every connector, query and agent tool.
+
+---
+
+## 7. Frameworks and tools (normative)
+
+All tools MUST be open source under an OSI-approved license. The connector layer is TypeScript inside the shared repository.
+
+| Purpose | Tool | License | Constraint it enforces |
+|---|---|---|---|
+| Connectors and normalization | TypeScript strict, Node.js `fetch` | Apache-2.0 / MIT | Typed normalized output; no dynamic code execution |
+| Feed and payload validation | Zod schemas from [contracts](contracts.md) | MIT | Rejects malformed or extra fields before storage or display |
+| CSV partner catalogues | `csv-parse` | MIT | RFC 4180 CSV parsing, bounded rows and columns, no formula evaluation |
+| XML or RSS feeds (if approved) | `fast-xml-parser` | MIT | Data-only parsing, no entity expansion abuse |
+| HTTP client extension (if needed) | `undici` | MIT | Timeouts, redirect limits, response size limits |
+| robots directive evaluation | RFC 9309 evaluator (in-house, or an OSI-licensed parser) | — | Crawl restrictions applied only where crawling is approved; never grants permission |
+| Scheduling | `pg_cron` now, Graphile Worker later | PostgreSQL License / MIT | Bounded cadence per policy; idempotent job runs; no SSPL dependency (ARCH-03) |
+| Tests | Vitest with saved response fixtures | MIT | Offline, repeatable connector tests; policy-deny tests |
+| Browser automation (only if an operator later approves it) | Playwright | Apache-2.0 | Runs only against approved pages and rates; never with student sessions |
+
+Enforcement rules:
+
+| ID | Requirement |
+|---|---|
+| SRC-35 | All required sourcing tools MUST be open source. Closed aggregator SDKs or source-available-only schedulers MUST NOT be required dependencies. |
+| SRC-36 | A connector MUST NOT write to the database directly or import `agent/`, `app/` or `components/`. Ingestion MUST be the only write path. |
+| SRC-37 | Policy checks MUST run before return, before storage and before any model call. A test MUST assert deny-by-default for a missing policy. |
+| SRC-38 | Connector tests MUST use saved fixtures and MUST NOT contact live sources in CI. |
+| SRC-39 | Secrets and source credentials MUST come from server environment variables and MUST NOT appear in logs, fixtures or bundles. |
+
+---
+
+## 8. Scaling path (informative)
+
+The first release can run with one scheduled import job and a small employer-approved Moroccan catalogue. To scale:
+
+1. Add a connector folder and a policy record per new source. No app, matching or agent change is needed.
+2. Keep the normalized `Job` schema and the single geography and policy check.
+3. Split into one worker per source when fetch volume or rate limits require it. Workers share the same ingestion function and dedupe keys.
+4. Keep one owner for equivalent-job groups. Never merge attribution, access or retention across sources.
+5. Keep 42 offers per-user entitlement checks at query time; never serve a cached restricted offer across accounts.
+6. Use the outbox events `job.upserted`, `job.expired` and `job.retention_purged` to invalidate matches and caches.
+
+---
+
+## 9. Expected edge cases and best solutions (normative)
+
+| ID | Case | Required solution |
+|---|---|---|
+| SRC-E1 | A source permits search and display only | Keep results transient in a partner-search view. No storage, no catalogue, no model prompt, no company summary (SRC-11). |
+| SRC-E2 | Storage and ranking are allowed, external model processing is not | Normalize and match locally on structured fields. Do not send descriptions or raw text to a model (SRC-10). |
+| SRC-E3 | Worldwide remote role is open to Moroccan applicants | Exclude from the Morocco pool (SRC-02). |
+| SRC-E4 | Country or remote restriction missing | Quarantine for review; do not display in either pool (SRC-03). |
+| SRC-E5 | 42 offer access depends on the student's entitlement | Check entitlement per student at query time; do not cache or leak restricted offers to other accounts (SRC-04). |
+| SRC-E6 | Listing is expired or removed at the source | Mark unavailable, hide from matches and openings, offer related eligible roles. Never show as current. |
+| SRC-E7 | Same vacancy appears in two sources | Group equivalents; show one listing; keep both links and attribution. If one source expires, show the other active source (SRC-28, SRC-29). |
+| SRC-E8 | Worker retries or paginates over the same page | Idempotent upsert by `(sourceId, externalId)`; one record, one id (SRC-27). |
+| SRC-E9 | Provider rate-limits, times out or returns 5xx | Bounded retry with backoff; keep last known records labeled with last-check time; record failure; do not fabricate freshness (SRC-26). |
+| SRC-E10 | Retention period ends or the source requests takedown | Purge restricted records, recompute matches and ties, update company pages, record the action (SRC-14). |
+| SRC-E11 | Policy is missing, expired or capability is unclear | Deny by default; disable the source; record the policy gap for review (SRC-09). |
+| SRC-E12 | Source supplies an HTML description or embedded script | Store bounded plain text; escape on render; treat as untrusted input for the agent (SRC-22, ARCH-27). |
+| SRC-E13 | A source requires its own application link | Use the source's `applicationUrl`; label the button **Open original offer** or **Apply on source** (SRC-24). |
+| SRC-E14 | Feed contains duplicate rows, unknown columns or missing fields | Strict schema: reject the row with a recorded reason, keep valid rows, preserve unknown fields as null (SRC-31). |
+| SRC-E15 | An employer-approved manual CSV includes an ambiguous company or field | Hold the record out for confirmation/review; do not guess the canonical company or pool (SRC-32). |
+| SRC-E16 | Fixture or demo listing could affect live results | `isDemo` set and filtered from live matches, statistics and counts; a test asserts isolation (SRC-34). |
+| SRC-E17 | 42 integration access is unresolved before the demo | Use labeled fixtures or employer-approved catalogue. State that Intra sourcing is incomplete. Never claim live ingestion. |
+| SRC-E18 | Someone proposes scraping a site without an agreement | Do not build the connector. Send the partner request (section 10) and record the source as not activated (SRC-16). |
+
+---
+
+## 10. Partner request draft (informative)
 
 > Bonjour, nous développons GetHired pour aider les étudiants de 1337 à trouver des stages et des premiers emplois. Pourrions-nous afficher vos offres situées au Maroc et les classer selon les compétences des étudiants, avec attribution et redirection vers votre page de candidature ? Disposez-vous d'un flux CSV, JSON, XML ou RSS ? Merci de préciser les champs autorisés, la fréquence, la conservation, les retraits et si un traitement du texte par un prestataire d'IA est permis.
 
-**Hackathon fallback**
+For partners without an API, request a feed or export first. An approved careers page with structured data ([schema.org `JobPosting`](https://schema.org/JobPosting)) may be enough. If automation is explicitly permitted, agree on pages, frequency and withdrawal handling in writing.
 
-Use a small employer-approved catalogue or isolated, clearly marked fictional offers. Demonstrate actual import and matching behavior on those records. Track Intra integration as incomplete if only fixtures are working. Every demo must state which sources are live.
+---
+
+## 11. References
+
+### Standards and guidance
+
+| Reference | Use |
+|---|---|
+| [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) · [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) | Normative keywords |
+| [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309) | Robots Exclusion Protocol, where crawling is approved |
+| [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) | CSV partner catalogues |
+| [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) | Dates and timestamps |
+| [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) | URL normalization and validation |
+| [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111) | Caching and freshness of fetched records |
+| [ISO 3166-1 alpha-2](https://www.iso.org/iso-3166-country-codes.html) · [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) | Country and currency codes |
+| [schema.org JobPosting](https://schema.org/JobPosting) | Structured careers-page data |
+| [WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Accessible scope tabs and source labels |
+
+### Source documentation and terms
+
+| Source | Links |
+|---|---|
+| 42 Offers API | <https://api.intra.42.fr/apidoc/2.0/offers.html> · [Intra terms](https://profile.intra.42.fr/legal/terms/6) |
+| Jobdata API | <https://jobdataapi.com/job-post-data-backfill-for-morocco/> · <https://jobdataapi.com/accounts/pricing/> |
+| Himalayas | <https://himalayas.app/docs/remote-jobs-api> · <https://himalayas.app/terms> |
+| Optioncarrière | [Partner API](https://www.optioncarriere.ma/partners/api) · [Terms](https://www.optioncarriere.ma/partners/api/terms-and-conditions) · [Data API](https://www.optioncarriere.ma/recruiter/jobs-data-api) |
+| Stagiaires.ma, Jobsquare | <https://www.stagiaires.ma/contact> · <https://api.jobsquare.ma/> |
+| ReKrute, Emploi.ma | [Terms](https://www.rekrute.com/mentions-legales.html) · [Terms](https://www.emploi.ma/conditions-generales-utilisation) |
+| Engineering aid (outside MVP) | <https://github.com/kalil0321/reverse-api-engineer> |
+
+### Tools
+
+`csv-parse`, `fast-xml-parser`, `undici`, [Vitest](https://vitest.dev), [Playwright](https://playwright.dev), [pg_cron](https://github.com/citusdata/pg_cron), [Graphile Worker](https://github.com/graphile/worker), [Zod](https://zod.dev).
+
+Project documents: [Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [UI and UX](ui-ux.md) · [Build plan](implementation-plan.md)
