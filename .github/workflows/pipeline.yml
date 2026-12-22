@@ -55,6 +55,8 @@ jobs:
       - run: npx --yes "$SUPABASE_CLI" db lint --schema public --level error --fail-on error
       - name: Every public table has row level security
         run: docker exec -i "$(docker ps --quiet --filter name=supabase_db)" psql -U postgres -v ON_ERROR_STOP=1 < supabase/checks/rls.sql
+      - name: One student can't reach another's data
+        run: docker exec -i "$(docker ps --quiet --filter name=supabase_db)" psql -U postgres -v ON_ERROR_STOP=1 < supabase/checks/access.sql
 
   image:
     name: Container starts and is healthy
