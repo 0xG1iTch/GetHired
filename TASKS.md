@@ -49,7 +49,7 @@ So: vibe code the screens fast. Spend care on access rules, counting, ranking an
 | **Folders** | `agent/`, `app/api/chat/`, `components/chat/`, `services/evidence.ts`, `app/(app)/{profile,paths,opportunities}/` | `supabase/`, `sources/`, `lib/supabase/`, `services/{identity,jobs,matching}.ts`, `app/auth/`, `app/api/connect/` | `services/{companies,experiences,stories,practice}.ts`, `app/(app)/{companies,experiences,review,connections}/`, `components/shell/`, `scripts/` |
 
 Every service already exists as a placeholder on fictional data (`services/identity.ts`, `evidence.ts`, `matching.ts`, `community.ts`). Replace yours behind the same functions. `community.ts` stays the entry point for companies, experiences, stories and practice.
-Start: `nvm use`, `corepack pnpm install`, `corepack pnpm dev`. Local database: `npx supabase@3.7.0 start`. Production image: `docker compose up --build`. Before a pull request: `corepack pnpm check`.
+Start everything: `make` (needs Docker running, and Node 24 through nvm). It prints the addresses, and moves to free ports when one is busy. `make docker` runs the production image, `make stop` stops everything, `make check` before a pull request, `make help` lists the rest.
 
 You own a folder: you decide inside it and you review PRs that touch it.
 

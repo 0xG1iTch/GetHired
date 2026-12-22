@@ -1,10 +1,9 @@
-# Runs the production image locally: docker compose up --build
-# The local database is separate: npx supabase start (see docs/system-design.md, "Run it").
+# Runs the production image locally. `make docker` also starts the database and picks a free port.
 services:
   app:
     build: .
-    ports: ["127.0.0.1:3000:3000"]
-    env_file: [{ path: .env.local, required: false }]
+    ports: ["127.0.0.1:${APP_PORT:-3000}:3000"]
+    env_file: [{ path: .env.local, required: false }, { path: .env.docker.local, required: false }]
     extra_hosts: ["host.docker.internal:host-gateway"]
     read_only: true
     tmpfs: [/tmp, "/app/.next/cache:uid=1000,gid=1000"]

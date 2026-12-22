@@ -67,16 +67,17 @@ One image is built once and gets its settings when it starts, so what was tested
 
 | | Local | Demo | A real launch |
 |---|---|---|---|
-| App | `corepack pnpm dev`, or the image with `docker compose up --build` | Vercel | The same image on any container host, two or more copies |
-| Database and sign-in | `npx supabase@3.7.0 start` (Docker) | Hosted Supabase | Hosted Supabase, or self-hosted from the same migrations |
-| Settings | `.env.local` | Vercel variables | Secret manager |
+| App | `make`, or the image with `make docker` | Vercel | The same image on any container host, two or more copies |
+| Database and sign-in | Supabase in Docker, started by `make` | Hosted Supabase | Hosted Supabase, or self-hosted from the same migrations |
+| Settings | `make` writes the database ones; your own go in `.env.local` | Vercel variables | Secret manager |
 | Job imports | Script run by hand | Script run by hand | Scheduled worker from the same code |
 
 - The image runs as a normal user, with a read-only disk and no secrets inside.
 - `/api/health` only says the process is alive. It ignores the database and the model on purpose: an outage there must not restart healthy copies.
 - The browser never talks to Supabase or the model. All access goes through the server.
 - Database changes ship as migrations that still work with the previous app version, so going back is safe.
-- From inside the container, a local Supabase is at `http://host.docker.internal:54321`. The browser can't open that address, so test GitHub sign-in with `pnpm dev`, not the image.
+- `make` picks free ports by itself (`scripts/ports.mjs`). Local sign-in accepts any local port. The exception is 42: its callback address is fixed, so linking 42 locally needs the port registered there.
+- `make docker` reaches the local database at `host.docker.internal`, an address the browser can't open. Test GitHub sign-in with `make`.
 
 ### Delivery pipeline
 
