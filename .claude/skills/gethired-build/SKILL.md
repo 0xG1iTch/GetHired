@@ -12,7 +12,7 @@ Model access: `@ai-sdk/openai-compatible` with base URL, model and key from serv
 Layout: `docs/architecture.md` "Suggested layout". Pin versions at setup; check current vendor docs before using an API from memory.
 
 ## Order of work
-1. Build against `lib/contracts.ts`. Changing it needs both other owners. Stub your functions with fixtures before making them real.
+1. Build against `lib/contracts.ts`. Changing it needs the other owner's approval. Stub your functions with fixtures before making them real.
 2. Deployed shell with fixtures, then replace fixtures one integration at a time.
 3. One thin path end to end (profile -> shortlist -> role -> company story -> practice tip) before any breadth.
 4. Integrate at each checkpoint; `main` always deploys.

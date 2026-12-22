@@ -24,9 +24,14 @@ show("Open pull requests", run("gh", "pr", "list", "--json", "number,title,headR
 
 const md = readFileSync("TASKS.md", "utf8");
 const html = readFileSync("docs/team-map.html", "utf8");
-const letter = { Mohamed: "M", Abderrahmane: "A", Aymane: "Y", All: "T" };
+const letter = { Mohamed: "M", Aymane: "Y", All: "T" };
 const tasks = new Map();
-for (const [, id, owner] of md.matchAll(/^- \[[ x]\] \*\*([SAMYT]\d)(?: · (\w+))?\*\*/gm)) tasks.set(id, owner ? letter[owner] : id[0]);
+// The owner is on the task line (S tasks) or in the "### Name: lane" heading above it. Codes don't show the owner.
+let lane = "All";
+for (const [, head, id, owner] of md.matchAll(/^### (\w+)|^- \[[ x]\] \*\*([SAMYT]\d)(?: · (\w+))?\*\*/gm)) {
+  if (head) lane = head;
+  else tasks.set(id, letter[owner ?? lane] ?? "T");
+}
 const map = new Map([...html.matchAll(/^\['([YMAT])',\d,'(\w\d)'/gm)].map((m) => [m[2], m[1]]));
 const order = new Set((md.split("## Order of work")[1] ?? "").split("| Feature |")[0].match(/\b[SAMYT]\d\b/g));
 
