@@ -2,7 +2,7 @@
 
 [Product overview](../README.md) · [Tasks and roadmap](../TASKS.md) · [Architecture proposal](architecture.md) · [Job sourcing](job-sourcing.md) · [UI and UX](ui-ux.md)
 
-The version we build: three people, submission Thu 24 Dec 2026, 14:00. It narrows `architecture.md` and `contracts.md` (full specification by Abderrahmane); where they differ, this file wins until the submission.
+The version we build: two people, submission Thu 24 Dec 2026, 14:00. It narrows `architecture.md` and `contracts.md` (full specification by Abderrahmane); where they differ, this file wins until the submission.
 Shapes and function signatures live in code, in [`lib/contracts.ts`](../lib/contracts.ts), and are not repeated here.
 
 ## What it must do
@@ -15,7 +15,7 @@ What matters most, in order: private data stays private, results are explainable
 
 ## Architecture
 
-**Style: a modular monolith.** One deployable app with strict internal modules, one Postgres. Three people and one product don't need network calls between services; they need boundaries that stay clean, so a module can be split out later without a rewrite.
+**Style: a modular monolith.** One deployable app with strict internal modules, one Postgres. Two people and one product don't need network calls between services; they need boundaries that stay clean, so a module can be split out later without a rewrite.
 
 ```mermaid
 flowchart TB
@@ -44,9 +44,9 @@ flowchart TB
 
 | Module | Owns | May call | Owner |
 |---|---|---|---|
-| `identity` | accounts, connections, projects | sources | Abderrahmane |
+| `identity` | accounts, connections, projects | sources | Mohamed |
 | `evidence` | skill claims and their confirmation | identity, model | Mohamed |
-| `matching` | paths, filters, fit, order | evidence, community (counts only), sources (jobs) | Abderrahmane |
+| `matching` | paths, filters, fit, order | evidence, community (counts only), sources (jobs) | Aymane (paths and jobs: Mohamed) |
 | `community` | companies, experiences, counts, stories, practice | matching (explain only), model | Aymane |
 | `agent` | conversation and tool choice | services only, never the database | Mohamed |
 
@@ -99,6 +99,8 @@ flowchart LR
 - Migrations run first, so each must work with the version already live: add first, remove in a later release.
 - Going back: `vercel promote <previous deployment>`. Migrations are fixed forward, never undone by hand.
 - Actions are pinned to exact commits, and the workflow can only read the repository.
+
+**Live:** https://gethired-psi.vercel.app, project `gethired` in the Vercel team `gethired-1337` (Pro trial, ends 5 January 2027). Until the hosted database exists (S2), a release skips the migration step only while there are no migration files; otherwise it stops.
 
 **To switch deploying on:** add the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_REF`, then the variable `DEPLOY_ENABLED` = `true`. Don't also connect the repository inside Vercel, or everything deploys twice.
 
@@ -211,8 +213,8 @@ Three AI features run outside the chat, and all follow one pattern: **the model 
 
 | Route | Purpose | Owner |
 |---|---|---|
-| `/auth/callback` | Supabase GitHub sign-in | Abderrahmane |
-| `/api/connect/42`, `/api/connect/42/callback` | Link 42, import projects | Abderrahmane |
+| `/auth/callback` | Supabase GitHub sign-in | Mohamed |
+| `/api/connect/42`, `/api/connect/42/callback` | Link 42, import projects | Mohamed |
 | `/api/chat` | Streaming agent | Mohamed |
 | everything else | Pages and server actions calling `services/` | screen owner |
 
@@ -229,7 +231,7 @@ Three AI features run outside the chat, and all follow one pattern: **the model 
 
 - **42 offers:** whether our app can read `/v2/offers`, and whether showing them is allowed. The docs need a 42 login. Until then listings are labelled fictional.
 - **42 profile:** that `/v2/me` returns the project list. Expected, not tested.
-- **Vercel:** whether the free plan deploys commits by all three of us from a private repo.
+- **Vercel:** we use a Pro trial team, because the free plan blocks commits by others on a private repo. Whether Mohamed must be a member for his commits to deploy is not tested.
 - **Event:** submission format. The judging focus is in [TASKS.md](../TASKS.md#what-we-are-judged-on).
 
 ## From demo to startup

@@ -7,7 +7,7 @@ This file replaces the owners A to D and the hour-by-hour schedule in `docs/impl
 
 ## One plan from two
 
-On 22 Dec two plans were written at the same time: this one, and Abderrahmane's full specification in `docs/`. The product, services, agent tools and ranking are the same in both. **Proposed merge, final when all three approve it (S4):**
+On 22 Dec two plans were written at the same time: this one, and Abderrahmane's full specification in `docs/`. The product, services, agent tools and ranking are the same in both. **Proposed merge, final when we both approve it (S4):**
 
 | Topic | We build | From |
 |---|---|---|
@@ -22,7 +22,7 @@ On 22 Dec two plans were written at the same time: this one, and Abderrahmane's 
 
 **Docker, in S1:** the app image, checked in CI, and a local Supabase for development. **After the hackathon:** hosting all of Supabase ourselves (ARCH-04, PLAN-13), event outbox, saved conversations, request replay by `requestId`, Zustand workspace store, license and import-boundary checks in CI, partner job feeds, equivalent-job grouping.
 
-Old owner letters: A = Abderrahmane (evidence: Mohamed), B = Aymane, C = Abderrahmane (agent: Mohamed; practice: Aymane), D = Aymane (chat and opportunity screens: Mohamed).
+Old owner letters: A = Mohamed (database: Aymane), B = Aymane, C = Aymane (agent and job sources: Mohamed), D = Aymane (chat and opportunity screens: Mohamed).
 
 ## What we are judged on
 
@@ -40,15 +40,17 @@ So: vibe code the screens fast. Spend care on access rules, counting, ranking an
 
 ## Who owns what
 
-| | Mohamed (@0xG1iTch) | Abderrahmane (@MasterSwords1) | Aymane (@shank187) |
-|---|---|---|---|
-| **Lane** | Agent and profile | Data, identity and matching | Community, its AI, and delivery |
-| **Why** | LLM apps, tool calling, evals, React | Node/TypeScript backends, data integrity, rules engine | Full-stack React and Node, wants backend and AI |
-| **AI part** | Agent, project-to-skills | none, on purpose: ranking must be exact | Story assistant, practice suggestion |
-| **Screens** | Profile, paths and preferences, opportunities, role, chat | none | Shell, sign-in, connections, experience, company, review |
-| **Folders** | `agent/`, `app/api/chat/`, `components/chat/`, `services/evidence.ts`, `app/(app)/{profile,paths,opportunities}/` | `supabase/`, `sources/`, `lib/supabase/`, `services/{identity,jobs,matching}.ts`, `app/auth/`, `app/api/connect/` | `services/{companies,experiences,stories,practice}.ts`, `app/(app)/{companies,experiences,review,connections}/`, `components/shell/`, `scripts/` |
+Abderrahmane left on 22 Dec. The A tasks keep their codes (A1 to A8) so cards, branches and pull requests still match, but each has a new owner.
 
-Every service already exists as a placeholder on fictional data (`services/identity.ts`, `evidence.ts`, `matching.ts`, `community.ts`). Replace yours behind the same functions. `community.ts` stays the entry point for companies, experiences, stories and practice.
+| | Mohamed (@0xG1iTch) | Aymane (@shank187) |
+|---|---|---|
+| **Lane** | Everything that comes from outside, and the agent | Data, ranking, community and delivery |
+| **Why** | Has the 42 developer access; LLM apps, tool calling, evals | Full-stack, wants backend and AI; ranking uses the company counts |
+| **AI part** | Agent, project-to-skills | Story assistant, practice suggestion. Ranking has none, on purpose: it must be exact |
+| **Screens** | Profile, paths and preferences, opportunities, role, chat | Shell, sign-in, connections, experience, company, review |
+| **Folders** | `agent/`, `sources/`, `app/api/{chat,connect}/`, `app/auth/`, `components/chat/`, `services/{identity,evidence,jobs,paths}.ts`, `lib/oauth.ts`, `app/(app)/{profile,paths,opportunities}/` | `supabase/`, `lib/supabase/`, `services/{matching,companies,experiences,stories,practice}.ts`, `app/(app)/{companies,experiences,review,connections}/`, `components/shell/`, `scripts/` |
+
+Every service already exists as a placeholder on fictional data (`services/identity.ts`, `evidence.ts`, `matching.ts`, `community.ts`). Replace yours behind the same functions. `community.ts` stays the entry point for companies, experiences, stories and practice. `suggestPaths` is written in `services/paths.ts` and called from `matching.ts`, so we don't edit the same file.
 Start everything: `make` (needs Docker running, and Node 24 through nvm). It prints the addresses, and moves to free ports when one is busy. `make docker` runs the production image, `make stop` stops everything, `make check` before a pull request, `make help` lists the rest.
 
 You own a folder: you decide inside it and you review PRs that touch it.
@@ -57,24 +59,22 @@ You own a folder: you decide inside it and you review PRs that touch it.
 
 | Shared thing | Keeper | Rule |
 |---|---|---|
-| `lib/contracts.ts` | all three | Frozen at checkpoint 0. A change needs both others to approve |
-| `supabase/migrations/` | Abderrahmane | One new file per change, never edit an old one. Aymane writes the community tables, Abderrahmane reviews |
-| `fixtures/paths.json` (skill list) | Abderrahmane | The only skill names allowed anywhere |
+| `lib/contracts.ts` | both | Frozen at checkpoint 0. A change needs the other to approve |
+| `supabase/migrations/` | Aymane | One new file per change, never edit an old one. Mohamed reviews; if Mohamed needs a table, Mohamed adds a file and Aymane reviews |
+| `fixtures/paths.json` (skill list) | Mohamed | The only skill names allowed anywhere |
 | `fixtures/*.json` (demo data) | Aymane | Fictional and labelled as such |
 | `components/ui/` (shadcn) | Aymane | Add components freely, don't restyle them |
 | Role page | Mohamed | Aymane supplies the "Others encountered" and practice blocks as components |
 | `.env.example` | whoever adds a variable | Names only. Real keys go through a private channel, never git or the group chat. Add each new name to `lib/env.ts` and `.env.example` together; read values only through `lib/env.ts` |
-| `main` | all three | Always deploys. Short branches, one PR per task, one review |
+| `main` | both | Always deploys. Short branches, one PR per task, reviewed by the other |
 
 Who waits for whom, so stub these first:
 
 | Function | Made by | Used by |
 |---|---|---|
-| `getViewer` | Abderrahmane | everyone |
-| `listProjects` | Abderrahmane | Mohamed (evidence) |
-| `listEvidence` | Mohamed | Abderrahmane (matching) |
-| `getPlacementSummaries` | Aymane | Abderrahmane (ranking) |
-| `findOpenings`, `explainMatch` | Abderrahmane | Mohamed (screens, agent), Aymane (practice) |
+| `getViewer` | Mohamed | both |
+| `listEvidence`, the job catalogue | Mohamed | Aymane (ranking) |
+| `findOpenings`, `explainMatch` | Aymane | Mohamed (screens, agent) |
 | `getExperiences`, `suggestPractice` | Aymane | Mohamed (agent, role page) |
 
 **Stub rule:** by checkpoint 1 every function above exists and returns fixture data in the contract's shape. Nobody waits for the real one.
@@ -86,8 +86,8 @@ Who waits for whom, so stub these first:
 | **0. Setup** | Tue 20:00 | Open on a public URL; keys work; contracts frozen; 42 offers decided |
 | **1. Skeleton** | Wed 01:00 | Sign in, see a ranked fixture shortlist, get one streamed tool answer in chat |
 | *sleep* | 01:00 to 08:00 | |
-| **2. Personal** | Wed 14:00 | Import projects, confirm evidence, choose a path, see the shortlist change |
-| **3. Community** | Wed 21:00 | Publish a story after review, move a close tie with a third contribution, get a cited practice tip |
+| **2. Personal** | Wed 14:00 | Import projects, confirm evidence, see the shortlist change |
+| **3. Community** | Wed 21:00 | Choose a path, publish a story after review, move a close tie with a third contribution, get a cited practice tip |
 | **4. Feature freeze** | Thu 01:00 | Show one full run of the acceptance scenarios, with failures listed |
 | *sleep* | 01:00 to 07:00 | |
 | **5. Ready** | Thu 10:00 | Run the demo twice in a row without help; backup video recorded |
@@ -99,15 +99,17 @@ At each checkpoint: 15 minutes together, on the deployed app, not on a laptop. N
 
 Do your tasks in this order. Each cell is due at its checkpoint.
 
-| Due | Mohamed | Abderrahmane | Aymane | Everyone |
-|---|---|---|---|---|
-| Tue 20:00 | S3 | S2 | S1 | S4 |
-| Wed 01:00 | M1, M2 on fixtures | A1, A2 | Y1, Y2 | stubs |
-| Wed 14:00 | M3, M4 | A5, A3, A6, A7 | Y3, Y4 | |
-| Wed 21:00 | M5, M2 on real data | A4, A8 | Y6, Y5 | |
-| Thu 01:00 | M6 | help with T1 | Y7 | T1 |
-| Thu 10:00 | help with T2 | help with T2 | Y8 | T2 |
-| Thu 12:00 | | | | T3 |
+| Due | Mohamed | Aymane | Both |
+|---|---|---|---|
+| Tue 20:00 | S3 | S1 | S4 |
+| Wed 01:00 | M1, A1, M2 on fixtures | S2 first, Y1, A2 | stubs |
+| Wed 14:00 | A3, A5, M3 | Y2, Y3, A7 | |
+| Wed 21:00 | A6, M4, M2 on real data, M5 | Y4, Y6, Y5 | |
+| Thu 01:00 | A4, M6 | A8, Y7 | T1 |
+| Thu 10:00 | help with T2 | Y8 | T2 |
+| Thu 12:00 | | | T3 |
+
+A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 come last because they are the first to drop.
 
 | Feature | Tasks |
 |---|---|
@@ -126,39 +128,36 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 3. New logic has a test. New user data has an RLS policy, tried with a second account.
 4. Loading, empty and error states exist, and it works at phone width and by keyboard.
 5. Fictional data is labelled.
-6. One teammate reviewed the PR, and the box here is ticked in that same PR.
+6. The other one reviewed the PR, and the box here is ticked in that same PR.
 
 ## Tasks
 
 ### Setup, until Tue 20:00
 
-- [ ] **S1 · Aymane** · Scaffold Next.js, Tailwind, shadcn/ui, `.nvmrc` with Node 24, CI, Docker image, Vercel. **Done when** the pipeline is green, and a commit from each of the three of us reaches the public URL.
-- [ ] **S2 · Abderrahmane** · Supabase project, GitHub OAuth app, first migration (`profiles`, `provider_identities`, `projects`, `evidence`, `sources`, `jobs`) with RLS. **Done when** all three can connect and user B reads none of user A's rows.
+- [ ] **S1 · Aymane** · Scaffold Next.js, Tailwind, shadcn/ui, `.nvmrc` with Node 24, CI, Docker image, Vercel. **Done when** the pipeline is green, and a commit from each of us reaches the public URL.
+- [ ] **S2 · Aymane** · Supabase project, GitHub OAuth app, first migration (`profiles`, `provider_identities`, `projects`, `evidence`, `sources`, `jobs`) with RLS. *Due Wed 01:00, before A1.* **Done when** we can both connect and user B reads none of user A's rows.
 - [ ] **S3 · Mohamed** · Model key with a spending limit; register the 42 app; call `/v2/me` and `/v2/offers`. The model sits behind an OpenAI-compatible endpoint; check one tool call and one structured output. **Done when** the results are written under "Decisions" below, including live offers yes or no.
-- [ ] **S4 · All** · Read "One plan from two" above and `lib/contracts.ts` together for 20 minutes. **Done when** all three approved the merge pull request and it is on `main`.
+- [ ] **S4 · All** · Read "One plan from two" above and `lib/contracts.ts` together for 20 minutes. **Done when** we both approved the merge pull request and it is on `main`.
 
-### Abderrahmane: data, identity and matching
+### Mohamed: accounts, jobs, profile and agent
 
 - [ ] **A1** · GitHub sign-in, `getViewer`, protected pages. *Needs S1, S2.* **Done when** signed-out visitors land on sign-in and the session survives a refresh.
-- [ ] **A2** · Matching engine as pure functions. *Needs S4.* **Done when** tests show 82.9 with history above 84.0 without, 78.0 below both, empty parts rescaled, and "fit only" ignoring history.
-- [ ] **A3** · Link 42 and import projects; token discarded. *Needs S3, A1.* **Done when** it works with a real account, a wrong `state` is refused, a failure can be retried, and one 42 account can't be linked to two users.
+- [ ] **A3** · Link 42 and import projects; token discarded. The linking rules and their tests are merged (`services/identity.ts`, `lib/oauth.ts`, PR 3); connect them to the database and the real route. They still accept an import after a disconnect: refuse it until the student reconnects. *Needs S3, A1.* **Done when** it works with a real account, a wrong `state` is refused, a failure can be retried, and one 42 account can't be linked to two users.
 - [ ] **A4** · Import chosen public GitHub repos. *Needs A1.* **Done when** importing twice creates no duplicates and a 42 failure leaves GitHub data alone.
 - [ ] **A5** · Job catalogue import through the source policy, 12 or more jobs. *Needs S2.* **Done when** tests reject a non-Moroccan job, an unknown country, an expired job and a source without `store`.
 - [ ] **A6** · Path list and `suggestPaths` (at least backend, systems, DevOps). *Needs the `listEvidence` stub.* **Done when** it returns up to three paths with evidence and an uncertainty, and still answers with no evidence.
-- [ ] **A7** · `findOpenings` and `explainMatch` on real data. *Needs A2, A5, M3, Y3.* **Done when** rejecting the HTTP evidence changes the shortlist on the deployed app.
-- [ ] **A8** · Access test with two accounts. *Needs Y4.* **Done when** a script requests every private table and record by ID as the wrong user and gets nothing.
-
-### Mohamed: agent and profile
-
 - [ ] **M1** · Chat panel and `/api/chat` with one tool on fixtures. *Needs S1, S3.* **Done when** the answer streams on the deployed app with its tool step shown.
 - [ ] **M2** · Opportunities list and role page on fixtures, then real data. *Needs S4, later A7.* **Done when** the three sections (employer asks, you can show, others encountered) show their sources, and going back keeps the list position.
-- [ ] **M3** · Project to skills: proposals with a source, then confirm or reject on the profile screen. *Needs A4 or its stub.* **Done when** invented files and unknown skills are dropped by code, and adding by hand works with the model off.
+- [ ] **M3** · Project to skills: proposals with a source, then confirm or reject on the profile screen. *Needs A3 or its stub.* **Done when** invented files and unknown skills are dropped by code, and adding by hand works with the model off.
 - [ ] **M4** · Paths and preferences screens. *Needs A6.* **Done when** the student can override the suggestion and the shortlist updates.
-- [ ] **M5** · All seven tools, the context chip, the step and time limits, stop and retry. *Needs A7, Y6.* **Done when** "prepare me for the second role" uses the list on screen and links a real source.
+- [ ] **M5** · All seven tools, the context chip, the step and time limits, stop and retry. *Needs A7, and Y6 or its stub.* **Done when** "prepare me for the second role" uses the list on screen and links a real source.
 - [ ] **M6** · Agent checks: 20 prompts with expected tools, including 3 with instructions hidden in a job or story. *Needs M5.* **Done when** at least 18 pass and all 3 hidden instructions are ignored.
 
-### Aymane: community, its AI, and delivery
+### Aymane: ranking, community, its AI, and delivery
 
+- [ ] **A2** · Matching engine as pure functions. *Needs S4.* **Done when** tests show 82.9 with history above 84.0 without, 78.0 below both, empty parts rescaled, and "fit only" ignoring history.
+- [ ] **A7** · `findOpenings` and `explainMatch` on real data. *Needs A2, A5, M3, Y3.* **Done when** rejecting the HTTP evidence changes the shortlist on the deployed app.
+- [ ] **A8** · Access test with two accounts. *Needs Y4.* **Done when** a script requests every private table and record by ID as the wrong user and gets nothing.
 - [ ] **Y1** · App shell, navigation, sign-in and connections screens, chat slot. *Needs S1.* **Done when** every section opens on desktop and phone, and each connection shows its own status.
 - [ ] **Y2** · Community tables, companies with aliases, short experience form with skip. *Needs S2.* **Done when** save and skip both lead on to the profile, and a second account can't see the record.
 - [ ] **Y3** · `getPlacementSummaries` and the consent switch. *Needs Y2.* **Done when** tests show interviews and unstarted offers don't count, duplicates count once, 2 people stay hidden, and removing consent hides the count again.
@@ -170,13 +169,13 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 
 ### Together, from Wed night
 
-- [ ] **T1** · Run acceptance tests T01 to T16 in `docs/implementation-plan.md` on the deployed app. Mohamed runs Aymane's, Abderrahmane runs Mohamed's, Aymane runs Abderrahmane's. **Done when** each is marked pass, fail or not built.
+- [ ] **T1** · Run acceptance tests T01 to T16 in `docs/implementation-plan.md` on the deployed app. Each runs the other's. **Done when** each is marked pass, fail or not built.
 
 | Lane under test | Acceptance tests | Run by |
 |---|---|---|
-| Abderrahmane | T01, T05, T06, T07, T12, T16 | Aymane |
-| Mohamed | T03, T04, T11, T13, T14 | Abderrahmane |
-| Aymane | T02, T08, T09, T10, T15 | Mohamed |
+| Mohamed | T01, T03, T04, T05, T06, T11, T13, T14, T16 | Aymane |
+| Aymane | T02, T07, T08, T09, T10, T12, T15 | Mohamed |
+
 - [ ] **T2** · Fix failures only. No new features.
 - [ ] **T3** · Submission text and links, checked against the judging criteria.
 
@@ -196,7 +195,8 @@ Never cut: RLS, consent and withdrawal, the tie-break, sources on every answer, 
 |---|---|---|
 | 22 Dec | GitHub to sign in; 42 linked through our own route | proposed in the system design |
 | 22 Dec | Model through an OpenAI-compatible endpoint | Abderrahmane |
-| | One plan from two (table above) | S4, all three |
+| | One plan from two (table above) | S4, both |
+| 22 Dec | Two people from now on: tasks split again (above), nothing cut. Proposed by Aymane, final when Mohamed approves this pull request | both |
 | | Live 42 offers: yes or no | S3 |
 | | Model and provider | S3 |
 | 22 Dec | Judging focus: idea, real problem, AI, startup-grade system (section above) | Aymane |

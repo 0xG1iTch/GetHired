@@ -101,7 +101,17 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-        run: npx --yes "$SUPABASE_CLI" db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes
+        # shortcut: no hosted database until S2, so skip only then. Remove the check once SUPABASE_PROJECT_REF is set.
+        run: |
+          if [ -z "$SUPABASE_PROJECT_REF" ]; then
+            if ls supabase/migrations/*.sql >/dev/null 2>&1; then
+              echo "::error::There are migrations but no hosted database. Add the SUPABASE_* secrets (S2)."
+              exit 1
+            fi
+            echo "::warning::No hosted database yet (S2), nothing to migrate."
+            exit 0
+          fi
+          npx --yes "$SUPABASE_CLI" db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes
       - name: Deploy without sending users to it yet
         id: deploy
         run: echo "url=$(npx --yes "$VERCEL_CLI" deploy --prod --skip-domain --yes --token="$VERCEL_TOKEN")" >> "$GITHUB_OUTPUT"

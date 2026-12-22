@@ -1,4 +1,4 @@
-// Owner: Abderrahmane. STUB on fictional data until A1 (sign-in) and A3 (42 import).
+// Owner: Mohamed. STUB on fictional data until A1 (sign-in) and A3 (42 import).
 import {
   AppError,
   Evidence as EvidenceSchema,

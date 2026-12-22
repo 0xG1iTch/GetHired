@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>GetHired team map</title>
-<meta name="claude:search" content="Simple team guide for the GetHired hackathon app. Five small drawn screens show what the app does, four boxes show what happens when a student asks a question, and each of the three builders picks their name to see only their own tasks in order. Yellow header, white page, one colour per person. Also: project plan, onboarding page, task list, how it works.">
+<meta name="claude:search" content="Simple team guide for the GetHired hackathon app. Five small drawn screens show what the app does, four boxes show what happens when a student asks a question, and each of the two builders picks their name to see only their own tasks in order. Yellow header, white page, one colour per person. Also: project plan, onboarding page, task list, how it works.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121317);--ink:light-dark(#15161c,#f3f3f6);--soft:light-dark(#50535f,#b9bcc9);--line:light-dark(#d9dbe3,#3a3d49);--sun:light-dark(#ffe66b,#3a3208);--card:light-dark(#fff,#1c1e25);
---M:light-dark(#ffb8d4,#8a1c52);--A:light-dark(#b9ccff,#2a45b0);--Y:light-dark(#ffc885,#8a4d00)}
+--M:light-dark(#ffb8d4,#8a1c52);--Y:light-dark(#ffc885,#8a4d00)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -15,7 +15,7 @@ h1{font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(27px,3.6vw,38px)}h3{font-si
 header,section{padding:clamp(30px,4.5vw,60px) max(5vw,16px)}header>*,section>*{max-width:1180px;margin-inline:auto}
 header{background:var(--sun)}header>p{font-size:19px}
 .n{display:inline-block;font-style:normal;font-size:14px;font-weight:600;padding:2px 10px;border-radius:99px;margin:8px 4px 0 0}
-.M{background:var(--M)}.A{background:var(--A)}.Y{background:var(--Y)}
+.M{background:var(--M)}.Y{background:var(--Y)}
 /* five screens */
 .shots{list-style:none;padding:0;margin-top:30px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
 .shots p{font-size:15.5px;margin-top:5px}.shots h3{margin-top:14px}
@@ -33,7 +33,7 @@ header{background:var(--sun)}header>p{font-size:19px}
 .steps button[aria-pressed=true]{background:var(--sun)}.steps button[aria-pressed=true] b{background:var(--ink);color:var(--bg)}
 button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 /* tasks */
-.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:24px}
 .pick button{font:inherit;color:inherit;cursor:pointer;text-align:left;border:3px solid transparent;border-radius:14px;padding:14px 16px;min-height:44px}
 .pick button[aria-pressed=true]{border-color:var(--ink)}.pick strong{font:700 clamp(16px,2.6vw,23px)/1.15 "Space Grotesk",Inter,sans-serif;display:block;overflow-wrap:anywhere}.pick span{font-size:15px}
 .when{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;padding:26px 0;border-bottom:1px solid var(--line)}
@@ -52,9 +52,9 @@ a{color:inherit;font-weight:600}
 <h1>What we are building</h1>
 <p>A 1337 student connects their projects, sees which jobs fit them, and learns how to prepare from students who already applied there.</p>
 <ol class="shots">
-<li><div class="ui"><b>Connect</b><div class="on">GitHub connected</div><div class="on">42 connected</div><div>Continue</div></div><div><h3>1. Connect</h3><p>Sign in with GitHub, then add 42.</p><i class="n A">Abderrahmane</i><i class="n Y">Aymane</i></div></li>
+<li><div class="ui"><b>Connect</b><div class="on">GitHub connected</div><div class="on">42 connected</div><div>Continue</div></div><div><h3>1. Connect</h3><p>Sign in with GitHub, then add 42.</p><i class="n M">Mohamed</i><i class="n Y">Aymane</i></div></li>
 <li><div class="ui"><b>Webserv</b><div>You wrote the HTTP parser?</div><div class="two"><div class="on">Yes, me</div><div>Not me</div></div></div><div><h3>2. Confirm skills</h3><p>We guess skills from projects. The student says what is really theirs.</p><i class="n M">Mohamed</i></div></li>
-<li><div class="ui"><b>Jobs for you</b><div class="on">Backend intern, Atlas Labs<br>3 from 1337 worked here</div><div>Backend intern, Company B</div></div><div><h3>3. See jobs</h3><p>Best fit first. If two jobs are close, the one where 1337 students worked wins.</p><i class="n A">Abderrahmane</i><i class="n M">Mohamed</i></div></li>
+<li><div class="ui"><b>Jobs for you</b><div class="on">Backend intern, Atlas Labs<br>3 from 1337 worked here</div><div>Backend intern, Company B</div></div><div><h3>3. See jobs</h3><p>Best fit first. If two jobs are close, the one where 1337 students worked wins.</p><i class="n Y">Aymane</i><i class="n M">Mohamed</i></div></li>
 <li><div class="ui"><b>Atlas Labs</b><div>"Two interviews. They asked about SQL joins."<small>1337 student, 2026</small></div><div>Share your story</div></div><div><h3>4. Read stories</h3><p>Students tell how the interview went. No names shown.</p><i class="n Y">Aymane</i></div></li>
 <li><div class="ui"><b>Chat</b><div class="on me">How do I prepare?</div><div>Practise SQL joins.<small>From: a student's story</small></div></div><div><h3>5. Prepare</h3><p>The chat gives one thing to practise and shows where it comes from.</p><i class="n M">Mohamed</i><i class="n Y">Aymane</i></div></li>
 </ol>
@@ -66,8 +66,8 @@ a{color:inherit;font-weight:600}
 <div class="box" id="box">
 <div><h3>Screens</h3><p>What the student sees and clicks.</p><i class="n M">Mohamed</i><i class="n Y">Aymane</i></div>
 <div><h3>Chat agent</h3><p>Uses an AI model to understand the question. It can read, never change anything.</p><i class="n M">Mohamed</i></div>
-<div><h3>Our functions</h3><p>The real work: find jobs, score them, get stories.</p><i class="n A">Abderrahmane</i><i class="n Y">Aymane</i><i class="n M">Mohamed</i></div>
-<div><h3>Database</h3><p>Keeps everything, and blocks people from data that isn't theirs.</p><i class="n A">Abderrahmane</i><i class="n Y">Aymane</i></div>
+<div><h3>Our functions</h3><p>The real work: find jobs, score them, get stories.</p><i class="n Y">Aymane</i><i class="n M">Mohamed</i></div>
+<div><h3>Database</h3><p>Keeps everything, and blocks people from data that isn't theirs.</p><i class="n Y">Aymane</i></div>
 </div>
 <ol class="steps" id="steps"></ol>
 <p>Normal buttons skip the chat agent and go straight to our functions. So if the AI breaks, the app still works.</p>
@@ -80,40 +80,40 @@ a{color:inherit;font-weight:600}
 </section>
 <section style="padding-top:0">
 <h2>Three rules</h2>
-<ol class="rules"><li><b>One task at a time.</b> Finish it before you open the next one.</li><li><b>Waiting for someone? Use fake data and continue.</b> Swap in the real thing later.</li><li><b>Done means it works online,</b> not only on your laptop, and one teammate checked it.</li></ol>
+<ol class="rules"><li><b>One task at a time.</b> Finish it before you open the next one.</li><li><b>Waiting for someone? Use fake data and continue.</b> Swap in the real thing later.</li><li><b>Done means it works online,</b> not only on your laptop, and the other one checked it.</li></ol>
 </section>
 <script>{
-const $=i=>document.getElementById(i),N={Y:['Aymane','Stories, companies, app frame'],M:['Mohamed','Chat, skills, job pages'],A:['Abderrahmane','Database, sign-in, job ranking']};
+const $=i=>document.getElementById(i),N={Y:['Aymane','Database, job ranking, stories, app frame'],M:['Mohamed','Sign-in, 42, jobs, skills, chat']};
 const steps=[['The student types "Prepare me for this job".',[0]],['The agent works out what is needed: this job, the student\'s skills, and stories about the company.',[1]],['It asks our functions to get them.',[2]],['The database gives back only what this student is allowed to see.',[3]],['The student gets one tip, with a link to where it came from.',[0]]];
 const when=[['Tuesday','before 20:00','The empty site is online.'],['Tuesday night','before 01:00','You can sign in and see a job list with fake data.'],['Wednesday','before 14:00','The student\'s own skills change the job list.'],['Wednesday','before 21:00','Stories and the full chat work.'],['Wednesday night','before 01:00','Everything was tested once. No new features after this.'],['Thursday','before 10:00','The demo is ready.'],['Thursday','before 12:00','Sent. The real deadline is 14:00.']];
 // person, when, code, task, done when, wait for
 const tasks=[
-['Y',0,'S1','Create the empty app and put it online','all three of us can push code and see the site change'],
+['Y',0,'S1','Create the empty app and put it online','we both can push code and see the site change'],
+['Y',1,'S2','Create the database with privacy rules','one user cannot read another user\'s data'],
 ['Y',1,'Y1','Build the frame: menu, sign-in page, connections page','every menu item opens, on laptop and phone','the empty app'],
-['Y',1,'Y2','Form: "Did you work or apply somewhere?"','saving works, skipping works, and nobody else can see the answer','Abderrahmane\'s database'],
+['Y',1,'A2','Write the score: how well a job fits a student','the tests pass'],
+['Y',2,'Y2','Form: "Did you work or apply somewhere?"','saving works, skipping works, and nobody else can see the answer'],
 ['Y',2,'Y3','Count how many 1337 students worked at each company','the number stays hidden until 3 people agree to be counted'],
-['Y',2,'Y4','Stories: write, review, publish, take back','readers never see who wrote it, and taking it back removes it at once'],
-['Y',3,'Y6','AI tip: what to practise for this job','every tip links to the story or job it came from','Abderrahmane\'s job ranking'],
+['Y',2,'A7','Show the real job list, best fit first','removing a skill changes the list','Mohamed\'s skills and jobs'],
+['Y',3,'Y4','Stories: write, review, publish, take back','readers never see who wrote it, and taking it back removes it at once'],
+['Y',3,'Y6','AI tip: what to practise for this job','every tip links to the story or job it came from'],
 ['Y',3,'Y5','Company page with the student stories','it also looks right when there are no stories yet'],
+['Y',4,'A8','Try to break the privacy with two accounts','the wrong account gets nothing'],
 ['Y',4,'Y7','AI helper that sorts a messy story into the form','it never invents a sentence. If we are late, drop this one first'],
 ['Y',5,'Y8','Demo data, demo script and a backup video','the demo works twice in a row'],
 ['M',0,'S3','Get the AI key and test the 42 API','we know if we can read 42 job offers, yes or no'],
 ['M',1,'M1','Chat box that answers one question live','the answer appears word by word on the online site','Aymane\'s empty app'],
-['M',1,'M2','Job list and job page','it works with fake data tonight, and with real data by Wednesday 21:00','Abderrahmane\'s job ranking, for the real data'],
+['M',1,'A1','Sign in with GitHub','refreshing the page keeps you signed in','Aymane\'s database'],
+['M',1,'M2','Job list and job page','it works with fake data tonight, and with real data by Wednesday 21:00','Aymane\'s job ranking, for the real data'],
+['M',2,'A3','Connect 42 and bring in the projects','it works with a real 42 account'],
+['M',2,'A5','Load at least 12 jobs','expired jobs and outside jobs that are not in Morocco are refused'],
 ['M',2,'M3','Read a project, suggest skills, let the student say yes or no','it never invents a file, and adding a skill by hand works too'],
-['M',2,'M4','Page to choose a career path and a city','choosing another path changes the job list','Abderrahmane\'s career paths'],
-['M',3,'M5','Full chat: it can look up skills, jobs, companies and stories','"Prepare me for the second job" picks the right job and shows its source','Abderrahmane\'s job ranking and Aymane\'s AI tip'],
+['M',3,'A6','Suggest career paths: backend, systems, DevOps','it still answers for a student with no skills yet'],
+['M',3,'M4','Page to choose a career path and a city','choosing another path changes the job list'],
+['M',3,'M5','Full chat: it can look up skills, jobs, companies and stories','"Prepare me for the second job" picks the right job and shows its source','Aymane\'s job ranking and AI tip'],
+['M',4,'A4','Bring in GitHub projects','doing it twice makes no doubles. If we are late, drop this one'],
 ['M',4,'M6','Test the chat with 20 questions','at least 18 are right, and it ignores the 3 trick ones'],
-['A',0,'S2','Create the database with privacy rules','one user cannot read another user\'s data'],
-['A',1,'A1','Sign in with GitHub','refreshing the page keeps you signed in','Aymane\'s empty app'],
-['A',1,'A2','Write the score: how well a job fits a student','the tests pass'],
-['A',2,'A5','Load at least 12 jobs','expired jobs and outside jobs that are not in Morocco are refused'],
-['A',2,'A3','Connect 42 and bring in the projects','it works with a real 42 account','Mohamed\'s 42 API test'],
-['A',2,'A6','Suggest career paths: backend, systems, DevOps','it still answers for a student with no skills yet'],
-['A',2,'A7','Show the real job list, best fit first','removing a skill changes the list','Mohamed\'s skills and Aymane\'s student count'],
-['A',3,'A4','Bring in GitHub projects','doing it twice makes no doubles'],
-['A',3,'A8','Try to break the privacy with two accounts','the wrong account gets nothing','Aymane\'s stories'],
-['T',0,'S4','Agree on one plan: read the merge and the shared types, 20 minutes','all three approved it and it is on main'],
+['T',0,'S4','Agree on one plan: read the merge and the shared types, 20 minutes','we both approved it and it is on main'],
 ['T',4,'T1','Test each other\'s work, never your own','every problem is written down'],
 ['T',5,'T2','Fix problems, add nothing new','the list of problems is empty or accepted'],
 ['T',6,'T3','Submit together','it opens on another phone or laptop']];
@@ -123,8 +123,8 @@ steps.forEach((s,i)=>$('step'+i).addEventListener('click',()=>step(i)));step(0);
 $('pick').innerHTML=Object.entries(N).map(([k,v])=>`<button type="button" id="p${k}" class="${k}"><strong>${v[0]}</strong><span>${v[1]}</span></button>`).join('');
 const show=p=>{for(const k in N)$('p'+k).setAttribute('aria-pressed',k==p);
 $('list').innerHTML=when.map((w,i)=>{const mine=tasks.filter(t=>t[1]==i&&(t[0]==p||t[0]=='T'));
-return `<div class="when"><header><h3>${w[0]}<br>${w[1]}</h3><p>${w[2]}</p></header><div>${mine.map(t=>`<div class="t ${t[0]=='T'?'all':p}"><h3>${t[3]}<small>${t[0]=='T'?'All three, ':''}${t[2]}</small></h3><p><b>Done when</b> ${t[4]}.</p>${t[5]?`<p><b>Wait for</b> ${t[5]}.</p>`:''}</div>`).join('')}</div></div>`}).join('')};
+return `<div class="when"><header><h3>${w[0]}<br>${w[1]}</h3><p>${w[2]}</p></header><div>${mine.map(t=>`<div class="t ${t[0]=='T'?'all':p}"><h3>${t[3]}<small>${t[0]=='T'?'Both, ':''}${t[2]}</small></h3><p><b>Done when</b> ${t[4]}.</p>${t[5]?`<p><b>Wait for</b> ${t[5]}.</p>`:''}</div>`).join('')}</div></div>`}).join('')};
 for(const k in N)$('p'+k).addEventListener('click',()=>{show(k);try{localStorage.setItem('gh-who',k)}catch{}});
 let who='Y';try{who=localStorage.getItem('gh-who')||'Y'}catch{}show(N[who]?who:'Y');
-addEventListener('claude:export',e=>e.detail.setRows('#list',tasks.map(t=>({Who:t[0]=='T'?'All three':N[t[0]][0],When:when[t[1]][0]+' '+when[t[1]][1],Card:t[2],Task:t[3],'Done when':t[4],'Wait for':t[5]||''}))));
+addEventListener('claude:export',e=>e.detail.setRows('#list',tasks.map(t=>({Who:t[0]=='T'?'Both':N[t[0]][0],When:when[t[1]][0]+' '+when[t[1]][1],Card:t[2],Task:t[3],'Done when':t[4],'Wait for':t[5]||''}))));
 }</script></body></html>

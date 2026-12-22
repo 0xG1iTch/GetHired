@@ -1,4 +1,4 @@
-// Owner: Abderrahmane. STUB on fictional data until A2, A6 and A7.
+// Owner: Aymane (A6: Mohamed). STUB on fictional data until A2, A6 and A7.
 import { matches, pathSuggestions } from "@/fixtures/demo";
 import { AppError, type MatchingService } from "@/lib/contracts";
 
