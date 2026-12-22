@@ -100,6 +100,8 @@ flowchart LR
 - Going back: `vercel promote <previous deployment>`. Migrations are fixed forward, never undone by hand.
 - Actions are pinned to exact commits, and the workflow can only read the repository.
 
+**Live:** https://gethired-psi.vercel.app, project `gethired` in the Vercel team `gethired-1337` (Pro trial, ends 5 January 2027). Until the hosted database exists (S2), a release skips the migration step only while there are no migration files; otherwise it stops.
+
 **To switch deploying on:** add the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_REF`, then the variable `DEPLOY_ENABLED` = `true`. Don't also connect the repository inside Vercel, or everything deploys twice.
 
 ### Quality targets
