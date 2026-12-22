@@ -158,7 +158,7 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 - [ ] **A2** · Matching engine as pure functions. *Needs S4.* **Done when** tests show 82.9 with history above 84.0 without, 78.0 below both, empty parts rescaled, and "fit only" ignoring history.
 - [ ] **A7** · `findOpenings` and `explainMatch` on real data. *Needs A2, A5, M3, Y3.* **Done when** rejecting the HTTP evidence changes the shortlist on the deployed app.
 - [ ] **A8** · Access test with two accounts. *Needs Y4.* **Done when** a script requests every private table and record by ID as the wrong user and gets nothing.
-- [ ] **Y1** · App shell, navigation, sign-in and connections screens, chat slot. *Needs S1.* **Done when** every section opens on desktop and phone, and each connection shows its own status.
+- [x] **Y1** · App shell, navigation, sign-in and connections screens, chat slot. *Needs S1.* **Done when** every section opens on desktop and phone, and each connection shows its own status.
 - [ ] **Y2** · Companies with aliases (tables exist since S2), short experience form with skip. *Needs S2.* **Done when** save and skip both lead on to the profile, and a second account can't see the record.
 - [ ] **Y3** · `getPlacementSummaries` and the consent switch. *Needs Y2.* **Done when** tests show interviews and unstarted offers don't count, duplicates count once, 2 people stay hidden, and removing consent hides the count again.
 - [ ] **Y4** · Stories: draft, preview, submit, review, approve, report, withdraw. *Needs Y2.* **Done when** readers see approved text only, never the author, and withdrawal removes it at once.

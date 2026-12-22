@@ -1,26 +1,102 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-saffron: var(--saffron);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Zellige green, with saffron only for "you are here" and the brand star. */
+:root {
+  --background: #f5f8f5;
+  --foreground: #12261f;
+  --card: #ffffff;
+  --card-foreground: #12261f;
+  --popover: #ffffff;
+  --popover-foreground: #12261f;
+  --primary: #0b5d4a;
+  --primary-foreground: #ffffff;
+  --secondary: #e3ece5;
+  --secondary-foreground: #12261f;
+  --muted: #e9f0ea;
+  --muted-foreground: #4a5f56;
+  --accent: #dbe8df;
+  --accent-foreground: #12261f;
+  --destructive: #b3261e;
+  --border: #cbd8cf;
+  --input: #74897e;
+  --ring: #0b5d4a;
+  --band: #0b5d4a;
+  --band-foreground: #ffffff;
+  --saffron: #f5b83d;
+  --radius: 0.375rem;
+  color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0e1b17;
+    --foreground: #e7f0ea;
+    --card: #15271f;
+    --card-foreground: #e7f0ea;
+    --popover: #15271f;
+    --popover-foreground: #e7f0ea;
+    --primary: #74d3b3;
+    --primary-foreground: #06251c;
+    --secondary: #20382e;
+    --secondary-foreground: #e7f0ea;
+    --muted: #1b3027;
+    --muted-foreground: #a5baaf;
+    --accent: #264337;
+    --accent-foreground: #e7f0ea;
+    --destructive: #ff9a90;
+    --border: #2d483c;
+    --input: #6f897d;
+    --ring: #74d3b3;
+    --band: #0a4437;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), sans-serif;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1, h2 {
+    @apply font-heading text-balance;
+  }
 }
