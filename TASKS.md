@@ -48,6 +48,9 @@ So: vibe code the screens fast. Spend care on access rules, counting, ranking an
 | **Screens** | Profile, paths and preferences, opportunities, role, chat | none | Shell, sign-in, connections, experience, company, review |
 | **Folders** | `agent/`, `app/api/chat/`, `components/chat/`, `services/evidence.ts`, `app/(app)/{profile,paths,opportunities}/` | `supabase/`, `sources/`, `lib/supabase/`, `services/{identity,jobs,matching}.ts`, `app/auth/`, `app/api/connect/` | `services/{companies,experiences,stories,practice}.ts`, `app/(app)/{companies,experiences,review,connections}/`, `components/shell/`, `scripts/` |
 
+Every service already exists as a placeholder on fictional data (`services/identity.ts`, `evidence.ts`, `matching.ts`, `community.ts`). Replace yours behind the same functions. `community.ts` stays the entry point for companies, experiences, stories and practice.
+Start: `nvm use`, `corepack pnpm install`, `corepack pnpm dev`. Before a pull request: `corepack pnpm check`.
+
 You own a folder: you decide inside it and you review PRs that touch it.
 
 ## Shared between us

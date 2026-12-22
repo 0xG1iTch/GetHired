@@ -1,0 +1,19 @@
+# Who reviews what. Same split as TASKS.md.
+/lib/contracts.ts                 @0xG1iTch @MasterSwords1 @shank187
+/agent/                           @0xG1iTch
+/app/api/chat/                    @0xG1iTch
+/components/chat/                 @0xG1iTch
+/services/evidence.ts             @0xG1iTch
+/supabase/                        @MasterSwords1
+/sources/                         @MasterSwords1
+/lib/supabase/                    @MasterSwords1
+/services/identity.ts             @MasterSwords1
+/services/matching.ts             @MasterSwords1
+/services/community.ts            @shank187
+/services/companies.ts            @shank187
+/services/experiences.ts          @shank187
+/services/stories.ts              @shank187
+/services/practice.ts             @shank187
+/scripts/                         @shank187
+/components/shell/                @shank187
+/fixtures/                        @shank187
