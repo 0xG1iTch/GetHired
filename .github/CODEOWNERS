@@ -15,5 +15,8 @@
 /services/stories.ts              @shank187
 /services/practice.ts             @shank187
 /scripts/                         @shank187
+/Dockerfile                       @shank187
+/compose.yaml                     @shank187
+/.github/                         @shank187
 /components/shell/                @shank187
 /fixtures/                        @shank187

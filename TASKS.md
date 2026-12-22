@@ -20,7 +20,7 @@ On 22 Dec two plans were written at the same time: this one, and Abderrahmane's 
 | Project evidence score | Jobs list task slugs; free-text responsibilities can't be scored without a model | this plan |
 | Demo data | The demo account and its fictional records count among themselves, so Atlas can go from 2 to 3. They never mix with real records | both, needed for the demo |
 
-**After the hackathon:** Docker self-hosted run (ARCH-04, PLAN-13), event outbox, saved conversations, request replay by `requestId`, Zustand workspace store, license and import-boundary checks in CI, partner job feeds, equivalent-job grouping.
+**Docker, in S1:** the app image, checked in CI, and a local Supabase for development. **After the hackathon:** hosting all of Supabase ourselves (ARCH-04, PLAN-13), event outbox, saved conversations, request replay by `requestId`, Zustand workspace store, license and import-boundary checks in CI, partner job feeds, equivalent-job grouping.
 
 Old owner letters: A = Abderrahmane (evidence: Mohamed), B = Aymane, C = Abderrahmane (agent: Mohamed; practice: Aymane), D = Aymane (chat and opportunity screens: Mohamed).
 
@@ -49,7 +49,7 @@ So: vibe code the screens fast. Spend care on access rules, counting, ranking an
 | **Folders** | `agent/`, `app/api/chat/`, `components/chat/`, `services/evidence.ts`, `app/(app)/{profile,paths,opportunities}/` | `supabase/`, `sources/`, `lib/supabase/`, `services/{identity,jobs,matching}.ts`, `app/auth/`, `app/api/connect/` | `services/{companies,experiences,stories,practice}.ts`, `app/(app)/{companies,experiences,review,connections}/`, `components/shell/`, `scripts/` |
 
 Every service already exists as a placeholder on fictional data (`services/identity.ts`, `evidence.ts`, `matching.ts`, `community.ts`). Replace yours behind the same functions. `community.ts` stays the entry point for companies, experiences, stories and practice.
-Start: `nvm use`, `corepack pnpm install`, `corepack pnpm dev`. Before a pull request: `corepack pnpm check`.
+Start: `nvm use`, `corepack pnpm install`, `corepack pnpm dev`. Local database: `npx supabase@3.7.0 start`. Production image: `docker compose up --build`. Before a pull request: `corepack pnpm check`.
 
 You own a folder: you decide inside it and you review PRs that touch it.
 
@@ -132,7 +132,7 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 
 ### Setup, until Tue 20:00
 
-- [ ] **S1 · Aymane** · Scaffold Next.js, Tailwind, shadcn/ui, `.nvmrc` with Node 24, CI, Vercel. **Done when** a commit from each of the three of us reaches the public URL.
+- [ ] **S1 · Aymane** · Scaffold Next.js, Tailwind, shadcn/ui, `.nvmrc` with Node 24, CI, Docker image, Vercel. **Done when** the pipeline is green, and a commit from each of the three of us reaches the public URL.
 - [ ] **S2 · Abderrahmane** · Supabase project, GitHub OAuth app, first migration (`profiles`, `provider_identities`, `projects`, `evidence`, `sources`, `jobs`) with RLS. **Done when** all three can connect and user B reads none of user A's rows.
 - [ ] **S3 · Mohamed** · Model key with a spending limit; register the 42 app; call `/v2/me` and `/v2/offers`. The model sits behind an OpenAI-compatible endpoint; check one tool call and one structured output. **Done when** the results are written under "Decisions" below, including live offers yes or no.
 - [ ] **S4 · All** · Read "One plan from two" above and `lib/contracts.ts` together for 20 minutes. **Done when** all three approved the merge pull request and it is on `main`.

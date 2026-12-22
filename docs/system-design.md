@@ -9,31 +9,109 @@ Shapes and function signatures live in code, in [`lib/contracts.ts`](../lib/cont
 
 One student goes from "here are my projects" to "here is a role, why it fits, and what to practise", and one contributor's experience visibly improves that answer for the next student.
 
-Size: a demo with tens of users, dozens of jobs, a few dozen stories. So one Next.js app and one Postgres. No queue, cache, vector database or separate backend.
+Size: a demo with tens of users, dozens of jobs, a few dozen stories. So one Next.js app and one Postgres. No queue, cache, vector database or separate backend yet; "From demo to startup" says when each would earn its place.
 
 What matters most, in order: private data stays private, results are explainable, the app still works when the model or 42 is down.
 
-## Overview
+## Architecture
+
+**Style: a modular monolith.** One deployable app with strict internal modules, one Postgres. Three people and one product don't need network calls between services; they need boundaries that stay clean, so a module can be split out later without a rewrite.
+
+```mermaid
+flowchart TB
+  U([Student or reviewer]) -->|HTTPS| WEB
+  subgraph APP["App container: Next.js on Node 24, stateless"]
+    WEB[Screens and server actions]
+    CHAT["/api/chat"] --> AG[Agent, read-only tools]
+    WEB --> SV
+    AG --> SV
+    subgraph SV["services/: the only place with business rules"]
+      ID[identity]
+      EV[evidence]
+      MA[matching]
+      CO[community]
+    end
+    SV --> SRC[sources/: one adapter per provider]
+  end
+  U -->|chat stream| CHAT
+  SV -->|as the signed-in user| DB[("Postgres: access rules on every table")]
+  WEB --> AUTH[Supabase Auth]
+  SRC --> EXT[42 API, GitHub API, job catalogue]
+  AG --> LLM[Model behind an OpenAI-compatible endpoint]
+  EV --> LLM
+  CO --> LLM
+```
+
+| Module | Owns | May call | Owner |
+|---|---|---|---|
+| `identity` | accounts, connections, projects | sources | Abderrahmane |
+| `evidence` | skill claims and their confirmation | identity, model | Mohamed |
+| `matching` | paths, filters, fit, order | evidence, community (counts only), sources (jobs) | Abderrahmane |
+| `community` | companies, experiences, counts, stories, practice | matching (explain only), model | Aymane |
+| `agent` | conversation and tool choice | services only, never the database | Mohamed |
+
+`matching` and `community` need each other, so each calls only the functions named in `lib/contracts.ts` and never reads the other's tables.
+
+### Where trust changes
+
+| Boundary | What could go wrong | Defence |
+|---|---|---|
+| Browser to app | Someone asks for another student's record by ID | User comes from the session; service check, then database access rule |
+| Text to model | A story or job contains instructions to the AI | Read-only tools, text passed as data, output checked by code |
+| App to provider | 42, GitHub or the model is slow or down | Timeout, state shown per provider, the rest keeps working |
+| Private record to public total | A small number identifies a person | Nothing below 3 leaves the `community` service |
+
+### How it runs
+
+One image is built once and gets its settings when it starts, so what was tested is what runs.
+
+| | Local | Demo | A real launch |
+|---|---|---|---|
+| App | `corepack pnpm dev`, or the image with `docker compose up --build` | Vercel | The same image on any container host, two or more copies |
+| Database and sign-in | `npx supabase@3.7.0 start` (Docker) | Hosted Supabase | Hosted Supabase, or self-hosted from the same migrations |
+| Settings | `.env.local` | Vercel variables | Secret manager |
+| Job imports | Script run by hand | Script run by hand | Scheduled worker from the same code |
+
+- The image runs as a normal user, with a read-only disk and no secrets inside.
+- `/api/health` only says the process is alive. It ignores the database and the model on purpose: an outage there must not restart healthy copies.
+- The browser never talks to Supabase or the model. All access goes through the server.
+- Database changes ship as migrations that still work with the previous app version, so going back is safe.
+- From inside the container, a local Supabase is at `http://host.docker.internal:54321`. The browser can't open that address, so test GitHub sign-in with `pnpm dev`, not the image.
+
+### Delivery pipeline
+
+`.github/workflows/pipeline.yml` runs on every pull request and on `main`.
 
 ```mermaid
 flowchart LR
-  subgraph Browser
-    S[Screens]
-    C[Chat panel]
-  end
-  subgraph Next.js on Vercel
-    SA[Pages and server actions]
-    CH[POST /api/chat]
-    AG[Agent, read-only tools]
-    SV[services/]
-  end
-  S --> SA --> SV
-  C --> CH --> AG --> SV
-  SV --> DB[(Supabase Postgres + RLS)]
-  SV --> EXT[42 API, GitHub API]
-  AG --> LLM[Model provider]
-  SV --> LLM
+  PR[Pull request or main] --> C[Lint, types, tests, known vulnerabilities]
+  PR --> S[Secret scan]
+  PR --> D[Migrations on an empty database, access rules on every table]
+  PR --> I[Build and start the container]
+  C & S & D & I --> P{Which?}
+  P -->|pull request| V[Preview link for the reviewer]
+  P -->|main| M[Migrate database] --> N[Deploy, no users yet] --> H[Health check] --> G[Send users to it]
 ```
+
+- A version that fails its health check never reaches users; the previous one stays live.
+- Migrations run first, so each must work with the version already live: add first, remove in a later release.
+- Going back: `vercel promote <previous deployment>`. Migrations are fixed forward, never undone by hand.
+- Actions are pinned to exact commits, and the workflow can only read the repository.
+
+**To switch deploying on:** add the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_REF`, then the variable `DEPLOY_ENABLED` = `true`. Don't also connect the repository inside Vercel, or everything deploys twice.
+
+### Quality targets
+
+Targets to test in T1, not results we have measured.
+
+| Quality | Target | How we check |
+|---|---|---|
+| Privacy | A second account gets nothing private, by any path | T12, A8 |
+| Correct ranking | Same input, same order; the agreed example always holds | Automatic test in CI |
+| Works without AI | Browse, rank, edit, contribute and withdraw with the model key removed | T13 |
+| Speed | Shortlist under 1 second on the demo data; first chat text under 3 seconds | Timed on the deployed app |
+| Cost | At most 8 model steps and 45 seconds per question | Limit in code |
+| Change | New job source without touching ranking or agent | One adapter and one permission record |
 
 The one structural rule: **screens and agent tools call the same functions in `services/`**. A tool wrapper only validates arguments and calls a service. The agent has no write tools; when a change is needed it returns a proposal card, and the student's click runs the server action.
 
@@ -41,6 +119,10 @@ The one structural rule: **screens and agent tools call the same functions in `s
 
 | Decision | Why | Cost, and when to revisit |
 |---|---|---|
+| Modular monolith, not microservices | One team, one release, one transaction for consent and withdrawal | Everything scales together. Split when one module needs its own scale or team; job imports would go first |
+| One container image, settings read at start | Not tied to Vercel; the tested image is the one that runs | No public build-time variables, so browser data goes through the server |
+| Access rules in Postgres as well as in services | One forgotten check doesn't expose private data | Each table needs a policy and a two-account test |
+| Changes apply directly in the database, no event queue | Withdrawal and consent take effect at once, nothing to keep in step | Add an outbox when a slow job or a second service must react |
 | Sign in with GitHub through Supabase Auth | Built-in provider, fastest route to a session | 42-only sign-in waits until after the hackathon |
 | Link 42 with our own OAuth route, not a Supabase custom provider | 42 publishes no OIDC discovery (checked 22 Dec) and Supabase documents no user-field mapping for custom OAuth2. Our own route is small and predictable | We own the `state` check and the token exchange |
 | Import 42 projects inside the callback, then discard the token | No provider tokens stored, so none to leak | Refreshing means reconnecting |
