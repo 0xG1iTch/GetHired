@@ -73,6 +73,7 @@ One image is built once and gets its settings when it starts, so what was tested
 | Job imports | Script run by hand | Script run by hand | Scheduled worker from the same code |
 
 - The image runs as a normal user, with a read-only disk and no secrets inside.
+- All server settings are read through `lib/env.ts`, which validates them with Zod. Do not read `process.env` elsewhere. Blank values count as unset; model (`MODEL_*`) and 42 (`FORTYTWO_*`) values must be set as a complete group. Errors name keys only, never values.
 - `/api/health` only says the process is alive. It ignores the database and the model on purpose: an outage there must not restart healthy copies.
 - The browser never talks to Supabase or the model. All access goes through the server.
 - Database changes ship as migrations that still work with the previous app version, so going back is safe.

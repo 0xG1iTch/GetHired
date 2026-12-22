@@ -36,6 +36,7 @@ The full specification:
 | Docs stay true | A behavior change updates the relevant requirement and test in the same change (`PLAN-17`). |
 | Open-source only | Every required build, test or runtime tool MUST use an OSI-approved license (`ARCH-03`). Do not add SSPL or other source-available-only tools as required dependencies (for example the Inngest server). Record the license of every new dependency (`ARCH-06`). A hosted inference website or managed hosting MAY be used through a server-side adapter, but MUST NOT require a proprietary SDK in app code (`ARCH-05`). |
 | No secrets, no real data | Never commit tokens, credentials, real contributor details, restricted listing text or `.env` files. Fixtures MUST be fictional and labeled (`PLAN-15`, `PROD-12`). |
+| Settings from one place | All server environment reads MUST go through `lib/env.ts`. Add each new variable to `.env.example` and the Zod schema together. Never import `lib/env.ts` from a client component and never print values (`PLAN-12`, `SRC-39`). |
 | Tests are not negotiable | Do not weaken, skip or delete an acceptance or contract test to make a change pass. Fix the cause or record an explicit, labeled gap (`PLAN-20`). |
 | Never fake a source | Do not fabricate a listing, story, count, freshness date or integration status. Fixtures and simulated connections MUST be visible as such (`PROD-06`, `PROD-12`). |
 

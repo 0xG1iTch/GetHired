@@ -63,7 +63,7 @@ You own a folder: you decide inside it and you review PRs that touch it.
 | `fixtures/*.json` (demo data) | Aymane | Fictional and labelled as such |
 | `components/ui/` (shadcn) | Aymane | Add components freely, don't restyle them |
 | Role page | Mohamed | Aymane supplies the "Others encountered" and practice blocks as components |
-| `.env.example` | whoever adds a variable | Names only. Real keys go through a private channel, never git or the group chat |
+| `.env.example` | whoever adds a variable | Names only. Real keys go through a private channel, never git or the group chat. Add each new name to `lib/env.ts` and `.env.example` together; read values only through `lib/env.ts` |
 | `main` | all three | Always deploys. Short branches, one PR per task, one review |
 
 Who waits for whom, so stub these first:
