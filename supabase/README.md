@@ -1,7 +1,40 @@
-# Supabase
+# Database: start here
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+Run `make`. It starts the database on your laptop with every table below, and prints the address of its dashboard. The app gets its local keys by itself.
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
+```mermaid
+erDiagram
+  profiles
+  provider_identities
+  projects ||--o{ evidence : "proves skills"
+  sources ||--o{ jobs : "allows"
+  companies ||--o{ jobs : "offers"
+  companies ||--o{ company_aliases : "also called"
+  companies ||--o{ experiences : "happened at"
+  experiences ||--o| stories : "told in"
+  stories ||--o{ story_versions : "redacted as"
+  story_versions ||--o{ story_reports : "reported in"
+  reviewers
+```
 
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+`profiles`, `provider_identities`, `projects`, `evidence`, `experiences`, `stories` and `reviewers` belong to a signed-in user (`auth.users`).
+
+## Which tables does my task use?
+
+| Task | Who | Tables | Good to know |
+|---|---|---|---|
+| A1 sign-in | Mohamed | `profiles`, `reviewers` | Supabase stores the users. Create the profile at first sign-in. `isReviewer` = the user finds a row in `reviewers` |
+| A3, A4 import | Mohamed | `provider_identities`, `projects` | Write with the secret key, on the server only |
+| M3 skills | Mohamed | `evidence` | The student can add, delete and change `status`, never rewrite a claim |
+| A5 jobs | Mohamed | `sources`, `jobs` | Create the source and the company first. Check `allow_store` in code before saving |
+| A6, M4 paths | Mohamed | `profiles` | Paths themselves live in `fixtures/` |
+| A2, A7 ranking | Aymane | `evidence`, `jobs`, `profiles` | |
+| Y2, Y3 companies, counts | Aymane | `companies`, `company_aliases`, `experiences` | Counts run on the server and stay hidden below 3 |
+| Y4 stories | Aymane | `stories`, `story_versions`, `story_reports` | Approve, hide after a report and withdraw run on the server |
+
+## Rules
+
+- Use the signed-in user's client, so the database hides what isn't theirs. The secret key skips every rule: server only, and only for imports, counts and story review.
+- `insert` into `story_reports` without `.select()`: a reporter can't read reports back.
+- Changing a table: add a new file with `npx supabase@3.7.0 migration new <name>`, never edit an old one. Turn on row level security and grant access in the same file, because new tables are closed by default.
+- The pipeline runs `checks/rls.sql` and `checks/access.sql`. New table with private data: add it to `access.sql`.

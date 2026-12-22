@@ -148,7 +148,7 @@ The one structural rule: **screens and agent tools call the same functions in `s
 | `evidence` | skill, claim, source, status | owner | owner |
 | `companies`, `company_aliases` | canonical companies | any signed-in user | server |
 | `experiences` | private record, `aggregate_consent` | owner | owner |
-| `stories` | author, company, field, raw draft | owner | owner |
+| `stories` | author, the experience it tells, raw draft. Deleting the experience deletes the story | owner | owner |
 | `story_versions` | redacted text, status, revision | owner; reviewers once submitted; everyone signed in when approved | server |
 | `story_reports` | reason, reporter | reviewers | any signed-in user, own row |
 | `sources`, `jobs` | policy and listings | Morocco: any signed-in user. 42: only with a linked 42 account | server |
