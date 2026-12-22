@@ -2,6 +2,7 @@
 
 Submission: **Thu 24 Dec 2026, 14:00**. We submit at 12:00 and keep two hours spare.
 How it is built: [system design](docs/system-design.md). Shared types: [`lib/contracts.ts`](lib/contracts.ts).
+See it as a picture: open [`docs/team-map.html`](docs/team-map.html) in a browser. Track progress on the [Trello board](https://trello.com/b/SutI1Jr4/gethired-hackathon). If they differ, this file wins.
 This file replaces the team assignments and hour-by-hour schedule in `docs/implementation-plan.md`. Its acceptance scenarios and demo script still apply.
 
 ## Who owns what
@@ -51,12 +52,36 @@ Who waits for whom, so stub these first:
 | *sleep* | 01:00 to 08:00 | |
 | **2. Personal** | Wed 14:00 | Import projects, confirm evidence, choose a path, see the shortlist change |
 | **3. Community** | Wed 21:00 | Publish a story after review, move a close tie with a third contribution, get a cited practice tip |
-| **4. Feature freeze** | Thu 01:00 | Pass one full run of the acceptance scenarios, failures listed |
+| **4. Feature freeze** | Thu 01:00 | Show one full run of the acceptance scenarios, with failures listed |
 | *sleep* | 01:00 to 07:00 | |
 | **5. Ready** | Thu 10:00 | Run the demo twice in a row without help; backup video recorded |
 | **6. Submitted** | Thu 12:00 | Submission sent and opened from another device |
 
 At each checkpoint: 15 minutes together, on the deployed app, not on a laptop. Not there? Cut from the list below, don't move the checkpoint.
+
+## Order of work
+
+Do your tasks in this order. Each cell is due at its checkpoint.
+
+| Due | Mohamed | Abderrahmane | Aymane | Everyone |
+|---|---|---|---|---|
+| Tue 20:00 | S3 | S2 | S1 | S4 |
+| Wed 01:00 | M1, M2 on fixtures | A1, A2 | Y1, Y2 | stubs |
+| Wed 14:00 | M3, M4 | A5, A3, A6, A7 | Y3, Y4 | |
+| Wed 21:00 | M5, M2 on real data | A4, A8 | Y6, Y5 | |
+| Thu 01:00 | M6 | help with T1 | Y7 | T1 |
+| Thu 10:00 | help with T2 | help with T2 | Y8 | T2 |
+| Thu 12:00 | | | | T3 |
+
+| Feature | Tasks |
+|---|---|
+| Sign in and connect | A1, A3, A4, Y1 |
+| Prove skills | M3 |
+| Choose a path | A6, M4 |
+| Find a role | A2, A5, A7, M2 |
+| Learn from students | Y2, Y3, Y4, Y5, Y7 |
+| Prepare with the agent | M1, M5, M6, Y6 |
+| Foundation and delivery | S1 to S4, A8, Y8, T1 to T3 |
 
 ## A task is finished when
 
@@ -107,7 +132,7 @@ At each checkpoint: 15 minutes together, on the deployed app, not on a laptop. N
 - [ ] **Y7** · AI story assistant: free text into fields, names flagged for removal. *Needs Y4.* **Done when** a quote missing from the original is refused by code and nothing is saved without the contributor's click.
 - [ ] **Y8** · Demo data, reset script, three-minute script, backup video. *Needs checkpoint 3.* **Done when** reset then demo works twice in a row and touches fictional records only.
 
-### Together, from Thu 01:00
+### Together, from Wed night
 
 - [ ] **T1** · Run every acceptance scenario in `docs/implementation-plan.md`, each of us testing someone else's lane.
 - [ ] **T2** · Fix failures only. No new features.
