@@ -24,6 +24,20 @@ On 22 Dec two plans were written at the same time: this one, and Abderrahmane's 
 
 Old owner letters: A = Abderrahmane (evidence: Mohamed), B = Aymane, C = Abderrahmane (agent: Mohamed; practice: Aymane), D = Aymane (chat and opportunity screens: Mohamed).
 
+## What we are judged on
+
+From Aymane, 22 Dec (no official rules page seen yet): the idea and how well it solves a real problem count most. Vibe coding is expected, so hand-written code earns nothing extra. The system must be one a real startup could run, not only a showcase.
+
+| Judges look for | Our answer | They see it in |
+|---|---|---|
+| Unique idea | Students' own project evidence plus what 1337 students lived at each company, in one ranking | One new contribution moves the list, fit scores unchanged |
+| Real problem | Students don't know which job fits their projects, and company knowledge stays in private chats | Opening story, plus what real students told us |
+| AI that matters | It turns projects into skills, sorts stories, explains and prepares. It never ranks or publishes | Each AI output shows its source; code checks it, a person confirms |
+| Strong engineering | One service layer, access rules in the database, exact ranking, permission per job source | Architecture picture and the decisions table |
+| Works in real use | AI down, 42 down, no stories yet, private data: each has an answer | Turn the AI off live, the app still works |
+
+So: vibe code the screens fast. Spend care on access rules, counting, ranking and AI checks, where a mistake breaks trust. When late, cut screens before cutting any of those.
+
 ## Who owns what
 
 | | Mohamed (@0xG1iTch) | Abderrahmane (@MasterSwords1) | Aymane (@shank187) |
@@ -182,4 +196,5 @@ Never cut: RLS, consent and withdrawal, the tie-break, sources on every answer, 
 | | One plan from two (table above) | S4, all three |
 | | Live 42 offers: yes or no | S3 |
 | | Model and provider | S3 |
-| | Judging criteria and submission format | ? |
+| 22 Dec | Judging focus: idea, real problem, AI, startup-grade system (section above) | Aymane |
+| | Submission format, and whether judges read the repository | ? |

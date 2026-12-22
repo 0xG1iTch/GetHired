@@ -146,6 +146,21 @@ Three AI features run outside the chat, and all follow one pattern: **the model 
 - **42 offers:** whether our app can read `/v2/offers`, and whether showing them is allowed. The docs need a 42 login. Until then listings are labelled fictional.
 - **42 profile:** that `/v2/me` returns the project list. Expected, not tested.
 - **Vercel:** whether the free plan deploys commits by all three of us from a private repo.
-- **Event:** judging criteria and submission format.
+- **Event:** submission format. The judging focus is in [TASKS.md](../TASKS.md#what-we-are-judged-on).
 
-After the hackathon: scheduled job imports, 42 sign-in, saved chats, weights tuned with real students.
+## From demo to startup
+
+What a real launch needs, and why this design gets there without a rewrite. This is a plan, not something already built.
+
+| Real-world question | Answer in this design | Add when |
+|---|---|---|
+| Nobody has shared a story yet | Matching works from projects and listings alone; stories only improve it. Start with alumni of one campus | First users |
+| Someone posts a fake story | Review before publishing, reports hide it, a 42 account proves a student, not a job | Trusted reviewers per campus, once one reviewer can't keep up |
+| Where jobs come from legally | One permission record per source; no scraping | Each signed partner or 42 agreement adds one connector |
+| AI cost and outages | Ranking uses no AI; the chat has step and time limits; provider changes by configuration | Per-user daily limit before opening to a campus |
+| More users | Stateless app, one Postgres | Scheduled imports first, then a queue, then read replicas, each when measured |
+| Other schools | 42 campuses share the same login and projects | After one campus uses it weekly |
+| Is the ranking right? | Weights are guesses, and we say so | Tune with real outcomes students report |
+| Who pays | Undecided. Never the student, and never a paid place in the ranking | Team decision |
+
+Also after the hackathon: 42 sign-in and saved chats.

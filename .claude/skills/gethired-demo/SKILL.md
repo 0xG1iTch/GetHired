@@ -15,4 +15,5 @@ Follow "Three-minute demonstration" in the plan. The moment to land: a new contr
 
 ## Pitch
 Problem, one student's story, live demo, why 1337's shared knowledge is the part others can't copy, what is built vs planned.
-Text goes through the `write` skill. Match the event's judging criteria once known; do not guess them.
+Text goes through the `write` skill. Follow "What we are judged on" in `TASKS.md`: idea and real problem first, then AI, then why the system would survive real use ("From demo to startup" in `docs/system-design.md`).
+Say what is built and what is planned. Never claim "unique", user numbers or student quotes without a source.

@@ -18,6 +18,7 @@ Layout: `docs/architecture.md` "Suggested layout". Pin versions at setup; check 
 4. Integrate at each checkpoint; `main` always deploys.
 
 ## Rules
+- Judged on the idea and a system that would work for real ("What we are judged on" in `TASKS.md`). Go fast on screens; be careful with access rules, counting, ranking and AI checks.
 - A feature outside "Must have" waits until every Must have works.
 - Fictional records stay in `fixtures/`, labelled as fictional in the UI.
 - Agent: 8-step limit, timeout; browsing, ranking and withdrawal work with the model down.
