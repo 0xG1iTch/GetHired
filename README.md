@@ -4,7 +4,7 @@
 
 **Status** — planning repository. This repository holds specifications only. No application code exists yet.
 **Audience** — product, design, engineering and demo team.
-**Build assumption** — four teammates and 48 elapsed hours. A 24-hour fallback exists in the [implementation plan](docs/implementation-plan.md).
+**Build** — three teammates, submission Thu 24 Dec 2026, 14:00. Tasks and scope: [TASKS.md](TASKS.md).
 **Date** — 22 December 2026.
 
 ---
@@ -96,6 +96,9 @@ The canonical requirement lists are in the numbered requirement tables of each d
 
 | Document | Purpose | Normative content |
 |---|---|---|
+| [Tasks and roadmap](TASKS.md) | Who does what, scope for the hackathon, checkpoints, when a task is finished | Wins until the submission |
+| [System design](docs/system-design.md) | Short version of what we build and why | Decisions |
+| [Team map](docs/team-map.html) | The same plan as a picture, open it in a browser | None |
 | [Contracts](docs/contracts.md) | Shared Zod schemas, service calls, agent tool contracts, actions, events, component props, fixtures for parallel work | `CON-nn`, edge cases `CON-E1...` |
 | [Architecture](docs/architecture.md) | Stack, service boundaries, agent constraints, data model, counting, story lifecycle, security, scaling, open-source tools | `ARCH-nn`, edge cases `ARCH-E1...` |
 | [Job sourcing](docs/job-sourcing.md) | Geographic pools, source policy contract, connector lifecycle, normalization, deduplication, tools | `SRC-nn`, edge cases `SRC-E1...` |

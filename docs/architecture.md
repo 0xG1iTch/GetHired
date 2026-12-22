@@ -1,5 +1,7 @@
 # GetHired architecture specification (normative)
 
+> **Hackathon scope:** what we build by 24 Dec, who builds it and what waits is in [TASKS.md](../TASKS.md). Where this document asks for more, or differs, TASKS.md wins until the submission.
+
 [Product overview](../README.md) · [Contracts](contracts.md) · [UI and UX](ui-ux.md) · [Job sourcing](job-sourcing.md) · [Build plan](implementation-plan.md)
 
 **Status** — proposed direction. The repository is not yet a running application. Resolve provider credentials and pin compatible dependency versions during setup.

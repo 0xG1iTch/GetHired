@@ -1,9 +1,11 @@
 # GetHired contracts and shared schemas (normative)
 
+> **Hackathon scope:** what we build by 24 Dec, who builds it and what waits is in [TASKS.md](../TASKS.md). Where this document asks for more, or differs, TASKS.md wins until the submission.
+
 [Product overview](../README.md) · [Architecture](architecture.md) · [UI and UX](ui-ux.md) · [Job sourcing](job-sourcing.md) · [Build plan](implementation-plan.md)
 
 **Purpose** — this document freezes the shapes and interfaces between owners, services, agent tools and UI components. Teams build in parallel against these contracts and fixtures, not against unfinished code.
-**Status** — no code exists yet. When code arrives, the Zod schemas in `lib/contracts/` become the machine-readable source of truth and MUST match this document.
+**Status** — the hackathon shapes are code in [`lib/contracts.ts`](../lib/contracts.ts); build against that file. After the hackathon, the Zod schemas in `lib/contracts/` become the machine-readable source of truth and MUST match this document.
 **Conventions** — [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) keywords apply. Requirement IDs use the prefix `CON`. Requirements in other documents are referenced by ID (`ARCH-nn`, `SRC-nn`, `UX-nn`, `PLAN-nn`).
 
 ---

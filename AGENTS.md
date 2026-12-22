@@ -8,7 +8,11 @@ Normative keywords follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 
 ## 1. Read before you change
 
-Read these in order. They are the specification:
+**Until the submission (24 Dec):** read [TASKS.md](TASKS.md) (your task and the scope), then [lib/contracts.ts](lib/contracts.ts). Open only the section of a document that your task needs. Order when they differ: TASKS.md, `lib/contracts.ts`, [docs/system-design.md](docs/system-design.md), then the documents below. This replaces "the stricter one wins" for scope and tooling. It never relaxes privacy, consent, counting or source permission rules.
+
+Project skills are in `.claude/skills/`: `gethired-sync` (start and end of a task, any merge), `gethired-guardrails` (before data, API, agent or matching code), `gethired-build`, `gethired-demo`, and vendor skills listed in `.claude/skills/SOURCES.md`.
+
+The full specification:
 
 1. [README.md](README.md) — product rules (`PROD-nn`) and conventions.
 2. [docs/contracts.md](docs/contracts.md) — shared schemas, service contracts, tool contracts, events and component props.

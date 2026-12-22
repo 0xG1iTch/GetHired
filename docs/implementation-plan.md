@@ -1,5 +1,7 @@
 # GetHired implementation plan and release gates (normative)
 
+> **Hackathon scope:** what we build by 24 Dec, who builds it and what waits is in [TASKS.md](../TASKS.md). Where this document asks for more, or differs, TASKS.md wins until the submission.
+
 [Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [Job sourcing](job-sourcing.md) · [UI and UX](ui-ux.md)
 
 **Status** — proposed plan. Checkboxes describe pending work. No code exists yet.
