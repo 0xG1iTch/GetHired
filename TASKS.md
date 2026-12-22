@@ -135,7 +135,7 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 ### Setup, until Tue 20:00
 
 - [ ] **S1 · Aymane** · Scaffold Next.js, Tailwind, shadcn/ui, `.nvmrc` with Node 24, CI, Docker image, Vercel. **Done when** the pipeline is green, and a commit from each of us reaches the public URL.
-- [ ] **S2 · Aymane** · Supabase project, GitHub OAuth app, first migration (`profiles`, `provider_identities`, `projects`, `evidence`, `sources`, `jobs`) with RLS. *Due Wed 01:00, before A1.* **Done when** we can both connect and user B reads none of user A's rows.
+- [ ] **S2 · Aymane** · Supabase project, GitHub OAuth app, all 13 tables with RLS. Start here: `supabase/README.md`. *Due Wed 01:00, before A1.* **Done when** we can both connect and user B reads none of user A's rows.
 - [ ] **S3 · Mohamed** · Model key with a spending limit; register the 42 app; call `/v2/me` and `/v2/offers`. The model sits behind an OpenAI-compatible endpoint; check one tool call and one structured output. **Done when** the results are written under "Decisions" below, including live offers yes or no.
 - [ ] **S4 · All** · Read "One plan from two" above and `lib/contracts.ts` together for 20 minutes. **Done when** we both approved the merge pull request and it is on `main`.
 
@@ -159,7 +159,7 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 - [ ] **A7** · `findOpenings` and `explainMatch` on real data. *Needs A2, A5, M3, Y3.* **Done when** rejecting the HTTP evidence changes the shortlist on the deployed app.
 - [ ] **A8** · Access test with two accounts. *Needs Y4.* **Done when** a script requests every private table and record by ID as the wrong user and gets nothing.
 - [ ] **Y1** · App shell, navigation, sign-in and connections screens, chat slot. *Needs S1.* **Done when** every section opens on desktop and phone, and each connection shows its own status.
-- [ ] **Y2** · Community tables, companies with aliases, short experience form with skip. *Needs S2.* **Done when** save and skip both lead on to the profile, and a second account can't see the record.
+- [ ] **Y2** · Companies with aliases (tables exist since S2), short experience form with skip. *Needs S2.* **Done when** save and skip both lead on to the profile, and a second account can't see the record.
 - [ ] **Y3** · `getPlacementSummaries` and the consent switch. *Needs Y2.* **Done when** tests show interviews and unstarted offers don't count, duplicates count once, 2 people stay hidden, and removing consent hides the count again.
 - [ ] **Y4** · Stories: draft, preview, submit, review, approve, report, withdraw. *Needs Y2.* **Done when** readers see approved text only, never the author, and withdrawal removes it at once.
 - [ ] **Y5** · Company page and the "Others encountered" block. *Needs Y4.* **Done when** it filters by field and shows "Limited shared history" when empty.
