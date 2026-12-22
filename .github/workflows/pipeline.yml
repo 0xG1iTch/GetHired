@@ -63,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose up --build --detach --wait --wait-timeout 60
-      - run: curl --fail --silent http://127.0.0.1:3000/api/health
+      - run: curl --fail --silent http://127.0.0.1:4000/api/health
       - if: failure()
         run: docker compose logs
 
