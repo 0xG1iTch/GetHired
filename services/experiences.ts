@@ -1,0 +1,69 @@
+// Owner: Aymane. Y2: a student's private record of where they worked or applied (PROD-01, PROD-02, UX-13 to UX-17).
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { AppError, Engagement, Experience, Field, Slug, type Viewer } from "@/lib/contracts";
+import { applicationOutcomes, findCompany, stages } from "@/lib/experience";
+import { listCompanies } from "./companies";
+import { importClient } from "./identity/admin";
+import { databaseFailure, requireIdentitySession } from "./identity/session";
+
+const shared = {
+  companyName: z.string().trim().min(2).max(100),
+  confirmedCompanyId: Slug.nullable(), // what the student confirmed on screen; null = "add it as a new company"
+  field: Field,
+  engagement: Engagement,
+  roleTitle: z.string().trim().min(2).max(100),
+  year: z.number().int().min(2018).refine((y) => y <= new Date().getFullYear()),
+};
+// Strict: an application can't carry "I started", and work can't be saved without it (UX-14, UX-16).
+const ExperienceInput = z.discriminatedUnion("kind", [
+  z.strictObject({ ...shared, kind: z.literal("work"), startedWork: z.literal(true), currentlyWorking: z.boolean() }),
+  z.strictObject({ ...shared, kind: z.literal("application"), stageReached: z.enum(stages), outcome: z.enum(applicationOutcomes) }),
+]);
+
+export async function saveExperience(viewer: Viewer, input: unknown): Promise<void> {
+  const parsed = ExperienceInput.safeParse(input);
+  if (!parsed.success) throw new AppError("invalid", "Check the form: every question needs an answer, and the year can't be in the future.");
+  const e = parsed.data;
+  const { client, user } = await requireIdentitySession(viewer);
+
+  const known = findCompany(e.companyName, await listCompanies(viewer));
+  if ((known?.id ?? null) !== e.confirmedCompanyId) throw new AppError("invalid", "Confirm the company and field, then save again.");
+  const companyId = known?.id ?? `suggested-${randomUUID()}`;
+  if (!known) {
+    // Students can't write companies. Unreviewed: only its author sees it, and Y3 must leave it out of counts (ARCH-E6).
+    const { error } = await importClient().from("companies").insert({ id: companyId, name: e.companyName, reviewed: false });
+    databaseFailure(error);
+  }
+
+  // aggregate_consent is not sent: the database default is false, and asking for it is Y3.
+  const { error } = await client.from("experiences").insert({
+    user_id: user.id, company_id: companyId, field: e.field, engagement: e.engagement, role_title: e.roleTitle, year: e.year, kind: e.kind,
+    ...(e.kind === "work"
+      ? { started_work: true, currently_working: e.currentlyWorking, outcome: "started" }
+      : { started_work: false, stage_reached: e.stageReached, outcome: e.outcome }),
+  });
+  if (error && !known) await importClient().from("companies").delete().eq("id", companyId);
+  if (error?.code === "23505") throw new AppError("invalid", "You already saved this experience.");
+  databaseFailure(error);
+}
+
+export type MyExperience = Experience & { companyName: string; companyReviewed: boolean; companyFictional: boolean };
+
+export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]> {
+  const { client, user } = await requireIdentitySession(viewer);
+  const { data, error } = await client.from("experiences")
+    .select("id,company_id,field,engagement,role_title,year,kind,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional)")
+    .eq("user_id", user.id).order("year", { ascending: false }).order("created_at", { ascending: false });
+  databaseFailure(error);
+  return (data ?? []).map((row) => {
+    // supabase-js types a to-one join as a list; the API returns one object.
+    const company = row.companies as unknown as { name: string; reviewed: boolean; is_fictional: boolean };
+    return {
+      ...Experience.parse({ id: row.id, companyId: row.company_id, field: row.field, engagement: row.engagement, roleTitle: row.role_title,
+        year: row.year, kind: row.kind, startedWork: row.started_work, currentlyWorking: row.currently_working,
+        stageReached: row.stage_reached, outcome: row.outcome, aggregateConsent: row.aggregate_consent }),
+      companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
+    };
+  });
+}

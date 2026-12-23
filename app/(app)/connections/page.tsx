@@ -5,6 +5,7 @@ import type { Connection } from "@/lib/contracts";
 import { ConnectionRow } from "@/components/shell/connection-row";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
+import { listMyExperiences } from "@/services/experiences";
 import { identity } from "@/services/identity";
 import { requireViewer } from "../viewer";
 
@@ -15,7 +16,8 @@ const connectHref: Record<Connection["provider"], string | null> = { github: "/p
 
 export default async function ConnectionsPage({ searchParams }: { searchParams: Promise<{ intra?: string }> }) {
   const { intra } = await searchParams;
-  const connections = await identity.listConnections(await requireViewer());
+  const viewer = await requireViewer();
+  const [connections, experiences] = await Promise.all([identity.listConnections(viewer), listMyExperiences(viewer)]);
   return (
     <>
       <PageHeader title="Connections">
@@ -33,7 +35,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         ))}
       </ul>
       <Button asChild variant="outline" size="lg" className="mt-8 h-11 px-5">
-        <Link href="/profile">Continue to my profile</Link>
+        {experiences.length ? <Link href="/profile">Continue to my profile</Link> : <Link href="/experiences/new">Continue</Link>}
       </Button>
     </>
   );

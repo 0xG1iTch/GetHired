@@ -10,7 +10,8 @@ import { requireViewer } from "../viewer";
 export const metadata: Metadata = { title: "My profile" };
 
 // Owner: Mohamed. M3: review, confirm, reject, or add personal skill evidence by hand.
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
+  const { saved } = await searchParams;
   const viewer = await requireViewer();
   const [projects, rows] = await Promise.all([
     identity.listProjects(viewer),
@@ -22,7 +23,11 @@ export default async function ProfilePage() {
       <PageHeader title="My profile">
         Your projects and the skills they show. Only the ones you confirm are used.
       </PageHeader>
-      <Link href="/profile/import" className="text-primary underline">Import public GitHub repositories</Link>
+      {saved === "experience" && <p role="status" className="mb-4">Experience saved. Only you can see it, under My experiences.</p>}
+      <div className="flex flex-wrap gap-4">
+        <Link href="/profile/import" className="text-primary underline">Import public GitHub repositories</Link>
+        <Link href="/experiences/new" className="text-primary underline">Add an experience</Link>
+      </div>
       <ManualProjectForm />
       <EvidenceManager projects={projects} evidence={rows} skills={getAllowedSkillList()} />
     </>

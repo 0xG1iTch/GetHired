@@ -3,7 +3,7 @@ begin;
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b'),
   ('00000000-0000-4000-8000-00000000000c');
-insert into public.companies (id, name, is_fictional) values ('check', 'Check', true);
+insert into public.companies (id, name, is_fictional, reviewed) values ('check', 'Check', true, true), ('check-new', 'Check New', true, false);
 insert into public.profiles (user_id)
   values ('00000000-0000-4000-8000-00000000000a');
 insert into public.provider_identities (user_id, provider, provider_user_id, login, status)
@@ -23,7 +23,8 @@ insert into public.jobs (source_id, external_id, company_id, title, field, engag
 insert into public.reviewers (user_id) values ('00000000-0000-4000-8000-00000000000c');
 insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
   values ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', 'check', 'backend', 'internship', 'Check', 2026, 'work', true, 'started'),
-    ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000a', 'check', 'backend', 'job', 'Check', 2026, 'work', true, 'started');
+    ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000a', 'check', 'backend', 'job', 'Check', 2026, 'work', true, 'started'),
+    ('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-00000000000a', 'check-new', 'backend', 'job', 'Check', 2026, 'application', false, 'pending');
 insert into public.stories (id, user_id, experience_id)
   values ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1');
 insert into public.story_versions (id, story_id, revision, status, company_id, field, engagement, year, kind) values
@@ -54,6 +55,7 @@ begin
   get diagnostics changed = row_count;
   assert changed = 1, 'A confirms own evidence';
   assert (select not bool_or(aggregate_consent) from public.experiences), 'counting is off until A says yes';
+  assert (select count(*) from public.companies where id = 'check-new') = 1, 'A sees the company A suggested';
   assert (select count(*) from public.stories) = 1, 'A reads own story';
   assert (select count(*) from public.story_versions where company_id = 'check') = 2, 'A reads own versions';
 end $$;
@@ -61,6 +63,7 @@ select pg_temp.refused('update public.evidence set claim = ''rewritten''');
 select pg_temp.refused('update public.provider_identities set status = ''connected''');
 select pg_temp.refused('update public.sources set allow_store = true');
 select pg_temp.refused('delete from public.jobs');
+select pg_temp.refused('update public.companies set reviewed = true');
 select pg_temp.refused('update public.story_versions set status = ''approved''');
 select pg_temp.refused($q$insert into public.reviewers (user_id) values ('00000000-0000-4000-8000-00000000000a')$q$);
 
@@ -82,6 +85,7 @@ begin
   get diagnostics changed = row_count;
   assert changed = 0, 'B deletes no evidence of A';
   assert (select count(*) from public.experiences) = 0, 'B reads no experience of A';
+  assert (select count(*) from public.companies where id like 'check%') = 1, 'B sees no unreviewed company';
   assert (select count(*) from public.stories) = 0, 'B can''t find who wrote a story';
   assert (select array_agg(revision) from public.story_versions where company_id = 'check') = array[1], 'B reads the approved version only';
   assert (select count(*) from public.reviewers) = 0, 'B sees no reviewers';
