@@ -18,6 +18,18 @@ export function createCareerAgent({ model, viewer, context, question = "" }: { m
       "\nFor a career plan, explain the evidence, path uncertainty, strongest eligible role and one cited exercise. With no confirmed evidence, ask for one specific contribution and stop. For comparisons explain each requested role separately. For career direction read confirmed evidence before suggesting paths. Ask which role when ambiguous. Do not claim to have saved changes.",
     prepareStep: ({ stepNumber, steps }) => {
       if (action === "refuse") return finish;
+      // A shortlist request always starts with the student's current ranking.
+      if (action === "find" && stepNumber === 0) {
+        return { activeTools: ["findOpenings"], toolChoice: { type: "tool" as const, toolName: "findOpenings" as const } };
+      }
+      if (action === "paths") {
+        if (stepNumber === 0) return { activeTools: ["getProfileEvidence"],
+          toolChoice: { type: "tool" as const, toolName: "getProfileEvidence" as const } };
+        if (stepNumber === 1 && steps[0].toolResults.some(r => r.toolName === "getProfileEvidence")) {
+          return { activeTools: ["suggestPaths"], toolChoice: { type: "tool" as const, toolName: "suggestPaths" as const } };
+        }
+        return finish;
+      }
       if (plan) {
         // Inspect successful tool results before deciding which step actually helps.
         const sequence = ["getProfileEvidence", "suggestPaths", "findOpenings", "explainMatch", "suggestPractice"] as const;

@@ -6,7 +6,9 @@ import { getServerEnv } from "@/lib/env";
 export function createModelFromEnv(): LanguageModel | null {
   const env = getServerEnv();
   if (!env.MODEL_BASE_URL || !env.MODEL_NAME || !env.MODEL_API_KEY) return null;
-  const effort = env.MODEL_REASONING_EFFORT;
+  // Luna rejects tools at the provider default. Keep explicit deployment settings authoritative.
+  const luna = env.MODEL_NAME === "gpt-5.6-luna" && new URL(env.MODEL_BASE_URL).origin === "https://api.openai.com";
+  const effort = env.MODEL_REASONING_EFFORT ?? (luna ? "none" : undefined);
   return createOpenAICompatible({
     name: "gethired-model",
     baseURL: env.MODEL_BASE_URL,

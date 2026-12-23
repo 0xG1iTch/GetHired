@@ -116,3 +116,25 @@ test("configured SDK plan changes course based on confirmed evidence and pins th
   }
   expect(vi.mocked(matching.explainMatch).mock.calls.map(c=>c[1])).toEqual(["atlas-backend","atlas-backend"]);
 });
+
+test.each([
+  { question: "Which roles fit me?", sequence: ["findOpenings"] },
+  { question: "Which direction should I explore?", sequence: ["getProfileEvidence", "suggestPaths"] },
+])("M6: $question uses grounded tools", async ({question,sequence}) => {
+  vi.spyOn(identity,"listProjects").mockResolvedValue(projects);
+  vi.spyOn(evidence,"listEvidence").mockResolvedValue(fixtureEvidence);
+  vi.spyOn(matching,"suggestPaths").mockResolvedValue(pathSuggestions);
+  const model = new MockLanguageModelV4({ doGenerate: async ({ toolChoice }) => {
+    const name = toolChoice?.type === "tool" ? toolChoice.toolName : null;
+    return {
+      content: name ? [{ type:"tool-call", toolName:name, toolCallId:crypto.randomUUID(), input:"{}" }]
+        : [{ type:"text", text:"Current roles" }],
+      finishReason:{ unified:name ? "tool-calls" : "stop", raw:undefined },
+      usage:{ inputTokens:{ total:1,noCache:1,cacheRead:undefined,cacheWrite:undefined },
+        outputTokens:{ total:1,text:1,reasoning:undefined } }, warnings:[],
+    };
+  }});
+  const result = await createCareerAgent({viewer,model,context,question}).generate({prompt:question});
+  expect(result.steps.flatMap(step => step.toolResults.map(r => r.toolName))).toEqual(sequence);
+  expect(result.steps).toHaveLength(sequence.length + 1);
+});
