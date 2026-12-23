@@ -2,16 +2,16 @@
 import { revalidatePath } from "next/cache";
 import { AppError } from "@/lib/contracts";
 import { identity } from "@/services/identity";
-import { addManualProject, importRepositories } from "@/services/projects";
+import { addManualProject, refreshGithubProjects } from "@/services/projects";
 type State = { ok: boolean; message: string } | null;
-export async function importRepositoriesAction(_state: State, form: FormData) {
+export async function refreshGithubAction() {
   const viewer = await identity.getViewer();
   if (!viewer) return { ok: false, message: "Sign in first." };
   try {
-    const count = await importRepositories(viewer, form.getAll("repository").map(String));
+    const count = await refreshGithubProjects(viewer);
     revalidatePath("/profile");
     return { ok: true, message: `Imported ${count} public repositories. Review and confirm your own contributions on your profile.` };
-  } catch (e) { return { ok: false, message: e instanceof AppError ? e.message : "Select up to ten repositories and try again." }; }
+  } catch (e) { return { ok: false, message: e instanceof AppError ? e.message : "Could not refresh GitHub. Your existing projects are safe." }; }
 }
 export async function addProjectAction(_state: State, form: FormData) {
   const viewer = await identity.getViewer();

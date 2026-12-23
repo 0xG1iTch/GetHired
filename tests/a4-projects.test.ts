@@ -1,12 +1,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { importRepositories, addManualProject, availableRepositories } from "@/services/projects";
+import { refreshGithubProjects, importRepositories, addManualProject, availableRepositories } from "@/services/projects";
 import { requireIdentitySession } from "@/services/identity/session";
 import { importClient } from "@/services/identity/admin";
-import { getPublicRepository, listPublicRepositories } from "@/sources/github";
+import { allPublicRepositories, getPublicRepository, listPublicRepositories } from "@/sources/github";
 import { viewer } from "@/fixtures/demo";
 vi.mock("@/services/identity/session", async original => ({ ...await original<typeof import("@/services/identity/session")>(), requireIdentitySession: vi.fn() }));
 vi.mock("@/services/identity/admin", () => ({ importClient: vi.fn() }));
-vi.mock("@/sources/github", () => ({ getPublicRepository: vi.fn(), listPublicRepositories: vi.fn() }));
+vi.mock("@/sources/github", () => ({ allPublicRepositories: vi.fn(), getPublicRepository: vi.fn(), listPublicRepositories: vi.fn() }));
 const repo = { id: 5, name: "fictional", full_name: "student/fictional", html_url: "https://github.com/student/fictional", private: false, owner: { login: "student" }, default_branch: "main" };
 const projects = new Map<string, unknown>();
 const upsert = vi.fn(async (rows: Record<string, unknown>[], options: { onConflict: string }) => {
@@ -48,4 +48,22 @@ test("A4 lists only the authenticated GitHub account with bounded pagination", a
   await availableRepositories(viewer, 2);
   expect(listPublicRepositories).toHaveBeenCalledWith("student", 2);
   await expect(availableRepositories(viewer, 0)).rejects.toMatchObject({ code: "invalid" });
+});
+
+test("A4 refresh binds the repository snapshot to the verified Supabase identity", async () => {
+  const rpc = vi.fn().mockResolvedValue({ error:null });
+  vi.mocked(importClient).mockReturnValue({rpc} as never);
+  vi.mocked(requireIdentitySession).mockResolvedValue({user:{id:viewer.userId,identities:[
+    {provider:"github",identity_data:{user_name:"student",provider_id:"42"}},
+  ]}} as never);
+  vi.mocked(allPublicRepositories).mockResolvedValueOnce([repo]);
+  expect(await refreshGithubProjects(viewer)).toBe(1);
+  expect(allPublicRepositories).toHaveBeenCalledWith("student","42",undefined);
+  expect(rpc).toHaveBeenCalledWith("sync_public_repositories",{
+    owner_id:viewer.userId, github_id:"42",
+    project_rows:[{externalId:"5",name:"fictional",url:"https://github.com/student/fictional"}],
+  });
+  vi.mocked(allPublicRepositories).mockRejectedValueOnce(new Error("rate limited"));
+  await expect(refreshGithubProjects(viewer)).rejects.toThrow("rate limited");
+  expect(rpc).toHaveBeenCalledTimes(1);
 });

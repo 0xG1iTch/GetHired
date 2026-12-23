@@ -1,13 +1,32 @@
-// A4 / M3: authenticate first, then import selected public repositories or manual work.
+// A4 / M3: authenticate first, then sync owned public repositories or manual work.
 import { z } from "zod";
 import { AppError, type Viewer } from "@/lib/contracts";
 import { requireIdentitySession, databaseFailure } from "./identity/session";
 import { importClient } from "./identity/admin";
-import { getPublicRepository, listPublicRepositories, readRepositoryEvidence } from "@/sources/github";
-function githubLogin(user: { identities?: { provider: string; identity_data?: Record<string, unknown> }[] }) {
+import { allPublicRepositories, getPublicRepository, listPublicRepositories, readRepositoryEvidence } from "@/sources/github";
+type Account = { id: string; identities?: { provider: string; id?: string; identity_data?: Record<string, unknown> }[] };
+function githubLogin(user: Account) {
   const login = user.identities?.find(i => i.provider === "github")?.identity_data?.user_name;
   if (typeof login !== "string" || !/^[a-zA-Z0-9-]+$/.test(login)) throw new AppError("forbidden", "Sign in with GitHub first.");
   return login;
+}
+// Only call with the verified Supabase user from the OAuth exchange or requireIdentitySession.
+export async function syncGithubProjects(user: Account, token?: string) {
+  const login = githubLogin(user);
+  const identity = user.identities?.find(i => i.provider === "github");
+  const ownerId = String(identity?.identity_data?.provider_id ?? identity?.identity_data?.sub ?? identity?.id);
+  if (!/^\d+$/.test(ownerId)) throw new AppError("forbidden", "Sign in with GitHub again.");
+  const repos = await allPublicRepositories(login, ownerId, token);
+  const { error } = await importClient().rpc("sync_public_repositories", {
+    owner_id: user.id, github_id: ownerId,
+    project_rows: repos.map(r => ({ externalId:String(r.id), name:r.name, url:`https://github.com/${login}/${r.name}` })),
+  });
+  databaseFailure(error);
+  return repos.length;
+}
+export async function refreshGithubProjects(viewer: Viewer) {
+  const { user } = await requireIdentitySession(viewer);
+  return syncGithubProjects(user);
 }
 export async function availableRepositories(viewer: Viewer, page = 1) {
   const { user } = await requireIdentitySession(viewer);

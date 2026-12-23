@@ -1,3 +1,4 @@
+import { syncGithubProjects } from "@/services/projects";
 import type { NextRequest } from "next/server";
 import { appOrigin, authResponse, unavailable } from "../response";
 
@@ -28,7 +29,17 @@ export async function GET(request: NextRequest) {
       await client.auth.signOut({ scope: "local" });
       return response;
     }
-    response.headers.set("Location", `${origin}/connections`);
+    // A4: the GitHub token is used in this callback only. Import errors never block sign-in.
+    let destination = "/connections";
+    if (clean.user.identities?.some(i => i.provider === "github")) {
+      try {
+        const count = await syncGithubProjects(clean.user, data.session.provider_token ?? undefined);
+        destination += "?github=" + count;
+      } catch {
+        destination += "?github=retry";
+      }
+    }
+    response.headers.set("Location", origin + destination);
     return response;
   } catch { return unavailable(); }
 }

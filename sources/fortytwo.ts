@@ -1,15 +1,23 @@
 // A3: pure fetch/normalize adapter. Tokens exist only during this request.
 import { z } from "zod";
 import { AppError } from "@/lib/contracts";
+// A3: 21 identifies the 42cursus. A finished Piscine exercise can also be validated.
+const CURSUS_ID = 21;
 export const IntraProfile = z.object({ id: z.number().int().positive(), login: z.string().min(1),
   projects_users: z.array(z.object({ status: z.string(), "validated?": z.boolean().nullable(),
+    cursus_ids: z.array(z.number().int()).nullish(),
     project: z.object({ id: z.number().int().positive(), name: z.string().min(1), slug: z.string().min(1) }),
   })).max(2000),
 });
 export function normalizeIntraProfile(raw: unknown) {
-  const data = IntraProfile.parse(raw);
+  return normalizeProjects(IntraProfile.parse(raw));
+}
+function normalizeProjects(data: z.infer<typeof IntraProfile>) {
+  const passed = data.projects_users.filter(p => p.status === "finished" && p["validated?"] === true);
+  const cursus = passed.filter(p => p.cursus_ids?.includes(CURSUS_ID) &&
+    !/piscine/i.test(p.project.slug + " " + p.project.name));
   return { providerId: String(data.id), login: data.login,
-    projects: [...new Map(data.projects_users.filter(p => p.status === "finished" && p["validated?"] === true)
+    projects: [...new Map(cursus
       .map(p => [p.project.id, { externalId: String(p.project.id), name: p.project.name,
         url: `https://projects.intra.42.fr/projects/${encodeURIComponent(p.project.slug)}` }])).values()],
   };
@@ -25,7 +33,13 @@ export async function fetchIntraProfile(input: { code: string; verifier: string;
   const profile = await fetch("https://api.intra.42.fr/v2/me", { cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(10_000), headers: { Authorization: `Bearer ${token.access_token}` } });
   if (!profile.ok) throw new AppError("provider-unavailable", "42 projects could not be loaded. Reconnect to retry.");
-  const normalized = normalizeIntraProfile(await profile.json());
+  const raw = IntraProfile.parse(await profile.json());
+  // Avoid replacing a good snapshot if the provider stops returning cursus metadata.
+  const passed = raw.projects_users.filter(p => p.status === "finished" && p["validated?"] === true);
+  if (passed.length && !passed.some(p => p.cursus_ids?.length)) {
+    throw new AppError("provider-unavailable", "42 did not return course memberships. Try reconnecting later.");
+  }
+  const normalized = normalizeProjects(raw);
   await onVerified?.(normalized, token.access_token);
   return normalized;
 }

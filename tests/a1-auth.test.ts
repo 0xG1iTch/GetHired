@@ -5,8 +5,10 @@ import { getServerEnv } from "@/lib/env";
 import { GET as signIn } from "@/app/auth/sign-in/route";
 import { GET as callback } from "@/app/auth/callback/route";
 import { POST as signOut } from "@/app/auth/sign-out/route";
+import { syncGithubProjects } from "@/services/projects";
 import { proxy } from "@/proxy";
 
+vi.mock("@/services/projects", () => ({ syncGithubProjects: vi.fn() }));
 vi.mock("@/services/identity/client", () => ({ createSessionClient: vi.fn() }));
 vi.mock("@/lib/env", () => ({ getServerEnv: vi.fn() }));
 const origin = "https://gethired.test";
@@ -113,4 +115,15 @@ test("local Docker OAuth opens the host API in the browser and preserves the cal
   expect(auth.signInWithOAuth).toHaveBeenCalledWith({ provider: "github", options: {
     redirectTo: "http://localhost:3001/auth/callback", skipBrowserRedirect: true,
   } });
+});
+
+test.each([false,true])("GitHub OAuth syncs automatically and preserves sign-in on import failure (%s)", async failed => {
+  const user = { id:"student", identities:[{ provider:"github", id:"12", identity_data:{ user_name:"fictional" } }] };
+  auth.setSession.mockResolvedValueOnce({ data:{user}, error:null });
+  if (failed) vi.mocked(syncGithubProjects).mockRejectedValueOnce(new Error("rate limit"));
+  else vi.mocked(syncGithubProjects).mockResolvedValueOnce(14);
+  const response = await callback(new NextRequest(origin + "/auth/callback?code=test"));
+  expect(syncGithubProjects).toHaveBeenCalledWith(user,"never-persist-this");
+  expect(response.headers.get("location")).toBe(origin + "/connections?github=" + (failed ? "retry" : "14"));
+  expect(auth.signOut).not.toHaveBeenCalled();
 });

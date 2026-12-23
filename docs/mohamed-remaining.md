@@ -6,7 +6,7 @@ Implemented locally; no new completion ticks added. A5/A6/M3 were already ticked
 |---|---|---|
 | A1 | Existing Supabase session work preserved; sign-in and POST sign-out controls connected | GitHub OAuth on deployed app, refresh and second-account checks |
 | A3 | 42 OAuth start/callback, user-bound state, PKCE parameters, bounded provider requests, atomic identity reservation/project import, disconnect and explicit reconnect | Register exact callback; verify 42's actual PKCE enforcement and `/v2/me` response with a real account. Do not remove PKCE if unsupported; resolve ARCH-11 first |
-| A4 | Choose public GitHub repositories, paginate, revalidate ownership/public visibility, idempotent persistence | Real-account import and API rate limits |
+| A4 | Automatically sync owned public repositories at GitHub sign-in, with pagination and a retry on Connections | Real-account import and API rate limits |
 | A5 | Existing 12+ fictional catalogue retained; persistent importer uses database policies only; display/rank/geography/expiry/retention checked on reads | Reviewer-authorized sources and companies must exist before catalogue upload; real source permissions remain a human decision |
 | A6 | Existing deterministic path suggestions preserved | Deployed check |
 | M1/M5 | Seven read-only tools, visible-list context, ordinal resolution, context chip, source links, eight steps, 45 seconds, stop/retry | Configured model streaming and real provider compatibility |
@@ -20,7 +20,7 @@ Implemented locally; no new completion ticks added. A5/A6/M3 were already ticked
 
 For hosted use, the app needs `APP_URL`, Supabase URL/publishable key/secret key, 42 client ID/secret, and the three `MODEL_*` values. Keep actual values in untracked `.env.local` or deployment secrets. No new dependency was added.
 
-Register `<APP_URL>/api/connect/42/callback` exactly with 42. Provider tokens are used only during the callback and never written to the database, logs, or response. Reconnecting refreshes completed/validated projects. The callback imports project metadata, not private 42 source code. GitHub source extraction reads only public repositories and only on the student's explicit request.
+Register `<APP_URL>/api/connect/42/callback` exactly with 42. Provider tokens are used only during the callback and never written to the database, logs, or response. Linking or refreshing 42 imports finished, validated projects with 42cursus membership (ID 21) and skips Piscine names and slugs. Existing students should refresh 42 once after deployment to reclassify older records. Apply migration 20261223230000 first. A successful refresh archives rows missing from that provider and hides their evidence from ranking. A failed download preserves the last successful snapshot. Manual entries are independent. No AI runs during import. The callback imports project metadata, not private 42 source code. GitHub source extraction reads only public repositories and only on the student's explicit request.
 
 Aymane must review/apply `supabase/migrations/20261223020000_intra_import_functions.sql`. It adds two service-role-only functions. A profile-row lock serializes import and disconnect; unique identity reservations survive disconnect; project retries preserve evidence decisions. No existing migration or shared contract was changed.
 

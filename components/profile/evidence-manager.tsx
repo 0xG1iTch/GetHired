@@ -57,7 +57,7 @@ export function EvidenceManager({ projects, evidence, skills }: Props) {
                 <p className="font-medium">{project.name}</p>
                 <p className="text-xs text-muted-foreground">Source: {project.source}</p>
               </div>
-              <Button
+              {project.source === "github" && <Button
                 type="button"
                 variant="outline"
                 size="sm"
@@ -66,7 +66,7 @@ export function EvidenceManager({ projects, evidence, skills }: Props) {
               >
                 <SparklesIcon data-icon="inline-start" />
                 Suggest skills (AI)
-              </Button>
+              </Button>}
             </li>
           ))}
         </ul>
