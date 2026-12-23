@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { deleteAccount } from "@/services/account";
 import { identity } from "@/services/identity";
 import { disconnectIntra } from "@/services/identity/intra";
 export async function disconnectIntraAction() {
@@ -9,4 +10,12 @@ export async function disconnectIntraAction() {
   await disconnectIntra(viewer);
   revalidatePath("/connections"); revalidatePath("/profile"); revalidatePath("/opportunities", "layout");
   redirect("/connections?intra=disconnected");
+}
+export async function deleteAccountAction(form: FormData) {
+  const viewer = await identity.getViewer();
+  if (!viewer) redirect("/sign-in");
+  if (form.get("understood") !== "on") redirect("/connections");
+  await deleteAccount(viewer);
+  revalidatePath("/", "layout");
+  redirect("/sign-in");
 }

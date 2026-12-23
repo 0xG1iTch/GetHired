@@ -154,7 +154,7 @@ The one structural rule: **screens and agent tools call the same functions in `s
 | `sources`, `jobs` | policy and listings | Morocco: any signed-in user. 42: only with a linked 42 account | server |
 
 - `story_versions` never contains the author. The link to the author is in `stories`, which only the owner can read.
-- Withdrawing a story sets every version to `withdrawn` in one transaction.
+- Sending, approving, reporting and withdrawing a story are database functions, each in one transaction. Approving publishes one exact version, never the reviewer's own story and never a company that is still unreviewed. Withdrawing sets every version to `withdrawn`.
 - Default to the signed-in user's Supabase client, so RLS applies. The secret-key client lives in `lib/supabase/admin.ts` (server only) and is used for provider import, job import and new unreviewed companies. Placement counts use the signed-in client and a database function that returns only groups of 3 or more. Each use checks access itself.
 - Update policies need both `USING` and `WITH CHECK`.
 

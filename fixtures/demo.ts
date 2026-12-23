@@ -26,6 +26,9 @@ export const companies = z.array(Company).parse([
   { id: "north-stack", name: "North Stack", aliases: ["northstack"], isFictional: true },
 ]);
 
+/** Fictional people behind each demo company. Atlas is one short of 3, so one contribution shows the effect (TASKS.md, "Demo data"). */
+export const demoPeople: Record<string, number> = { "atlas-labs/backend": 2, "north-stack/backend": 8 };
+
 export const placements = z.array(PlacementSummary).parse([
   { visible: true, companyId: "atlas-labs", field: "backend", count: 3 },
   { visible: false, companyId: "cedar-tech", field: "backend" },

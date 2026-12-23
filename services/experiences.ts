@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { AppError, Engagement, Experience, Field, Slug, type Viewer } from "@/lib/contracts";
 import { applicationOutcomes, findCompany, stages } from "@/lib/experience";
+import { storyLabel } from "@/lib/story";
 import { listCompanies } from "./companies";
 import { importClient } from "./identity/admin";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
@@ -31,6 +32,10 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<vo
   if ((known?.id ?? null) !== e.confirmedCompanyId) throw new AppError("invalid", "Confirm the company and field, then save again.");
   const companyId = known?.id ?? `suggested-${randomUUID()}`;
   if (!known) {
+    // Row rules show a student only the unreviewed companies they typed themselves.
+    const { count, error: counting } = await client.from("companies").select("id", { count: "exact", head: true }).eq("reviewed", false);
+    databaseFailure(counting);
+    if ((count ?? 0) >= 10) throw new AppError("invalid", "You added 10 new companies that are still waiting for review. Try again once they are checked.");
     // Students can't write companies. Unreviewed: only its author sees it, and Y3 must leave it out of counts (ARCH-E6).
     const { error } = await importClient().from("companies").insert({ id: companyId, name: e.companyName, reviewed: false });
     databaseFailure(error);
@@ -48,22 +53,38 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<vo
   databaseFailure(error);
 }
 
-export type MyExperience = Experience & { companyName: string; companyReviewed: boolean; companyFictional: boolean };
+/** Removes the record, and with it the student's place in the count and their story: the database cascades (UX-26, ARCH-53). */
+export async function deleteExperience(viewer: Viewer, experienceId: unknown): Promise<void> {
+  const id = z.uuid().safeParse(experienceId);
+  if (!id.success) return;
+  const { client, user } = await requireIdentitySession(viewer);
+  const { data, error } = await client.from("experiences").delete().eq("id", id.data).eq("user_id", user.id).select("company_id").maybeSingle();
+  databaseFailure(error);
+  // A company only this record used goes too. The foreign key keeps one that is still in use, so that refusal is expected.
+  if (data) await importClient().from("companies").delete().eq("id", data.company_id).eq("reviewed", false);
+}
+
+export type MyExperience = Experience & { companyName: string; companyReviewed: boolean; companyFictional: boolean;
+  story: { label: string | null; draft: unknown; published: boolean; canWithdraw: boolean } };
 
 export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]> {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("experiences")
-    .select("id,company_id,field,engagement,role_title,year,kind,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional)")
+    .select("id,company_id,field,engagement,role_title,year,kind,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional),stories(draft,story_versions(status,revision,refusal))")
     .eq("user_id", user.id).order("year", { ascending: false }).order("created_at", { ascending: false });
   databaseFailure(error);
   return (data ?? []).map((row) => {
     // supabase-js types a to-one join as a list; the API returns one object.
     const company = row.companies as unknown as { name: string; reviewed: boolean; is_fictional: boolean };
+    const story = [row.stories].flat()[0]; // at most one per experience
+    const versions = story?.story_versions ?? [], statuses = versions.map((v) => v.status as string);
+    const refusal = versions.reduce<(typeof versions)[number] | null>((a, b) => (a && a.revision > b.revision ? a : b), null)?.refusal ?? null;
     return {
       ...Experience.parse({ id: row.id, companyId: row.company_id, field: row.field, engagement: row.engagement, roleTitle: row.role_title,
         year: row.year, kind: row.kind, startedWork: row.started_work, currentlyWorking: row.currently_working,
         stageReached: row.stage_reached, outcome: row.outcome, aggregateConsent: row.aggregate_consent }),
       companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
+      story: { label: storyLabel(statuses, !!story, refusal), draft: story?.draft, published: statuses.includes("approved"), canWithdraw: statuses.some((s) => s !== "withdrawn") },
     };
   });
 }

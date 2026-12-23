@@ -7,6 +7,9 @@ import { matching } from "@/services/matching";
 import { evidence } from "@/services/evidence";
 import { prepareRole } from "@/services/preparation";
 import { sourcePolicies } from "@/services/jobs";
+import { ReportableStory } from "@/components/stories/reportable-story";
+import { StoryText } from "@/components/stories/story-text";
+import { RefreshOnReturn } from "@/components/shell/refresh-on-return";
 import { requireViewer } from "../../viewer";
 export default async function RolePage({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ back?: string }> }) {
   const viewer = await requireViewer(); const { jobId } = await params;
@@ -37,7 +40,8 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       </section>
       <section className="rounded-lg border p-5"><h2 className="text-2xl font-semibold">Others encountered</h2>
         {!stories.length && <p className="mt-3">{unavailable ? "Community stories are temporarily unavailable." : "Limited shared history"}</p>}
-        {stories.map(s => <article id={`story-${s.id}`} key={s.id} className="mt-4 border-t pt-3"><p className="text-sm text-muted-foreground">{match.job.isFictional ? "Fictional example" : "Community report"} · {s.year} · {s.kind} · revision {s.revision}</p><p>{s.themes.join(", ")}</p><p>{s.advice}</p><p className="text-sm">Source: approved story {s.id}. Individual experience is not an employer requirement.</p></article>)}
+        {stories.length > 0 && <RefreshOnReturn />}
+        {stories.map(s => <article id={`story-${s.id}`} key={s.id} className="mt-4 border-t pt-3"><p className="text-sm text-muted-foreground">{match.job.isFictional ? "Fictional example" : "Community report"} · {s.year} · {s.kind} · revision {s.revision}</p><ReportableStory id={s.id}><StoryText story={s} /><p className="mt-2 text-sm">Source: approved story {s.id}. Individual experience is not an employer requirement.</p></ReportableStory></article>)}
       </section>
       <section className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Practise for this role</h2>

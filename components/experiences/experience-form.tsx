@@ -1,6 +1,7 @@
 "use client";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { saveExperienceAction } from "@/app/(app)/experiences/actions";
+import { forgetAnswers, keepAnswers, useKeptAnswers } from "@/components/keep-answers";
 import { Button } from "@/components/ui/button";
 import type { Company, Field } from "@/lib/contracts";
 import { applicationOutcomes, fieldLabels, findCompany, outcomeLabels, stages } from "@/lib/experience";
@@ -9,20 +10,25 @@ const input = "mt-1 block w-full rounded-md border bg-background p-3";
 const choice = "flex min-h-12 cursor-pointer items-center gap-3 rounded-md border p-3 has-checked:border-primary has-checked:bg-muted";
 const check = "flex items-start gap-3 sm:col-span-2 [&_input]:mt-1";
 
-export function ExperienceForm({ companies, thisYear }: { companies: Company[]; thisYear: number }) {
+export function ExperienceForm({ companies, thisYear, draftKey }: { companies: Company[]; thisYear: number; draftKey: string }) {
   const [state, action, pending] = useActionState(saveExperienceAction, null);
   const [kind, setKind] = useState<"work" | "application" | null>(null);
   const [name, setName] = useState("");
   const [field, setField] = useState<Field | "">("");
   const company = findCompany(name, companies);
+  const form = useRef<HTMLFormElement>(null);
+  useKeptAnswers(form, draftKey);
+  useEffect(() => { if (state && form.current) keepAnswers(form.current, draftKey); }, [state, draftKey]); // refused: keep them again
   const typed = name.trim();
 
   return (
     // onSubmit instead of action: React clears a form after its action, and a refused save must keep the answers.
     <form
+      ref={form}
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
+        forgetAnswers(draftKey);
         startTransition(() => action(data));
       }}
       className="grid gap-6"

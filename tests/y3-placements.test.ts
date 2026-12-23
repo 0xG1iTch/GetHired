@@ -6,10 +6,12 @@ import { evidence } from "@/services/evidence";
 import { getSessionClient } from "@/services/identity/client";
 import { listJobs } from "@/services/jobs";
 import { matching } from "@/services/matching";
+import { listMyExperiences } from "@/services/experiences";
 import { getPreferences } from "@/services/preferences";
 vi.mock("@/services/identity/client", () => ({ getSessionClient: vi.fn() }));
 vi.mock("@/services/jobs", async original => ({ ...await original<typeof import("@/services/jobs")>(), listJobs: vi.fn() }));
 vi.mock("@/services/preferences", () => ({ getPreferences: vi.fn() }));
+vi.mock("@/services/experiences", () => ({ listMyExperiences: vi.fn() }));
 vi.mock("@/services/evidence", () => ({ evidence: { listEvidence: vi.fn() } }));
 
 const rpc = vi.fn();
@@ -41,4 +43,17 @@ test("Y3 real openings follow the real count, and lose it when it is hidden or u
   expect(await placement()).toEqual({ visible: false, companyId: "real-co", field: matches[0].job.field });
   rpc.mockResolvedValue({ data: null, error: { code: "XX000" } });
   expect(await placement()).toEqual({ visible: false, companyId: "real-co", field: matches[0].job.field });
+});
+test("Y3 one consented demo record moves Atlas from 2 to 3 and up the list, for that student only (TASKS.md)", async () => {
+  vi.mocked(listJobs).mockResolvedValue(matches.map(m => ({ ...m.job, requiredSkills: [], tasks: [] })));
+  const atlas = async (mine: object[]) => { vi.mocked(listMyExperiences).mockResolvedValue(mine as never); return (await matching.findOpenings(viewer)).find(m => m.job.companyId === "atlas-labs")!; };
+  const record = { companyId: "atlas-labs", field: "backend", startedWork: true, aggregateConsent: true, currentlyWorking: false, year: new Date().getFullYear() };
+  const before = await atlas([]);
+  expect(before.placement).toEqual({ visible: false, companyId: "atlas-labs", field: "backend" });
+  for (const not of [{ aggregateConsent: false }, { startedWork: false }, { year: record.year - 3 }, { field: "devops" }, { companyId: "north-stack" }])
+    expect((await atlas([{ ...record, ...not }])).placement.visible, JSON.stringify(not)).toBe(false);
+  const after = await atlas([record]);
+  expect(after.placement).toMatchObject({ visible: true, count: 3 });
+  expect(after.fit).toBe(before.fit);
+  expect(rpc).not.toHaveBeenCalledWith("career_placements", expect.objectContaining({ company_ids: ["atlas-labs"] }));
 });

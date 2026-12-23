@@ -1,7 +1,8 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { companies, viewer } from "@/fixtures/demo";
 import { findCompany } from "@/lib/experience";
-import { listMyExperiences, saveExperience } from "@/services/experiences";
+import { deleteExperience, listMyExperiences, saveExperience } from "@/services/experiences";
+import { deleteAccount } from "@/services/account";
 import { importClient } from "@/services/identity/admin";
 import { requireIdentitySession } from "@/services/identity/session";
 vi.mock("@/services/identity/session", async original => ({ ...await original<typeof import("@/services/identity/session")>(), requireIdentitySession: vi.fn() }));
@@ -12,13 +13,14 @@ const insert = vi.fn<(row: Record<string, unknown>) => Promise<{ error: { code: 
 const createCompany = vi.fn<(row: Record<string, unknown>) => Promise<{ error: null }>>(async () => ({ error: null }));
 const removeCompany = vi.fn(async () => ({ error: null }));
 const eq = vi.fn();
+const waiting = vi.fn(async () => ({ count: 0, error: null }));
 beforeEach(() => {
   vi.clearAllMocks();
   insert.mockResolvedValue({ error: null });
   const none = { order: () => ({ order: async () => ({ data: [], error: null }) }) };
   eq.mockReturnValue(none);
   vi.mocked(requireIdentitySession).mockResolvedValue({ user: { id: viewer.userId }, client: { from: (table: string) =>
-    table === "companies" ? { select: () => ({ order: async () => ({ data: companyRows, error: null }) }) } : { insert, select: () => ({ eq }) } } } as never);
+    table === "companies" ? { select: () => ({ order: async () => ({ data: companyRows, error: null }), eq: waiting }) } : { insert, select: () => ({ eq }) } } } as never);
   vi.mocked(importClient).mockReturnValue({ from: () => ({ insert: createCompany, delete: () => ({ eq: removeCompany }) }) } as never);
 });
 
@@ -72,4 +74,34 @@ test("Y2 a forged viewer is refused before any write, and the list is read for t
   vi.mocked(requireIdentitySession).mockRejectedValue(new Error("forbidden"));
   await expect(saveExperience(viewer, { ...work, companyName: "New Place", confirmedCompanyId: null })).rejects.toThrow("forbidden");
   expect(insert).not.toHaveBeenCalled(); expect(createCompany).not.toHaveBeenCalled();
+});
+test("Y2 deleting takes only the student's own record, then a company nobody else can see (UX-26)", async () => {
+  const filters: unknown[][] = [], gone = { data: { company_id: "suggested-x" } as { company_id: string } | null, error: null };
+  const mine = { eq: (...f: unknown[]) => { filters.push(f); return mine; }, select: () => ({ maybeSingle: async () => gone }) };
+  vi.mocked(requireIdentitySession).mockResolvedValue({ user: { id: viewer.userId }, client: { from: () => ({ delete: () => mine }) } } as never);
+  const company = { eq: vi.fn(() => company) }; vi.mocked(importClient).mockReturnValue({ from: () => ({ delete: () => company }) } as never);
+  const id = "00000000-0000-4000-8000-0000000000e1";
+  await deleteExperience(viewer, id);
+  expect(filters).toEqual([["id", id], ["user_id", viewer.userId]]);
+  expect(company.eq.mock.calls).toEqual([["id", "suggested-x"], ["reviewed", false]]);
+  gone.data = null; company.eq.mockClear();
+  await deleteExperience(viewer, id); await deleteExperience(viewer, "not-an-id");
+  expect(company.eq).not.toHaveBeenCalled();
+});
+test("Y2 a student with 10 new companies waiting can't add another", async () => {
+  waiting.mockResolvedValue({ count: 10, error: null });
+  await expect(saveExperience(viewer, { ...work, companyName: "Eleventh", confirmedCompanyId: null })).rejects.toThrow("10 new companies");
+  expect(createCompany).not.toHaveBeenCalled(); expect(insert).not.toHaveBeenCalled();
+});
+test("Deleting an account removes the user first, then only companies nobody confirmed", async () => {
+  const steps: unknown[] = [], signOut = vi.fn(), company = { eq: (...f: unknown[]) => { steps.push(f); return company; } };
+  const deleteUser = vi.fn(async (id: string): Promise<{ error: object | null }> => { steps.push(id); return { error: null }; });
+  vi.mocked(requireIdentitySession).mockResolvedValue({ user: { id: viewer.userId }, client: { auth: { signOut }, from: () => ({ select: () => ({ eq: async () => ({ data: [{ company_id: "x" }, { company_id: "x" }], error: null }) }) }) } } as never);
+  vi.mocked(importClient).mockReturnValue({ auth: { admin: { deleteUser } }, from: () => ({ delete: () => company }) } as never);
+  await deleteAccount(viewer);
+  expect(steps).toEqual([viewer.userId, ["id", "x"], ["reviewed", false]]);
+  expect(signOut).toHaveBeenCalledOnce();
+  steps.length = 0; signOut.mockClear(); deleteUser.mockResolvedValue({ error: {} });
+  await expect(deleteAccount(viewer)).rejects.toThrow("Could not delete your account");
+  expect(steps).toEqual([]); expect(signOut).not.toHaveBeenCalled();
 });

@@ -29,12 +29,12 @@ erDiagram
 | A5 jobs | Mohamed | `sources`, `jobs` | Create the source and the company first. Check `allow_store` in code before saving |
 | A6, M4 paths | Mohamed | `profiles` | Paths themselves live in `fixtures/` |
 | A2, A7 ranking | Aymane | `evidence`, `jobs`, `profiles` | |
-| Y2, Y3 companies, counts | Aymane | `companies`, `company_aliases`, `experiences` | Counts come from the `career_placements` function, which returns only groups of 3 or more and leaves out fictional companies and `reviewed = false`: a reviewer confirms them first (ARCH-E6) |
-| Y4 stories | Aymane | `stories`, `story_versions`, `story_reports` | Approve, hide after a report and withdraw run on the server |
+| Y2, Y3 companies, counts | Aymane | `companies`, `company_aliases`, `experiences` | Counts come from the `career_placements` function, which returns only groups of 3 or more and leaves out fictional companies and `reviewed = false`: a reviewer confirms them first (ARCH-E6). Demo companies are counted in `services/matching.ts` instead: their fictional people plus the viewer's own consented record. Deleting an experience removes its consent and its story by cascade. Only students with a linked 42 account count. Known employers are seeded; a name a student types waits for `review_company`, which confirms it, joins it to a known company or refuses it |
+| Y4 stories | Aymane | `stories`, `story_versions`, `story_reports` | Students only write drafts. Send, approve and withdraw are the functions `submit_story`, `review_story` and `withdraw_story`; a trigger hides a reported story. Reviewers are added by hand in `reviewers`, and nobody can approve their own story. A refusal carries a reason only the author reads. One student can send 5 reports a day, because each one hides a story at once |
 
 ## Rules
 
-- Use the signed-in user's client, so the database hides what isn't theirs. The secret key skips every rule: server only, and only for imports, counts and story review.
+- Use the signed-in user's client, so the database hides what isn't theirs. The secret key skips every rule: server only, and only for imports and new unreviewed companies.
 - `insert` into `story_reports` without `.select()`: a reporter can't read reports back.
 - Changing a table: add a new file with `npx supabase@3.7.0 migration new <name>`, never edit an old one. Turn on row level security and grant access in the same file, because new tables are closed by default.
 - The pipeline runs `checks/rls.sql` and `checks/access.sql`. New table with private data: add it to `access.sql`.

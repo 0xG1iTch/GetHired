@@ -1,12 +1,22 @@
 // A7 integration for Mohamed's M2/M4: keep Aymane's pure ranking algorithm unchanged.
-import { AppError, type Match, type MatchingService } from "@/lib/contracts";
+import { AppError, type Job, type Match, type MatchingService, type PlacementSummary } from "@/lib/contracts";
 import { suggestPaths, careerPaths } from "./paths";
 import { evidence } from "./evidence";
 import { community } from "./community";
 import { listJobs } from "./jobs";
 import { getPreferences } from "./preferences";
 import { matchJob, rankMatches } from "./ranking";
-import { placements as demoPlacements } from "@/fixtures/demo";
+import { listMyExperiences, type MyExperience } from "./experiences";
+import { demoPeople } from "@/fixtures/demo";
+
+/** A demo company counts its fictional people plus the viewer's own consented record, never another student's (TASKS.md, "Demo data"). */
+function demoPlacement({ companyId, field }: Job, mine: MyExperience[]): PlacementSummary {
+  const me = mine.some(e => e.companyId === companyId && e.field === field && e.aggregateConsent && e.startedWork
+    && (e.currentlyWorking || e.year >= new Date().getFullYear() - 2));
+  const count = (demoPeople[`${companyId}/${field}`] ?? 0) + (me ? 1 : 0);
+  return count >= 3 ? { visible: true, companyId, field, count } : { visible: false, companyId, field };
+}
+
 export const matching: MatchingService = {
   suggestPaths,
   findOpenings: async (viewer, opts) => {
@@ -18,11 +28,12 @@ export const matching: MatchingService = {
       // Suppress rather than substitute a fixture when community data is unavailable.
       return community.getPlacementSummaries(ids, field).catch(() => []);
     }));
+    const mine = jobs.some(j => j.isFictional) ? await listMyExperiences(viewer).catch(() => []) : [];
     const matches: Match[] = [];
     for (const job of jobs) {
-      // Labelled fictional listings keep their labelled fictional history. Real listings only ever get real counts.
-      const placement = (job.isFictional ? demoPlacements : summaries.flat())
-        .find(s => s.companyId === job.companyId && s.field === job.field);
+      // Real listings only ever get real counts.
+      const placement = job.isFictional ? demoPlacement(job, mine)
+        : summaries.flat().find(s => s.companyId === job.companyId && s.field === job.field);
       const match = matchJob(job, student, placement ?? { visible: false, companyId: job.companyId, field: job.field }, today);
       if (match) matches.push(match);
     }
