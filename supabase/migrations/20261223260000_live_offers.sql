@@ -10,9 +10,10 @@ alter table public.companies
   add column logo text check (logo ~ '^/logos/[a-z0-9-]+\.png$'),
   add column facts_checked_on date;
 
--- Added by hand by the team. No employer has given a written permission yet, so nothing from this source goes to an AI provider (SRC-07, SRC-10).
+-- Added by hand by the team, without a written permission from the employers. Decision of 23 December 2026 (docs/job-sourcing.md, SRC-10):
+-- an AI provider may see an offer's structured facts, which are public. We store no listing text, and the education condition is never sent.
 insert into public.sources (id, name, scope, allow_retrieve, allow_display, allow_store, allow_rank, allow_send_to_model, permission_ref, attribution, reviewed_on, retention_days, is_fictional) values
-  ('employer-careers', 'Employer careers pages', 'morocco', true, true, true, true, false, 'manual-facts-and-link-only: docs/job-sourcing.md', 'Employer''s own careers page, added by hand by GetHired', '2026-12-23', 30, false)
+  ('employer-careers', 'Employer careers pages', 'morocco', true, true, true, true, true, 'manual-facts-and-link-only: docs/job-sourcing.md', 'Employer''s own careers page, added by hand by GetHired', '2026-12-23', 30, false)
 on conflict do nothing;
 
 insert into public.companies (id, name) values

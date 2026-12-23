@@ -4,7 +4,7 @@ import catalogue from "@/fixtures/jobs.json";
 import { matches, viewer } from "@/fixtures/demo";
 import { SourcePolicy, type Match } from "@/lib/contracts";
 import { liveFirst } from "@/services/ranking";
-import { startingRole } from "@/services/agent-reads";
+import { modelMatch, startingRole } from "@/services/agent-reads";
 import offers from "@/sources/employer-careers.json";
 import { canSendToModel, canStoreJob } from "@/sources/policy";
 
@@ -14,7 +14,7 @@ vi.mock("@/services/companies", () => ({ listCompanies: async () => [] }));
 
 const sql = readFileSync("supabase/migrations/20261223260000_live_offers.sql", "utf8");
 // The same permissions as the source row in the migration.
-const policy = SourcePolicy.parse({ id: "employer-careers", name: "Employer careers pages", scope: "morocco", allow: { retrieve: true, display: true, store: true, rank: true, sendToModel: false },
+const policy = SourcePolicy.parse({ id: "employer-careers", name: "Employer careers pages", scope: "morocco", allow: { retrieve: true, display: true, store: true, rank: true, sendToModel: true },
   permissionRef: "manual-facts-and-link-only: docs/job-sourcing.md", attribution: "Added by hand", reviewedOn: "2026-12-23", retentionDays: 30, isFictional: false });
 
 test("SRC-01 every live offer passes the source policy, and the migration holds the same ones", () => {
@@ -25,8 +25,8 @@ test("SRC-01 every live offer passes the source policy, and the migration holds 
     expect(offer.applyUrl).toMatch(/^https:/);
     for (const value of [offer.id, offer.applyUrl.replaceAll("'", "''"), offer.lastCheckedAt]) expect(sql).toContain(value);
   }
-  expect(sql).toContain("('employer-careers', 'Employer careers pages', 'morocco', true, true, true, true, false,");
-  expect(canSendToModel(policy)).toBe(false);
+  expect(sql).toContain("('employer-careers', 'Employer careers pages', 'morocco', true, true, true, true, true,");
+  expect(canSendToModel(policy)).toBe(true);
 });
 
 test("every company logo in the migration is a file we ship", () => {
@@ -56,4 +56,12 @@ test("SRC-10 the student sees a restricted offer's title, only for roles in thei
   expect(Object.keys(labels)).toEqual([first.id]);
   expect(labels[first.id].title).toContain(first.title);
   expect(labels[first.id].detail).toMatch(/^You can show: .+\. Gaps: .+\.$/);
+});
+
+test("SRC-10 the AI sees an offer's facts, never the education condition we quote from the listing", async () => {
+  for (const offer of offers.filter(o => o.educationText)) {
+    const seen = JSON.stringify(await modelMatch(viewer, { ...matches[0], job: offer } as Match, [policy], new Map([[offer.companyId, "Real company"]])));
+    expect(seen).toContain(JSON.stringify(offer.title).slice(1, -1));
+    expect(seen).not.toContain(offer.educationText!);
+  }
 });
