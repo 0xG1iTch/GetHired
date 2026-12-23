@@ -57,6 +57,7 @@ export function AppShell({ children, chat }: { children: React.ReactNode; chat: 
           GetHired
         </Link>
         <BandNav />
+        <form action="/auth/sign-out" method="post"><button className="px-2 py-3 text-sm underline">Sign out</button></form>
         <button
           type="button"
           aria-expanded={chatOpen}
@@ -69,7 +70,7 @@ export function AppShell({ children, chat }: { children: React.ReactNode; chat: 
         </button>
       </header>
       <aside aria-label="Demo notice" className="bg-secondary px-4 py-1.5 text-center text-sm text-secondary-foreground">
-        Demo data. Everything shown here is invented.
+        Fictional listings and community examples are labelled. Your profile and preferences are private.
       </aside>
       <div className="flex flex-1">
         <main id="content" tabIndex={-1} className="mx-auto w-full max-w-4xl min-w-0 flex-1 px-4 py-8 outline-none sm:px-8 sm:py-10">

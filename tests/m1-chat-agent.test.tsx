@@ -1,10 +1,21 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createReadTools, findOpeningsInputSchema } from "@/agent/tools";
 import { POST } from "@/app/api/chat/route";
 import { ChatPanel } from "@/components/chat/chat-panel";
-import { viewer } from "@/fixtures/demo";
+import { identity } from "@/services/identity";
+import { matching } from "@/services/matching";
+import { sourcePolicies } from "@/services/jobs";
+import { rankMatches } from "@/services/ranking";
+import catalogue from "@/fixtures/jobs.json";
+import { SourcePolicy } from "@/lib/contracts";
+import { viewer, matches } from "@/fixtures/demo";
 
+vi.mock("@/services/jobs", () => ({ sourcePolicies: vi.fn() }));
+beforeEach(() => {
+  vi.spyOn(matching, "findOpenings").mockImplementation(async (_v, opts) => opts?.scope === "42" ? [] : rankMatches(matches, { fitOnly: opts?.sortByFitOnly }));
+  vi.mocked(sourcePolicies).mockResolvedValue(catalogue.sources.map(s => SourcePolicy.parse(s)));
+});
 describe("M1 read-only agent tool (ARCH-16, ARCH-23, ARCH-28)", () => {
   test("rejects unknown arguments and invalid scopes", () => {
     expect(findOpeningsInputSchema.safeParse({ scope: "mars" }).success).toBe(false);
@@ -28,8 +39,8 @@ describe("M1 read-only agent tool (ARCH-16, ARCH-23, ARCH-28)", () => {
     ]);
 
     const cedar = defaultResult.openings.find((o) => o.jobId === "cedar-api");
-    expect(cedar?.placement.visible).toBe(false);
-    expect(cedar && "count" in cedar.placement).toBe(false);
+    expect(cedar?.placement?.visible).toBe(false);
+    expect(cedar?.placement && "count" in cedar.placement).toBe(false);
 
     const fitOnlyResult = await execute({ sortByFitOnly: true }, { toolCallId: "tc-2", messages: [], context: {} });
     expect("openings" in fitOnlyResult).toBe(true);
@@ -43,6 +54,14 @@ describe("M1 read-only agent tool (ARCH-16, ARCH-23, ARCH-28)", () => {
 });
 
 describe("M1 /api/chat route (ARCH-19, ARCH-25, ARCH-71)", () => {
+  beforeEach(() => { vi.spyOn(identity, "getViewer").mockResolvedValue(viewer); });
+
+  test("rejects signed-out requests before running a tool", async () => {
+    vi.mocked(identity.getViewer).mockResolvedValueOnce(null);
+    const res = await POST(new Request("http://localhost/api/chat", { method: "POST" }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ code: "unauthenticated" });
+  });
   test("returns 400 problem JSON on invalid request body", async () => {
     const req = new Request("http://localhost/api/chat", {
       method: "POST",

@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
-import { NotBuiltYet, PageHeader } from "@/components/shell/page-header";
+import Link from "next/link";
+import { PageHeader } from "@/components/shell/page-header";
+import { PathPreferencesForm } from "@/components/profile/path-preferences";
+import { careerPaths, suggestPaths } from "@/services/paths";
+import { getPreferences } from "@/services/preferences";
 import { requireViewer } from "../viewer";
-
 export const metadata: Metadata = { title: "Career paths" };
-
-// Owner: Mohamed. Placeholder until the paths screen is built.
 export default async function PathsPage() {
-  await requireViewer();
-  return (
-    <>
-      <PageHeader title="Career paths">Up to three directions, each with the projects that support it.</PageHeader>
-      <NotBuiltYet>You will compare paths here and choose the one that ranks your jobs.</NotBuiltYet>
-    </>
-  );
+  const viewer = await requireViewer();
+  const [suggestions, value] = await Promise.all([suggestPaths(viewer), getPreferences(viewer)]);
+  return <>
+    <PageHeader title="Career paths">Your confirmed work suggests these directions. You can choose any path.</PageHeader>
+    <ul className="grid gap-4 sm:grid-cols-3">{suggestions.map(s => <li key={s.pathId} className="rounded-lg border p-5">
+      <p className="text-sm capitalize text-muted-foreground">{s.label} suggestion</p>
+      <h2 className="mt-2 text-xl font-semibold">{careerPaths.find(p => p.id === s.pathId)?.title}</h2>
+      <p className="mt-3 text-sm">{s.uncertainty}</p>{s.clarifyingQuestion && <p className="mt-3 text-sm">{s.clarifyingQuestion}</p>}
+      {s.evidenceIds.length > 0 && <Link className="mt-3 block text-sm text-primary underline" href="/profile">Review {s.evidenceIds.length} supporting evidence items</Link>}
+    </li>)}</ul>
+    <PathPreferencesForm paths={careerPaths} value={value} />
+  </>;
 }

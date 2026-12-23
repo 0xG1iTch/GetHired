@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ManualProjectForm } from "@/components/profile/project-import";
 import type { Metadata } from "next";
 import { EvidenceManager } from "@/components/profile/evidence-manager";
 import { PageHeader } from "@/components/shell/page-header";
@@ -20,6 +22,8 @@ export default async function ProfilePage() {
       <PageHeader title="My profile">
         Your projects and the skills they show. Only the ones you confirm are used.
       </PageHeader>
+      <Link href="/profile/import" className="text-primary underline">Import public GitHub repositories</Link>
+      <ManualProjectForm />
       <EvidenceManager projects={projects} evidence={rows} skills={getAllowedSkillList()} />
     </>
   );

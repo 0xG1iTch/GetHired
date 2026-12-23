@@ -1,17 +1,56 @@
-// Owner: Mohamed. STUB on fictional data until A1 (sign-in) and A3 (42 import).
+// Owner: Mohamed. A1 authenticated profile reads; pure A3 import rules below.
 import {
   AppError,
+  Connection as ConnectionSchema,
+  Viewer as ViewerSchema,
   Evidence as EvidenceSchema,
   Project as ProjectSchema,
 } from "@/lib/contracts";
 import type { Connection, Evidence, IdentityService, Project } from "@/lib/contracts";
-import { connections, projects, viewer } from "@/fixtures/demo";
+import { getSessionClient } from "./identity/client";
+import { getServerEnv } from "@/lib/env";
+import { databaseFailure, requireIdentitySession } from "./identity/session";
 
 export const identity: IdentityService = {
-  // shortcut: everyone is the demo student, replace in A1 before any real data is stored
-  getViewer: async () => viewer,
-  listConnections: async () => connections,
-  listProjects: async () => projects,
+  getViewer: async () => {
+    const env = getServerEnv();
+    if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
+    const client = await getSessionClient();
+    const { data, error } = await client.auth.getUser();
+    if (error || !data.user) return null;
+    const userId = data.user.id;
+    const [reviewer, intra] = await Promise.all([
+      client.from("reviewers").select("user_id").eq("user_id", userId).maybeSingle(),
+      client.from("provider_identities").select("id").eq("user_id", userId)
+        .eq("provider", "42").eq("status", "connected").maybeSingle(),
+    ]);
+    databaseFailure(reviewer.error);
+    databaseFailure(intra.error);
+    return ViewerSchema.parse({ userId, isReviewer: !!reviewer.data, has42: !!intra.data });
+  },
+  listConnections: async (viewer) => {
+    const { client, user } = await requireIdentitySession(viewer);
+    const { data, error } = await client.from("provider_identities")
+      .select("provider,status,login").eq("user_id", user.id);
+    databaseFailure(error);
+    const rows = (data ?? []).map((row) => ConnectionSchema.parse(row));
+    // Supabase Auth owns the GitHub login; A3 owns the separate 42 link.
+    const github = user.identities?.find((item) => item.provider === "github");
+    return (["github", "42"] as const).map((provider) => {
+      if (provider === "github" && github) return ConnectionSchema.parse({
+        provider, status: "connected", login: github.identity_data?.user_name ?? null,
+      });
+      return rows.find((row) => row.provider === provider)
+        ?? { provider, status: "not-connected" as const, login: null };
+    });
+  },
+  listProjects: async (viewer) => {
+    const { client, user } = await requireIdentitySession(viewer);
+    const { data, error } = await client.from("projects").select("id,source,name,url")
+      .eq("user_id", user.id).order("created_at").order("id");
+    databaseFailure(error);
+    return (data ?? []).map((row) => ProjectSchema.parse(row));
+  },
 };
 
 // Identity linking and import rules for T01 (ARCH-07 to ARCH-15, ARCH-75).
@@ -168,7 +207,8 @@ export function applyImport(
   if (!link) throw new AppError("forbidden", "Provider is not linked");
 
   const current = account.connections.find((item) => item.provider === input.provider);
-  const login = current?.login ?? link.login;
+  if (!current || current.status === "not-connected") throw new AppError("forbidden", "Reconnect the provider before importing.");
+  const login = current.login ?? link.login;
 
   if (input.outcome === "failed") {
     const failedConnection: Connection = { provider: input.provider, status: "failed", login };

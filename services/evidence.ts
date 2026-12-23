@@ -1,10 +1,11 @@
 // Owner: Mohamed. M3: project-to-skills verification, AI extraction, and manual entry (ARCH-34, ARCH-37).
-// Uses an in-memory copy of fixtures/demo.ts until Supabase tables are wired in A1/M3 DB pass.
+// A1/M3: persistent evidence through the caller session and existing RLS tables.
 import { Output, generateText } from "ai";
 import { z } from "zod";
-import { evidence as demoEvidence, projects as demoProjects } from "@/fixtures/demo";
+import { databaseFailure, requireIdentitySession } from "./identity/session";
 import rawPaths from "@/fixtures/paths.json";
 import { AppError, CareerPath, Evidence, type EvidenceService, type Viewer } from "@/lib/contracts";
+import { projectSourceForExtraction } from "./projects";
 import { createModelFromEnv } from "@/lib/model";
 
 const canonicalPaths = z.array(CareerPath).min(1).parse(rawPaths);
@@ -98,6 +99,8 @@ export async function extractSkillsWithModel(input: {
   const { output } = await generateText({
     model,
     output: Output.object({ schema: ExtractionOutputSchema }),
+    abortSignal: AbortSignal.timeout(30_000),
+    maxRetries: 1,
     instructions: [
       "Extract candidate technical skills from the project metadata below.",
       `Only use skill slugs from this exact list: ${skillList}.`,
@@ -117,62 +120,84 @@ export async function extractSkillsWithModel(input: {
   });
 }
 
-// In-memory store seeded with fictional demo rows until Supabase persistence is connected.
-const store: Evidence[] = demoEvidence.map((row) => ({ ...row }));
+// ARCH-20/44: services re-verify the caller, filter by owner, and use RLS (no service key).
+const columns = "id,project_id,skill,claim,source_ref,status";
+const EvidenceRow = Evidence.omit({ projectId: true, sourceRef: true }).extend({
+  project_id: z.uuid(), source_ref: z.string(),
+}).transform(({ project_id, source_ref, ...row }) => ({
+  ...row, projectId: project_id, sourceRef: source_ref,
+}));
 
 export const ManualEvidenceInput = z.object({
-  projectId: z.string().min(1),
-  skill: z.string().min(1),
-  claim: z.string().min(3, "Describe what you personally built.").max(300),
+  projectId: z.uuid(),
+  skill: z.string().trim().toLowerCase().min(1),
+  claim: z.string().trim().min(3, "Describe what you personally built.").max(300),
   sourceRef: z.string().trim().max(200).optional(),
-});
+}).strict();
+
+async function ownedProject(viewer: Viewer, projectId: string) {
+  const { client, user } = await requireIdentitySession(viewer);
+  if (!z.uuid().safeParse(projectId).success) throw new AppError("invalid", "Invalid project.");
+  const { data, error } = await client.from("projects").select("id")
+    .eq("id", projectId).eq("user_id", user.id).maybeSingle();
+  databaseFailure(error);
+  if (!data) throw new AppError("not-found", "Project not available.");
+  return { client, user };
+}
 
 export async function addManualEvidence(
-  _viewer: Viewer,
+  viewer: Viewer,
   rawInput: z.input<typeof ManualEvidenceInput>,
 ): Promise<Evidence> {
-  const input = ManualEvidenceInput.parse(rawInput);
-  const skill = input.skill.trim().toLowerCase();
-
-  if (!canonicalSkills.has(skill)) {
-    throw new AppError("invalid", "Pick a skill from the supported list.");
-  }
-
-  const row = Evidence.parse({
-    id: `ev-manual-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    projectId: input.projectId,
-    skill,
-    claim: input.claim.trim(),
-    sourceRef: input.sourceRef && input.sourceRef.length > 0 ? input.sourceRef : "student-reported",
+  const parsed = ManualEvidenceInput.safeParse(rawInput);
+  if (!parsed.success) throw new AppError("invalid", "Check the project, skill and contribution fields.");
+  const input = parsed.data;
+  if (!canonicalSkills.has(input.skill)) throw new AppError("invalid", "Pick a skill from the supported list.");
+  const { client, user } = await ownedProject(viewer, input.projectId);
+  const { data, error } = await client.from("evidence").insert({
+    user_id: user.id,
+    project_id: input.projectId,
+    skill: input.skill,
+    claim: input.claim,
+    source_ref: input.sourceRef || "student-reported",
     status: "confirmed",
-  });
-
-  store.push(row);
-  return row;
+  }).select(columns).single();
+  if (error?.code === "23505") throw new AppError("invalid", "This skill and source already exist for the project. Review the existing evidence.");
+  databaseFailure(error);
+  return EvidenceRow.parse(data);
 }
 
 export const evidence: EvidenceService = {
-  proposeEvidence: async (_viewer, projectId) => {
-    const project = demoProjects.find((item) => item.id === projectId);
-    if (!project) throw new AppError("not-found", "Project not available");
-
-    // Until real repo file lists arrive from A3/A4, check env so missing keys fail cleanly
-    // while keeping any already-proposed fixture claims visible.
-    if (!createModelFromEnv()) {
-      throw new AppError(
-        "model-unavailable",
-        "The AI model isn't configured yet. You can still review existing proposals or add skills by hand.",
-      );
-    }
-
-    return store.filter((row) => row.projectId === projectId && row.status === "proposed");
+  proposeEvidence: async (viewer, projectId) => {
+    const { client, user } = await ownedProject(viewer, projectId);
+    const source = await projectSourceForExtraction(viewer, projectId);
+    if (!source.files.length) throw new AppError("model-unavailable", "No readable source files found. Add skills by hand.");
+    const result = await extractSkillsWithModel({ projectId, ...source });
+    if (!result.accepted.length) return [];
+    // Ignore conflicts: a retry must never replace a student's confirmed/rejected decision.
+    const { data, error } = await client.from("evidence").upsert(result.accepted.map(row => ({
+      user_id: user.id, project_id: projectId, skill: row.skill, claim: row.claim,
+      source_ref: row.sourceRef, status: "proposed",
+    })), { onConflict: "project_id,skill,source_ref", ignoreDuplicates: true }).select(columns);
+    databaseFailure(error);
+    return z.array(EvidenceRow).parse(data ?? []);
   },
-  listEvidence: async () => store.map((row) => ({ ...row })),
-  setEvidenceStatus: async (_viewer, evidenceId, status) => {
-    const index = store.findIndex((row) => row.id === evidenceId);
-    if (index === -1) throw new AppError("not-found", "Evidence not available");
-    const updated = { ...store[index], status };
-    store[index] = updated;
-    return updated;
+  listEvidence: async (viewer) => {
+    const { client, user } = await requireIdentitySession(viewer);
+    const { data, error } = await client.from("evidence").select(columns)
+      .eq("user_id", user.id).order("created_at").order("id");
+    databaseFailure(error);
+    return z.array(EvidenceRow).parse(data ?? []);
+  },
+  setEvidenceStatus: async (viewer, evidenceId, status) => {
+    const parsed = z.object({ id: z.uuid(), status: z.enum(["confirmed", "rejected"]) })
+      .safeParse({ id: evidenceId, status });
+    if (!parsed.success) throw new AppError("invalid", "Invalid evidence or status.");
+    const { client, user } = await requireIdentitySession(viewer);
+    const { data, error } = await client.from("evidence").update({ status: parsed.data.status })
+      .eq("id", parsed.data.id).eq("user_id", user.id).select(columns).maybeSingle();
+    databaseFailure(error);
+    if (!data) throw new AppError("not-found", "Evidence not available.");
+    return EvidenceRow.parse(data);
   },
 };

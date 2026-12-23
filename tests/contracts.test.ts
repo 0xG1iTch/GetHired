@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { Experience, Match, PlacementSummary, Practice } from "@/lib/contracts";
-import { viewer } from "@/fixtures/demo";
+import { viewer, matches } from "@/fixtures/demo";
 import { community } from "@/services/community";
-import { matching } from "@/services/matching";
+import { rankMatches } from "@/services/ranking";
 
 test("a count below three can't be expressed", () => {
   expect(PlacementSummary.safeParse({ visible: true, companyId: "atlas-labs", field: "backend", count: 2 }).success).toBe(false);
@@ -17,9 +17,9 @@ test("an interview can't be recorded as started work", () => {
   expect(Experience.safeParse({ ...interview, startedWork: false }).success).toBe(true);
 });
 
-// Stays true when A2 and A7 replace the stub.
+// Contract fixture ordering: live service integration is covered in m4-matching.test.ts.
 test("history wins inside a band, never across bands, and fit only ignores it", async () => {
-  const ids = async (sortByFitOnly: boolean) => (await matching.findOpenings(viewer, { sortByFitOnly })).map((m) => Match.parse(m).job.id);
+  const ids = async (sortByFitOnly: boolean) => rankMatches(matches, { fitOnly: sortByFitOnly }).map((m) => Match.parse(m).job.id);
   expect(await ids(false)).toEqual(["atlas-backend", "cedar-api", "north-backend"]);
   expect(await ids(true)).toEqual(["cedar-api", "atlas-backend", "north-backend"]);
 });

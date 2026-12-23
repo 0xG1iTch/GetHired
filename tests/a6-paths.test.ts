@@ -1,8 +1,9 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import rawPaths from "@/fixtures/paths.json";
 import { evidence as demoEvidence, viewer } from "@/fixtures/demo";
 import { CareerPath, type Evidence } from "@/lib/contracts";
+import { evidence } from "@/services/evidence";
 import { matching } from "@/services/matching";
 import { allowedSkills, careerPaths, suggestPathsFromEvidence } from "@/services/paths";
 
@@ -95,7 +96,10 @@ describe("A6 suggestPaths (ARCH-34, ARCH-35, ARCH-36)", () => {
   });
 
   test("matching.suggestPaths delegates to services/paths.ts", async () => {
+    const read = vi.spyOn(evidence, "listEvidence").mockResolvedValueOnce(demoEvidence);
     const results = await matching.suggestPaths(viewer);
+    expect(read).toHaveBeenCalledWith(viewer);
+    read.mockRestore();
     expect(results).toHaveLength(3);
     expect(results[0].pathId).toBe("backend");
     expect(results[0].label).toBe("strong");

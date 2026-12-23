@@ -10,6 +10,7 @@ const OptionalHttpUrl = z.preprocess(blankToUndefined, z.url({ protocol: /^https
 
 export const ServerEnvSchema = z
   .object({
+    APP_URL: OptionalHttpUrl,
     SUPABASE_URL: OptionalHttpUrl,
     SUPABASE_PUBLISHABLE_KEY: OptionalText,
     SUPABASE_SECRET_KEY: OptionalText,

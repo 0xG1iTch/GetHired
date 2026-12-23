@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart } from "ai/ui";
 import { AlertCircleIcon, CheckCircle2Icon, Loader2Icon, RotateCcwIcon, SendIcon, SquareIcon } from "lucide-react";
+import { usePageContext } from "./page-context";
 import { Button } from "@/components/ui/button";
 
 const STARTER_PROMPTS = [
@@ -34,6 +35,14 @@ function openingCount(output: unknown): number | null {
   return Array.isArray(openings) ? openings.length : null;
 }
 
+function sourceLinks(output: unknown): { href: string; label: string }[] {
+  if (!output || typeof output !== "object" || !("sources" in output) || !Array.isArray(output.sources)) return [];
+  return output.sources.flatMap((source: unknown) => {
+    if (!source || typeof source !== "object" || !("href" in source) || typeof source.href !== "string" || !source.href.startsWith("/opportunities/") || source.href.includes("\\")) return [];
+    return [{ href: source.href, label: "kind" in source && source.kind === "story" ? "Read source story" : "View source role" }];
+  });
+}
+
 function friendlyError(error: Error): string {
   const message = error.message;
   if (message.includes("model-unavailable") || message.includes("isn't configured")) {
@@ -46,6 +55,7 @@ function friendlyError(error: Error): string {
 }
 
 export function ChatPanel() {
+  const context = usePageContext();
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
   const { messages, sendMessage, status, stop, regenerate, error, clearError } = useChat({ transport });
   const [input, setInput] = useState("");
@@ -56,12 +66,13 @@ export function ChatPanel() {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
     clearError();
-    void sendMessage({ text: trimmed });
+    void sendMessage({ text: trimmed }, { body: { context } });
     setInput("");
   }
 
   return (
     <div className="flex min-h-full flex-col gap-4">
+      <p className="rounded border bg-muted p-2 text-xs" aria-label="Assistant context">{context.selected ? `Selected ${context.selected.kind}: ${context.selected.id}` : context.visibleJobIds.length ? `${context.visibleJobIds.length} roles in your visible shortlist` : "No role selected"}</p>
       <div
         role="log"
         aria-live="polite"
@@ -113,6 +124,7 @@ export function ChatPanel() {
                           {labels.done}
                           {count !== null ? ` · ${count} ${count === 1 ? "role" : "roles"}` : ""}
                         </span>
+                        {sourceLinks(part.output).map(source => <a key={source.href} href={source.href} className="text-primary underline">{source.label}</a>)}
                       </div>
                     );
                   }
@@ -172,7 +184,7 @@ export function ChatPanel() {
               className="w-fit text-foreground"
               onClick={() => {
                 clearError();
-                void regenerate();
+                void regenerate({ body: { context } });
               }}
             >
               <RotateCcwIcon data-icon="inline-start" />

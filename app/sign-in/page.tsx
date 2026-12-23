@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Star, starPoints } from "@/components/shell/star";
 import { Button } from "@/components/ui/button";
 
@@ -33,11 +32,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
           {error && (
             <p role="alert" className="text-destructive">GitHub didn&apos;t sign you in. Try again.</p>
           )}
-          <Button size="lg" className="h-12 px-6 text-base" disabled>Continue with GitHub</Button>
-          <p className="text-sm text-muted-foreground">
-            GitHub sign-in isn&apos;t ready yet.{" "}
-            <Link href="/opportunities" className="font-semibold text-primary underline underline-offset-4">Open the demo</Link>
-          </p>
+          <Button asChild size="lg" className="h-12 px-6 text-base"><a href="/auth/sign-in">Continue with GitHub</a></Button>
+          <p className="text-sm text-muted-foreground">Choose which public repositories to import after signing in.</p>
         </div>
         <p className="max-w-[48ch] text-sm text-muted-foreground">
           You connect 42 Intra after signing in. Your experiences stay private unless you choose to share them.
