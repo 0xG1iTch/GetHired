@@ -21,7 +21,7 @@ export async function importRepositoriesAction(_state: State, form: FormData): P
     const { usedAi, unread } = await suggestSkills(viewer, await importRepositories(viewer, picks));
     next = `/profile?added=${picks.length}${usedAi ? "" : "&ai=off"}${unread.length ? `&unread=${unread.length}` : ""}`;
   } catch (e) { return { ok: false, message: e instanceof AppError ? e.message : "Could not import your repositories. Try again." }; }
-  revalidatePath("/profile");
+  revalidatePath("/profile"); revalidatePath("/agent");
   redirect(next);
 }
 export async function refreshGithubAction() {
@@ -29,7 +29,7 @@ export async function refreshGithubAction() {
   if (!viewer) return { ok: false, message: "Sign in first." };
   try {
     const count = await refreshGithubProjects(viewer);
-    revalidatePath("/profile");
+    revalidatePath("/profile"); revalidatePath("/agent");
     return { ok: true, message: count ? `Refreshed ${count} of your chosen repositories.` : "Nothing to refresh. Choose your repositories first." };
   } catch (e) { return { ok: false, message: e instanceof AppError ? e.message : "Could not refresh GitHub. Your existing projects are safe." }; }
 }

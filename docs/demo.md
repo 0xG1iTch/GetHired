@@ -2,6 +2,23 @@
 
 One student sees which role fits their projects, and one new contribution changes the ranking while every fit score stays the same. Everything at Atlas Labs, Cedar Tech and North Stack is fictional and labelled so on screen.
 
+## Target rehearsal after the workspace ships
+
+Use the fictional setup below. Only demonstrate completed interactions. Keep an education example separate from the close pair so changing eligibility does not invalidate the tie-break.
+
+| Time | Student action | What to establish |
+|---|---|---|
+| 0:00–0:30 | Show Webserv evidence and confirm a backend internship mission | The student owns the contribution and chooses the direction |
+| 0:30–1:00 | Open the briefing without a prompt and inspect a degree clause | Technical fit and qualification uncertainty are separate |
+| 1:00–1:40 | In **Live offers → Demo listings**, show the close pair, then use the consenting started-work contribution below and refresh | The order changes within the band while both fit scores stay fixed |
+| 1:40–2:15 | Ask for preparation on the second displayed role | Verify the ID after reordering and show a permitted source. Use listing-only advice if there is no story |
+| 2:15–2:45 | Record a fictional application with a follow-up due today and reload | The next action changes without a new prompt |
+| 2:45–3:00 | Show guided controls | Explain that checks run on entry or refresh. Do not claim continuous scanning |
+
+## Current-build fallback
+
+Use the original sequence below while the new workspace is pending.
+
 ## Once, before the first rehearsal
 
 **Demo account** (Aymane's, already in `ai_testers`):

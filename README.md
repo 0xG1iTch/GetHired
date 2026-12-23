@@ -1,11 +1,17 @@
 # GetHired
 
-> Turn your 1337 projects into career opportunities, and learn from the students who got there before you.
+> A career agent for 1337 students. Decide which internship is worth your time, what your work proves and what to do next.
 
 **Try it:** [gethired-psi.vercel.app](https://gethired-psi.vercel.app). You sign in with GitHub.
 **Built by** [@shank187](https://github.com/shank187) and [@0xG1iTch](https://github.com/0xG1iTch) for a hackathon, submission on 24 December 2026.
 
-Students at 1337 finish real projects and still don't know which job they fit. What others learned at each company stays in private chats. GetHired puts the two together:
+A student who wrote an HTTP server can still spend hours applying to roles that require a degree they do not hold. GetHired starts with their own contributions, checks the employer’s wording and brings in what 1337 students have shared about that company.
+
+The signed-in home opens a career briefing. GetHired checks current matches, interviews and follow-ups before the student types. The conversation travels with them into role details. Applications, follow-ups and skill goals survive a reload.
+
+Students can resume a draft, approve a mission and optionally share a completed degree. The agent checks education wording and helps draft a recruiter question when eligibility is unclear. Checks run on entry or refresh. Scheduled monitoring is deferred.
+
+[Walk through the mission](docs/agent-workflows.md) · [See what changes in the build](docs/implementation-plan.md)
 
 - **Profile:** choose GitHub repositories, connect 42, and confirm the skills you used yourself.
 - **Live offers:** real internships and jobs in Morocco, ranked for you. The list shows which of your projects support each role and what is missing.
@@ -84,33 +90,16 @@ These are journeys within one account. Sharing is optional. Students with no exp
 
 - **Job pools.** Two pools: 42 Network offers available to the student, and external offers located in Morocco. The first build can start with a small, permitted Moroccan catalogue. Scaling to more sources is a design constraint, not an MVP requirement. See [job sourcing](docs/job-sourcing.md).
 - **Career paths.** Backend engineering, systems programming, DevOps and infrastructure, frontend engineering, full-stack engineering.
-- **Agent.** A contextual assistant beside the workspace. Inference runs on a hosted inference website with an OpenAI-style endpoint, configured on the server. It reads, compares, explains and prepares previews. Explicit user actions control all changes.
+- **Agent.** The target home brings together the current mission, an actionable briefing and a conversation. Students can still work directly on any page.
 
-### Student journey (informative)
+### Student journey (target)
 
-1. **Register and connect.** Create an account, then connect 42 Intra and GitHub. Choose which projects and public repositories to include.
-2. **Add experience early.** While imports run, answer whether you have worked, interned or applied at a company. This is optional and can be skipped.
-3. **Confirm contributions.** Confirm what you personally built. For example, claim the HTTP parser in Webserv and leave out a teammate's socket implementation.
-4. **Explore career directions.** Get up to three paths with reasons and uncertainties. Choose one, or pick another field.
-5. **Define the search.** Set role type, field, location, start period and compensation preferences, through controls or chat.
-6. **Discover opportunities.** Read the ranked shortlist. Every result explains supporting evidence and remaining unknowns.
-7. **Learn about the company.** Read approved experiences: application routes, stages, topics, assessment formats, responsibilities and mentorship.
-8. **Prepare and apply.** Follow a sourced preparation action and open the original offer. GetHired never submits an application.
-9. **Return and contribute.** Report a later outcome and choose what to share: keep private, add to grouped totals, or publish a story.
-
-```mermaid
-flowchart TD
-    A[Register and connect Intra and GitHub] --> B[Review projects and contributions]
-    A --> C[Optional experience entry]
-    C --> B
-    B --> D[Choose a career direction]
-    D --> E[Set preferences and discover offers]
-    E --> F[Explore company experiences]
-    F --> G[Prepare and apply externally]
-    G --> H[Return with an outcome]
-    H --> I[Choose what to share]
-    I --> F
-```
+1. Sign in with GitHub, connect Intra and select projects. Optionally record prior work or interviews privately, or skip.
+2. Confirm individual contributions. Compare up to three paths with evidence and uncertainty. Choose a different path freely.
+3. Review the mission, for example “Find a backend internship in Rabat starting in February.” Confirm preferences and optionally report qualifications. A missing answer stays unknown.
+4. See a recommendation and its reasons. Investigate an education condition before spending time on an application. Past placements can inform a close choice but never waive a requirement.
+5. Compare roles or prepare using a project example and a sourced exercise. Apply externally and record the stage and follow-up date.
+6. Return to an interview exercise, a due follow-up or another suitable role. Update a skill or change direction and see the effect. When work starts, choose independently whether to share a placement or a story.
 
 ---
 
@@ -132,6 +121,8 @@ The keywords **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are 
 | PROD-10 | Every stored offer MUST carry a source ID and MUST pass the source policy contract before reaching a student, the agent, the shared catalogue or an external model. |
 | PROD-11 | GetHired MUST NOT provide universal company ratings, predicted acceptance odds, automated applications or confidential assessment banks. |
 | PROD-12 | Demo and fixture data MUST be visibly labeled and isolated from real statistics. |
+| PROD-13 | The signed-in home MUST offer a next action grounded in current, authorized data before any prompt. Refresh MUST preserve student decisions. |
+| PROD-14 | Education wording, technical fit and shared history MUST remain separate. Unknown qualifications MUST NOT be inferred from attendance at 1337. |
 
 The canonical requirement lists are in the numbered requirement tables of each document: `ARCH-nn` in [architecture](docs/architecture.md), `CON-nn` in [contracts](docs/contracts.md), `SRC-nn` in [job sourcing](docs/job-sourcing.md), `UX-nn` in [UI and UX](docs/ui-ux.md), `PLAN-nn` in the [implementation plan](docs/implementation-plan.md).
 

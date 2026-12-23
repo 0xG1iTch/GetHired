@@ -10,12 +10,12 @@
 
 ## 1. Application structure and navigation (normative)
 
-Persistent navigation covers five areas: **Opportunities**, **Career paths**, **Companies**, **My profile** and **My experiences**. The main workspace holds the current record. A collapsible agent panel sits beside it on desktop.
+**Agent home** is the first signed-in destination after setup. Job matches, Career paths, Projects & skills, Connected accounts, Companies, My experiences, Applications and Action plan remain directly accessible. Keep the existing visual system.
 
 | ID | Requirement |
 |---|---|
-| UX-01 | A returning student MUST land on their shortlist. A contributor MUST be able to open any company and choose **Share experience** without creating a search. |
-| UX-02 | The agent panel MUST sit beside the workspace on desktop, become a drawer on tablet and a separate full-screen view with a return action on phone. |
+| UX-01 | Returning students MUST see their current mission and one recommended action before typing. Incomplete setup MUST resume at the next useful step. Contributors can go directly to a company and share without a search. |
+| UX-02 | The home MUST show the briefing and conversation in the main content area. On desktop use a secondary column for mission and progress. On mobile stack a compact mission summary, next action, cards and composer. Other pages MAY open the same agent in a contextual dialog. |
 | UX-03 | Opening or closing chat MUST preserve filters, scroll position, selected records and unsaved edits. |
 | UX-04 | A visible context chip MUST identify the selected role or company. |
 | UX-05 | Chat MUST support suggested actions and free text. |
@@ -29,13 +29,17 @@ Persistent navigation covers five areas: **Opportunities**, **Career paths**, **
 
 | Screen | Required content | Primary action | Agent role | Empty or failure state |
 |---|---|---|---|---|
-| Registration | Provider sign-in (GitHub or 42 Intra), explanation of what the student will discover | Continue with provider | Brief introduction only; no compulsory conversation | Provider unavailable → show the other route and retry |
+| Registration | GitHub sign-in, subsequent optional Intra connection, explanation of what the student will discover | Continue with provider | Brief introduction only; no compulsory conversation | Provider unavailable → show retry |
 | Connections | Independent Intra and GitHub status, selected repositories, retry, continue | Retry or continue | Explain why an import needs clarification | Failed source keeps the other source; reconnect |
 | Early experience | Worked or interned, applied or interviewed, no experience, skip | Save quick record or continue | Help choose company and field | Skip leads to the same profile screen |
 | Profile review | Imported projects, possible skills, evidence locations, contribution confirmation | Confirm or remove each contribution | Ask focused questions about uncertain ownership | No public repositories → manual entry labeled student-reported |
 | Career paths | Up to three directions, supporting projects, one uncertainty each, choose action | Choose path or pick another field | Compare paths, respect stated interest | Too little evidence → tentative paths and one question |
 | Search preferences | Role type, field, location, start period, compensation, acceptable unknowns | Save preferences | Turn natural language into a proposed editable search | Unknowns shown as filters, not hidden |
-| Opportunities | Scope tabs **All eligible**, **42 Network**, **Morocco**; source, location, freshness and explanation on cards | Open role | Search, filter and explain ordering | No matches → show which filters excluded roles and propose specific changes |
+| Mission review | Path, engagement, cities, remote preference, availability, pay, optional qualifications and unknowns | Confirm mission or edit | Explain path evidence | Cancel keeps prior settings |
+| Agent home | Mission, freshness, one next action, up to three ranked cards, eligibility questions, composer | Investigate, prepare or follow up | Choose a first action from current state | Retry and guided controls |
+| Applications | Stage, next step and follow-up date | Record outcome | Suggest preparation or follow-up | Inaccessible listing retains private stage only |
+| Action plan | Priority skill and practice steps linked to roles | Confirm new evidence | Explain why this skill matters | Offer profile review |
+| Opportunities | Source filters **42 Network**, **Morocco**; source, location, freshness and explanation on cards | Open role | Search, filter and explain ordering | No matches → show which filters excluded roles and propose specific changes |
 | Role details | **Employer asks**, **You can show**, **Others encountered** | Open original offer; ask for preparation | Suggest one next action for this exact role | No story → listing-based advice, clearly labeled |
 | Company | Overview, current openings, interview experiences, work experiences, filter by field | Read story or open role | Retrieve relevant accounts and cite them | Limited shared history; no current roles |
 | Experience editor | Private draft, sharing choices, preview, submit, withdraw, delete | Preview then submit or save privately | Optional help clarifying wording without inventing events | Withdrawn → confirmation and optional retained private record |
@@ -69,6 +73,14 @@ The early question runs while profile imports continue. It MUST stay short enoug
 | UX-17 | Company normalization MUST ask the student to confirm the canonical company and field. A "new company" suggestion MUST be allowed when no name fits. Ambiguous names MUST be held out of shared counts (ARCH-E6). |
 
 ---
+
+### First visit and return visits
+
+After project review, show the evidence behind each direction. Ask one question if the evidence is thin. Present an editable mission with **Start my search** and **Go back**. Keep manual browsing available. A skill goal belongs to Action plan and can be changed without changing the search.
+
+On return, show **Prepare for interview**, **Review follow-up**, **Investigate role** or **Review a gap** according to the [decision order](agent-workflows.md). Each action opens a card with a source and a direct control. Preserve the displayed list when opening details and coming back. Label an explicit refresh **Check current matches**. Show an unavailable state separately from an empty result.
+
+For a role, place the employer’s education wording beside a plain-language eligibility explanation, separately from technical fit. Show unresolved conditions under **Check with employer**. A confirmed conflict stays outside recommendations. Offer a way to correct qualifications.
 
 ## 4. Opportunity details (normative)
 

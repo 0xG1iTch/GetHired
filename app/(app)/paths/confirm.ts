@@ -10,7 +10,7 @@ export async function confirmPath(pathId: string) {
     if (!viewer) return false;
     await confirmSuggestedPath(viewer, pathId);
     revalidatePath("/paths");
-    revalidatePath("/opportunities", "layout");
+    revalidatePath("/agent"); revalidatePath("/opportunities", "layout");
     return true;
   } catch { return false; }
 }

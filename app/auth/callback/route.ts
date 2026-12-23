@@ -39,6 +39,12 @@ export async function GET(request: NextRequest) {
         destination += "?github=retry";
       }
     }
+    // Keep onboarding and failed imports actionable. A saved path resumes the workspace.
+    if (!destination.endsWith("=retry")) {
+      const { data: profile } = await client.from("profiles").select("active_path_id,mission_draft")
+        .eq("user_id", clean.user.id).maybeSingle();
+      if (profile?.active_path_id || profile?.mission_draft) destination = "/agent";
+    }
     response.headers.set("Location", origin + destination);
     return response;
   } catch { return unavailable(); }

@@ -38,6 +38,26 @@ export async function changeCareer(viewer: Viewer, input: unknown) {
       { onConflict:"user_id,job_id", ignoreDuplicates:true })).error);
   }
   const { jobId, stage, followUp } = change.decision;
-  databaseFailure((await table.upsert({ user_id, job_id:jobId, stage, follow_up:followUp },
+  databaseFailure((await table.upsert({ user_id, job_id:jobId, stage, follow_up:followUp, dismissal_reason:null },
     { onConflict:"user_id,job_id" })).error);
+}
+
+export async function skipRole(viewer: Viewer, jobId: string, reason: string) {
+  const { client, user } = await requireIdentitySession(viewer);
+  if (!["field","city","education","other"].includes(reason) ||
+      !(await listJobs(viewer)).some(j => j.id === jobId)) throw new AppError("invalid","Role unavailable.");
+  // A stale card must never overwrite a tracked application.
+  const result = await client.from("career_decisions").upsert({
+    user_id:user.id, job_id:jobId, stage:"dismissed", dismissal_reason:reason,
+  }, { onConflict:"user_id,job_id", ignoreDuplicates:true }).select("job_id").maybeSingle();
+  databaseFailure(result.error);
+  if (!result.data) throw new AppError("invalid","This role has already been handled.");
+}
+
+export async function restoreRole(viewer: Viewer, id: string) {
+  const { client, user } = await requireIdentitySession(viewer);
+  const { data, error } = await client.from("career_decisions").delete().eq("user_id",user.id)
+    .eq("job_id",id).eq("stage","dismissed").select("job_id").maybeSingle();
+  databaseFailure(error);
+  if (!data) throw new AppError("not-found","That role is no longer skipped.");
 }

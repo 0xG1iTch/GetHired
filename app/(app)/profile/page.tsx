@@ -53,6 +53,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <Button asChild size="lg" variant="outline" className="h-11 px-5"><Link href="/connections">{viewer.has42 ? "Connected accounts" : "Connect 42"}</Link></Button>
       </div>
       {confirmed.length > 0 && <p className="mt-6"><strong>Your confirmed skills:</strong> {confirmed.map(skillLabel).toSorted((a, b) => a.localeCompare(b)).join(", ")}</p>}
+      {confirmed.length > 0 && <Link className="solid mt-4" href="/agent">Continue with my career agent ↗</Link>}
       {!cards.length && <p className="mt-6 rounded-lg border border-primary p-5">Add a GitHub repository or connect 42, and we find your skills for you.</p>}
 
       <section aria-labelledby="waiting" className="mt-10 grid gap-4">

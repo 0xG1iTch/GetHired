@@ -4,28 +4,22 @@
 
 [Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [Job sourcing](job-sourcing.md) · [UI and UX](ui-ux.md)
 
-**Status** — proposed plan. Checkboxes describe pending work. No code exists yet.
-**Conventions** — [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) keywords apply. Requirement IDs use the prefix `PLAN`; acceptance tests use `Tnn`. Team owners are `A`, `B`, `C` and `D`.
-**Assumption** — four teammates and 48 elapsed hours. Confirm event rules and team availability before using the schedule. A 24-hour fallback is in section 6.
-
----
+**Baseline** — repository snapshot `d75cf37`, two contributors. This is a code inventory and a proposed release sequence. Deployment and live provider behavior require separate verification. Existing task IDs and review gates remain in [TASKS.md](../TASKS.md).
 
 ## 1. Priorities (normative order)
 
-| Priority | Scope |
-|---|---|
-| Must have | Registration, Intra and GitHub linking, editable evidence |
-| Must have | Optional early experience entry, canonical companies and fields |
-| Must have | Career suggestions and editable preferences |
-| Must have | Approved offer source, geography and access filters, explainable ranking |
-| Must have | Company pages, story review, publication and withdrawal |
-| Must have | Contextual agent and one sourced practice suggestion |
-| Nice to have, first | Conversational story interview |
-| Nice to have, later | Scheduled discovery, notifications, additional feeds |
-| Nice to have, later | CV/PDF, saved roles, comparisons, application tracker |
-| Nice to have, later | Mock interviews, quests, Bac+5 aggregates, alumni Q&A |
-| Dropped | Automatic submission, acceptance predictions, company star rankings |
-| Dropped | Mandatory reviews, credits, unauthorized scraping, confidential assessment banks |
+**Release outcome.** A returning 1337 student sees one defensible next action without entering a prompt. They can explain why a role is worth pursuing, identify an education barrier and resume after applying.
+
+| Keep | Change | Replace |
+|---|---|---|
+| GitHub login, Intra linking, repository selection, manual and confirmed evidence | Ask about individual contributions and optional experience during setup | Generic first visit with a resumable assessment |
+| `services/paths.ts`, `services/preferences.ts` and `/paths` | Add a final editable mission review with qualifications | Treating defaults as an intentional search |
+| `services/career.ts`, `lib/career.ts`, `/plan` and `/applications` | Bring current goals, stages and due dates into the briefing | Requiring students to visit separate pages to discover the next step |
+| `agent/guided.ts`, `agent/career-brief.ts`, seven read tools and streaming | Present validated actions as cards with working links | A dialog as the only entry to the agent |
+| `/opportunities`, detail pages, deterministic scoring and placement tie-break | Keep browsing as a secondary view and expose education reasons | Signed-in redirect to the catalogue and blanket education uncertainty |
+| Consent, moderation, source policies and existing Swiss design | Surface approved company evidence during investigation | Requiring a separate company search before preparing |
+
+**Must ship** mission review, briefing on entry and refresh, degree checks, investigation, sourced practice and a return visit with a changed action. **Later** schedule monitoring after deduplication and permission checks, then add optional alerts. **Out of scope** automatic outreach or applications, acceptance predictions, a resume editor and a multi-agent rewrite. None is required to demonstrate a better application decision.
 
 | ID | Requirement |
 |---|---|
@@ -37,19 +31,7 @@
 
 ## 2. Team ownership and parallel contracts (normative)
 
-| Owner | Work | Owns contracts | First handoff |
-|---|---|---|---|
-| A · Identity and profile | Sessions, provider links, imports, contribution review | Profile, Identity, Project, Evidence, profile actions | One student profile with real source statuses |
-| B · Community | Companies, experience form, grouped counts, stories, moderation | Company, CompanySummary, Experience, StoryDraft, StoryVersion, PublicStory, Report, community actions and events | Private save and an approved-only company view |
-| C · Agent and matching | Source adapters, policy checks, scoring, tool contracts | CareerPath, PathSuggestion, SourcePolicy, Job, Match, PracticeSuggestion, tool schemas and chat events | Deterministic shortlist and one streaming tool result |
-| D · Interface and integration | Navigation, panels, chat, deployment and rehearsal | SelectedContext, Message, Artifact, WorkspaceState, component registry, mock stream | Deployed shell with fixture-backed screens |
-
-Shared types are defined in [contracts](contracts.md). The parallel workflow:
-
-1. At hours 0–3, all owners read [contracts](contracts.md) and confirm the schemas and fixture set they own and consume.
-2. Each owner builds only against contracts and fixtures, never against another owner's unfinished code (CON-09).
-3. Each owner publishes their fixtures at the checkpoint listed in [contracts](contracts.md#9-fixtures-and-parallel-work-normative).
-4. At each checkpoint, owners integrate against the real service behind the same contract. A fake MUST validate outputs against the same schemas (CON-12).
+Mohamed owns the entire career workspace rollout, including integration, data changes, testing and rehearsal. The original team assignments in [TASKS.md](../TASKS.md) remain unchanged. Existing services are dependencies. No new work is assigned to Aymane. Shared contract and migration review rules still apply.
 
 | ID | Requirement |
 |---|---|
@@ -61,75 +43,20 @@ Shared types are defined in [contracts](contracts.md). The parallel workflow:
 
 ---
 
-## 3. Schedule
+## 3. Implementation sequence
 
-### Hours 0–3 — Resolve access and freeze the demo
+These are rough planning estimates for Mohamed. Start with the workspace and existing preferences, then add mission approval and education fixtures. Reserve the final hour for rehearsal and release checks.
 
-- [ ] **A** tests GitHub registration and 42 linking, confirms actual project fields and records callback requirements.
-- [ ] **C** tests the authorized offers route and documents audience, retention and permitted uses. Selects an employer-approved catalogue if Intra offer access is unresolved.
-- [ ] **B** prepares company aliases, role fields and consent states with fixtures.
-- [ ] **D** deploys the shell, configures two test accounts and isolates fictional records from live sources.
-- [ ] All owners review [contracts](contracts.md) and publish the first fixtures (CON-09).
-- [ ] Agree on one student, two close job matches and one company with insufficient shared history.
+| Step | Work and files | Observable exit condition |
+|---|---|---|
+| 1 · Baseline · 20 min | Mohamed traces a fresh and a returning fictional account through `app/page.tsx`, `app/auth/callback/route.ts`, `services/career.ts` and the existing agent journey tests. Record current ranking and source availability. | Reproduce one supported role, one uncertain listing and a tracked application. Identify missing fixture coverage before UI work. |
+| 2 · Mission · 60–90 min | Mohamed composes a review in `/paths` using confirmed evidence, direction and preferences. Mohamed adds an owner-only migration for approval and optional qualifications after joint review. Validate and save together. | Existing accounts see prefilled choices once. Cancel leaves state unchanged. Approval survives sign-out and correcting qualifications updates eligibility. |
+| 3 · Briefing · 60–90 min | Mohamed adds a pure next-action selector beside `careerSummary` and a protected `/agent` page using `readCareer`. Mohamed updates entry, brand link and navigation. Route new accounts through connections and route returning approved accounts home, preserving import retry notices. | No prompt or inference needed. Show one primary action, up to three relevant roles, source dates and an edit link. Deep links still work. |
+| 4 · Eligibility · 60–90 min | Mohamed supplies reviewed wording fixtures and the reason card. Mohamed updates `services/ranking.ts` and matching using the [education matrix](system-design.md#education-decisions-before-ranking). Keep access checks first. | Same technical evidence gives the same fit. Only a verified hard conflict excludes a role on education grounds. Unknowns remain reviewable. |
+| 5 · Investigation · 60 min | Mohamed reuses the chat component and guided handlers with the exact displayed IDs. Use the existing authorized placement and practice results. Reuse role detail and tracker actions. | Compare the first two, prepare for the second, mark applied and return to a due follow-up. A dismissed role stays dismissed after refresh. |
+| 6 · Verify · 60 min | Mohamed runs `make check`, affected SQL access checks, guided journeys and model evaluations when configured. Run section 7 and rehearse section 8 on phone and desktop. | Record build, environment and pass/fail/unavailable per check. Label demo sources and report untested integrations. |
 
-**Exit condition** — the team knows which integrations are live and which need fixtures. No one waits for a broad scraper or paid data purchase. Both provider statuses and contract fixtures are known. Every teammate can use the same two companies, role IDs and example student.
-
-### Hours 3–9 — Ship the first working flow
-
-- [ ] **A** imports a selected project and keeps each provider's status independent.
-- [ ] **B** builds the early experience prompt, skip route and private record save.
-- [ ] **C** imports a small offer catalogue with provenance, visibility, country and expiry. Returns one shortlist through an agent tool.
-- [ ] **D** renders profile and job results from typed artifacts. Adds selected-object context to chat requests.
-
-**Exit condition** — a student can register, skip experience collection and see a real tool result. A second account cannot access the first account's private profile.
-
-### Hours 9–17 — Make recommendations personal
-
-- [ ] **A** adds contribution confirmation, source inspection and manual correction.
-- [ ] **C** implements a small career catalogue, hard filters, weighted matching and same-field company ties.
-- [ ] **B** calculates distinct consenting placement contributors and suppressed summaries. Interview-only and unstarted-offer records never count as employment.
-- [ ] **D** connects path selection, preferences, scope tabs, shortlist and role details.
-
-**Exit condition** — removing HTTP evidence changes the comparison. External worldwide jobs are rejected while eligible worldwide Intra offers follow the source's audience rules.
-
-### Hours 17–25 — Complete company experiences
-
-- [ ] **B** adds story preview, submission, reviewer approval, reporting, revisions, withdrawal and separate aggregate consent.
-- [ ] **C** wires company retrieval and practice suggestions with source references.
-- [ ] **A** checks private data access and reconnection behavior.
-- [ ] **D** preserves shortlist position when opening a company and refreshes relevant data after publication.
-
-**Exit condition** — an approved interview story improves preparation without changing employer requirements or placement counts. A placement contribution can separately affect a close ranking tie. Revoking the relevant permission reverses each effect.
-
-### Hours 25–34 — Verify the MVP
-
-- [ ] Run all acceptance tests in section 7 on the deployed build.
-- [ ] Review the wording of every recommendation. Remove unsupported claims about hiring, company preference or applicant ability.
-- [ ] Test no stories, no offers, unknown geography, expired jobs, conflicting reports, stalled imports, alias collisions, provider failure and an unavailable model.
-- [ ] Inspect a narrow screen and keyboard navigation. Keep forms usable with chat closed.
-- [ ] Have one newcomer and one contributor complete their journeys. Fix unclear decisions and unsupported wording.
-
-**Exit condition** — every Must-have requirement works or is explicitly recorded as incomplete. An incomplete integration stays visibly labeled in the demo.
-
-### Hours 34–40 — Add one improvement
-
-- [ ] If the core is stable, add the conversational story interview using the same private draft and approval actions.
-- [ ] Ask only for missing fields. Preserve the contributor's meaning and validate quoted text against their answers.
-- [ ] Otherwise use this time to resolve the weakest existing flow.
-- [ ] Save a stable deployment and record a backup walkthrough.
-
-**Exit condition** — all Must-have tests pass; a backup demo path exists on a stable deployment or recorded walkthrough.
-
-### Hours 40–48 — Freeze and present
-
-- [ ] Stop feature additions and reset only synthetic test records.
-- [ ] Recheck listing URLs, source labels, last-check dates and the real integration status.
-- [ ] Rehearse with a presenter, a contributor account and a reviewer.
-- [ ] Prepare the deployment URL, repository and event submission materials.
-
-**Exit condition** — a complete rehearsed demo, a short list of live integrations, and a written list of incomplete features and labeled fixtures.
-
----
+**Workspace progress.** Mohamed implemented the protected briefing, resumable mission and approval, education checks, role decisions and contextual conversation. Local browser checks use fictional listings and isolated accounts at phone and desktop widths. Before release apply `20261224001000_career_mission.sql` then `20261224001100_mission_review.sql`. Verify GitHub and Intra sign-in, permitted live listings and both layouts in the deployment environment. Scheduled monitoring and notifications remain deferred.
 
 ## 4. Frameworks and tools for the build (normative)
 
@@ -173,21 +100,9 @@ All required tools MUST be open source under an OSI-approved license (ARCH-03). 
 
 ---
 
-## 6. 24-hour fallback (informative)
+## 6. If time runs short
 
-If only 24 hours are available:
-
-| Hours | Deliverable |
-|---|---|
-| 0–3 | Provider checks, deployed shell, shared schemas and isolated fixtures |
-| 3–8 | Profile import, early experience prompt, private save and skip |
-| 8–14 | Three path definitions, one permitted shortlist and a company view |
-| 14–19 | Contextual agent, reviewed story, sourced practice tip and withdrawal |
-| 19–24 | Access and geography checks, fixes and rehearsal |
-
-Drop all Nice-to-have features, custom animations and broad source coverage first. Preserve privacy controls. If publication controls are unfinished, show reviewed fictional stories with private drafts and mark publishing incomplete (PLAN-08). Mark M06-style publishing as incomplete rather than opening unreviewed submissions.
-
----
+Keep a single vertical flow. Put the briefing above the existing matches page if a new route is unsafe to integrate. Reuse the current path form, role detail and tracker. If approval storage is delayed, label the summary “Current preferences” and record the approval gap. If education rules are incomplete, show the original wording and keep ambiguous roles in clarification. If inference fails, demonstrate guided actions. Disclose each gap. Cut animations, extra comparisons and scheduled work first.
 
 ## 7. Acceptance tests (normative)
 
@@ -212,6 +127,19 @@ Run against the deployed build (or the local self-hosted build if deployment fai
 | T15 | PROD-04, ARCH-51 to ARCH-53, SRC-12 | Set up a company where total and one field are publishable but subtraction reveals fewer than three people. Query via UI, agent tool and ranking. | Every surface suppresses the revealing breakdown or combination. No tool output contains hidden counts or enables them by subtraction. |
 | T16 | PROD-12, SRC-27 to SRC-34 | Import the same vacancy twice from one source, then from a second source with different link and attribution rules. Expire one source. Include a labeled demo listing. | One visible record exists with both attributions kept. Expiry in one source keeps the other active source. The demo listing never enters live matches, counts or statistics. |
 
+### Additional mission checks for T1
+
+Run alongside T01–T16. These are pending checks, not reported results.
+
+| Check | Exercise | Expected result |
+|---|---|---|
+| Mission · PROD-13 | Try a fresh account, a legacy profile and a returning approved mission. Cancel an edit, reload, then save a change. | Resume correctly, keep cancelled settings intact, recompute after save. A second account cannot read or edit them. |
+| Briefing · UX-01/02 | Open with inference off, no evidence, no eligible roles, a failed source, then a populated list. | One relevant action per state without typing. Empty and unavailable differ. Test keyboard and narrow viewport. |
+| Education · PROD-14 | Run every education row with known, missing and unmet qualifications. Add qualifying placement history to a conflicting role. | Preferred stays visible, unclear stays separate, conflict stays excluded. No fit inflation or degree inference. |
+| Context · UX-35 | Dismiss the first card, ask about the second displayed role, then expire its source. | Resolve the displayed ID or request clarification. Never substitute another listing or quote expired content. |
+| Return · ARCH-20 | Record an application due today, reload, move to interview and then accepted. Withdraw a cited story. | Follow-up becomes preparation, then reminders stop. New reads omit withdrawn material. No automatic placement. |
+| Freshness · UX-06 | Refresh twice without new data and revoke 42 access. | No invented changes, duplicate decisions or stale restricted content. |
+
 **Release blockers** — any of these MUST disable the affected flow until fixed:
 
 - public exposure of private details;
@@ -225,28 +153,7 @@ Run against the deployed build (or the local self-hosted build if deployment fai
 
 ## 8. Three-minute demonstration (informative)
 
-| Time | Action | What judges see |
-|---|---|---|
-| 0:00–0:25 | Show connected Intra and GitHub sources. Skip experience sharing as a first-time applicant. | No contribution barrier. Personal contribution is distinct from a team project. |
-| 0:25–0:55 | Confirm HTTP parsing, explore two paths, choose backend. | The student can trace and correct the recommendation. |
-| 0:55–1:25 | Ask for paid internships and inspect the two closest matches. | Cedar leads on fit. Atlas has limited shared history. |
-| 1:25–1:55 | A second user opts in to a fictional started backend internship at Atlas. Refresh the shortlist. | Atlas reaches three distinct reported placements and wins the close tie. Both base fit scores stay fixed. |
-| 1:55–2:35 | Open Atlas, ask what to practice, and show a previously approved interview story about SQL joins. | The suggestion links to a specific story. The student sees which requirements came from the vacancy. |
-| 2:35–3:00 | Show **Sort by fit only**, the **Open original offer** link and **Share experience**. | Students control the ranking and can later help the next applicant. |
-
-Use the stored count in every screen. Never hardcode a count or ranking change. Clearly label synthetic data and any simulated connection. Do not claim a real hire or a live source that has not been tested.
-
-### Success targets (rehearsal goals, not measured outcomes)
-
-| Measure | Target | How to check |
-|---|---|---|
-| Time to useful shortlist | Under three minutes after sign-in on the prepared dataset | Time a first-time student choosing a path and opening an explained match |
-| Time to contribute | Under one minute for the quick record | Time a contributor from the early question to confirmation, excluding the optional story |
-| Traceability | Every displayed path, match and interview tip has a visible source or stated uncertainty | Inspect the source from each demo card |
-| Trust | Zero private contributions disclosed; zero interview-only records counted as hires | Run T08, T10, T12, T15 |
-| Practical value | Student can name one relevant role, one supporting project and one thing to practice | Ask a test user to explain the recommendation in their own words |
-
----
+Use the [rehearsal guide](demo.md) for fixture setup and the current-build fallback. The target run begins with a mission, shows a degree decision, demonstrates the placement tie-break and ends with a return visit. Ask an observer to name the next action, the evidence behind it and what remains uncertain. Treat those as rehearsal questions, not measured outcomes.
 
 ## 9. Expected build edge cases and best solutions (normative)
 
@@ -255,7 +162,7 @@ Use the stored count in every screen. Never hardcode a count or ranking change. 
 | PLAN-E1 | 42 Intra credentials or callback domain unresolved at hour 0 | Switch to GitHub-first registration with Intra linking pending. Use labeled fixtures. Record the integration as incomplete. Do not block the team (T01). |
 | PLAN-E2 | Offer access or 42 agreement unresolved before the demo | Use the employer-approved Moroccan catalogue or labeled fictional offers. State which sources are live. Keep policy records for every fixture source (SRC-16, SRC-17). |
 | PLAN-E3 | Inference website fails, rate-limits or times out during the demo | Use deterministic screens for the path, shortlist and company pages. Show the retry state. Keep a recorded backup walkthrough (ARCH-76). |
-| PLAN-E4 | Schedule slips behind the 48-hour plan | Switch to the 24-hour table. Drop Nice-to-have items, animations and broad coverage first. Never drop consent, suppression or approval controls (PLAN-02). |
+| PLAN-E4 | The release window shrinks | Use section 6. Drop Nice-to-have items, animations and broad coverage first. Never drop consent, suppression or approval controls (PLAN-02). |
 | PLAN-E5 | Two owners need the same shape changed near integration | Stop, update [contracts](contracts.md), Zod schema and both fixtures together, then re-run contract and affected acceptance tests (PLAN-05). |
 | PLAN-E6 | A reviewer is unavailable during rehearsal or demo | Prepare a separate reviewer test account in advance. If publishing cannot be reviewed live, demonstrate with previously approved fictional stories and private drafts (PLAN-08). |
 | PLAN-E7 | Scope pressure to add an extra source, CV generation or alerts | Refuse within the 48-hour window under PLAN-01. Record the idea in the Nice-to-have list. |
@@ -269,9 +176,9 @@ Use the stored count in every screen. Never hardcode a count or ranking change. 
 
 ---
 
-## 10. Decisions to resolve during setup (informative)
+## 10. Release checks still requiring evidence
 
-- Event length and team availability.
+- Confirm deployed redirect behavior, mission persistence and owner isolation.
 - 42 OAuth scope, offers agreement and callback domain.
 - First real Moroccan supply and its permission record.
 - Inference website, OpenAI-style base URL, model name, API key and quota.

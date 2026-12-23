@@ -9,6 +9,7 @@ import { evidence } from "./evidence";
 import { exercise } from "./exercises";
 import { liveFirst, nextSkills } from "./ranking";
 import { careerPaths } from "./paths";
+import { identity } from "./identity";
 import { prepareRole } from "./preparation";
 
 const advice = {
@@ -28,7 +29,7 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
   const history = new Map(decisions.map(d => [d.jobId, d.stage]));
   const open = liveFirst(matches).filter(m => !m.insufficientDetail &&
     !["dismissed","rejected","withdrawn","accepted"].includes(history.get(m.job.id) ?? ""));
-  // Most real internships ask for a final-year student. When every role needs that confirmation, plan from them anyway.
+  // Most real internships ask for a final-year student. When every role needs that confirmation, still learn from them, but never recommend one.
   const active = open.some(m => m.eligibility === "eligible") ? open.filter(m => m.eligibility === "eligible") : open;
   const confirmed = new Set(student.evidence.filter(e => e.status === "confirmed").map(e => e.skill));
   const goalMet = !!goal && confirmed.has(goal.skill);
@@ -51,7 +52,7 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
     return { ...d, role: match ? role(match) : null, due: !!d.followUp && d.followUp <= today,
       next: d.stage in advice ? advice[d.stage as keyof typeof advice] : null };
   }).sort((a,b) => (a.followUp ?? "9999").localeCompare(b.followUp ?? "9999"));
-  const recommendations = active.filter(m => !history.has(m.job.id) && m.parts.path !== 0 &&
+  const recommendations = active.filter(m => m.eligibility === "eligible" && !history.has(m.job.id) && m.parts.path !== 0 &&
     (m.met.length || m.parts.path || (goal && m.job.requiredSkills.includes(goal.skill))))
     .slice(0,5).map(m => ({ ...role(m), matched: m.met.map(e => e.skill), missing: m.missing,
       reason: m.met.length ? "Confirmed skills match " + m.met.map(e => e.skill).join(", ") :
@@ -61,12 +62,12 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
     companies: [...Map.groupBy(active, m => m.job.companyId).values()].slice(0,5).map(group => role(group[0])) };
 }
 
-export async function readCareer(viewer: Viewer, scope?: "42"|"morocco") {
+export async function loadCareer(viewer: Viewer, scope?: "42"|"morocco", withProjects = false) {
   const { client, user } = await requireIdentitySession(viewer);
-  const [goal, history, matches, choice, rows] = await Promise.all([
+  const [goal, history, matches, choice, rows, projects] = await Promise.all([
     client.from("career_goals").select("skill,target_day").eq("user_id",user.id).maybeSingle(),
-    client.from("career_decisions").select("job_id,stage,follow_up").eq("user_id",user.id),
-    matching.findOpenings(viewer, { scope }), getPreferences(viewer), evidence.listEvidence(viewer),
+    client.from("career_decisions").select("job_id,stage,follow_up,dismissal_reason").eq("user_id",user.id),
+    matching.findOpenings(viewer, { scope }), getPreferences(viewer), evidence.listEvidence(viewer), withProjects ? identity.listProjects(viewer) : [],
   ]);
   databaseFailure(goal.error);
   databaseFailure(history.error);
@@ -77,6 +78,14 @@ export async function readCareer(viewer: Viewer, scope?: "42"|"morocco") {
     goal.data ? Goal.parse({ skill: goal.data.skill, targetDay: goal.data.target_day }) : null,
     { path: careerPaths.find(p => p.id === choice.pathId) ?? null, evidence: rows, preferences: choice.preferences },
     new Date().toISOString().slice(0,10));
+  const feedback = (history.data ?? []).filter(row => row.stage === "dismissed").map(row => ({
+    id: String(row.job_id), reason: String(row.dismissal_reason ?? "other"),
+  }));
+  return { summary, matches, decisions, feedback, choice, rows, projects, hasEvidence: rows.some(row => row.status === "confirmed") };
+}
+
+export async function readCareer(viewer: Viewer, scope?: "42"|"morocco") {
+  const { summary, matches } = await loadCareer(viewer, scope);
   const interview = summary.applications.find(a => a.stage === "interview" && a.role);
   const target = matches.find(m => m.job.id === interview?.jobId);
   const practice = target ? (await prepareRole(viewer,target)).practice : null;

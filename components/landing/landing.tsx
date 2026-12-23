@@ -4,7 +4,7 @@ import {useRef,useState} from "react";
 import {ArrowUpRight,ArrowRight,ArrowDown,Play,X,Menu,Plus,Asterisk,Check,BriefcaseBusiness,CornerDownRight} from "lucide-react";
 import {Briefcase} from "./briefcase";
 import {Brand} from "./brand";
-import {Campus} from "./campus";
+import {Drawing, InkName} from "./drawing";
 import {Intro} from "./intro";
 
 const steps=[
@@ -24,6 +24,16 @@ const prompts=[
  ["What should I learn next?","Start with SQL. Create two tables for users and requests, then write a query that returns the busiest users. Test it with an empty table."],
  ["Practise an interview","Walk me through how a server handles an HTTP request. How would you handle a client that disconnects halfway through a request?"],
 ];
+function StepDiagram({index}:{index:number}){
+  const lines = [
+    ["M8 22 42 5l34 17-34 17z","M8 31l34 17 34-17M8 40l34 17 34-17","M42 39v18"],
+    ["M12 14 42 2l30 12v30L42 58 12 44z","M12 14l30 14 30-14M42 28v30","M25 30l8 8 23-22"],
+    ["M11 19h61v34H11zM30 19V9h23v10","M11 29l30 9 31-9","M36 34h10v8H36z"]
+  ];
+  return <svg viewBox="0 0 84 62" aria-hidden="true" className="step-diagram">
+    {lines[index].map(d=><path key={d} d={d} pathLength="1"/>)}
+  </svg>;
+}
 function Example({preview=false}:{preview?:boolean}){
   const [selected,setSelected]=useState(0);
   return <div className="example">
@@ -65,13 +75,13 @@ export function Landing(){
           <div className="actions"><Link className="pill start" href="/sign-in">Build my profile <ArrowUpRight/></Link>
           <button className="watch" aria-haspopup="dialog" onClick={()=>{setPreview(true);dialog.current?.showModal()}}><span><Play size={13} fill="currentColor"/></span> Try the demo</button></div>
         </div>
-        <div className="stage"><Campus/></div>
+        <Drawing/>
         <div className="hero-foot micro"><a href="#how"><ArrowDown size={16}/> How it works</a><span>Fig. 01 <i/> From campus to career</span></div>
       </section>
       <section id="how" className="block-section">
         <div className="wrap"><div className="micro section-id">01 / How it works</div>
         <h2>From projects<br/>to job matches<span>.</span></h2>
-        <div className="steps">{steps.map(([title,copy],i)=><article key={title}><span className="micro">0{i+1}</span><h3>{title}</h3><p>{copy}</p></article>)}</div></div>
+        <div className="steps">{steps.map(([title,copy],i)=><article key={title}><span className="micro">0{i+1}</span><StepDiagram index={i}/><h3>{title}</h3><p>{copy}</p></article>)}</div></div>
       </section>
       <section id="agent" className="block-section"><div className="wrap">
         <div className="micro section-id">02 / Career agent</div><h2>What makes a<br/>good match?</h2>
@@ -82,7 +92,7 @@ export function Landing(){
         <div>{questions.map(([title,answer])=><details key={title}><summary>{title}<Plus size={20}/></summary><p>{answer}</p></details>)}</div>
       </div></section>
     </main>
-    <footer><div className="wrap"><Brand/><Link className="pill start" href="/sign-in">Build my profile <ArrowRight/></Link></div></footer>
+    <footer><div className="wrap"><Brand/><Link className="pill start" href="/sign-in">Build my profile <ArrowRight/></Link></div><InkName/></footer>
     <dialog ref={dialog} className="tour" aria-label="Example job match and career agent" onClose={()=>setPreview(false)} onClick={e=>{if(e.target===dialog.current)dialog.current?.close()}}>
       {preview&&<Example preview/>}
     </dialog>

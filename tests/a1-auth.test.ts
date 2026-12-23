@@ -17,6 +17,7 @@ const auth = {
   signOut: vi.fn(), getClaims: vi.fn(),
 };
 const upsert = vi.fn();
+const profile = vi.fn();
 let adapter: Parameters<typeof createSessionClient>[0];
 const writeCookies = () => adapter.setAll?.([
   { name: "sb-test-auth-token", value: "new-session", options: { httpOnly: true, secure: true, path: "/" } },
@@ -27,7 +28,7 @@ beforeEach(() => {
   vi.mocked(getServerEnv).mockReturnValue({ APP_URL: origin, SUPABASE_URL: "https://supabase.test", SUPABASE_PUBLISHABLE_KEY: "test" });
   vi.mocked(createSessionClient).mockImplementation((cookies) => {
     adapter = cookies;
-    return { auth, from: () => ({ upsert }) } as unknown as ReturnType<typeof createSessionClient>;
+    return { auth, from: () => ({ upsert, select: () => ({ eq: () => ({ maybeSingle: profile }) }) }) } as unknown as ReturnType<typeof createSessionClient>;
   });
   auth.signInWithOAuth.mockImplementation(async () => {
     await adapter.setAll?.([{ name: "verifier", value: "test-verifier", options: { httpOnly: true } }], {});
@@ -42,6 +43,7 @@ beforeEach(() => {
   });
   auth.signOut.mockResolvedValue({ error: null });
   auth.getClaims.mockImplementation(async () => { await writeCookies(); return { data: { claims: {} }, error: null }; });
+  profile.mockResolvedValue({ data: null });
   upsert.mockResolvedValue({ error: null });
 });
 
@@ -126,4 +128,10 @@ test.each([false,true])("GitHub OAuth refreshes chosen repositories and preserve
   expect(syncGithubProjects).toHaveBeenCalledWith(user,"never-persist-this");
   expect(response.headers.get("location")).toBe(origin + "/connections?github=" + (failed ? "retry" : "14"));
   expect(auth.signOut).not.toHaveBeenCalled();
+});
+
+test("a student with a saved career path resumes the briefing after sign-in", async () => {
+  profile.mockResolvedValueOnce({ data: { active_path_id: "backend" } });
+  const response = await callback(new NextRequest(origin + "/auth/callback?code=test"));
+  expect(response.headers.get("location")).toBe(origin + "/agent");
 });

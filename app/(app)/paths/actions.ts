@@ -13,7 +13,7 @@ export async function savePathAction(_previous: { ok: boolean; message: string }
       remoteOk: form.get("remoteOk") === "on", startFrom: String(form.get("startFrom") || "") || null,
       minMonthlyMad: form.get("minMonthlyMad") ? Number(form.get("minMonthlyMad")) : null,
     }});
-    revalidatePath("/paths"); revalidatePath("/opportunities", "layout");
+    revalidatePath("/paths"); revalidatePath("/agent"); revalidatePath("/opportunities", "layout");
     return { ok: true, message: "Saved. Your shortlist now uses these preferences." };
   } catch (e) { return { ok: false, message: e instanceof AppError ? e.message : "Could not save. Try again." }; }
 }

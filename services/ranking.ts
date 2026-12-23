@@ -128,7 +128,9 @@ export type NextSkill = { skill: string; jobIds: string[] };
  * It scores the same jobs again with one more confirmed skill, so the advice can never disagree with the ranking.
  */
 export function nextSkills(matches: Match[], student: Student, limit = 3): NextSkill[] {
-  const usable = matches.filter((m) => m.eligibility === "eligible" && !m.insufficientDetail && m.parts.path !== 0);
+  const detailed = matches.filter((m) => !m.insufficientDetail && m.parts.path !== 0);
+  const eligible = detailed.filter((m) => m.eligibility === "eligible");
+  const usable = eligible.length ? eligible : detailed; // a skill is worth learning even while the employer's condition is unclear
   const best = usable.toSorted((a, b) => b.fit - a.fit || a.job.id.localeCompare(b.job.id)).slice(0, 5);
   const shown = confirmedBySkill(student.evidence);
   const asks = (job: Job) => [...job.requiredSkills, ...job.tasks];
