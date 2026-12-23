@@ -1,16 +1,26 @@
 import type { Metadata } from "next";
-import { NotBuiltYet, PageHeader } from "@/components/shell/page-header";
+import { EvidenceManager } from "@/components/profile/evidence-manager";
+import { PageHeader } from "@/components/shell/page-header";
+import { evidence, getAllowedSkillList } from "@/services/evidence";
+import { identity } from "@/services/identity";
 import { requireViewer } from "../viewer";
 
 export const metadata: Metadata = { title: "My profile" };
 
-// Owner: Mohamed. Placeholder until the profile screen is built.
+// Owner: Mohamed. M3: review, confirm, reject, or add personal skill evidence by hand.
 export default async function ProfilePage() {
-  await requireViewer();
+  const viewer = await requireViewer();
+  const [projects, rows] = await Promise.all([
+    identity.listProjects(viewer),
+    evidence.listEvidence(viewer),
+  ]);
+
   return (
     <>
-      <PageHeader title="My profile">Your projects and the skills they show. Only the ones you confirm are used.</PageHeader>
-      <NotBuiltYet>You will review each skill here, then confirm it or remove it.</NotBuiltYet>
+      <PageHeader title="My profile">
+        Your projects and the skills they show. Only the ones you confirm are used.
+      </PageHeader>
+      <EvidenceManager projects={projects} evidence={rows} skills={getAllowedSkillList()} />
     </>
   );
 }

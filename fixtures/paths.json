@@ -1,0 +1,42 @@
+[
+  {
+    "id": "backend",
+    "field": "backend",
+    "title": "Backend engineering",
+    "coreSkills": ["http", "rest-api", "sql", "docker"],
+    "tasks": ["http", "api-endpoints", "database-queries", "auth", "testing"],
+    "relatedFields": ["fullstack", "systems", "devops"]
+  },
+  {
+    "id": "systems",
+    "field": "systems",
+    "title": "Systems programming",
+    "coreSkills": ["c", "cpp", "memory-management", "concurrency"],
+    "tasks": ["parsing", "processes", "networking", "performance"],
+    "relatedFields": ["backend", "devops"]
+  },
+  {
+    "id": "devops",
+    "field": "devops",
+    "title": "DevOps and infrastructure",
+    "coreSkills": ["docker", "linux", "networking", "ci-cd"],
+    "tasks": ["containers", "deployment", "monitoring", "automation"],
+    "relatedFields": ["systems", "backend"]
+  },
+  {
+    "id": "frontend",
+    "field": "frontend",
+    "title": "Frontend engineering",
+    "coreSkills": ["typescript", "react", "css", "accessibility"],
+    "tasks": ["ui-components", "client-state", "forms", "ui-testing"],
+    "relatedFields": ["fullstack"]
+  },
+  {
+    "id": "fullstack",
+    "field": "fullstack",
+    "title": "Full-stack engineering",
+    "coreSkills": ["typescript", "react", "rest-api", "sql"],
+    "tasks": ["ui-components", "api-endpoints", "database-queries", "testing"],
+    "relatedFields": ["frontend", "backend"]
+  }
+]
