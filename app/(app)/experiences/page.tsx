@@ -3,7 +3,9 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { fieldLabels, outcomeLabels } from "@/lib/experience";
+import { listCompaniesToReview } from "@/services/companies";
 import { listMyExperiences } from "@/services/experiences";
+import { listStoriesToReview } from "@/services/stories";
 import { requireViewer } from "../viewer";
 import { deleteExperienceAction, setCountedAction } from "./actions";
 
@@ -18,14 +20,15 @@ const storyMessages: Record<string, string> = {
 // Owner: Aymane. Y2 records, Y3 consent switch, Y4 stories.
 export default async function ExperiencesPage({ searchParams }: { searchParams: Promise<{ story?: string }> }) {
   const viewer = await requireViewer();
-  const [experiences, { story: result }] = await Promise.all([listMyExperiences(viewer), searchParams]);
+  const [experiences, { story: result }, waiting] = await Promise.all([listMyExperiences(viewer), searchParams,
+    viewer.isReviewer ? Promise.all([listStoriesToReview(viewer), listCompaniesToReview(viewer)]) : []]);
   return (
     <>
       <PageHeader title="My experiences">Your interviews, internships and jobs. Only you can see this page.</PageHeader>
       {result && storyMessages[result] && <p role="status" className="mb-4">{storyMessages[result]}</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
         <Button asChild size="lg" className="h-11 px-5"><Link href="/experiences/new">Add an experience</Link></Button>
-        {viewer.isReviewer && <Link href="/review" className="text-primary underline">Review stories</Link>}
+        {viewer.isReviewer && <Link href="/review" className="text-primary underline">Review ({waiting.flat().length} waiting)</Link>}
       </div>
       {!experiences.length && <p className="rounded-lg border p-6">Nothing saved yet. Adding one is optional.</p>}
       <ul className="divide-y border-y empty:hidden">
@@ -51,12 +54,13 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                   {e.companyFictional
                     ? "Demo company: this adds you to its fictional group, on your own screen only. It never enters a real count."
                     : `Adds 1 to "from 1337 worked here", never your name. It covers the last 3 years and stays hidden while the group is small. Turn it off any time.${e.companyReviewed ? "" : " Counting starts once the company is reviewed."}`}
+                  {!e.companyFictional && !viewer.has42 && <> Only 1337 students count, so <Link href="/connections" className="underline">connect your 42 account</Link> first.</>}
                 </p>
               </form>
             )}
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
               {e.story.label && <span>{e.story.label}</span>}
-              <Link href={`/experiences/${e.id}/story`} className="text-primary underline" aria-label={`${e.story.label ? "Open" : "Share"} your story about ${e.companyName}`}>
+              <Link href={`/experiences/${e.id}/story`} className="text-primary underline" aria-label={`${e.story.label ? "Open the story" : "Help the next student: share your story"}, ${e.companyName}`}>
                 {e.story.label ? "Open the story" : "Help the next student: share your story"}
               </Link>
             </p>

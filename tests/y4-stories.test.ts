@@ -39,7 +39,7 @@ test("Y4 an empty story, an unknown choice and extra fields are refused", async 
 });
 test("Y4 a refusal by the database reads the same as a missing story (ARCH-E19)", async () => {
   rpc.mockResolvedValue({ error: { code: "42501" } }); insert.mockResolvedValue({ error: { code: "42501" } }); upsert.mockResolvedValue({ error: { code: "23503" } });
-  for (const attempt of [submitStory(viewer, experience, story), withdrawStory(viewer, experience), reviewStory(viewer, version, true), reviewStory(viewer, "not-an-id", true),
+  for (const attempt of [submitStory(viewer, experience, story), withdrawStory(viewer, experience), reviewStory(viewer, version), reviewStory(viewer, "not-an-id"),
     reportStory(viewer, version, "It looks false"), saveDraft(viewer, experience, story)])
     await expect(attempt).rejects.toMatchObject({ code: "not-found", message: "This story isn't available any more." });
   rpc.mockResolvedValue({ error: { code: "XX000" } });
@@ -58,6 +58,20 @@ test("Y4 the reviewer sees the text and the reasons, never an author or a hidden
   const [review] = await listStoriesToReview(viewer);
   expect(review).toMatchObject({ companyName: null, isMine: false, reported: true, reasons: ["It looks false"], themes: ["SQL"] });
   expect(JSON.stringify(review)).not.toMatch(/user_id|userId|reporter/);
+});
+test("Y4 a refusal needs a listed reason, and the author reads it", async () => {
+  await reviewStory(viewer, version);
+  expect(rpc).toHaveBeenLastCalledWith("review_story", { version, approve: true, reason: null });
+  await reviewStory(viewer, version, "It is hard to understand");
+  expect(rpc).toHaveBeenLastCalledWith("review_story", { version, approve: false, reason: "It is hard to understand" });
+  for (const bad of ["", "Because", 1]) await expect(reviewStory(viewer, version, bad)).rejects.toThrow("Choose a reason");
+  expect(rpc).toHaveBeenCalledTimes(2);
+  expect(storyLabel(["withdrawn"], true, "It is hard to understand")).toContain("It is hard to understand");
+  expect(storyLabel(["approved", "withdrawn"], true, "It is hard to understand")).toMatch(/^Story published.*It is hard to understand/);
+});
+test("Y4 the daily report limit is explained", async () => {
+  insert.mockResolvedValue({ error: { code: "RL001" } });
+  await expect(reportStory(viewer, version, "It looks false")).rejects.toThrow("5 stories a day");
 });
 test("Y4 the same topic twice is sent once", async () => {
   expect((await saveDraft(viewer, experience, { ...story, themes: ["SQL", " sql ", "Docker", "SQL"] })).themes).toEqual(["SQL", "Docker"]);

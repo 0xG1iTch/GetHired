@@ -32,6 +32,10 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<vo
   if ((known?.id ?? null) !== e.confirmedCompanyId) throw new AppError("invalid", "Confirm the company and field, then save again.");
   const companyId = known?.id ?? `suggested-${randomUUID()}`;
   if (!known) {
+    // Row rules show a student only the unreviewed companies they typed themselves.
+    const { count, error: counting } = await client.from("companies").select("id", { count: "exact", head: true }).eq("reviewed", false);
+    databaseFailure(counting);
+    if ((count ?? 0) >= 10) throw new AppError("invalid", "You added 10 new companies that are still waiting for review. Try again once they are checked.");
     // Students can't write companies. Unreviewed: only its author sees it, and Y3 must leave it out of counts (ARCH-E6).
     const { error } = await importClient().from("companies").insert({ id: companyId, name: e.companyName, reviewed: false });
     databaseFailure(error);
@@ -66,20 +70,21 @@ export type MyExperience = Experience & { companyName: string; companyReviewed: 
 export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]> {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("experiences")
-    .select("id,company_id,field,engagement,role_title,year,kind,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional),stories(draft,story_versions(status))")
+    .select("id,company_id,field,engagement,role_title,year,kind,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional),stories(draft,story_versions(status,revision,refusal))")
     .eq("user_id", user.id).order("year", { ascending: false }).order("created_at", { ascending: false });
   databaseFailure(error);
   return (data ?? []).map((row) => {
     // supabase-js types a to-one join as a list; the API returns one object.
     const company = row.companies as unknown as { name: string; reviewed: boolean; is_fictional: boolean };
     const story = [row.stories].flat()[0]; // at most one per experience
-    const statuses = story?.story_versions.map((v) => v.status as string) ?? [];
+    const versions = story?.story_versions ?? [], statuses = versions.map((v) => v.status as string);
+    const refusal = versions.reduce<(typeof versions)[number] | null>((a, b) => (a && a.revision > b.revision ? a : b), null)?.refusal ?? null;
     return {
       ...Experience.parse({ id: row.id, companyId: row.company_id, field: row.field, engagement: row.engagement, roleTitle: row.role_title,
         year: row.year, kind: row.kind, startedWork: row.started_work, currentlyWorking: row.currently_working,
         stageReached: row.stage_reached, outcome: row.outcome, aggregateConsent: row.aggregate_consent }),
       companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
-      story: { label: storyLabel(statuses, !!story), draft: story?.draft, published: statuses.includes("approved"), canWithdraw: statuses.some((s) => s !== "withdrawn") },
+      story: { label: storyLabel(statuses, !!story, refusal), draft: story?.draft, published: statuses.includes("approved"), canWithdraw: statuses.some((s) => s !== "withdrawn") },
     };
   });
 }

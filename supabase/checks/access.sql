@@ -135,6 +135,8 @@ insert into public.experiences (user_id, company_id, field, engagement, role_tit
   select ('00000000-0000-4000-8000-00000000000' || who)::uuid, 'check-count', 'backend', engagement, 'Check',
     extract(year from current_date), 'work', true, 'started', who <> 'c'
   from (values ('a', 'internship'), ('a', 'job'), ('b', 'job'), ('c', 'job')) people (who, engagement);
+insert into public.provider_identities (user_id, provider, provider_user_id, login, status) values
+  ('00000000-0000-4000-8000-00000000000b', '42', 'check-2', 'student-b', 'connected'), ('00000000-0000-4000-8000-00000000000c', '42', 'check-3', 'student-c', 'connected');
 create function pg_temp.shown() returns bigint language sql as
   $$ select contributors from public.career_placements(array['check-count'], 'backend') $$;
 create function pg_temp.shown_after(change text) returns bigint language plpgsql as $$
@@ -154,6 +156,11 @@ begin
   assert pg_temp.shown_after($q$field = 'backend', year = $q$ || this_year - 2) = 3, 'two years ago counts';
   assert pg_temp.shown_after('year = ' || this_year - 3) is null, 'three years ago doesn''t';
   assert pg_temp.shown_after('currently_working = true') = 3, 'unless they still work there';
+  assert pg_temp.shown_after($q$created_at = now() - interval '3 years'$q$) is null, 'and confirmed it inside the window';
+  assert pg_temp.shown_after('created_at = now()') = 3, 'confirmed again';
+  update public.provider_identities set status = 'failed' where user_id = '00000000-0000-4000-8000-00000000000c' and provider = '42';
+  assert pg_temp.shown() is null, 'without a linked 42 account nobody is "from 1337"';
+  update public.provider_identities set status = 'connected' where user_id = '00000000-0000-4000-8000-00000000000c' and provider = '42';
   update public.companies set reviewed = false where id = 'check-count';
   assert pg_temp.shown() is null, 'an unreviewed company has no count';
   update public.companies set reviewed = true, is_fictional = true where id = 'check-count';
@@ -265,6 +272,38 @@ begin
     update public.experiences set role_title = repeat('x', 101) where id = job;
     raise exception 'an oversized role was stored';
   exception when check_violation then null; end;
+  begin
+    perform public.submit_story(job, pg_temp.told('Write to someone@example.com'));
+    raise exception 'an email was stored';
+  exception when check_violation then null; end;
+
+  -- A refusal tells the author why, and a withdrawal clears it.
+  perform public.submit_story(job, pg_temp.told('unclear'));
+  select id into waiting from public.story_versions where advice = 'unclear';
+  perform pg_temp.act_as('c');
+  perform public.review_story(waiting, false, 'It is hard to understand');
+  perform pg_temp.act_as('a');
+  assert (select refusal from public.story_versions where id = waiting) = 'It is hard to understand', 'the author reads the reason';
+  perform public.withdraw_story(job);
+  assert (select refusal from public.story_versions where id = waiting) is null, 'withdrawn by the author instead';
+
+  -- Only a reviewer sees or decides a new company (ARCH-E6). Joining a known one moves its record and story, and keeps the name as an alias.
+  assert not exists (select from public.companies_to_review()), 'its author gets no review list';
+  perform pg_temp.refused($q$select public.review_company('check-new', 'Check New')$q$);
+  perform pg_temp.act_as('c');
+  assert (select array_agg(id) from public.companies_to_review()) = array['check-new'], 'the reviewer sees it';
+  perform public.review_company('check-new', null);
+  assert not exists (select from public.companies_to_review()), 'refused: off the list';
+  perform pg_temp.refused($q$select public.review_company('check-count', 'Renamed')$q$);
+  perform public.review_company('check-new', '  check   COUNT ');
+  perform pg_temp.refused($q$select public.review_company('check-new', 'Check New')$q$);
+  perform public.review_story((select id from public.story_versions where advice = 'new company'), true);
+  perform pg_temp.act_as('a');
+  assert (select company_id from public.experiences where id = '00000000-0000-4000-8000-0000000000e3') = 'check-count', 'the record moved';
+  perform pg_temp.act_as('b');
+  assert (select company_id from public.story_versions where advice = 'new company') = 'check-count', 'and its story can be read there';
+  assert (select company_id from public.company_aliases where alias = 'check new') = 'check-count', 'the typed name finds it next time';
+  perform pg_temp.act_as('a');
 
   -- Deleting the record takes the published story with it, and nobody else can do it (UX-26, ARCH-53).
   perform public.submit_story(job, pg_temp.told('five'));
@@ -278,6 +317,36 @@ begin
 end $$;
 reset role;
 
+-- A new name is confirmed under the spelling the reviewer gives.
+insert into public.companies (id, name, reviewed) values ('check-typed', 'zeta labs', false);
+insert into public.experiences (user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
+  values ('00000000-0000-4000-8000-00000000000a', 'check-typed', 'backend', 'job', 'Check', 2026, 'application', false, 'pending');
+-- One student can hide at most 5 stories a day.
+insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
+  select ('00000000-0000-4000-8000-0000000001e' || n)::uuid, '00000000-0000-4000-8000-00000000000a', 'check', 'devops', 'job', 'Report ' || n, 2026, 'application', false, 'pending' from generate_series(1, 6) n;
+insert into public.stories (id, user_id, experience_id)
+  select ('00000000-0000-4000-8000-0000000001d' || n)::uuid, '00000000-0000-4000-8000-00000000000a', ('00000000-0000-4000-8000-0000000001e' || n)::uuid from generate_series(1, 6) n;
+insert into public.story_versions (id, story_id, revision, status, company_id, field, engagement, year, kind)
+  select ('00000000-0000-4000-8000-0000000001f' || n)::uuid, ('00000000-0000-4000-8000-0000000001d' || n)::uuid, 1, 'approved', 'check', 'devops', 'job', 2026, 'application' from generate_series(1, 6) n;
+delete from public.story_reports;
+set local role authenticated;
+do $$
+begin
+  perform pg_temp.act_as('c');
+  perform public.review_company('check-typed', 'Zeta  Labs');
+  perform pg_temp.act_as('b');
+  assert (select name from public.companies where id = 'check-typed') = 'Zeta Labs', 'confirmed, and everyone finds it';
+  for n in 1..5 loop
+    insert into public.story_reports (version_id, reporter_id, reason) values (('00000000-0000-4000-8000-0000000001f' || n)::uuid, '00000000-0000-4000-8000-00000000000b', 'limit');
+  end loop;
+  begin
+    insert into public.story_reports (version_id, reporter_id, reason) values ('00000000-0000-4000-8000-0000000001f6', '00000000-0000-4000-8000-00000000000b', 'limit');
+    raise exception 'a sixth report went through';
+  exception when sqlstate 'RL001' then null; end;
+  assert (select status from public.story_versions where id = '00000000-0000-4000-8000-0000000001f6') = 'approved', 'the sixth story stays up';
+end $$;
+reset role;
+
 -- Signed out: nothing at all.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
@@ -287,5 +356,7 @@ select pg_temp.refused('select 1 from public.' || t)
 select pg_temp.refused($q$select * from public.career_placements(array['check-count'], 'backend')$q$);
 select pg_temp.refused($q$select public.submit_story('00000000-0000-4000-8000-0000000000e2', '{}')$q$);
 select pg_temp.refused($q$select public.review_story('00000000-0000-4000-8000-0000000000f1', true)$q$);
+select pg_temp.refused($q$select * from public.companies_to_review()$q$);
+select pg_temp.refused($q$select public.review_company('check-new', 'Check New')$q$);
 select pg_temp.refused($q$select public.withdraw_story('00000000-0000-4000-8000-0000000000e2')$q$);
 rollback;

@@ -1,6 +1,7 @@
 "use client";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { previewStoryAction, submitStoryAction } from "@/app/(app)/experiences/story-actions";
+import { forgetAnswers, keepAnswers, useKeptAnswers } from "@/components/keep-answers";
 import { Button } from "@/components/ui/button";
 import type { StoryContent } from "@/lib/contracts";
 import { storyFormats, storyRoutes, storyStages } from "@/lib/story";
@@ -14,12 +15,16 @@ export function StoryForm({ experienceId, draft, about }: { experienceId: string
   const [preview, showPreview, checking] = useActionState(previewStoryAction, null);
   const [sent, send, sending] = useActionState(submitStoryAction, null);
   const [editing, setEditing] = useState(true);
+  const form = useRef<HTMLFormElement>(null), draftKey = `story-${experienceId}`;
+  useKeptAnswers(form, draftKey);
+  useEffect(() => { if (sent && form.current) keepAnswers(form.current, draftKey); }, [sent, draftKey]); // refused: keep them again
   const content = !editing && !checking ? preview?.content : undefined;
 
   return (
     <>
       {/* Hidden, not removed, during the preview: "Change it" must bring every answer back. */}
       <form
+        ref={form}
         hidden={!!content}
         onSubmit={(e) => {
           e.preventDefault();
@@ -73,7 +78,7 @@ export function StoryForm({ experienceId, draft, about }: { experienceId: string
             <p className="text-sm text-muted-foreground">{about}</p>
             <StoryText story={content} />
           </div>
-          <form action={send} className="grid gap-4">
+          <form action={(data) => { forgetAnswers(draftKey); send(data); }} className="grid gap-4">
             <input type="hidden" name="experienceId" value={experienceId} />
             <input type="hidden" name="previewed" value={JSON.stringify(content)} />
             <label className="flex items-start gap-3 [&_input]:mt-1">

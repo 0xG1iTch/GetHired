@@ -57,6 +57,8 @@ jobs:
         run: docker exec -i "$(docker ps --quiet --filter name=supabase_db)" psql -U postgres -v ON_ERROR_STOP=1 < supabase/checks/rls.sql
       - name: One student can't reach another's data
         run: docker exec -i "$(docker ps --quiet --filter name=supabase_db)" psql -U postgres -v ON_ERROR_STOP=1 < supabase/checks/access.sql
+      - name: Goals, applications and counts stay private
+        run: docker exec -i "$(docker ps --quiet --filter name=supabase_db)" psql -U postgres -v ON_ERROR_STOP=1 < tests/career-privacy.sql
 
   image:
     name: Container starts and is healthy

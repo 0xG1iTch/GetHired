@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
     const { error } = await client.auth.signOut({ scope: "local" });
     if (error) return unavailable();
     response.headers.set("Location", `${origin}/sign-in`);
+    response.headers.set("Clear-Site-Data", '"storage"'); // half-filled forms (components/keep-answers.ts) must not reach the next person
     return response;
   } catch { return unavailable(); }
 }

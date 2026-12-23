@@ -2,7 +2,7 @@
 // The database decides who may do what: supabase/migrations/20261223180000_story_review.sql.
 import { z } from "zod";
 import { AppError, PublicStory, type StoryContent, type Viewer } from "@/lib/contracts";
-import { reportReasons, StoryInput } from "@/lib/story";
+import { refusalReasons, reportReasons, StoryInput } from "@/lib/story";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
 
 const Id = z.uuid();
@@ -38,8 +38,12 @@ export async function submitStory(viewer: Viewer, experienceId: unknown, preview
 }
 export const withdrawStory = (viewer: Viewer, experienceId: unknown) =>
   change(viewer, "withdraw_story", experienceId, (id) => ({ for_experience: id }));
-export const reviewStory = (viewer: Viewer, versionId: unknown, approve: boolean) =>
-  change(viewer, "review_story", versionId, (id) => ({ version: id, approve }));
+/** Publishes one exact version, or sends it back with a reason the author reads. */
+export async function reviewStory(viewer: Viewer, versionId: unknown, refusal: unknown = null) {
+  const reason = z.enum(refusalReasons).nullable().safeParse(refusal);
+  if (!reason.success) throw new AppError("invalid", "Choose a reason.");
+  await change(viewer, "review_story", versionId, (id) => ({ version: id, approve: !reason.data, reason: reason.data }));
+}
 
 export async function reportStory(viewer: Viewer, versionId: unknown, reason: unknown) {
   const parsed = z.object({ versionId: Id, reason: z.enum(reportReasons) }).safeParse({ versionId, reason });
@@ -48,6 +52,7 @@ export async function reportStory(viewer: Viewer, versionId: unknown, reason: un
   // No .select(): a reporter can't read reports back. A trigger hides the story in the same transaction.
   const { error } = await client.from("story_reports").insert({ version_id: parsed.data.versionId, reporter_id: user.id, reason: parsed.data.reason });
   if (error?.code === "23505") throw new AppError("invalid", "You already reported this version, and a reviewer kept it.");
+  if (error?.code === "RL001") throw new AppError("invalid", "You can report 5 stories a day. Try again tomorrow.");
   refused(error);
 }
 

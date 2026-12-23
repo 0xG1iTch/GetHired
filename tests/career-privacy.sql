@@ -10,7 +10,7 @@ values ('test-private','Fictional test','42',true,true,true,true,'test','test',c
 insert into public.jobs(source_id,external_id,company_id,title,field,engagement,posted_on,last_checked_at,apply_url)
 values ('test-private','1','test-career','Fictional','backend','job',current_date,now(),'https://example.com');
 insert into public.provider_identities(user_id,provider,provider_user_id,login,status)
-select ('00000000-0eef-4000-8000-00000000000'||i)::uuid,'42','test-career-'||i,'fictional','connected' from generate_series(1,2) i;
+select ('00000000-0eef-4000-8000-00000000000'||i)::uuid,'42','test-career-'||i,'fictional','connected' from generate_series(1,3) i; -- only linked 42 accounts count
 insert into public.intra_offer_access select '00000000-0eef-4000-8000-000000000001',id,now()+interval '1 minute' from public.jobs where source_id='test-private';
 set local role authenticated;
 set local request.jwt.claim.sub='00000000-0eef-4000-8000-000000000001';

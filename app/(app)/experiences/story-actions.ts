@@ -57,7 +57,7 @@ export async function reviewStoryAction(form: FormData) {
   if (!viewer) redirect("/sign-in");
   const approve = form.get("decision") === "approve";
   let result = approve ? "approved" : "refused";
-  try { await reviewStory(viewer, form.get("versionId"), approve); }
+  try { await reviewStory(viewer, form.get("versionId"), approve ? null : form.get("reason") ?? ""); }
   catch (e) { if (!(e instanceof AppError && e.code === "not-found")) throw e; result = "gone"; }
   revalidatePath("/review"); revalidatePath("/opportunities", "layout");
   redirect(`/review?result=${result}`);

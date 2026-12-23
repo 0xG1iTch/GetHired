@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: "Add an experience" };
 
 // Owner: Aymane. Y2, asked once after connecting accounts and open later from "My experiences".
 export default async function NewExperiencePage() {
-  const companies = await listCompanies(await requireViewer());
+  const viewer = await requireViewer();
+  const companies = await listCompanies(viewer);
   return (
     <>
       <PageHeader title="Your experience so far">
@@ -21,7 +22,7 @@ export default async function NewExperiencePage() {
         <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/profile">I have no experience yet</Link></Button>
         <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/profile">Skip for now</Link></Button>
       </div>
-      <ExperienceForm companies={companies} thisYear={new Date().getFullYear()} />
+      <ExperienceForm draftKey={`experience-${viewer.userId}`} companies={companies} thisYear={new Date().getFullYear()} />
     </>
   );
 }
