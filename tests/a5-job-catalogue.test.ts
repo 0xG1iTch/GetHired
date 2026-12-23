@@ -101,3 +101,9 @@ describe("A5 source policy and geography gate (SRC-01 to SRC-09, SRC-E6)", () =>
     expect(res).toEqual({ ok: false, reason: "missing-policy", jobId: "job-1" });
   });
 });
+
+test("A5 refuses unsupported skills and unsafe listing protocols", () => {
+  const policies = new Map([[allowedPolicy.id, allowedPolicy]]);
+  expect(canStoreJob({ ...baseJob, requiredSkills: ["invented-skill"] }, policies, { today: TODAY }).ok).toBe(false);
+  expect(canStoreJob({ ...baseJob, applyUrl: "javascript:alert(1)" }, policies, { today: TODAY }).ok).toBe(false);
+});

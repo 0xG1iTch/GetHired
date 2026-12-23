@@ -9,7 +9,7 @@ export PATH := $(if $(NODE24),$(dir $(NODE24)):)$(PATH)
 .DEFAULT_GOAL := dev
 
 dev: install db ## Run everything, with live reload (same as: make)
-	@port=$$(node scripts/ports.mjs app) && echo "App: http://localhost:$$port" && corepack pnpm exec next dev -p $$port
+	@port=$$(node scripts/ports.mjs app) && echo "App: http://localhost:$$port" && APP_URL=http://localhost:$$port corepack pnpm exec next dev -p $$port
 
 docker: db ## Run everything, with the app as its production Docker image
 	@docker compose down 2>/dev/null; \
@@ -17,7 +17,7 @@ docker: db ## Run everything, with the app as its production Docker image
 
 db: node ## Start the local database and apply new migrations
 	@docker info >/dev/null 2>&1 || { echo "Start Docker first, then run make again."; exit 1; }
-	@export $$(node scripts/ports.mjs db) && $(SUPABASE) start >/dev/null && $(SUPABASE) db push --yes >/dev/null && \
+	@umask 077; export $$(node scripts/ports.mjs db) && node scripts/local-auth.mjs >/dev/null && $(SUPABASE) db push --yes >/dev/null && \
 	{ echo "# Written by make: local database only. Your own keys go in .env.local."; \
 	  $(SUPABASE) status -o env --override-name api.url=SUPABASE_URL --override-name auth.publishable_key=SUPABASE_PUBLISHABLE_KEY --override-name auth.secret_key=SUPABASE_SECRET_KEY 2>/dev/null \
 	  | grep -E '^SUPABASE_(URL|PUBLISHABLE_KEY|SECRET_KEY)=' | tr -d '"'; } > .env.development.local && \

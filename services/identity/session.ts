@@ -1,0 +1,15 @@
+// ARCH-20/44: caller identity is checked even when services receive a Viewer argument.
+import { AppError, type Viewer } from "@/lib/contracts";
+import { getSessionClient } from "./client";
+
+export async function requireIdentitySession(viewer: Viewer) {
+  const client = await getSessionClient();
+  const { data, error } = await client.auth.getUser();
+  if (error || !data.user) throw new AppError("unauthenticated", "Sign in to continue.");
+  if (data.user.id !== viewer.userId) throw new AppError("forbidden", "This account is not available.");
+  return { client, user: data.user };
+}
+
+export function databaseFailure(error: { code?: string } | null) {
+  if (error) throw new AppError("provider-unavailable", "Could not save or load your data. Try again.");
+}

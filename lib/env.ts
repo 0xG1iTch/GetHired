@@ -10,9 +10,12 @@ const OptionalHttpUrl = z.preprocess(blankToUndefined, z.url({ protocol: /^https
 
 export const ServerEnvSchema = z
   .object({
+    APP_URL: OptionalHttpUrl,
     SUPABASE_URL: OptionalHttpUrl,
     SUPABASE_PUBLISHABLE_KEY: OptionalText,
     SUPABASE_SECRET_KEY: OptionalText,
+    SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID: OptionalText,
+    SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET: OptionalText,
     FORTYTWO_CLIENT_ID: OptionalText,
     FORTYTWO_CLIENT_SECRET: OptionalText,
     MODEL_BASE_URL: OptionalHttpUrl,
@@ -20,6 +23,11 @@ export const ServerEnvSchema = z
     MODEL_API_KEY: OptionalText,
   })
   .superRefine((env, ctx) => {
+    if (!!env.SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID !== !!env.SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET) {
+      ctx.addIssue({ code: "custom", path: [env.SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID
+        ? "SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET" : "SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID"],
+        message: "Both local GitHub OAuth settings are required together." });
+    }
     const modelKeys = ["MODEL_BASE_URL", "MODEL_NAME", "MODEL_API_KEY"] as const;
     if (modelKeys.some((key) => env[key]) && !modelKeys.every((key) => env[key])) {
       for (const key of modelKeys) {
@@ -50,8 +58,10 @@ export const ServerEnvSchema = z
 export type ServerEnv = z.infer<typeof ServerEnvSchema>;
 
 export class EnvError extends Error {
-  constructor(public readonly details: string[]) {
+  readonly details: string[];
+  constructor(details: string[]) {
     super(`Invalid server environment: ${details.join("; ")}. Check .env.example and .env.local.`);
+    this.details = details;
     this.name = "EnvError";
   }
 }
