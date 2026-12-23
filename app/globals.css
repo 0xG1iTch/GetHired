@@ -38,17 +38,17 @@
 :root {
   --font-body: var(--geist), Arial, sans-serif;
   --font-display: var(--font-body);
-  --hot:#623B73; --paper:#f6f3f7;
-  --background:#f6f3f7; --foreground:#241e28;
+  --hot:#f15534; --paper:#f3f2ec;
+  --background:#f3f2ec; --foreground:#282828;
   --card:#fff; --card-foreground:var(--foreground);
   --popover:#fff; --popover-foreground:var(--foreground);
-  --primary:#623b73; --primary-foreground:white;
-  --secondary:#ece1f1; --secondary-foreground:#392d3d;
-  --muted:#ede8ef; --muted-foreground:#685d6d;
-  --accent:#ece1f1; --accent-foreground:#482955;
-  --destructive:#b02236; --border:#dcd3df; --input:#b1a6b5;
-  --ring:var(--hot); --band:#241e28; --band-foreground:white;
-  --saffron:var(--hot); --radius:0.32rem;
+  --primary:#282828; --primary-foreground:white;
+  --secondary:#e6e5df; --secondary-foreground:#282828;
+  --muted:#eae9e3; --muted-foreground:#60605d;
+  --accent:#e6e5df; --accent-foreground:#282828;
+  --destructive:#b02236; --border:#b3b3af; --input:#72726f;
+  --ring:var(--hot); --band:#282828; --band-foreground:white;
+  --saffron:var(--hot); --radius:0.125rem;
 }
 @layer base {
   * {
