@@ -118,7 +118,10 @@ jobs:
           npx --yes "$SUPABASE_CLI" db push --remote="postgresql://postgres.$SUPABASE_PROJECT_REF:$SUPABASE_DB_PASSWORD@$SUPABASE_POOLER_HOST:5432/postgres" --yes
       - name: Deploy without sending users to it yet
         id: deploy
-        run: echo "url=$(npx --yes "$VERCEL_CLI" deploy --prod --skip-domain --yes --token="$VERCEL_TOKEN")" >> "$GITHUB_OUTPUT"
+        # Assign first: inside echo, a failed deploy only left an empty URL for the next step.
+        run: |
+          url=$(npx --yes "$VERCEL_CLI" deploy --prod --skip-domain --yes --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Check the new version
         env:
           URL: ${{ steps.deploy.outputs.url }}
