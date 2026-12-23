@@ -1,8 +1,9 @@
-// Public reads for M2/M5. Placement and legacy practice fixtures remain for Y3/Y6.
-import { PublicStory } from "@/lib/contracts";
+// Public reads for M2/M5. The practice fixtures remain until Y6.
+import { PlacementSummary, PublicStory } from "@/lib/contracts";
 import { companyColumns, parseCompany } from "./companies";
+import { getSessionClient } from "./identity/client";
 import { requireIdentitySession, databaseFailure } from "./identity/session";
-import { matches, placements, practice, stories } from "@/fixtures/demo";
+import { matches, practice, stories } from "@/fixtures/demo";
 import { AppError, type CommunityService } from "@/lib/contracts";
 
 export const community: CommunityService = {
@@ -14,8 +15,15 @@ export const community: CommunityService = {
     if (!data) throw new AppError("not-found", "Company not available");
     return parseCompany(data);
   },
-  getPlacementSummaries: async (companyIds, field) =>
-    companyIds.map((companyId) => placements.find((p) => p.companyId === companyId && p.field === field) ?? { visible: false, companyId, field }),
+  // Y3. Postgres counts and returns only groups of 3 or more, so a smaller number never reaches the app (ARCH-49 to 52).
+  getPlacementSummaries: async (companyIds, field) => {
+    if (!companyIds.length) return [];
+    const { data, error } = await (await getSessionClient()).rpc("career_placements", { company_ids: companyIds, requested_field: field });
+    databaseFailure(error);
+    const counts = new Map((data ?? []).map((r: { company_id: string; contributors: number }) => [r.company_id, r.contributors]));
+    return companyIds.map((companyId) => PlacementSummary.parse(
+      counts.has(companyId) ? { visible: true, companyId, field, count: counts.get(companyId) } : { visible: false, companyId, field }));
+  },
   getExperiences: async (viewer, companyId, field) => {
     const { client } = await requireIdentitySession(viewer);
     // RLS also lets authors and reviewers see drafts. Public reads always require approved.

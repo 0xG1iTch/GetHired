@@ -3,10 +3,10 @@ import { AppError, type Match, type MatchingService } from "@/lib/contracts";
 import { suggestPaths, careerPaths } from "./paths";
 import { evidence } from "./evidence";
 import { community } from "./community";
-import { realPlacements } from "./placements";
 import { listJobs } from "./jobs";
 import { getPreferences } from "./preferences";
 import { matchJob, rankMatches } from "./ranking";
+import { placements as demoPlacements } from "@/fixtures/demo";
 export const matching: MatchingService = {
   suggestPaths,
   findOpenings: async (viewer, opts) => {
@@ -14,15 +14,14 @@ export const matching: MatchingService = {
     const student = { path: careerPaths.find(p => p.id === choice.pathId) ?? null, evidence: rows, preferences: choice.preferences };
     const today = new Date().toISOString().slice(0, 10);
     const summaries = await Promise.all([...new Set(jobs.map(j => j.field))].map(async field => {
-      const ids = (demo: boolean) => [...new Set(jobs.filter(j => j.field === field && j.isFictional === demo).map(j => j.companyId))];
-      const demo = await community.getPlacementSummaries(ids(true), field);
+      const ids = [...new Set(jobs.filter(j => j.field === field && !j.isFictional).map(j => j.companyId))];
       // Suppress rather than substitute a fixture when community data is unavailable.
-      const live = await realPlacements(viewer, ids(false), field).catch(() => []);
-      return { demo, live };
+      return community.getPlacementSummaries(ids, field).catch(() => []);
     }));
     const matches: Match[] = [];
     for (const job of jobs) {
-      const placement = summaries.flatMap(group => job.isFictional ? group.demo : group.live)
+      // Labelled fictional listings keep their labelled fictional history. Real listings only ever get real counts.
+      const placement = (job.isFictional ? demoPlacements : summaries.flat())
         .find(s => s.companyId === job.companyId && s.field === job.field);
       const match = matchJob(job, student, placement ?? { visible: false, companyId: job.companyId, field: job.field }, today);
       if (match) matches.push(match);

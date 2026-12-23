@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { fieldLabels, outcomeLabels } from "@/lib/experience";
 import { listMyExperiences } from "@/services/experiences";
 import { requireViewer } from "../viewer";
+import { setCountedAction } from "./actions";
 
 export const metadata: Metadata = { title: "My experiences" };
 
-// Owner: Aymane. Y2. The consent switch comes with Y3, stories with Y4.
+// Owner: Aymane. Y2 records, Y3 consent switch. Stories come with Y4.
 export default async function ExperiencesPage() {
   const experiences = await listMyExperiences(await requireViewer());
   return (
@@ -28,6 +29,20 @@ export default async function ExperiencesPage() {
                 : `Application. Reached: ${e.stageReached}. ${outcomeLabels[e.outcome]}.`}
             </p>
             {!e.companyReviewed && <p className="text-sm text-muted-foreground">New company, not reviewed yet. Only you see it.</p>}
+            {e.startedWork && (
+              <form action={setCountedAction} className="mt-3 flex flex-col items-start gap-2">
+                <input type="hidden" name="experienceId" value={e.id} />
+                <Button type="submit" role="switch" aria-checked={e.aggregateConsent} aria-describedby={`counted-${e.id}`} name="enabled"
+                  value={String(!e.aggregateConsent)} variant={e.aggregateConsent ? "default" : "outline"} className="h-11 px-4">
+                  Count me at {e.companyName}: {e.aggregateConsent ? "on" : "off"}
+                </Button>
+                <p id={`counted-${e.id}`} className="text-sm text-muted-foreground">
+                  {e.companyFictional
+                    ? "This is a demo company, so nobody is really counted here."
+                    : `Adds 1 to "from 1337 worked here", never your name. The number stays hidden while the group is small. Turn it off any time.${e.companyReviewed ? "" : " Counting starts once the company is reviewed."}`}
+                </p>
+              </form>
+            )}
           </li>
         ))}
       </ul>

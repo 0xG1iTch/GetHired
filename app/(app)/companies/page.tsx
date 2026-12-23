@@ -38,7 +38,7 @@ export default async function CompaniesPage() {
             <MatchReasons match={best} />
             <p className="text-muted-foreground">
               {best.placement.visible
-                ? `${best.placement.count} from 1337 worked here in ${best.job.field} (self-reported)`
+                ? `${best.placement.count} from 1337 worked here in ${best.job.field} (self-reported, last 3 years)`
                 : "Limited shared history"}
             </p>
             {others.length > 0 && (

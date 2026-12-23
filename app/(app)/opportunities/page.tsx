@@ -35,7 +35,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <p>{names.get(m.job.companyId)} · {m.job.city ?? "City not specified"} · {m.job.engagement} · Fit {m.fit.toFixed(1)} / 100</p>
       <p>{m.eligibility === "needs-confirmation" ? "Needs confirmation — check the employer's eligibility requirements." : m.insufficientDetail ? "Insufficient listing detail — outside the ranked shortlist." : "Ranked using your confirmed evidence."}</p>
       <MatchReasons match={m} />
-      <p className="text-muted-foreground">{m.placement.visible ? `${m.placement.count} from 1337 worked here (self-reported)` : "Limited shared history"}</p>
+      <p className="text-muted-foreground">{m.placement.visible ? `${m.placement.count} from 1337 worked here (self-reported, last 3 years)` : "Limited shared history"}</p>
       <p className="text-sm text-muted-foreground">Source: {sources.find(s => s.id === m.job.sourceId)?.attribution ?? m.job.sourceId} · Last checked {m.job.lastCheckedAt.slice(0,10)}</p>
     </li>)}</ol>
   </>;
