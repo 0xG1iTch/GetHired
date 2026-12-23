@@ -57,8 +57,12 @@ test("at the limit the model is never called and guided steps answer", async () 
 });
 
 test("a model that fails before answering becomes guided steps, without its error text", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
   vi.mocked(createModelFromEnv).mockReturnValue(failing());
   const text = await (await ask("Which roles fit me right now?")).text();
+  expect(log).toHaveBeenCalledWith("ai-failure", expect.stringContaining('"where":"chat"'));
+  expect(JSON.stringify(log.mock.calls)).not.toContain("Which roles");
+  log.mockRestore();
   expect(text).toContain("The AI isn't answering right now. Guided mode");
   expect(text).toContain('"toolName":"findOpenings"');
   expect(text).not.toContain("sk-private");

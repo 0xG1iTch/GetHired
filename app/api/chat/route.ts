@@ -3,6 +3,7 @@ import { createAgentUIStream, createUIMessageStreamResponse, type UIMessageChunk
 import { notices } from "@/agent/career-brief";
 import { z } from "zod";
 import { createCareerAgent } from "@/agent/career-agent";
+import { logAiFailure } from "@/lib/ai-failure";
 import { createModelFromEnv } from "@/lib/model";
 import { takeAiTurn } from "@/services/ai-limits";
 import { AGENT_TIMEOUT_MS } from "@/agent/tools";
@@ -86,7 +87,8 @@ export async function POST(req: Request) {
   let model;
   try {
     model = createModelFromEnv();
-  } catch {
+  } catch (error) {
+    logAiFailure("chat", error);
     return problem(
       503,
       "model-unavailable",
@@ -124,7 +126,10 @@ export async function POST(req: Request) {
     const stream = await started(await createAgentUIStream({
       agent,
       uiMessages: messages,
-      onError: () => "The assistant could not complete this request. Try again.",
+      onError: (error) => {
+        if (!req.signal.aborted) logAiFailure("chat", error);
+        return "The assistant could not complete this request. Try again.";
+      },
       abortSignal: req.signal,
       timeout: AGENT_TIMEOUT_MS,
     }));
@@ -153,6 +158,7 @@ export async function POST(req: Request) {
     if (error instanceof AppError && ["not-found", "invalid"].includes(error.code)) {
       return problem(409, "stale-context", "List changed", "Refresh the shortlist and select a role again.");
     }
+    if (!req.signal.aborted) logAiFailure("chat", error);
     return problem(
       502,
       "model-unavailable",

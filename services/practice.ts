@@ -2,6 +2,7 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { Practice, type Viewer } from "@/lib/contracts";
+import { logAiFailure } from "@/lib/ai-failure";
 import { createModelFromEnv } from "@/lib/model";
 import { hasContact } from "@/lib/story";
 import { takeAiTurn } from "./ai-limits";
@@ -68,7 +69,8 @@ export async function personalPractice(viewer: Viewer, jobId: string): Promise<P
       practice: Practice.parse({ ...text, sources: [{ kind: "job", id: job.id }, ...cited.map((s) => ({ kind: "story", id: s.id }))] }),
       ai: true, basedOn: stories.map((s) => s.id), note: null,
     };
-  } catch {
+  } catch (error) {
+    logAiFailure("practice", error);
     return template(down);
   }
 }

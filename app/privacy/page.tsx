@@ -1,0 +1,68 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PageHeader } from "@/components/shell/page-header";
+
+export const metadata: Metadata = { title: "Your data" };
+
+// Public, so a student can read it before signing in. Change it in the same pull request as the behaviour it describes.
+const sections: { title: string; points: string[] }[] = [
+  {
+    title: "What GetHired keeps",
+    points: [
+      "The basic account details GitHub sends when you sign in, such as your username and email, and your 42 login if you connect it.",
+      "The names and links of the public repositories you choose, and of your finished 42 projects if you connect 42.",
+      "The skills, career path, preferences, goals and applications you add.",
+      "The experiences and stories you write.",
+      "How many times you used the AI each day, to keep the daily limit. The questions themselves are not saved.",
+    ],
+  },
+  {
+    title: "Who can see it",
+    points: [
+      "Your profile, skills, goals, applications and experiences are private to you.",
+      "You are counted at a company only if you press Count me. A number shows only from 3 students, and never with names.",
+      "A story is public to signed-in students only after you preview it, send it and a reviewer approves it. Reviewers and readers don't see your name.",
+      "If you type a company we don't know, a reviewer sees its name to confirm it.",
+    ],
+  },
+  {
+    title: "What the AI receives",
+    points: [
+      "An outside AI service answers your questions. It gets the questions in your current chat, your confirmed skills and the projects behind them, the job listings and how you fit them, and approved stories.",
+      "If you press Suggest skills on a repository, it also gets short extracts from up to 5 of its public files.",
+      "Your goals, tracked applications and private experiences are never sent to it by the app. Leave personal details out of your questions.",
+      "Every section works without AI. In the assistant, tick Use guided steps without AI.",
+    ],
+  },
+  {
+    title: "What we don't keep",
+    points: [
+      "Your GitHub and 42 access keys. Each one is used while connecting, then dropped.",
+      "The content of your repositories.",
+    ],
+  },
+  {
+    title: "How to remove it",
+    points: [
+      "In My experiences, stop being counted, withdraw a story or delete an experience. Withdrawn stories disappear at once, with the practice tips that used them.",
+      "In Connections, disconnect 42, or delete your account. Deleting removes your profile, projects, experiences, stories and counts for good.",
+    ],
+  },
+];
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8 sm:py-10">
+      <PageHeader title="Your data">What GetHired keeps about you, who sees it, and how to remove it.</PageHeader>
+      {sections.map(({ title, points }) => (
+        <section key={title} className="mb-8 max-w-[65ch]">
+          <h2 className="mb-3 text-xl font-semibold">{title}</h2>
+          <ul className="flex list-disc flex-col gap-2 pl-5">
+            {points.map((point) => <li key={point}>{point}</li>)}
+          </ul>
+        </section>
+      ))}
+      <Link href="/" className="text-primary underline">Back to GetHired</Link>
+    </main>
+  );
+}
