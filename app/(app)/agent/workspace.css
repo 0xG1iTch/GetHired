@@ -77,3 +77,13 @@
 .career-side .micro{display:block}
 .career-dialog .decision .record{order:0}
 .career-home .decision .record button.solid{width:auto;padding:10px}
+
+.other-moves{margin-top:26px;border-top:1px solid var(--border)}
+.other-moves summary{cursor:pointer;padding:14px 0;width:fit-content}
+.other-moves li{padding:12px 0;border-top:1px solid var(--border)}
+.other-moves a{font-weight:570;text-decoration:underline;text-underline-offset:4px}
+.career-lead .other-moves p{font-size:15px;margin:3px 0 0}
+.career-list .role-list li{display:flex;justify-content:space-between;gap:20px}
+.career-list .role-list h3{font-size:21px;letter-spacing:-.02em;margin:0}
+.career-list>ol>li,.career-list details>ol>li{grid-template-columns:34px minmax(0,1fr)}
+.mission-fields fieldset button{width:auto;height:auto}

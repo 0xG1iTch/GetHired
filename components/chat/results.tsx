@@ -8,6 +8,7 @@ import { skillLabel } from "@/lib/skills";
 import paths from "@/fixtures/paths.json";
 import { roleLabels, type RoleLabel } from "@/app/(app)/opportunities/labels";
 import { confirmPath } from "@/app/(app)/paths/confirm";
+import { RoleResult } from "@/components/paths/role-result";
 
 const openings = z.object({ openings: z.array(z.object({
   jobId: z.string(), title: z.string().optional(), companyName: z.string().optional(),
@@ -82,6 +83,7 @@ export function ToolResult({ name, output }: { name: string; output: unknown }) 
     const paths = z.array(PathSuggestion).safeParse(output);
     if (paths.success) return <ul className="grid gap-2">{paths.data.map(item => <PathChoice key={item.pathId} item={item}/>)}</ul>;
   }
+  if (name === "careerRoles") return <RoleResult output={output}/>;
   if (name === "getProfileEvidence") return <Link className="text-sm underline" href="/profile">Open Projects & skills</Link>;
   if (name === "searchStories") {
     const search = z.object({ stories: z.array(z.object({ id: z.string(), companyId: z.string(), companyName: z.string(), year: z.number(), isFictional: z.boolean() })) }).safeParse(output);

@@ -24,12 +24,13 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
     function key(e:KeyboardEvent){
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();search.current?.showModal()}
     }
+    function ask(){if(dialog.current&&!dialog.current.open)openChat()} // sent by <AskAgent>
     const frame=requestAnimationFrame(()=>{
       setDark(localStorage.getItem("gh-theme")==="dark");
       if(!workspace&&media.matches&&!dialog.current?.open){openChat(); document.querySelector<HTMLElement>("#content")?.focus({preventScroll:true})}
     });
-    window.addEventListener("keydown",key);media.addEventListener("change",resize);
-    return ()=>{cancelAnimationFrame(frame);window.removeEventListener("keydown",key);media.removeEventListener("change",resize)};
+    window.addEventListener("keydown",key);window.addEventListener("open-agent",ask);media.addEventListener("change",resize);
+    return ()=>{cancelAnimationFrame(frame);window.removeEventListener("keydown",key);window.removeEventListener("open-agent",ask);media.removeEventListener("change",resize)};
   },[workspace]);
   const filtered=sections.filter(([url,label])=> (reviewer||url!=="/review")&&label.toLowerCase().includes(query.trim().toLowerCase()));
   const logout=<form action="/auth/sign-out" method="post"><button className="flex items-center gap-3 p-3 text-sm"><LogOut size={16}/>Sign out</button></form>;

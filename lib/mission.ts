@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_CITIES } from "./cities";
 import { Preferences, Slug } from "./contracts";
 
 export const Qualification = z.enum(["unknown", "none", "bachelor", "master"]);
@@ -9,7 +10,7 @@ export const degreeLabels = {
 };
 export const Mission = Preferences.extend({
   pathId: Slug, qualification: Qualification,
-  cities: z.array(z.string().trim().min(1).max(80)).max(10),
+  cities: z.array(z.string().trim().min(1).max(80)).max(MAX_CITIES),
   minMonthlyMad: z.number().int().positive().max(2147483647).nullable(),
 }).strict();
 export type Mission = z.infer<typeof Mission>;

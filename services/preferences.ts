@@ -1,4 +1,5 @@
 // M4, ARCH-20/34/44: saved choices always belong to the verified session.
+import { MAX_CITIES } from "@/lib/cities";
 import { Draft, Mission, Qualification } from "@/lib/mission";
 import { z } from "zod";
 import { AppError, Preferences, type Viewer } from "@/lib/contracts";
@@ -10,7 +11,7 @@ export const PathPreferences = z.object({
   qualification: Qualification.optional(),
   approved: z.boolean().optional(),
   draft: Draft.optional(),
-  preferences: Preferences.extend({ cities: z.array(z.string().trim().min(1).max(80)).max(10) }).strict(),
+  preferences: Preferences.extend({ cities: z.array(z.string().trim().min(1).max(80)).max(MAX_CITIES) }).strict(),
 }).strict();
 export type PathPreferences = z.infer<typeof PathPreferences>;
 export async function getPreferences(viewer: Viewer): Promise<PathPreferences> {
@@ -53,6 +54,13 @@ export async function confirmSuggestedPath(viewer: Viewer, pathId: string) {
     .eq("user_id", user.id).select("user_id").maybeSingle();
   databaseFailure(error);
   if (!data) throw new AppError("not-found", "Profile unavailable.");
+}
+
+/** Any role on the career map. Everything else stays as it is, and the agent asks to confirm the changed search. */
+export async function choosePath(viewer: Viewer, pathId: string) {
+  if (!careerPaths.some(p => p.id === pathId)) throw new AppError("invalid", "Choose a role from the map.");
+  const { client, user } = await requireIdentitySession(viewer);
+  databaseFailure((await client.from("profiles").upsert({ user_id: user.id, active_path_id: pathId }, { onConflict: "user_id", defaultToNull: false })).error);
 }
 
 // Draft writes leave the active search untouched. Approval saves the entire mission atomically.

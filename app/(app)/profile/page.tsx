@@ -4,7 +4,7 @@ import { ByHand, ConfirmAll, SkillCard } from "@/components/profile/skill-cards"
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { skillLabel } from "@/lib/skills";
-import { getAllowedSkillList, skillBoard } from "@/services/evidence";
+import { skillBoard } from "@/services/evidence";
 import type { ProjectCard } from "@/services/project-skills";
 import { requireViewer } from "../viewer";
 
@@ -12,16 +12,16 @@ export const metadata: Metadata = { title: "Projects & skills" };
 
 const SHOWN = 6;
 
-function Cards({ cards, skills }: { cards: ProjectCard[]; skills: string[] }) {
+function Cards({ cards }: { cards: ProjectCard[] }) {
   return <ul className="grid gap-4">{cards.map(card =>
-    <SkillCard key={card.id + card.chips.map(chip => chip.skill + chip.state).join()} card={card} skills={skills} />)}</ul>;
+    <SkillCard key={card.id + card.chips.map(chip => chip.skill + chip.state).join()} card={card} />)}</ul>;
 }
 
-function CardList({ cards, skills }: { cards: ProjectCard[]; skills: string[] }) {
+function CardList({ cards }: { cards: ProjectCard[] }) {
   return <>
-    <Cards cards={cards.slice(0, SHOWN)} skills={skills} />
+    <Cards cards={cards.slice(0, SHOWN)} />
     {cards.length > SHOWN && <details className="mt-4"><summary className="w-fit cursor-pointer py-3 underline">Show {cards.length - SHOWN} more</summary>
-      <Cards cards={cards.slice(SHOWN)} skills={skills} /></details>}
+      <Cards cards={cards.slice(SHOWN)} /></details>}
   </>;
 }
 
@@ -30,7 +30,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const { saved, added, ai, unread } = await searchParams;
   const viewer = await requireViewer();
   const board = await skillBoard(viewer);
-  const skills = getAllowedSkillList().toSorted((a, b) => skillLabel(a).localeCompare(skillLabel(b)));
   const size = (card: ProjectCard) => card.chips.filter(chip => chip.state === "suggested" || chip.state === "confirmed").length;
   const cards = board.toSorted((a, b) => b.links.length - a.links.length || size(b) - size(a));
   const waiting = cards.filter(card => card.waiting > 0);
@@ -62,13 +61,13 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <p>Untick what you didn’t do yourself.</p>
         </>}
         <ConfirmAll count={count} />
-        {count > 0 && <CardList cards={waiting} skills={skills} />}
+        {count > 0 && <CardList cards={waiting} />}
       </section>
-      {done.length > 0 && <section aria-labelledby="done" className="mt-10"><h2 id="done" className="mb-4 text-xl font-semibold">Confirmed projects</h2><CardList cards={done} skills={skills} /></section>}
+      {done.length > 0 && <section aria-labelledby="done" className="mt-10"><h2 id="done" className="mb-4 text-xl font-semibold">Confirmed projects</h2><CardList cards={done} /></section>}
       {silent.length > 0 && <details className="mt-10"><summary className="w-fit cursor-pointer py-3 text-xl font-semibold">{silent.length} {silent.length === 1 ? "project" : "projects"} without a suggestion</summary>
-        <div className="pt-3"><Cards cards={silent} skills={skills} /></div></details>}
+        <div className="pt-3"><Cards cards={silent} /></div></details>}
       <details className="mt-6"><summary className="w-fit cursor-pointer py-3 text-xl font-semibold">Add a skill by hand</summary>
-        <div className="pt-3"><ByHand skills={skills} /></div></details>
+        <div className="pt-3"><ByHand /></div></details>
     </>
   );
 }

@@ -67,7 +67,7 @@ test("a role with a study condition is a question first, its wording stays out, 
 test("the agent starts every answer knowing the student, and reads the profile itself when that is missing", async () => {
   const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } };
   const model = () => new MockLanguageModelV4({ doGenerate: async () => ({ content: [{ type: "text", text: "ok" }], finishReason: { unified: "stop", raw: undefined }, usage, warnings: [] }) });
-  const brief = { careerPath: null, lookingFor: "internship" as const, cities: [], openToRemote: false, confirmedSkills: { Docker: ["ft_transcendence"] }, projectsWaitingForConfirmation: [], nextSteps: [{ title: "Choose a career path", why: "w", button: "b" }] };
+  const brief = { careerPath: null, lookingFor: "internship" as const, cities: [], openToRemote: false, confirmedSkills: { Docker: ["ft_transcendence"] }, projectsWaitingForConfirmation: [], closestRoles: [], nextSteps: [{ title: "Choose a career path", why: "w", button: "b" }] };
   const question = "What should I do next?";
   const knowing = model(), blind = model();
   await createCareerAgent({ viewer, model: knowing, question, student: brief }).generate({ prompt: question });

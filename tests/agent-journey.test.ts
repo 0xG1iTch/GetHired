@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { MockLanguageModelV4 } from "ai/test";
 import { POST } from "@/app/api/chat/route";
 import { createCareerAgent } from "@/agent/career-agent";
+import { interpret } from "@/agent/guided";
 import { identity } from "@/services/identity";
 import { evidence } from "@/services/evidence";
 import { matching } from "@/services/matching";
@@ -13,6 +14,7 @@ import catalogue from "@/fixtures/jobs.json";
 
 vi.mock("@/lib/model", () => ({ createModelFromEnv: () => null }));
 vi.mock("@/services/jobs", () => ({ sourcePolicies: vi.fn() }));
+vi.mock("@/services/preferences", async original => ({ ...await original<typeof import("@/services/preferences")>(), getPreferences: async () => ({ pathId: "backend", preferences: { engagement: "internship", cities: [], remoteOk: true, startFrom: null, minMonthlyMad: null } }) }));
 const policy = SourcePolicy.parse(catalogue.sources[0]);
 const context = { visibleJobIds: ["cedar-api","atlas-backend"], selected: null };
 beforeEach(() => {
@@ -119,7 +121,8 @@ test("configured SDK plan changes course based on confirmed evidence and pins th
 
 test.each([
   { question: "Which roles fit me?", sequence: ["findOpenings"] },
-  { question: "Which direction should I explore?", sequence: ["getProfileEvidence", "suggestPaths"] },
+  { question: "Which direction should I explore?", sequence: ["careerRoles"] },
+  { question: "What does a DevOps engineer do?", sequence: ["careerRoles"] },
 ])("M6: $question uses grounded tools", async ({question,sequence}) => {
   vi.spyOn(identity,"listProjects").mockResolvedValue(projects);
   vi.spyOn(evidence,"listEvidence").mockResolvedValue(fixtureEvidence);
@@ -163,3 +166,22 @@ test.each(["Explain the second one", "Compare the first two roles"])("%s starts 
   expect(model.doGenerateCalls[0].toolChoice).toEqual({ type:"tool", toolName:"explainMatch" });
   expect(vi.mocked(matching.explainMatch).mock.lastCall?.[1]).toBe("atlas-backend");
 });
+
+test("a role question is answered without AI: what it is, the student's score with proof, and what to add", async () => {
+  vi.spyOn(identity,"listProjects").mockResolvedValue(projects);
+  vi.spyOn(evidence,"listEvidence").mockResolvedValue(fixtureEvidence);
+  const one = await (await ask("What does a DevOps engineer do?", ["expired-role"])).text(); // a stale page never blocks it
+  expect(one).toContain('"toolName":"careerRoles"');
+  expect(one).toMatch(/Your score is \d+ out of 100/);
+  expect(one).toContain("You show Docker (");
+  expect(one).toContain("takes you to");
+  const all = await (await ask("Which career should I explore?")).text();
+  expect(all).toContain("closest to Backend developer");
+  vi.mocked(evidence.listEvidence).mockResolvedValue([]);
+  expect(await (await ask("Which career should I explore?")).text()).toContain("every role starts at 0");
+});
+test.each([
+  ["What is the difference between a data analyst and a data engineer?", "role"], ["How do I move from backend to devops?", "role"], ["What am I missing to become a QA engineer?", "role"],
+  ["Show all roles", "paths"], ["What can I become?", "paths"], ["Which roles fit me right now?", "find"], ["Find backend internships", "find"], ["What do interviewers ask for DevOps?", null],
+  ["Prepare me for the backend role", "prepare"], ["Explain the second role", "explain"], ["What should I do next?", "next"], ["What should I learn next?", "learning"],
+])("%s -> %s", (question, action) => { expect(interpret(question).action).toBe(action); });

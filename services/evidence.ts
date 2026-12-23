@@ -8,7 +8,7 @@ import { addManualProject, projectRows, projectSourceForExtraction } from "./pro
 import { cursusHints, groupProjects, projectCards, repositoryHints, type ProjectCard } from "./project-skills";
 import { logAiFailure } from "@/lib/ai-failure";
 import { createModelFromEnv } from "@/lib/model";
-import { knownSkills } from "@/lib/skills";
+import { knownSkills, ownSkills, skillLabel } from "@/lib/skills";
 import { takeAiTurn } from "./ai-limits";
 
 export const ProposedSkillCandidate = z.object({
@@ -237,11 +237,11 @@ export async function skillBoard(viewer: Viewer): Promise<ProjectCard[]> {
   return projectCards(rows, items);
 }
 
-/** Saves the student's choice for one project: ticked skills are confirmed, suggestions left out are rejected. */
-export async function saveProjectSkills(viewer: Viewer, projectId: string, skills: string[]): Promise<void> {
-  const parsed = z.array(z.string()).max(60).safeParse(skills);
-  if (!parsed.success || parsed.data.some((skill) => !knownSkills.has(skill))) throw new AppError("invalid", "Pick skills from the supported list.");
-  const ticked = new Set(parsed.data);
+/** Saves the student's choice for one project: ticked skills are confirmed, suggestions left out are rejected. `custom` holds skills they wrote themselves. */
+export async function saveProjectSkills(viewer: Viewer, projectId: string, skills: string[], custom: string[] = []): Promise<void> {
+  const parsed = z.array(z.string()).max(60).safeParse(skills), added = ownSkills(custom);
+  if (!parsed.success || !added || parsed.data.some((skill) => !knownSkills.has(skill))) throw new AppError("invalid", "Pick a skill from the list, or write a new one in 2 to 40 letters.");
+  const ticked = new Set([...parsed.data, ...added]);
   const [rows, items] = await Promise.all([projectRows(viewer), evidence.listEvidence(viewer)]);
   const { rootOf } = groupProjects(rows);
   const project = rows.find((row) => row.id === projectId && rootOf.get(row.id) === projectId);
@@ -271,7 +271,7 @@ export async function confirmAllSuggestions(viewer: Viewer): Promise<number> {
 }
 
 function hintEvidence(project: { name: string; url: string | null }, skill: string) {
-  return { claim: `Finished ${project.name} at 42, which needs ${skill.replaceAll("-", " ")}.`, source_ref: project.url?.split("/").at(-1) || "42" };
+  return { claim: `Finished ${project.name} at 42, which needs ${skillLabel(skill)}.`, source_ref: project.url?.split("/").at(-1) || "42" };
 }
 
 async function setStatus(viewer: Viewer, ids: string[], status: "confirmed" | "rejected") {
@@ -310,9 +310,11 @@ export const evidence: EvidenceService = {
 };
 
 /** Skills typed by hand: for a project that isn't on GitHub or 42, or (no name) learned anywhere else. */
-export async function addSkillsByHand(viewer: Viewer, name: string | null, skills: string[]): Promise<void> {
-  if (!skills.length || skills.some((skill) => !knownSkills.has(skill))) throw new AppError("invalid", "Tick at least one skill.");
+export async function addSkillsByHand(viewer: Viewer, name: string | null, skills: string[], custom: string[] = []): Promise<void> {
+  if (!skills.length && !custom.length) throw new AppError("invalid", "Tick at least one skill.");
+  if (!ownSkills(custom) || skills.some((skill) => !knownSkills.has(skill))) throw new AppError("invalid", "Pick a skill from the list, or write a new one in 2 to 40 letters.");
   const id = await addManualProject(viewer, name);
   const before = (await evidence.listEvidence(viewer)).filter((row) => row.projectId === id && row.status === "confirmed").map((row) => row.skill);
-  await saveProjectSkills(viewer, id, [...new Set([...before, ...skills])]);
+  const all = [...new Set([...before, ...skills, ...custom])];
+  await saveProjectSkills(viewer, id, all.filter((skill) => knownSkills.has(skill)), all.filter((skill) => !knownSkills.has(skill)));
 }

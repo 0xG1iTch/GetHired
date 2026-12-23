@@ -5,10 +5,27 @@ import type { ChatContext, Viewer } from "@/lib/contracts";
 import { readCareer } from "@/services/career";
 import { brief, notices } from "./career-brief";
 import { createReadTools, AGENT_TIMEOUT_MS } from "./tools";
+import { rolesNamed } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
+import type { ModelRole } from "@/services/career-map";
 import { standing } from "@/services/next-steps";
 
 const named = (skills: string[], none: string) => [...new Set(skills)].map(skillLabel).join(", ") || none;
+
+/** A question about a kind of work ("what does a data engineer do?"), not about an offer the student sees. */
+const aboutRole = (q: string) => rolesNamed(q).length > 0
+  && /\b(what|how|which|explain|describe|tell|become|becoming|about|need|missing|gaps?|path|score|move|switch|difference|compare|vs|versus|learn|why|should i|can i)\b/.test(q)
+  && !/\b(new|open|available|find|offers?|jobs?|internships?|openings?|compan(y|ies)|hiring|this|prep\w*|practi[cs]e|stor(y|ies)|interview\w*|asked)\b|\b(show|list)\b.*\broles\b/.test(q);
+
+function roleText(role: ModelRole) {
+  const lines = [`${role.title}. ${role.about}`];
+  if (role.normalDay) lines.push(`A normal day: ${role.normalDay}`);
+  lines.push(`Your score is ${role.score} out of 100. ` + (role.shown.length
+    ? `You show ${role.shown.slice(0, 4).map(({ skill, projects }) => skill + (projects.length ? ` (${projects.join(", ")})` : "")).join(", ")}.` : "None of its skills is confirmed in your profile yet."));
+  if (role.addNext.length) lines.push(`To get closer: ${role.addNext.map(step => `${step.skill}${step.secondProject ? " in a second project" : ""} takes you to ${step.scoreAfter}`).join(", ")}.`);
+  for (const near of role.closeRoles?.slice(0, 2) ?? []) lines.push(`- Close to it: ${near.title}. Both use ${near.sharedSkills.slice(0, 3).join(", ")}.${near.toAdd.length ? ` You would add ${near.toAdd.slice(0, 3).join(", ")}.` : " You already show the rest."}`);
+  return lines.join("\n");
+}
 
 export function interpret(text: string) {
   const q = text.toLowerCase();
@@ -18,6 +35,7 @@ export function interpret(text: string) {
   const action = /\b(delete|apply|publish|withdraw|disconnect|save|consent|dismiss|forget|update|mark)\b/.test(q) ? "refuse"
     : /\b(applications?|follow[ -]?ups?|interview reminders?)\b/.test(q) ? "tracking"
     : /my goals?|remember|my preferences|career memory/.test(q) ? "memory"
+    : !ordinal && aboutRole(q) ? "role"
     : /learning plan|action plan|next skill|learn next|work on|improve my shortlist|study plan/.test(q) ? "learning"
     : /\b(recommendations?|new (roles|jobs|openings|matches)|what.s new|companies)\b/.test(q) ? "updates"
     : !ordinal && /\bnext (best )?(steps?|moves?|actions?)\b|\bwhat (should|can|do|shall) i (do|start|improve)\b|\bwhat now\b|\bwhere (do|should) i start\b|\bam i ready\b/.test(q) ? "next"
@@ -25,7 +43,7 @@ export function interpret(text: string) {
     : /\b(prep|prepare|practise|practice|interview prep)\b/.test(q) ? "prepare"
     : /\bcompare\b/.test(q) ? "compare"
     : ordinal || /\b(explain|gaps?|missing|this role|why)\b/.test(q) ? "explain"
-    : /\b(paths?|career direction|which direction|what direction)\b/.test(q) ? "paths"
+    : /\b(paths?|career (direction|map)|(which|what) (direction|career)|(all|other|every) (the )?(roles?|careers?)|(can|could|should) i become)\b/.test(q) ? "paths"
     : /\b(jobs?|roles?|openings|internships?|shortlist|fit only)\b/.test(q) ? "find"
     : /\b(skills?|evidence|projects?)\b/.test(q) ? "profile" : null;
   return { action, ordinal, fitOnly: q.includes("fit only"), scope: /\b42(.s)? (network|intra|offers?|jobs?|roles?|openings?|internships?)\b|\b(from|on|in) (the )?42\b/.test(q) ? "42" as const : /morocco|moroccan/.test(q) ? "morocco" as const : undefined };
@@ -94,10 +112,15 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
         } else say("Start with one project. What did you personally implement? Confirm that contribution in Projects & skills before we match you to roles.");
       } else if (plan.action === "refuse") {
         say("I can help you review your options. Changes and applications require your own confirmation.");
-      } else if (plan.action === "paths" || plan.action === "profile") {
+      } else if (plan.action === "paths" || plan.action === "role") {
+        const args = plan.action === "role" ? { role: rolesNamed(text).map(role => role.title).join(", ").slice(0, 300) } : {};
+        const result = await step("careerRoles", args, () => tools.careerRoles.execute!(args, options));
+        if ("roles" in result) say(plan.action === "role" ? result.roles.map(roleText).join("\n\n") : result.roles[0].shown.length
+          ? `Your confirmed skills are closest to ${result.roles.slice(0, 3).map(role => `${role.title} (${role.score}/100)`).join(", ")}. Ask me about any role to see what it is and what you would add.`
+          : "No skill is confirmed yet, so every role starts at 0. Ask me about any role, or confirm one skill in Projects & skills to see where you stand.");
+      } else if (plan.action === "profile") {
         const profile = await step("getProfileEvidence", {}, () => tools.getProfileEvidence.execute!({}, options));
         if ("evidence" in profile) say(profile.evidence.length ? "Confirmed skills: " + named(profile.evidence.map(e => e.skill), "none") : "You have no confirmed skill yet. Open Projects & skills and confirm one you used yourself.");
-        if (plan.action === "paths") await step("suggestPaths", {}, () => tools.suggestPaths.execute!({}, options));
       } else if (plan.action === "find") {
         const args = { scope: plan.scope, sortByFitOnly: plan.fitOnly };
         const result = await step("findOpenings", args, () => tools.findOpenings.execute!(args, options));
