@@ -1,0 +1,88 @@
+/* Keep the header's flow height constant while the navigation folds inward. */
+.landing .mast{position:sticky;top:10px;margin-inline:auto;width:100%;background:var(--paper);transition:width .6s var(--ease),box-shadow .4s}
+.landing .mast.compact{width:min(100%,900px);box-shadow:0 6px 22px #15151524}
+.landing .mast.compact .wrap{height:54px}
+.landing .mast.compact :is(.links a,.entry>a,.wrap>a){padding-inline:16px}
+.landing .mast.compact .entry .ink{gap:12px}
+.landing .mast.compact+main{padding-top:10px}
+.landing .mast.compact .wordmark{font-size:21px}
+.landing .mast.compact .wordmark svg{width:27px}
+.landing :is(#agent,#faq){scroll-margin-top:66px}
+.landing .hero-word{display:inline-block;position:relative}
+.hero-word:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:currentColor;transform-origin:left;transform:scaleX(0);animation:underline-project 1.25s 2.86s var(--ease)}
+@keyframes underline-project{45%,55%{transform:scaleX(1)}100%{transform-origin:right;transform:scaleX(0)}}
+
+#how{background:#282828;color:var(--paper);height:380svh;--read:0}
+.story-frame{position:sticky;top:0;height:100svh;display:grid;align-items:center;padding:84px 0 4svh}
+.story-frame>.wrap{max-width:1460px}
+.story-label,.story-controls,.story-controls>div,.story-controls nav,.story-controls :is(button,a){display:flex;align-items:center}
+.story-label,.story-controls{justify-content:space-between;gap:16px}
+.story-label{border-bottom:1px solid #ffffff45;padding-bottom:16px;color:#d6d5ce;position:relative}
+.story-label:after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--hot);transform-origin:left;transform:scaleX(var(--read))}
+.story-label span:first-child:before{content:"";display:inline-block;background:var(--hot);width:9px;height:9px;margin-right:10px}
+.story-main{display:grid;grid-template-columns:42% 55%;justify-content:space-between;align-items:center;margin-block:clamp(20px,5svh,65px)}
+.story-copy>div{animation:copy-in .54s var(--ease)}
+@keyframes copy-in{from{opacity:0;transform:translateY(16px)}}
+.story-copy h2{font-weight:550;font-size:clamp(36px,min(4.9vw,8svh),82px);line-height:.99;letter-spacing:-.065em;text-wrap:initial}
+.story-copy em{font-style:normal;color:#ff6845}
+.story-copy p{font-size:clamp(16px,1.3vw,21px);max-width:39ch;margin-top:26px;color:#d5d4cf;line-height:1.5;letter-spacing:-.01em}
+.story-plot{display:block;width:100%;max-height:56svh;font-size:23px}
+.story-plot .blueprint{font:18px ui-monospace,monospace;letter-spacing:.03em}
+.story-plot>text{fill:var(--paper)}
+.story-plot :is(.portfolio,.proof,.document,.barrier,.history,.question,.route){transition:opacity .3s,transform .78s var(--ease),stroke-dashoffset .75s}
+.story-plot .portfolio{transform:translate(15px,122px)}
+.story-plot .document{opacity:0;transform:translate(316px,100px)}
+.story-plot .opening{transition:transform .56s var(--ease),opacity .36s}
+.story-plot .opening path{transition:fill .35s}
+.story-plot .openings>g:nth-child(2) .opening{transition-delay:.08s}
+.story-plot .openings>g:nth-child(3) .opening{transition-delay:.16s}
+[data-scene="1"] .openings>g:nth-child(-n+2) .opening{transform:translateX(-9px) rotate(2deg)}
+#how:not([data-scene="0"],[data-scene="1"]) .opening{transform:translateY(-55px);opacity:0}
+.story-plot .route{stroke-dasharray:1}
+.story-plot :is(.proof,.history,.question,.barrier){opacity:0;transform:translateY(32px)}
+[data-scene="1"] .barrier,[data-scene="2"] .proof,[data-scene="3"] .history,[data-scene="4"] .question{opacity:1;transform:none;transition-delay:.16s}
+[data-scene="1"] .route{stroke-dashoffset:.74}
+
+[data-scene="2"] .document,[data-scene="4"] .document{opacity:0;transform:translate(620px,30px) rotate(18deg)}
+[data-scene="2"] .portfolio{transform:translate(9px,100px) scale(1.18)}
+[data-scene="3"] .document{opacity:1;transform:translate(316px,43px)}
+[data-scene="4"] .portfolio{transform:translate(39px,163px) scale(.8)}
+[data-scene="4"] .question rect{animation:packet .75s .26s var(--ease) backwards}
+@keyframes packet{from{opacity:0;transform:translateX(-22px)}}
+.story-controls{border-top:1px solid #ffffff45;padding-top:16px}
+.story-controls nav{gap:clamp(12px,2vw,36px)}
+.story-controls :is(button,a){min-height:44px;gap:8px}
+.story-controls nav button{color:#c4c3bc;position:relative}
+.story-controls nav button[aria-current],.story-controls nav button:hover{color:#ff8165}
+.story-controls nav button[aria-current]:before{content:"";position:absolute;top:-17px;width:100%;height:2px;background:var(--hot)}
+.story-controls>div{gap:10px;font-size:14px;font-weight:550}
+.story-controls>div>*{justify-content:center;padding-inline:14px;border:1px solid #ffffff60}
+.story-controls>div>:last-child{background:var(--paper);color:#282828}
+.story-controls>div>:not(:disabled):hover{background:var(--hot);color:#141414;border-color:var(--hot)}
+.story-controls button:disabled{opacity:.32}
+@media(max-width:1030px){
+ .story-controls nav button span{display:none}
+ .story-controls nav button{justify-content:center;min-width:38px}
+ .story-controls nav{gap:3px}
+}
+@media(max-width:760px){
+ .landing .mast.compact+main{padding-top:1px}
+ .landing .mast.compact :is(.entry>a,.wrap>a){padding-inline:10px}
+ .landing .mast.compact .links.shown{gap:0}
+ .story-frame{padding:80px 0 16px}
+ .story-main{grid-template-columns:1fr;margin-block:18px;gap:14px}
+ .story-copy h2{font-size:clamp(28px,min(5.3svh,9vw),48px)}
+ .story-copy p{margin-top:12px;font-size:15px;line-height:1.4;max-width:52ch}
+ .story-label{font-size:9px;gap:4px;padding-bottom:10px}
+ .story-plot{max-height:34svh}
+ .story-controls{padding-top:0;align-items:stretch;flex-direction:column;gap:2px}
+ .story-controls nav{justify-content:space-between}
+ .story-controls nav button{min-width:44px}
+ .story-controls nav button[aria-current]:before{top:-1px}
+ .story-controls>div>:last-child{flex:1}
+}
+@media(prefers-reduced-motion:reduce),(max-height:690px),(max-width:359px){
+ #how,.story-frame{height:auto}
+ .story-frame{position:relative;padding:100px 0 40px}
+ .story-label:after{display:none}
+}

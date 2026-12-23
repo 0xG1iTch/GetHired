@@ -28,7 +28,7 @@ button:disabled{cursor:default}
 .kicker{gap:12px;color:#282828}
 .kicker span{background:var(--hot);width:8px;height:8px;box-shadow:0 0 0 5px #f155341a;border-radius:50%;margin-left:5px}
 .pitch h1,.block-section h2,.access h1{font-size:clamp(56px,6.65vw,114px);line-height:1.015;font-weight:530;letter-spacing:-.068em;margin:30px 0 26px;text-wrap:nowrap}
-.pitch h1 span,.block-section h2 span,.access h1 span,.steps .micro{color:var(--hot)}
+.pitch h1 span,.block-section h2 span,.access h1 span{color:var(--hot)}
 .pitch p,.access p,.block-section p{color:#60605d;line-height:1.55;letter-spacing:-.015em}
 .pitch p{max-width: min(35vw,490px);font-size:clamp(17px,1.38vw,22px)}
 .actions{margin-top:36px;gap:30px}
@@ -43,8 +43,6 @@ button:disabled{cursor:default}
 .block-section,.landing footer{border-top:1px solid var(--border);padding:clamp(68px,8vw,134px) 0;background:white}
 .section-id{color:var(--hot)}
 .block-section h2{font-size:clamp(48px,5.6vw,94px);margin:22px 0 56px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4vw}
-.steps article{border-top:1px solid var(--border);padding-top:20px}
 .landing h3{font-size:clamp(23px,2.1vw,36px);letter-spacing:-.045em;font-weight:550;margin:32px 0 12px;line-height:1.15}
 #agent{background:#e8e7e0}
 .example{border:1px solid #b3b3af;border-radius:5px;background:white;box-shadow:0 28px 62px -40px #28282845;overflow:hidden}
@@ -90,8 +88,8 @@ button:disabled{cursor:default}
 .pitch h1{font-size:min(12.65vw,76px);margin:22px 0 19px}
 .pitch p{max-width:450px;font-size:16px}.actions{margin-top:25px;gap:18px}.actions .pill{height:47px;padding:0 17px;font-size:14px;gap:8px}.watch{font-size:13px;gap:7px}.watch span{width:29px;height:29px}
 .stage{position:relative;inset:auto;width:100%;margin:15px auto}
-.hero-foot{position:relative;height:58px}.steps,.example-main,.faq-flex,.access{grid-template-columns:1fr}
-.steps{gap:32px}.steps h3{margin:12px 0}.example-head{padding:17px 18px}.example .micro{font-size:10px}.example ul{margin-top:14px}
+.hero-foot{position:relative;height:58px}.example-main,.faq-flex,.access{grid-template-columns:1fr}
+.example-head{padding:17px 18px}.example .micro{font-size:10px}.example ul{margin-top:14px}
 .example-main section+section{border:0;border-top:1px solid var(--border)}.example li{padding:7px 0}
 .response p{min-height:0}.access section{padding-inline:6vw}
 }
@@ -132,7 +130,7 @@ html,body,.landing,.access,h1,h2{font-family:var(--geist),Arial,Helvetica,sans-s
 .hero-foot:before,.hero-foot:after{content:"+";position:absolute;top:-10px;font-size:14px;color:#1a1a15}
 .hero-foot:before{left:-4px}.hero-foot:after{right:-4px}
 .block-section,.landing footer{border-top:1px solid var(--rule);background:var(--paper)}
-.landing .steps article,.landing details{border-color:var(--rule)}
+.landing details{border-color:var(--rule)}
 .landing .example{background:white;box-shadow:8px 8px #2828280e}
 .example li span{color:var(--hot)}
 .access-art{padding:4%;border-left:1px solid var(--rule)}
@@ -315,14 +313,9 @@ body:has(.tour[open]){overflow:hidden}
 .intro:before,.section-id:before,.career-index .micro:before{content:"";display:inline-block;width:8px;height:8px;background:var(--hot)}
 .section-id:before,.career-index .micro:before{margin-right:10px}
 @keyframes phase{33%{translate:0 -100%}67%,100%{translate:0 -200%}}
-.landing :is(.section-id,.steps .micro,.skill-summary,.example li span,.prompt-list button,.end-tour),.access .section-id{color:var(--foreground)}
+.landing :is(.section-id,.skill-summary,.example li span,.prompt-list button,.end-tour),.access .section-id{color:var(--foreground)}
 .landing .example,.landing .pill,.landing .prompt-list button,.desk :is(.solid,.open-agent,.rail-nav a){border-radius:0;box-shadow:none}
 .example li span svg,.signal,.career-home .signal{color:var(--hot)}
-.landing .steps article{position:relative;padding-top:24px}
-.step-diagram{width:80px;height:62px;stroke:currentColor;fill:none;stroke-width:1.45;margin-top:24px}
-.step-diagram path:last-child{stroke:var(--hot);stroke-width:2.6}
-.steps article:before{content:"";position:absolute;inset:-1px auto auto 0;width:100%;height:2px;background:var(--hot);transform-origin:left;transform:scaleX(0);transition:transform .5s var(--ease)}
-.steps article:hover:before{transform:scaleX(1)}
 .landing footer .ink-name{margin-top:50px;position:relative;border-block:1px solid var(--rule);background:repeating-linear-gradient(to right,var(--rule) 0 1px,transparent 1px 2%) top/100% 6px no-repeat}
 .ink-name svg{width:100%;display:block;font:700 190px Arial,Helvetica,sans-serif;letter-spacing:-.045em}
 .ink-name g{clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .24s ease-out}
@@ -339,7 +332,6 @@ body:has(.tour[open]){overflow:hidden}
 }
 @media (prefers-reduced-motion:no-preference){
   .pins,.plot-note{animation:unfold .48s 2.78s backwards}
-  .steps article:hover path{stroke-dasharray:1;animation:draw-edge .65s var(--ease)}
   .landing .pill{isolation:isolate;position:relative;overflow:hidden;transition:color .2s}
   .landing .pill:before{content:"";position:absolute;inset:0;background:var(--hot);z-index:-1;clip-path:polygon(0 0,90% 0,90% 25%,100% 25%,100% 75%,85% 75%,85% 100%,0 100%);transform:translateX(-101%);transition:transform .38s steps(9)}
   .landing .pill:hover{background:var(--foreground);transition:color .15s .12s;color:#141414}
@@ -348,14 +340,10 @@ body:has(.tour[open]){overflow:hidden}
   .career-dialog{animation-delay:.1s}
   .career-side{animation-delay:.16s}
   @supports(animation-timeline:view()){
-    .steps article,.landing details,#agent .example li{animation:plot-row linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
-    .step-diagram path{stroke-dasharray:1;animation:draw-edge linear both;animation-timeline:view();animation-range:entry 0% cover 34%}
-    .step-diagram path:last-child{animation-range:entry 90% cover 42%}
-    .steps article:nth-child(2){animation-range:entry 12% entry 100%}
-    .steps article:nth-child(3){animation-range:entry 24% entry 100%}
+    .landing details,#agent .example li{animation:plot-row linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
     .landing footer .ink-name{animation:print-name linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
   }
 }
 @keyframes plot-row{from{opacity:.25;translate:0 24px;clip-path:inset(0 0 60% 0)}to{opacity:1;translate:0 0;clip-path:inset(-5px)}}
 @keyframes print-name{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(-5px)}}
-@media(max-width:760px){.plot-note{bottom:-12px}.step-diagram{position:absolute;top:15px;right:0;width:53px;height:41px;margin:0}.landing footer .ink-name{margin-top:30px}}
+@media(max-width:760px){.plot-note{bottom:-12px}.landing footer .ink-name{margin-top:30px}}

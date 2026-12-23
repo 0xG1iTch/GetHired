@@ -7,11 +7,9 @@ import {Brand} from "./brand";
 import {Drawing, InkName} from "./drawing";
 import {Intro} from "./intro";
 
-const steps=[
-  ["Import your projects","Sign in with GitHub and choose which public repositories to add. Connect 42 for completed cursus projects, or add your own."],
-  ["Confirm your skills","Tell us what you built. You decide which skills count toward your matches."],
-  ["Explore your matches","Compare roles, spot missing skills and build a practice plan with your career agent."],
-];
+import {SearchStory} from "./search-story";
+import "./story.css";
+
 const questions=[
   ["Who is GetHired for?","GetHired is built for 1337 students and alumni looking for internships and jobs in Morocco or through the 42 network."],
   ["Do I need a 42 account?","You can start with GitHub alone. Linking 42 imports validated cursus projects. You can also add personal projects by hand."],
@@ -20,20 +18,10 @@ const questions=[
   ["Who can see my experience?","Your experiences are private by default. You can opt into anonymous counts or submit a separate story for review. You can withdraw either choice."],
 ];
 const prompts=[
- ["Why does this role fit?","You’ve confirmed HTTP and Docker, two skills this team needs for its API. The third is SQL. Try a small database exercise before you apply."],
- ["What should I learn next?","Start with SQL. Create two tables for users and requests, then write a query that returns the busiest users. Test it with an empty table."],
- ["Practise an interview","Walk me through how a server handles an HTTP request. How would you handle a client that disconnects halfway through a request?"],
+ ["Why does this role fit?","You’ve fixed bugs and written tests. Atlas Labs needs both. A 1337 student worked there before, but check whether your training qualifies for this opening."],
+ ["How do I ask about eligibility?","Try this message. “Hi, I’ve finished the 1337 program and have experience debugging and testing software. Do you consider applicants without a bachelor’s degree for this role?”"],
+ ["Practise an interview","Tell me about a bug you fixed with a teammate. How did you find the cause, and how did you check that the fix worked?"],
 ];
-function StepDiagram({index}:{index:number}){
-  const lines = [
-    ["M8 22 42 5l34 17-34 17z","M8 31l34 17 34-17M8 40l34 17 34-17","M42 39v18"],
-    ["M12 14 42 2l30 12v30L42 58 12 44z","M12 14l30 14 30-14M42 28v30","M25 30l8 8 23-22"],
-    ["M11 19h61v34H11zM30 19V9h23v10","M11 29l30 9 31-9","M36 34h10v8H36z"]
-  ];
-  return <svg viewBox="0 0 84 62" aria-hidden="true" className="step-diagram">
-    {lines[index].map(d=><path key={d} d={d} pathLength="1"/>)}
-  </svg>;
-}
 function Example({preview=false}:{preview?:boolean}){
   const [selected,setSelected]=useState(0);
   return <div className="example">
@@ -42,10 +30,10 @@ function Example({preview=false}:{preview?:boolean}){
     </div>
     <div className="example-main">
       <section className="demo-role">
-        <div className="role-title"><Briefcase/><div><h3>Backend Intern</h3><p>Atlas Labs · Casablanca</p></div></div>
-        <p>Build API endpoints, run services in Docker and write SQL queries for a reporting tool.</p>
+        <div className="role-title"><Briefcase/><div><h3>Junior Developer</h3><p>Atlas Labs · Casablanca</p></div></div>
+        <p>Work with the product team to fix bugs, write automated tests and review code changes.</p>
         <div className="skill-summary micro">2 of 3 skills match</div>
-        <ul>{["HTTP","Docker","SQL"].map((skill,i)=><li key={skill}>{skill}<span>{i<2?<Check size={16}/>:<CornerDownRight size={16}/>}{i<2?"Confirmed":"To practise"}</span></li>)}</ul>
+        <ul>{["Debugging","Testing","Code review"].map((skill,i)=><li key={skill}>{skill}<span>{i<2?<Check size={16}/>:<CornerDownRight size={16}/>}{i<2?"Confirmed":"To practise"}</span></li>)}</ul>
       </section>
       <section><strong className="flex items-center gap-2"><Asterisk color="var(--hot)"/>Career agent</strong>
         <div className="response" aria-live="polite" aria-atomic="true"><b key={selected}>{prompts[selected][0]}</b><p>{prompts[selected][1]}</p></div>
@@ -70,22 +58,18 @@ export function Landing(){
       <section className="hero wrap">
         <div className="pitch">
           <div className="kicker micro"><BriefcaseBusiness size={16} color="var(--hot)"/> Jobs & internships for 1337</div>
-          <h1>Find <span>jobs</span><br/>that fit<br/>your skills<span>.</span></h1>
-          <p>GetHired uses your GitHub and 42 projects to find jobs and internships. Ask your career agent why a role fits and what to practise next.</p>
+          <h1>Finished<br/><span className="hero-word">1337?</span><br/>Now what?</h1>
+          <p>Find your first job or internship. GetHired checks your skills, degree requirements and where 1337 students have worked before.</p>
           <div className="actions"><Link className="pill start" href="/sign-in">Build my profile <ArrowUpRight/></Link>
           <button className="watch" aria-haspopup="dialog" onClick={()=>{setPreview(true);dialog.current?.showModal()}}><span><Play size={13} fill="currentColor"/></span> Try the demo</button></div>
         </div>
         <Drawing/>
-        <div className="hero-foot micro"><a href="#how"><ArrowDown size={16}/> How it works</a><span>Fig. 01 <i/> From campus to career</span></div>
+        <div className="hero-foot micro"><a href="#how"><ArrowDown size={16}/> Follow the search</a><span>Fig. 01 <i/> From campus to career</span></div>
       </section>
-      <section id="how" className="block-section">
-        <div className="wrap"><div className="micro section-id">01 / How it works</div>
-        <h2>From projects<br/>to job matches<span>.</span></h2>
-        <div className="steps">{steps.map(([title,copy],i)=><article key={title}><span className="micro">0{i+1}</span><StepDiagram index={i}/><h3>{title}</h3><p>{copy}</p></article>)}</div></div>
-      </section>
+      <SearchStory/>
       <section id="agent" className="block-section"><div className="wrap">
-        <div className="micro section-id">02 / Career agent</div><h2>What makes a<br/>good match?</h2>
-        <p className="demo-note">Choose a question to see how the agent uses a student’s projects to explain a match.</p><Example/>
+        <div className="micro section-id">02 / Career agent</div><h2>Ask about<br/>Atlas Labs<span>.</span></h2>
+        <p className="demo-note">Explore the role, check eligibility or practise your answer.</p><Example/>
       </div></section>
       <section id="faq" className="block-section"><div className="wrap faq-flex">
         <div><div className="micro section-id">03 / FAQ</div><h2>Common questions</h2></div>
