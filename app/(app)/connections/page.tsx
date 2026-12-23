@@ -24,9 +24,10 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         Each account works on its own. If one fails, the other keeps working and your projects stay.
       </PageHeader>
       {github === "retry" && <p role="alert">GitHub could not refresh your repositories. Your existing projects are safe. Retry below.</p>}
-      {github && /^\d+$/.test(github) && <p role="status">Public GitHub repositories synced: {github}.</p>}
+      {github && /^[1-9]\d*$/.test(github) && <p role="status">Your chosen GitHub repositories are up to date.</p>}
       {intra && <p role={intra === "failed" || intra === "unavailable" ? "alert" : "status"} className="mb-4">{intra === "connected" ? "42 linked. Validated 42cursus projects synced. Review them on your profile." : intra === "disconnected" ? "42 disconnected. Its confirmed evidence needs review." : "42 could not connect. Your existing projects are safe. Try connecting again."}</p>}
       <div className="mb-5 flex flex-wrap gap-4">
+        <Link href="/profile/import" className="text-primary underline">Choose GitHub repositories</Link>
         {connections.some(c => c.provider === "github" && c.status === "connected") && <RefreshGithub />}
         {connections.some(c => c.provider === "42" && c.status === "connected") && <a href="/api/connect/42" className="text-primary underline">Refresh 42cursus projects</a>}
         {connections.some(c => c.provider === "42" && c.status === "connected") && <form action={disconnectIntraAction}><button className="text-primary underline">Disconnect 42</button></form>}

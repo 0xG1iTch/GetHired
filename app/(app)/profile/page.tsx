@@ -33,7 +33,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           {projects.length ? (
             <>Pick a project you know well and <a href="#manual-heading" className="text-primary underline">add a skill</a> it shows. Your fit scores change right away.</>
           ) : (
-            <>No projects yet. <Link href="/connections" className="text-primary underline">Connect 42 or refresh GitHub</Link> to import your work automatically.</>
+            <>No projects yet. <Link href="/profile/import" className="text-primary underline">Choose GitHub repositories</Link> or <Link href="/connections" className="text-primary underline">connect 42</Link> to bring in your work.</>
           )}
         </p>
       )}
