@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {usePathname} from "next/navigation";
 import Link from "next/link";
 import {Menu,X,LogOut,Terminal,Search,ArrowUpRight,Moon,Sun} from "lucide-react";
 import {Sheet,SheetContent,SheetDescription,SheetHeader,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
@@ -8,6 +9,7 @@ import {Brand} from "@/components/landing/brand";
 
 const beside="(min-width: 1150px)";
 export function AppShell({children,chat,reviewer}:{children:React.ReactNode;chat:React.ReactNode;reviewer:boolean}){
+  const workspace = usePathname() === "/agent";
   const dialog=useRef<HTMLDialogElement>(null), search=useRef<HTMLDialogElement>(null);
   const [chatOpen,setChatOpen]=useState(false),[query,setQuery]=useState(""),[dark,setDark]=useState(false);
   function openChat(){
@@ -23,17 +25,17 @@ export function AppShell({children,chat,reviewer}:{children:React.ReactNode;chat
     }
     const frame=requestAnimationFrame(()=>{
       setDark(localStorage.getItem("gh-theme")==="dark");
-      if(media.matches&&!dialog.current?.open){openChat(); document.querySelector<HTMLElement>("#content")?.focus({preventScroll:true})}
+      if(!workspace&&media.matches&&!dialog.current?.open){openChat(); document.querySelector<HTMLElement>("#content")?.focus({preventScroll:true})}
     });
     window.addEventListener("keydown",key);media.addEventListener("change",resize);
     return ()=>{cancelAnimationFrame(frame);window.removeEventListener("keydown",key);media.removeEventListener("change",resize)};
-  },[]);
+  },[workspace]);
   const filtered=sections.filter(([url,label])=> (reviewer||url!=="/review")&&label.toLowerCase().includes(query.trim().toLowerCase()));
   const logout=<form action="/auth/sign-out" method="post"><button className="flex items-center gap-3 p-3 text-sm"><LogOut size={16}/>Sign out</button></form>;
   return <div className="desk" data-theme={dark?"night":"day"}>
     <a href="#content" className="sr-only focus:not-sr-only">Skip to content</a>
     <aside className="rail">
-      <Link href="/opportunities"><Brand/></Link>
+      <Link href="/agent"><Brand/></Link>
       <Navigation reviewer={reviewer}/>
       <div className="mt-auto pt-10">{logout}</div>
     </aside>
@@ -46,14 +48,18 @@ export function AppShell({children,chat,reviewer}:{children:React.ReactNode;chat
         </Sheet>
         <button className="jump" onClick={()=>search.current?.showModal()} aria-label="Search pages"><Search size={16}/><span>Find a page</span><kbd>⌘ K</kbd></button>
         <button className="ml-auto p-2" aria-label="Toggle dark mode" onClick={()=>{localStorage.setItem("gh-theme",dark?"day":"dark");setDark(!dark)}}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
-        <button className="open-agent" onClick={()=>chatOpen?dialog.current?.close():openChat()} aria-expanded={chatOpen} aria-controls="assistant"><Terminal size={17}/>Career agent</button>
+        {workspace ? <a className="open-agent" href="#content" onClick={e => {
+          const target=document.getElementById("assistant-input") ?? document.getElementById("mission-setup");
+          if(target){ e.preventDefault(); target.focus(); target.scrollIntoView({block:"center"}); }
+        }}><Terminal size={17}/>Career agent</a> :
+        <button className="open-agent" onClick={()=>chatOpen?dialog.current?.close():openChat()} aria-expanded={chatOpen} aria-controls="assistant"><Terminal size={17}/>Career agent</button>}
       </header>
       <div className="flex flex-1">
         <main id="content" tabIndex={-1} className="work-area">{children}</main>
-        <dialog id="assistant" aria-labelledby="assistant-title" ref={dialog} onClose={()=>setChatOpen(dialog.current?.open??false)}>
+        {!workspace && <dialog id="assistant" aria-labelledby="assistant-title" ref={dialog} onClose={()=>setChatOpen(dialog.current?.open??false)}>
           <header><h2 id="assistant-title"><Terminal size={18}/>Career agent</h2><button onClick={()=>dialog.current?.close()} aria-label="Close agent"><X size={18}/></button></header>
           <div data-chat-scroll className="flex-1 overflow-y-auto p-5">{chat}</div>
-        </dialog>
+        </dialog>}
       </div>
     </div>
     <dialog className="finder" ref={search} aria-label="Jump to page" onClose={()=>setQuery("")}>

@@ -1,3 +1,4 @@
+import { ConversationProvider } from "@/components/chat/conversation";
 import { ChatContextProvider } from "@/components/chat/page-context";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { AppShell } from "@/components/shell/app-shell";
@@ -8,5 +9,5 @@ export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const viewer = await requireViewer();
-  return <ChatContextProvider><AppShell reviewer={viewer.isReviewer} chat={<ChatPanel />}>{children}</AppShell></ChatContextProvider>;
+  return <ConversationProvider key={viewer.userId}><ChatContextProvider><AppShell reviewer={viewer.isReviewer} chat={<ChatPanel />}>{children}</AppShell></ChatContextProvider></ConversationProvider>;
 }

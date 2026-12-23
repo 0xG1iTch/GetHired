@@ -21,7 +21,7 @@ export async function setEvidenceStatusAction(
     await evidence.setEvidenceStatus(viewer, evidenceId, status);
     revalidatePath("/profile");
     revalidatePath("/paths");
-    revalidatePath("/opportunities");
+    revalidatePath("/agent"); revalidatePath("/opportunities");
     return {
       ok: true,
       message: status === "confirmed" ? "Skill confirmed." : "Skill rejected.",
@@ -48,7 +48,7 @@ export async function addManualEvidenceAction(
     });
     revalidatePath("/profile");
     revalidatePath("/paths");
-    revalidatePath("/opportunities");
+    revalidatePath("/agent"); revalidatePath("/opportunities");
     return { ok: true, message: "Added and confirmed your skill." };
   } catch (error) {
     const message = error instanceof AppError ? error.message : "Check the fields and try again.";

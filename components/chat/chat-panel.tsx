@@ -2,11 +2,12 @@
 // Messages stay in browser memory only so withdrawn stories never persist (ARCH-31, UX-03).
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart } from "ai/ui";
+import { getToolName, isTextUIPart, isToolUIPart } from "ai/ui";
 import { AlertCircleIcon, CheckCircle2Icon, Loader2Icon, RotateCcwIcon, SendIcon, SquareIcon } from "lucide-react";
 import { openingIds, ToolResult } from "./results";
+import { useConversation } from "./conversation";
 import { usePageContext } from "./page-context";
 import { Button } from "@/components/ui/button";
 
@@ -66,17 +67,12 @@ function friendlyError(error: Error): string {
   return "Could not get an answer right now. Every section works without the assistant.";
 }
 
-export function ChatPanel() {
+type Guide = (mode: "compare"|"edit"|"track"|"skills"|"skip"|"investigate", index?:number, focus?:string) => void;
+export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boolean; onGuide?: Guide; focusedId?:string } = {}) {
   const page = usePageContext();
-  const [usePage, setUsePage] = useState(false);
-  const [guided, setGuided] = useState(false);
-  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat",
-    prepareSendMessagesRequest: ({ messages, body }) => ({
-      body: { ...body, messages: messages.filter(m => m.role === "user").slice(-6) },
-    }),
-  }), []);
-  const { messages, sendMessage, status, stop, regenerate, error, clearError } = useChat({ transport });
-  const [input, setInput] = useState("");
+  const [usePage, setUsePage] = useState(inline);
+  const { chat, input, setInput, guided, setGuided } = useConversation();
+  const { messages, sendMessage, status, stop, regenerate, error, clearError } = useChat({ chat });
 
   const lastList = messages.slice().reverse().flatMap(m => m.parts.slice().reverse())
     .find(p => isToolUIPart(p) && getToolName(p) === "findOpenings" && p.state === "output-available");
@@ -84,6 +80,9 @@ export function ChatPanel() {
   // An empty chat list never hides the roles on the page.
   const fromChat = !!chatIds?.length && !page.selected && (!usePage || !page.visibleJobIds.length);
   const context = fromChat ? { selected: null, visibleJobIds: chatIds } : page;
+  const prompts = inline
+    ? [context.visibleJobIds.length ? "Explain the first role" : "Help me get hired", "My applications", "My action plan"]
+    : STARTER_PROMPTS;
   const isBusy = status === "submitted" || status === "streaming";
 
   // Follow the newest message, unless the student scrolled up to read.
@@ -110,6 +109,20 @@ export function ChatPanel() {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
     clearError();
+    if (onGuide) {
+      const q = trimmed.toLowerCase();
+      const focus = trimmed.match(/^focus on ([\p{L}][\p{L} -]{1,50})[.!]?$/iu)?.[1]?.trim();
+      const index = /\bsecond\b|#2\b|role 2\b/.test(q) ? 1 : /\bthird\b|#3\b|role 3\b/.test(q) ? 2 :
+        /\bfirst\b|#1\b|role 1\b/.test(q) ? 0 : focusedId ? page.visibleJobIds.indexOf(focusedId) : page.visibleJobIds.length === 1 ? 0 : -1;
+      const mode = /(?:edit|change|update|review) (?:my )?(?:mission|preferences|search)/.test(q) || focus ? "edit" :
+        /(?:confirm|review|add) (?:my |a )?(?:skill|contribution)/.test(q) ? "skills" :
+        !fromChat && page.visibleJobIds.length >= 2 && /^compare (the )?first two( roles)?[.?]?$/.test(q) ? "compare" :
+        !fromChat && page.visibleJobIds[index] && page.visibleJobIds.indexOf(context.visibleJobIds[index]) === index ?
+          /^(skip|dismiss|i don.t like)/.test(q) ? "skip" :
+          /^(track|i applied|i.ve applied)/.test(q) ? "track" :
+          /^investigate/.test(q) ? "investigate" : null : null;
+      if (mode) { onGuide(mode,index,focus); setInput(""); return; }
+    }
     follow.current = true;
     if (/shortlist|openings|roles fit|help me get hired/i.test(trimmed)) setUsePage(false);
     void sendMessage({ text: trimmed }, { body: { context, guided } });
@@ -123,18 +136,19 @@ export function ChatPanel() {
       {!!chatIds?.length && !page.selected && <p className="text-xs">{fromChat ? "Using the order from this chat." : "Using the order on the page."} {!!page.visibleJobIds.length && <button className="underline" onClick={() => setUsePage(fromChat)}>Use {fromChat ? "page" : "chat"} order</button>}</p>}
       <div
         ref={log}
+        data-chat-scroll={inline ? "" : undefined}
         role="log"
         aria-live="polite"
         aria-relevant="additions text"
         className="flex flex-1 flex-col gap-3"
       >
         {messages.length === 0 ? (
-          <div className="flex flex-col gap-3 text-sm text-muted-foreground">
+          inline ? null : <div className="flex flex-col gap-3 text-sm text-muted-foreground">
             <p>
               Ask a question to compare jobs or practise for interviews. The agent never edits your profile or applies for you.
             </p>
-            <div className="flex flex-col gap-2">
-              {STARTER_PROMPTS.map((prompt) => (
+            <div className={inline ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
+              {prompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -246,7 +260,9 @@ export function ChatPanel() {
       </div>
 
       <div className="flex flex-wrap gap-3 text-xs">
-        {context.visibleJobIds.length >= 2 && <button disabled={isBusy} className="underline" onClick={() => submit("Compare the first two roles")}>Compare first two</button>}
+        {inline && <button disabled={isBusy} className="underline" onClick={() => submit("My action plan")}>Next skill</button>}
+        {inline && <button disabled={isBusy} className="underline" onClick={() => submit("Review skills")}>Confirm a skill</button>}
+        {(!inline || fromChat) && context.visibleJobIds.length >= 2 && <button disabled={isBusy} className="underline" onClick={() => submit("Compare the first two roles")}>Compare first two</button>}
         {(context.selected?.kind === "job" || context.visibleJobIds.length >= 2) && <button disabled={isBusy} className="underline" onClick={() => submit(context.selected ? "Prepare me for this role" : "Prepare me for the second role")}>{context.selected ? "Prepare for this role" : "Prepare for role 2"}</button>}
       </div>
       <form
@@ -264,7 +280,7 @@ export function ChatPanel() {
           value={input}
           onChange={(event) => setInput(event.target.value)}
           disabled={isBusy}
-          placeholder="Ask about matching roles…"
+          placeholder={inline ? "Ask about your next step…" : "Ask about matching roles…"}
           className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
         />
         {isBusy ? (

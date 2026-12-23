@@ -37,6 +37,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           )}
         </p>
       )}
+      <Link className="solid mt-6" href="/agent">Continue with my career agent ↗</Link>
       <ManualProjectForm />
       <EvidenceManager projects={projects} evidence={rows} skills={getAllowedSkillList()} />
     </>

@@ -2,7 +2,7 @@ import {redirect} from "next/navigation";
 import {identity} from "@/services/identity";
 import {Landing} from "@/components/landing/landing";
 export default async function Home(){
-  if(await identity.getViewer())redirect("/opportunities");
+  if(await identity.getViewer())redirect("/agent");
   // Run before the browser restores the previous offset or follows a stale fragment.
   return <>
     <script dangerouslySetInnerHTML={{__html: `

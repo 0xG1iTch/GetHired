@@ -22,7 +22,7 @@ export function PathPreferencesForm({ paths, value }: { paths: readonly CareerPa
     <label className="flex items-center gap-2"><input type="checkbox" name="remoteOk" defaultChecked={value.preferences.remoteOk} /> Remote work is also OK</label>
     <p className="text-sm text-muted-foreground sm:col-span-2">Job or internship filters the list. Other preferences affect fit, so missing listing details may lower the score.</p>
     <Button disabled={pending} type="submit">{pending ? "Saving…" : "Save my choice"}</Button>
-    <Link href="/opportunities" className="self-center text-primary underline">View my shortlist</Link>
+    <Link href="/agent" className="self-center text-primary underline">View my briefing</Link>
     {state && <p role={state.ok ? "status" : "alert"} className="sm:col-span-2">{state.message}</p>}
   </form>;
 }

@@ -1,4 +1,5 @@
 // M4, ARCH-20/34/44: saved choices always belong to the verified session.
+import { Draft, Mission, Qualification } from "@/lib/mission";
 import { z } from "zod";
 import { AppError, Preferences, type Viewer } from "@/lib/contracts";
 import { careerPaths, suggestPaths } from "./paths";
@@ -6,16 +7,23 @@ import { databaseFailure, requireIdentitySession } from "./identity/session";
 
 export const PathPreferences = z.object({
   pathId: z.string().nullable(),
+  qualification: Qualification.optional(),
+  approved: z.boolean().optional(),
+  draft: Draft.optional(),
   preferences: Preferences.extend({ cities: z.array(z.string().trim().min(1).max(80)).max(10) }).strict(),
 }).strict();
 export type PathPreferences = z.infer<typeof PathPreferences>;
 export async function getPreferences(viewer: Viewer): Promise<PathPreferences> {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("profiles")
-    .select("active_path_id,engagement,cities,remote_ok,start_from,min_monthly_mad")
+    .select("active_path_id,engagement,cities,remote_ok,start_from,min_monthly_mad,qualification,mission_approved_at,mission_draft")
     .eq("user_id", user.id).maybeSingle();
   databaseFailure(error);
-  return PathPreferences.parse({ pathId: data?.active_path_id ?? null, preferences: {
+  const draft = Draft.safeParse(data?.mission_draft);
+  return PathPreferences.parse({
+    ...(data?.qualification ? { qualification: data.qualification, approved: !!data.mission_approved_at } : {}),
+    ...(draft.success ? { draft: draft.data } : {}),
+    pathId: data?.active_path_id ?? null, preferences: {
     engagement: data?.engagement ?? "internship", cities: data?.cities ?? [],
     remoteOk: data?.remote_ok ?? false, startFrom: data?.start_from ?? null,
     minMonthlyMad: data?.min_monthly_mad ?? null,
@@ -28,7 +36,7 @@ export async function savePreferences(viewer: Viewer, input: PathPreferences) {
   }
   const { client, user } = await requireIdentitySession(viewer);
   const { pathId, preferences: prefs } = parsed.data;
-  const { error } = await client.from("profiles").upsert({ user_id: user.id, active_path_id: pathId,
+  const { error } = await client.from("profiles").upsert({ user_id: user.id, active_path_id: pathId, mission_approved_at: null, mission_draft: null,
     engagement: prefs.engagement, cities: [...new Set(prefs.cities)], remote_ok: prefs.remoteOk,
     start_from: prefs.startFrom, min_monthly_mad: prefs.minMonthlyMad,
   }, { onConflict: "user_id" });
@@ -45,4 +53,26 @@ export async function confirmSuggestedPath(viewer: Viewer, pathId: string) {
     .eq("user_id", user.id).select("user_id").maybeSingle();
   databaseFailure(error);
   if (!data) throw new AppError("not-found", "Profile unavailable.");
+}
+
+// Draft writes leave the active search untouched. Approval saves the entire mission atomically.
+export async function updateMission(viewer: Viewer, raw: unknown) {
+  const change = z.discriminatedUnion("action", [
+    z.object({ action: z.literal("cancel") }).strict(),
+    z.object({ action: z.literal("draft"), draft: Draft }).strict(),
+    z.object({ action: z.literal("approve"), mission: Mission }).strict(),
+  ]).parse(raw);
+  const mission = change.action === "approve" ? change.mission :
+    change.action === "draft" ? change.draft.mission : null;
+  if (mission && !careerPaths.some(p => p.id === mission.pathId)) throw new AppError("invalid","Unknown direction.");
+  const { client, user } = await requireIdentitySession(viewer);
+  const values = change.action === "approve" ? {
+    active_path_id: change.mission.pathId, qualification: change.mission.qualification,
+    engagement: change.mission.engagement, cities: [...new Set(change.mission.cities)],
+    remote_ok: change.mission.remoteOk, start_from: change.mission.startFrom,
+    min_monthly_mad: change.mission.minMonthlyMad, mission_approved_at: new Date().toISOString(),
+    mission_draft: null,
+  } : { mission_draft: change.action === "draft" ? change.draft : null };
+  databaseFailure((await client.from("profiles").upsert({ user_id: user.id, ...values },
+    { onConflict: "user_id", defaultToNull: false })).error);
 }

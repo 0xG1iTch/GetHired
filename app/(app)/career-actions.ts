@@ -11,6 +11,6 @@ export async function recordChoice(_message:string,form:FormData){
     {action:"goal",goal:skill?{skill,targetDay:form.get("targetDay")||null}:null};
   try{await changeCareer(viewer,change)}
   catch{return "Unable to save. Check the details and try again."}
-  revalidatePath("/applications");revalidatePath("/plan");revalidatePath("/opportunities","layout");
+  revalidatePath("/applications");revalidatePath("/plan");revalidatePath("/agent"); revalidatePath("/opportunities","layout");
   return "Saved";
 }

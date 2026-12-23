@@ -19,6 +19,10 @@
 
 ---
 
+### Current delivery choice
+
+For the hackathon, use the [mission and briefing design](system-design.md#mission-and-briefing-design-for-the-next-release). The primary screen composes existing career reads and guided actions on demand. Background jobs, saved chat transcripts and a separate orchestration service are unnecessary for this slice. The [implementation plan](implementation-plan.md) distinguishes existing modules from proposed data changes.
+
 ## 2. System overview (informative)
 
 One Next.js application holds pages, the streaming chat route and authenticated actions. A single shared service layer holds all business logic. UI controls and agent tools call the same functions.

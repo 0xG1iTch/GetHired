@@ -43,10 +43,13 @@ export async function listJobs(viewer: Viewer, scope?: "42" | "morocco") {
   ]);
   databaseFailure(rows.error); databaseFailure(intra.error);
   const byId = new Map(policies.map(s => [s.id, s]));
-  return (rows.data ?? []).map(parseJobRow).filter(job => {
+  const available = (rows.data ?? []).map(parseJobRow).filter(job => {
     const policy = byId.get(job.sourceId);
     return (!scope || policy?.scope === scope) && canReadJob(job, policy, !!intra.data);
   });
+  // SRC-34: the labelled fallback catalogue must not compete with available live records.
+  const live = available.filter(job => !job.isFictional);
+  return live.length ? live : available;
 }
 // Import callers must be verified reviewers; catalogue input cannot grant its own permissions.
 export async function importJobCatalogue(viewer: Viewer, rawJobs: unknown[]) {

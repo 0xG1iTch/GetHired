@@ -1,3 +1,5 @@
+import { education } from "@/lib/education";
+import { getPreferences } from "@/services/preferences";
 import {Tracker} from "@/components/profile/tracker";
 import {readCareer} from "@/services/career";
 import Link from "next/link";
@@ -15,15 +17,16 @@ import { requireViewer } from "../../viewer";
 export default async function RolePage({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ back?: string }> }) {
   const viewer = await requireViewer(); const { jobId } = await params;
   const back = (await searchParams).back;
-  const backHref = back?.startsWith("/opportunities?") && !back.includes("\\") ? back : "/opportunities";
+  const backHref = back === "/agent" ? back : back?.startsWith("/opportunities?") && !back.includes("\\") ? back : "/opportunities";
   let match;
   try { match = await matching.explainMatch(viewer, jobId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
   const [rows, policies, { stories, practice, unavailable }] = await Promise.all([evidence.listEvidence(viewer), sourcePolicies(viewer),
     prepareRole(viewer, match)]);
   const entry = (await readCareer(viewer)).applications.find(a=>a.jobId===jobId);
+  const rule = education(match.job.educationText,(await getPreferences(viewer)).qualification);
   const source = policies.find(p => p.id === match.job.sourceId);
   return <>
-    <Link href={backHref} className="text-primary underline">Back to shortlist</Link>
+    <Link href={backHref} className="text-primary underline">{backHref === "/agent" ? "Back to career agent" : "Back to shortlist"}</Link>
     <PageContext selected={{ kind: "job", id: jobId }} visibleJobIds={[]} />
     <PageHeader title={match.job.title}>{match.job.isFictional ? "Fictional demo listing · " : ""}Fit {match.fit.toFixed(1)} / 100. This is not a hiring probability.</PageHeader>
     <Tracker key={jobId} jobId={jobId} entry={entry}/>
@@ -31,7 +34,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       <section className="rounded-lg border p-5"><h2 className="text-2xl font-semibold">Employer asks</h2>
         <p className="mt-3">Required skills: {match.job.requiredSkills.join(", ") || "Not specified"}</p>
         <p>Tasks: {match.job.tasks.join(", ") || "Not specified"}</p>
-        {match.job.educationText && <p className="mt-3">Needs confirmation: {match.job.educationText}</p>}
+        <p className="mt-3">{rule.reason} · {match.job.educationText ?? "Check with the employer if unsure."}</p>
         <p className="mt-3 text-sm text-muted-foreground">Source: {source?.attribution ?? match.job.sourceId}. Last checked {match.job.lastCheckedAt.slice(0, 10)}.</p>
         {match.job.isFictional ? <p className="mt-3">This is a demo listing, so there is nothing to apply to.</p>
           : <a href={match.job.applyUrl} rel="noreferrer" target="_blank" className="mt-3 inline-block text-primary underline">View listing and apply on employer site</a>}
@@ -46,7 +49,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <OthersEncountered stories={unavailable ? null : stories} placements={[match.placement]} isFictional={match.job.isFictional} />
         <Link href={`/companies/${encodeURIComponent(match.job.companyId)}`} className="mt-3 inline-block text-primary underline">Everything students shared about this company</Link>
       </div>
-      <section className="rounded-lg border p-5">
+      <section id="practice" className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Practise for this role</h2>
         <PracticeCard jobId={jobId} approvedIds={stories.map(s => s.id)}>
           <p>{practice.action}</p><p>{practice.why}</p>
