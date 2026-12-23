@@ -19,10 +19,10 @@ export function interpret(text: string) {
     : /\b(prep|prepare|practise|practice|interview prep)\b/.test(q) ? "prepare"
     : /\bcompare\b/.test(q) ? "compare"
     : ordinal || /\b(explain|gaps?|missing|this role|why)\b/.test(q) ? "explain"
-    : /\b(paths?|career direction)\b/.test(q) ? "paths"
+    : /\b(paths?|career direction|which direction|what direction)\b/.test(q) ? "paths"
     : /\b(jobs?|roles?|openings|internships?|shortlist|fit only)\b/.test(q) ? "find"
     : /\b(skills?|evidence|projects?)\b/.test(q) ? "profile" : null;
-  return { action, ordinal, fitOnly: q.includes("fit only"), scope: /\b42\b/.test(q) ? "42" as const : /morocco|moroccan/.test(q) ? "morocco" as const : undefined };
+  return { action, ordinal, fitOnly: q.includes("fit only"), scope: /\b42(.s)? (network|intra|offers?|jobs?|roles?|openings?|internships?)\b|\b(from|on|in) (the )?42\b/.test(q) ? "42" as const : /morocco|moroccan/.test(q) ? "morocco" as const : undefined };
 }
 
 export function guidedResponse(viewer: Viewer, context: ChatContext, text: string, signal: AbortSignal, reason = "") {

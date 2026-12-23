@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AppError } from "@/lib/contracts";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageContext } from "@/components/chat/page-context";
+import { PlacementLine } from "@/components/opportunities/placement-line";
 import { matching } from "@/services/matching";
 import { evidence } from "@/services/evidence";
 import { prepareRole } from "@/services/preparation";
@@ -30,7 +31,8 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <p>Tasks: {match.job.tasks.join(", ") || "Not specified"}</p>
         {match.job.educationText && <p className="mt-3">Needs confirmation: {match.job.educationText}</p>}
         <p className="mt-3 text-sm text-muted-foreground">Source: {source?.attribution ?? match.job.sourceId}. Last checked {match.job.lastCheckedAt.slice(0, 10)}.</p>
-        <a href={match.job.applyUrl} rel="noreferrer" target="_blank" className="mt-3 inline-block text-primary underline">{match.job.isFictional ? "View fictional source" : "View listing and apply on employer site"}</a>
+        {match.job.isFictional ? <p className="mt-3">This is a demo listing, so there is nothing to apply to.</p>
+          : <a href={match.job.applyUrl} rel="noreferrer" target="_blank" className="mt-3 inline-block text-primary underline">View listing and apply on employer site</a>}
       </section>
       <section className="rounded-lg border p-5"><h2 className="text-2xl font-semibold">You can show</h2>
         {!match.met.length && <p className="mt-3">No confirmed matching skills yet.</p>}
@@ -39,7 +41,8 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <Link href="/profile" className="mt-3 inline-block text-primary underline">Review your evidence</Link>
       </section>
       <section className="rounded-lg border p-5"><h2 className="text-2xl font-semibold">Others encountered</h2>
-        {!stories.length && <p className="mt-3">{unavailable ? "Community stories are temporarily unavailable." : "Limited shared history"}</p>}
+        <div className="mt-3"><PlacementLine match={match} /></div>
+        {!stories.length && (unavailable || match.placement.visible) && <p>{unavailable ? "Community stories are temporarily unavailable." : "Stories: limited shared history"}</p>}
         {stories.length > 0 && <RefreshOnReturn />}
         {stories.map(s => <article id={`story-${s.id}`} key={s.id} className="mt-4 border-t pt-3"><p className="text-sm text-muted-foreground">{match.job.isFictional ? "Fictional example" : "Community report"} · {s.year} · {s.kind} · revision {s.revision}</p><ReportableStory id={s.id}><StoryText story={s} /><p className="mt-2 text-sm">Source: approved story {s.id}. Individual experience is not an employer requirement.</p></ReportableStory></article>)}
       </section>

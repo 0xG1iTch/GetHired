@@ -57,7 +57,8 @@ export function EvidenceManager({ projects, evidence, skills }: Props) {
                 <p className="font-medium">{project.name}</p>
                 <p className="text-xs text-muted-foreground">Source: {project.source}</p>
               </div>
-              <Button
+              {/* Only GitHub projects have source files the AI can read. */}
+              {project.source === "github" ? <Button
                 type="button"
                 variant="outline"
                 size="sm"
@@ -66,7 +67,7 @@ export function EvidenceManager({ projects, evidence, skills }: Props) {
               >
                 <SparklesIcon data-icon="inline-start" />
                 Suggest skills (AI)
-              </Button>
+              </Button> : <a href="#manual-heading" className="text-sm text-primary underline">Add a skill by hand</a>}
             </li>
           ))}
         </ul>

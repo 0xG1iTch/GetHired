@@ -28,6 +28,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <Link href="/profile/import" className="text-primary underline">Import public GitHub repositories</Link>
         <Link href="/experiences/new" className="text-primary underline">Add an experience</Link>
       </div>
+      {!rows.some((row) => row.status === "confirmed") && <p className="mt-6 rounded-lg border border-primary p-5"><strong>Start here:</strong> {projects.length ? "pick one project you know well, then " : "add a project, then "}<a href="#manual-heading" className="text-primary underline">add a skill</a> it shows. Your fit scores change right away.</p>}
       <ManualProjectForm />
       <EvidenceManager projects={projects} evidence={rows} skills={getAllowedSkillList()} />
     </>
