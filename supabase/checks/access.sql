@@ -347,12 +347,54 @@ begin
 end $$;
 reset role;
 
+-- Daily AI limits: 10 questions each, 3 extractions, 100 for the app, testers apart (ARCH-74).
+delete from public.ai_usage; delete from public.ai_days; delete from public.ai_testers;
+set local role authenticated;
+do $$
+begin
+  perform pg_temp.act_as('a');
+  for n in 1..10 loop assert public.take_ai_turn('question'), 'question ' || n; end loop;
+  assert not public.take_ai_turn('question'), 'the eleventh question is refused';
+  for n in 1..3 loop assert public.take_ai_turn('extraction'), 'extraction ' || n; end loop;
+  assert not public.take_ai_turn('extraction'), 'the fourth extraction is refused';
+  perform pg_temp.act_as('b');
+  assert public.take_ai_turn('question'), 'each student has their own limit';
+end $$;
+select pg_temp.refused('select 1 from public.' || t) from unnest(array['ai_usage', 'ai_days', 'ai_testers']) t;
+reset role;
+do $$ begin
+  assert (select used from public.ai_days) = 14, 'refused questions do not use the app total';
+  assert (select day from public.ai_days) = (now() at time zone 'Africa/Casablanca')::date, 'the day is today in Morocco';
+  update public.ai_days set used = 100;
+  insert into public.ai_testers values ('00000000-0000-4000-8000-00000000000c');
+end $$;
+set local role authenticated;
+do $$
+begin
+  perform pg_temp.act_as('b');
+  assert not public.take_ai_turn('question'), 'the app total stops everyone';
+  perform pg_temp.act_as('c');
+  for n in 1..40 loop assert public.take_ai_turn('question'), 'tester question ' || n; end loop;
+  assert not public.take_ai_turn('question'), 'testers have a limit too';
+end $$;
+reset role;
+update public.ai_usage set day = day - 1;
+update public.ai_days set day = day - 1;
+set local role authenticated;
+do $$ begin
+  perform pg_temp.act_as('a');
+  assert public.take_ai_turn('question'), 'a new day starts again';
+end $$;
+reset role;
+
 -- Signed out: nothing at all.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
-    'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports']) t;
+    'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
+    'ai_usage', 'ai_days', 'ai_testers']) t;
+select pg_temp.refused($q$select public.take_ai_turn('question')$q$);
 select pg_temp.refused($q$select * from public.career_placements(array['check-count'], 'backend')$q$);
 select pg_temp.refused($q$select public.submit_story('00000000-0000-4000-8000-0000000000e2', '{}')$q$);
 select pg_temp.refused($q$select public.review_story('00000000-0000-4000-8000-0000000000f1', true)$q$);

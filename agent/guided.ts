@@ -25,7 +25,7 @@ export function interpret(text: string) {
   return { action, ordinal, fitOnly: q.includes("fit only"), scope: /\b42\b/.test(q) ? "42" as const : /morocco|moroccan/.test(q) ? "morocco" as const : undefined };
 }
 
-export function guidedResponse(viewer: Viewer, context: ChatContext, text: string, signal: AbortSignal) {
+export function guidedResponse(viewer: Viewer, context: ChatContext, text: string, signal: AbortSignal, reason = "") {
   const tools = createReadTools(viewer, context);
   const plan = interpret(text);
   const abort = AbortSignal.any([signal, AbortSignal.timeout(AGENT_TIMEOUT_MS)]);
@@ -59,7 +59,7 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
         }
       }
       const options = { toolCallId: crypto.randomUUID(), messages: [], context: {}, abortSignal: abort };
-      say("Guided mode · using your saved data without AI.");
+      say(`${reason} Guided mode · using your saved data without AI.`.trim());
       const topic = plan.action;
       if (topic === "tracking" || topic === "memory" || topic === "learning" || topic === "updates") {
         const career = await bounded(readCareer(viewer, plan.scope));
