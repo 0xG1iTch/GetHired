@@ -14,7 +14,7 @@ import { CompanyLogo } from "@/components/companies/logo";
 import { OthersEncountered } from "@/components/stories/others-encountered";
 import { day } from "@/lib/day";
 import { community } from "@/services/community";
-import { companyCards } from "@/services/companies";
+import { companyCards, myCompanies } from "@/services/companies";
 import { liveOffers } from "@/services/jobs";
 import { companyPlacements, matching } from "@/services/matching";
 import { requireViewer } from "../../viewer";
@@ -22,19 +22,21 @@ import { requireViewer } from "../../viewer";
 export const metadata: Metadata = { title: "Company" };
 
 // Y5. Facts and approved stories, never a rating (PROD-11).
-export default async function CompanyPage({ params, searchParams }: { params: Promise<{ companyId: string }>; searchParams: Promise<{ field?: string | string[] }> }) {
+export default async function CompanyPage({ params, searchParams }: { params: Promise<{ companyId: string }>; searchParams: Promise<{ field?: string | string[]; known?: string }> }) {
   const viewer = await requireViewer();
   const { companyId } = await params;
-  const field = Field.safeParse((await searchParams).field).data;
+  const { field: wanted, known } = await searchParams;
+  const field = Field.safeParse(wanted).data;
   let company;
   try { company = await community.getCompany(viewer, companyId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
-  const [stories, placements, openings, offers, [facts]] = await Promise.all([
+  const [stories, placements, openings, offers, [facts], mine] = await Promise.all([
     community.getExperiences(viewer, company.id, field).catch(() => null),
     companyPlacements(viewer, company, field ? [field] : Field.options),
     matching.findOpenings(viewer),
     company.isFictional ? [] : liveOffers(viewer),
-    companyCards(viewer, [company.id]),
+    companyCards(viewer, [company.id]), myCompanies(viewer),
   ]);
+  const own = mine.find((c) => c.id === company.id && c.status !== "published");
   const roles = openings.filter((m) => m.job.companyId === company.id && (!field || m.job.field === field));
   // Someone aiming at this company sees everything it has open, also outside their own preferences.
   const more = offers.filter((job) => job.companyId === company.id && (!field || job.field === field) && !roles.some((m) => m.job.id === job.id));
@@ -45,6 +47,9 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       <PageContext selected={{ kind: "company", id: company.id }} visibleJobIds={roles.slice(0, 50).map((m) => m.job.id)} label={company.name} />
       <div className="mt-4 flex items-center gap-4">{!company.isFictional && <CompanyLogo name={company.name} logo={facts?.logo} />}<div className="min-w-0">
         <PageHeader title={company.name}>{company.isFictional ? "Fictional demo company." : facts?.about ?? "We only know this company's name so far."}</PageHeader></div></div>
+      {known && <p role="status" className="mb-4">We already have this company, so we opened its page instead of making a copy.</p>}
+      {own && <Note title={own.status === "waiting" ? "Waiting for a reviewer" : "Not shared"}>{own.reason ? `The reviewer's reason: ${own.reason}. ` : ""}You added this company. Only you see it for now.</Note>}
+      {!company.isFictional && !facts?.checkedOn && !own && <p className="mb-6"><Link href={`/companies/new?name=${encodeURIComponent(company.name)}`} className={link}>Tell us more about it</Link></p>}
       {facts?.checkedOn && <section aria-label="Facts" className="mb-6 rounded-lg border p-5">
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr]">
           <dt className="text-muted-foreground">Sector</dt><dd>{facts.sector}</dd>
