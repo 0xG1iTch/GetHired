@@ -22,6 +22,7 @@ export const ServerEnvSchema = z
     MODEL_BASE_URL: OptionalHttpUrl,
     MODEL_NAME: OptionalText,
     MODEL_API_KEY: OptionalText,
+    MODEL_REASONING_EFFORT: z.preprocess(blankToUndefined, z.enum(["none", "minimal", "low", "medium", "high", "xhigh", "max"]).optional()),
   })
   .superRefine((env, ctx) => {
     if (!!env.SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID !== !!env.SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET) {
