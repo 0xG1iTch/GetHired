@@ -201,6 +201,7 @@ Never cut: RLS, consent and withdrawal, the tie-break, sources on every answer, 
 | | Live 42 offers: yes or no | S3 |
 | | Model and provider | S3 |
 | 22 Dec | Judging focus: idea, real problem, AI, startup-grade system (section above) | Aymane |
+| 23 Dec | Job list says why a role fits and what to do next; companies are sorted for the student, no rating. Preferred skills, languages, length, contact requests and connects stay out. Details: [docs/scoring-and-network.md](docs/scoring-and-network.md) | proposed by Aymane, final when Mohamed approves |
 | | Submission format, and whether judges read the repository | ? |
 
 ## Local implementation checkpoint — Mohamed, 23 Dec

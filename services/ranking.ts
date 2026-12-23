@@ -114,3 +114,30 @@ export function rankMatches(matches: Match[], opts: { fitOnly?: boolean } = {}):
       a.job.id.localeCompare(b.job.id), // last resort, so equal jobs never swap between calls
   );
 }
+
+export type NextSkill = { skill: string; jobIds: string[] };
+
+/**
+ * The skills or tasks that would lift this student's five best openings most, each with the listings that ask for it.
+ * It scores the same jobs again with one more confirmed skill, so the advice can never disagree with the ranking.
+ */
+export function nextSkills(matches: Match[], student: Student, limit = 3): NextSkill[] {
+  const usable = matches.filter((m) => m.eligibility === "eligible" && !m.insufficientDetail && m.parts.path !== 0);
+  const best = usable.toSorted((a, b) => b.fit - a.fit || a.job.id.localeCompare(b.job.id)).slice(0, 5);
+  const shown = confirmedBySkill(student.evidence);
+  const asks = (job: Job) => [...job.requiredSkills, ...job.tasks];
+  const candidates = [...new Set(best.flatMap((m) => asks(m.job)))].filter((skill) => !shown.has(skill));
+  return candidates
+    .map((skill) => {
+      const extra: Evidence = { id: "next", projectId: "next", skill, claim: "", sourceRef: "", status: "confirmed" };
+      const richer = { ...student, evidence: [...student.evidence, extra] };
+      return {
+        skill,
+        jobIds: usable.filter((m) => asks(m.job).includes(skill)).map((m) => m.job.id),
+        gain: best.reduce((sum, m) => sum + fitScore(scoreParts(m.job, richer)) - m.fit, 0),
+      };
+    })
+    .toSorted((a, b) => b.gain - a.gain || b.jobIds.length - a.jobIds.length || a.skill.localeCompare(b.skill))
+    .slice(0, limit)
+    .map(({ skill, jobIds }) => ({ skill, jobIds }));
+}
