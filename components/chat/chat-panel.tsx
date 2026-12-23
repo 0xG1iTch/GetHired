@@ -49,6 +49,9 @@ function sourceLinks(output: unknown): { href: string; label: string }[] {
 function friendlyError(error: Error): string {
   const message = error.message;
   if (message.includes("stale-context")) return "That list changed. Refresh your opportunities and choose again.";
+  if (message.includes("daily-limit")) {
+    return "Today's AI questions are used up. Guided questions still work, such as “Help me get hired” or “Compare the first two roles”.";
+  }
   if (message.includes("model-unavailable") || message.includes("isn't configured")) {
     return "Try a guided question such as “Help me get hired” or “Compare the first two roles”.";
   }

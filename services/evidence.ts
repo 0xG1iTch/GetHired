@@ -7,6 +7,7 @@ import rawPaths from "@/fixtures/paths.json";
 import { AppError, CareerPath, Evidence, type EvidenceService, type Viewer } from "@/lib/contracts";
 import { projectSourceForExtraction } from "./projects";
 import { createModelFromEnv } from "@/lib/model";
+import { takeAiTurn } from "./ai-limits";
 
 const canonicalPaths = z.array(CareerPath).min(1).parse(rawPaths);
 const canonicalSkills: ReadonlySet<string> = new Set(
@@ -172,6 +173,7 @@ export const evidence: EvidenceService = {
     const { client, user } = await ownedProject(viewer, projectId);
     const source = await projectSourceForExtraction(viewer, projectId);
     if (!source.files.length) throw new AppError("model-unavailable", "No readable source files found. Add skills by hand.");
+    if (!await takeAiTurn(viewer, "extraction")) throw new AppError("invalid", "You have used today's AI skill suggestions. Add skills by hand, or try again tomorrow.");
     const result = await extractSkillsWithModel({ projectId, ...source });
     if (!result.accepted.length) return [];
     // Ignore conflicts: a retry must never replace a student's confirmed/rejected decision.

@@ -243,7 +243,7 @@ What a real launch needs, and why this design gets there without a rewrite. This
 | Nobody has shared a story yet | Matching works from projects and listings alone; stories only improve it. Start with alumni of one campus | First users |
 | Someone posts a fake story | Review before publishing, reports hide it, a 42 account proves a student, not a job | Trusted reviewers per campus, once one reviewer can't keep up |
 | Where jobs come from legally | One permission record per source; no scraping | Each signed partner or 42 agreement adds one connector |
-| AI cost and outages | Ranking uses no AI; the chat has step and time limits; provider changes by configuration | Per-user daily limit before opening to a campus |
+| AI cost and outages | Ranking uses no AI; the chat has step, time and daily limits, then falls back to guided steps; provider changes by configuration | Daily limits per student and for the whole app are in place (`take_ai_turn`). Raise them with the budget |
 | More users | Stateless app, one Postgres | Scheduled imports first, then a queue, then read replicas, each when measured |
 | Other schools | 42 campuses share the same login and projects | After one campus uses it weekly |
 | Is the ranking right? | Weights are guesses, and we say so | Tune with real outcomes students report |

@@ -4,6 +4,7 @@ import { notices } from "@/agent/career-brief";
 import { z } from "zod";
 import { createCareerAgent } from "@/agent/career-agent";
 import { createModelFromEnv } from "@/lib/model";
+import { takeAiTurn } from "@/services/ai-limits";
 import { AGENT_TIMEOUT_MS } from "@/agent/tools";
 import { validatedContext } from "@/services/agent-reads";
 import { guidedResponse, interpret } from "@/agent/guided";
@@ -32,6 +33,26 @@ function problem(status: number, code: string, title: string, detail: string) {
       },
     },
   );
+}
+
+// The provider's first answer decides: an error before any output (no credit, bad key, outage) can still become guided steps.
+async function started(stream: ReadableStream<UIMessageChunk>): Promise<ReadableStream<UIMessageChunk> | null> {
+  const reader = stream.getReader();
+  const head: UIMessageChunk[] = [];
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done || value.type === "error") return null;
+    head.push(value);
+    if (value.type !== "start" && value.type !== "start-step") break;
+  }
+  return new ReadableStream({
+    start(controller) { for (const chunk of head) controller.enqueue(chunk); },
+    async pull(controller) {
+      const { value, done } = await reader.read();
+      if (done) controller.close(); else controller.enqueue(value);
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
 }
 
 export async function POST(req: Request) {
@@ -94,14 +115,21 @@ export async function POST(req: Request) {
       parts: m.parts.filter((part): part is { type: "text"; text: string } => !!part && typeof part === "object" && "type" in part && part.type === "text" && "text" in part && typeof part.text === "string"),
     }));
     if (!messages.length || !messages.at(-1)?.parts.length) return problem(400, "invalid", "Invalid message", "Send a text message.");
+    // ARCH-25, ARCH-E15: without AI, a question the guided steps know still gets an answer.
+    const withoutAi = (code: "daily-limit" | "model-unavailable", reason: string) => intent.action
+      ? guidedResponse(viewer, context, question, req.signal, reason)
+      : problem(code === "daily-limit" ? 429 : 502, code, "Assistant unavailable", reason);
+    if (!await takeAiTurn(viewer, "question")) return withoutAi("daily-limit", "Today's AI questions are used up.");
     const agent = createCareerAgent({ model, viewer, context, question });
-    const stream = await createAgentUIStream({
+    const stream = await started(await createAgentUIStream({
       agent,
       uiMessages: messages,
       onError: () => "The assistant could not complete this request. Try again.",
       abortSignal: req.signal,
       timeout: AGENT_TIMEOUT_MS,
-    });
+    }));
+    if (!stream && !req.signal.aborted) return withoutAi("model-unavailable", "The AI isn't answering right now.");
+    if (!stream) return new Response(null, { status: 499 });
     const note = intent.action === "find" || intent.action === "plan"
       ? notices(viewer, intent.scope).catch(() => "") : "";
     return createUIMessageStreamResponse({

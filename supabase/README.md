@@ -15,6 +15,9 @@ erDiagram
   stories ||--o{ story_versions : "redacted as"
   story_versions ||--o{ story_reports : "reported in"
   reviewers
+  ai_usage
+  ai_days
+  ai_testers
 ```
 
 `profiles`, `provider_identities`, `projects`, `evidence`, `experiences`, `stories` and `reviewers` belong to a signed-in user (`auth.users`).
@@ -31,6 +34,7 @@ erDiagram
 | A2, A7 ranking | Aymane | `evidence`, `jobs`, `profiles` | |
 | Y2, Y3 companies, counts | Aymane | `companies`, `company_aliases`, `experiences` | Counts come from the `career_placements` function, which returns only groups of 3 or more and leaves out fictional companies and `reviewed = false`: a reviewer confirms them first (ARCH-E6). Demo companies are counted in `services/matching.ts` instead: their fictional people plus the viewer's own consented record. Deleting an experience removes its consent and its story by cascade. Only students with a linked 42 account count. Known employers are seeded; a name a student types waits for `review_company`, which confirms it, joins it to a known company or refuses it |
 | Y4 stories | Aymane | `stories`, `story_versions`, `story_reports` | Students only write drafts. Send, approve and withdraw are the functions `submit_story`, `review_story` and `withdraw_story`; a trigger hides a reported story. Reviewers are added by hand in `reviewers`, and nobody can approve their own story. A refusal carries a reason only the author reads. One student can send 5 reports a day, because each one hides a story at once |
+| AI limits | Aymane | `ai_usage`, `ai_days`, `ai_testers` | Only the function `take_ai_turn` counts. Testers (us and the demo account) are added by hand in `ai_testers`: 40 questions a day instead of 10 |
 
 ## Rules
 
