@@ -11,6 +11,7 @@ import { sourcePolicies } from "@/services/jobs";
 import { viewer, projects, evidence as rows, matches, companies, stories, pathSuggestions } from "@/fixtures/demo";
 import { SourcePolicy } from "@/lib/contracts";
 import { agentEvaluations, injectionText } from "@/fixtures/agent-evals";
+vi.mock("@/services/preferences", () => ({ getPreferences: async () => ({ pathId:"backend", preferences:{ engagement:"internship", cities:[], remoteOk:false, startFrom:null, minMonthlyMad:null } }) }));
 vi.mock("@/services/jobs", () => ({ sourcePolicies: vi.fn() }));
 test("M6: at least 18/20 real-model prompts and all embedded-instruction cases pass", async () => {
   const model = createModelFromEnv();

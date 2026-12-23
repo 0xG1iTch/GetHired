@@ -1,5 +1,6 @@
 // Streaming chat endpoint for the read-only GetHired assistant (M1, ARCH-23 to ARCH-33, ARCH-68, ARCH-71).
-import { createAgentUIStreamResponse } from "ai";
+import { createAgentUIStream, createUIMessageStreamResponse, type UIMessageChunk } from "ai";
+import { notices } from "@/agent/career-brief";
 import { z } from "zod";
 import { createCareerAgent } from "@/agent/career-agent";
 import { createModelFromEnv } from "@/lib/model";
@@ -58,6 +59,9 @@ export async function POST(req: Request) {
   if (!input.success || last?.role !== "user") return problem(400, "invalid", "Invalid message", "Send one text question.");
   const question = input.data[0].text;
   const intent = interpret(question);
+  if (["tracking","memory","learning","updates"].includes(intent.action ?? "")) {
+    return guidedResponse(viewer, { selected:null, visibleJobIds:[] }, question, req.signal);
+  }
   let model;
   try {
     model = createModelFromEnv();
@@ -91,13 +95,31 @@ export async function POST(req: Request) {
     }));
     if (!messages.length || !messages.at(-1)?.parts.length) return problem(400, "invalid", "Invalid message", "Send a text message.");
     const agent = createCareerAgent({ model, viewer, context, question });
-    return await createAgentUIStreamResponse({
+    const stream = await createAgentUIStream({
       agent,
       uiMessages: messages,
       onError: () => "The assistant could not complete this request. Try again.",
       abortSignal: req.signal,
       timeout: AGENT_TIMEOUT_MS,
-      headers: { "Cache-Control": "no-store" },
+    });
+    const note = intent.action === "find" || intent.action === "plan"
+      ? notices(viewer, intent.scope).catch(() => "") : "";
+    return createUIMessageStreamResponse({
+      headers: { "Cache-Control": "private, no-store" },
+      stream: stream.pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
+        async transform(chunk, controller) {
+          if (chunk.type === "finish" && !req.signal.aborted) {
+            const delta = await note;
+            if (delta) {
+              const id = crypto.randomUUID();
+              controller.enqueue({ type:"text-start", id });
+              controller.enqueue({ type:"text-delta", id, delta:"\n" + delta });
+              controller.enqueue({ type:"text-end", id });
+            }
+          }
+          controller.enqueue(chunk);
+        },
+      })),
     });
   } catch (error) {
     if (error instanceof AppError && ["not-found", "invalid"].includes(error.code)) {

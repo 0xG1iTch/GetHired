@@ -1,6 +1,7 @@
 // M5, ARCH-20/23/28/30: shared read guards; tools cannot elevate permissions.
 import { AppError, ChatContext, Company, Match, PublicStory, type SourcePolicy, type Viewer } from "@/lib/contracts";
 import { z } from "zod";
+import { suggestNextSkills } from "./recommendations";
 import { matching } from "./matching";
 import { community } from "./community";
 import { identity } from "./identity";
@@ -57,7 +58,11 @@ export async function modelOpenings(viewer: Viewer, opts: { scope?: "42" | "moro
   const ids = new Set(visible.filter(m => policies.some(p => p.id === m.job.sourceId && p.allow.sendToModel)).map(m => m.job.companyId));
   const names = new Map<string,string>();
   await Promise.allSettled([...ids].map(async id => names.set(id, (await community.getCompany(viewer, id)).name)));
-  return { openings: await Promise.all(visible.map(m => modelMatch(viewer, m, policies, names))) };
+  const allowed = visible.filter(m => policies.some(p => p.id === m.job.sourceId && p.allow.sendToModel));
+  const nextSkills = allowed.length ? await suggestNextSkills(viewer, allowed).catch(() => null) : [];
+  const companies = [...Map.groupBy(allowed, m => m.job.companyId)].map(([companyId, roles]) =>
+    ({ companyId, name: names.get(companyId), bestJobId: roles[0].job.id, isFictional: roles[0].job.isFictional }));
+  return { openings: await Promise.all(visible.map(m => modelMatch(viewer, m, policies, names))), nextSkills, companies };
 }
 export async function modelExplanation(viewer: Viewer, ref: JobReference, context: ChatContext) {
   return modelMatch(viewer, await matching.explainMatch(viewer, resolveJobReference(ref, context)));

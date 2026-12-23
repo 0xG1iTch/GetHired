@@ -56,3 +56,36 @@ Use Node 24 and Docker. The ignored `.env.local` holds the local provider settin
 - The model uses `MODEL_BASE_URL`, `MODEL_NAME` and `MODEL_API_KEY`. Use a compatible API base with tool calling and structured output. Set the spending limit at the provider. Run `pnpm test:agent:live` to evaluate the configured model on fictional inputs. This uses provider quota.
 
 After filling in the GitHub settings, restart local Auth with `npx --yes supabase@3.7.0 stop` then run `make`. The startup script enables GitHub only when both values exist. Check the printed port against the registered 42 callback. The private development files take precedence over hosted keys in local development. Local Supabase security checks run against the real schema and roll back their test data. The 14 fictional catalogue records were loaded only in the local database. Fresh databases need the catalogue provisioned separately.
+
+## Career workflows on mohamed/agent-career-workflows
+
+Backend extension to M1, M5, A7 and S3. Apply the migrations through 20261223160000 before starting the branch. Aymane should review the new migration and coordinate Y3 with the existing career_placements RPC. The existing seven tools stay read-only. The frontend and shared lib/contracts.ts signatures are unchanged.
+
+- Ask "What should I learn next?" for up to three weekly exercises. Saved, applied and interview targets influence the plan. Confirmed evidence retires a goal from practice.
+- Ask "What do you remember?" for saved choices. No transcript storage. The private guided responses bypass inference, even with a model configured.
+- Ask "What's new?" for eligible unseen roles and companies. Shortlist and career plan responses also surface a match and due reminders. This is an in-app check on request. No scheduled emails or background notifications. Unseen means no explicit acknowledgement or decision for that listing.
+- Ask "Show my applications" for stages, follow-up dates and practice for the earliest available interview. Dates use UTC. A missing or filtered role retains its private stage without listing content.
+- The model receives company order and suggested skills only for model-permitted jobs. Live placements are computed on demand from consenting, started work at reviewed real companies, with three distinct people required per field. Fictional matches keep separate fixtures.
+
+### Frontend handoff
+
+GET /api/career returns goal, goalMet, path, preferences, plan, recommendations, companies, dismissed job IDs, applications and practice. POST /api/career accepts one explicit same-origin JSON change per request. Use the authenticated session and APP_URL origin. Refresh after a successful write. Never call these changes from a model tool. Replace placeholders below with UUIDs returned by the app.
+
+```json
+{"action":"goal","goal":{"skill":"sql","targetDay":"2027-01-10"}}
+{"action":"goal","goal":null}
+{"action":"track","decision":{"jobId":"<job UUID>","stage":"interview","followUp":"2027-01-05"}}
+{"action":"acknowledge","jobIds":["<job UUID>"]}
+{"action":"forget","jobId":"<job UUID>"}
+{"action":"consent","experienceId":"<experience UUID>","enabled":true}
+```
+
+Goals use a canonical skill and nullable targetDay. Track replaces one current decision. Stages are seen, dismissed, saved, applied, interview, offer, accepted, rejected and withdrawn. Only saved, applied, interview and offer accept a non-null followUp. Acknowledge leaves existing decisions alone. Forget removes the decision. Consent affects only aggregate sharing and never publishes a story. No application is submitted externally.
+
+### Live integration limits and tests
+
+Keep FORTYTWO_OFFERS_ENABLED=false until 42 confirms student-specific access, OAuth scope, pagination, storage, retention and redisplay rights. A reviewed non-fictional source named intra-offers with scope 42, finite retention and retrieve, display, store and rank grants must exist. Import reviewed catalogue rows with the numeric 42 offer ID as the external ID. On successful linking, the optional adapter reads up to five pages of 100 IDs from /v2/offers using the student's temporary token. Only matching reviewed catalogue entries become readable for 15 minutes. Reconnect to refresh. No provider text is auto-imported. Unknown IDs, failed calls and missing policy leave listings unavailable. Recheck against real provider responses before enabling. The existing project import remains usable independently.
+
+- Run pnpm check. Run tests/career-privacy.sql against local Supabase with psql -v ON_ERROR_STOP=1. Its fictional rows roll back.
+- Start pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3278 with the local stack, then run node scripts/check-career.mjs. It creates and deletes a fictional local user. It exercises two sessions, consent changes, evidence re-ranking, interview tracking and guided chat.
+- Live checks still required with real credentials include GitHub sign-in/import, 42 linking and offers, streaming and structured extraction, pnpm test:agent:live (18/20 including all three injection cases), and deployed T01–T16. No deployment or live-model pass is implied.

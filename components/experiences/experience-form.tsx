@@ -97,7 +97,7 @@ export function ExperienceForm({ companies, thisYear }: { companies: Company[]; 
               </span>
             </label>
           )}
-          <p className="text-sm text-muted-foreground sm:col-span-2">Saved privately: other students can&apos;t see it, and it isn&apos;t counted anywhere.</p>
+          <p className="text-sm text-muted-foreground sm:col-span-2">Saved privately: other students can&apos;t see it, and it isn&apos;t counted unless you turn that on later in My experiences.</p>
           <Button type="submit" size="lg" className="h-11 w-fit px-5" disabled={pending}>{pending ? "Saving…" : "Save privately"}</Button>
           {state && <p role="alert" className="sm:col-span-2">{state.message}</p>}
         </div>

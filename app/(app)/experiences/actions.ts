@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AppError } from "@/lib/contracts";
+import { changeCareer } from "@/services/career-actions";
 import { saveExperience } from "@/services/experiences";
 import { identity } from "@/services/identity";
 
@@ -22,4 +23,12 @@ export async function saveExperienceAction(_previous: { message: string } | null
   } catch (e) { return { message: e instanceof AppError ? e.message : "Could not save. Try again." }; }
   revalidatePath("/experiences");
   redirect("/profile?saved=experience");
+}
+
+// Y3. Consent is its own explicit choice, and turning it off is as easy as turning it on (UX-24, UX-26).
+export async function setCountedAction(form: FormData) {
+  const viewer = await identity.getViewer();
+  if (!viewer) redirect("/sign-in");
+  await changeCareer(viewer, { action: "consent", experienceId: form.get("experienceId"), enabled: form.get("enabled") === "true" });
+  revalidatePath("/experiences"); revalidatePath("/companies"); revalidatePath("/opportunities", "layout");
 }

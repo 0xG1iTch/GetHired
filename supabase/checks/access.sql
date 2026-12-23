@@ -12,13 +12,16 @@ insert into public.projects (id, user_id, source, name)
   values ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-00000000000a', 'manual', 'A''s project');
 insert into public.evidence (user_id, project_id, skill, claim, source_ref)
   values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a1', 'http', 'Fictional', 'student-reported');
-insert into public.sources (id, name, scope, allow_display, permission_ref, attribution, reviewed_on, is_fictional) values
-  ('check-42', 'Check', '42', true, 'check', 'check', current_date, true),
-  ('check-morocco', 'Check', 'morocco', true, 'check', 'check', current_date, true),
-  ('check-hidden', 'Check', 'morocco', false, 'check', 'check', current_date, true);
+insert into public.sources (id, name, scope, allow_retrieve, allow_store, allow_display, permission_ref, attribution, reviewed_on, is_fictional) values
+  ('check-42', 'Check', '42', true, true, true, 'check', 'check', current_date, false),
+  ('check-morocco', 'Check', 'morocco', true, true, true, 'check', 'check', current_date, true),
+  ('check-hidden', 'Check', 'morocco', true, true, false, 'check', 'check', current_date, true);
 insert into public.jobs (source_id, external_id, company_id, title, field, engagement, posted_on, last_checked_at, apply_url, is_fictional)
-  select id, 'check', 'check', id, 'backend', 'internship', current_date, now(), 'https://example.com', true
+  select id, 'check', 'check', id, 'backend', 'internship', current_date, now(), 'https://example.com', is_fictional
   from public.sources where id like 'check-%';
+-- Only A's own 42 account gave access to the 42 job.
+insert into public.intra_offer_access (user_id, job_id, valid_until)
+  select '00000000-0000-4000-8000-00000000000a', id, now() + interval '1 hour' from public.jobs where source_id = 'check-42';
 -- C is a reviewer. A has one approved and one submitted version of a story.
 insert into public.reviewers (user_id) values ('00000000-0000-4000-8000-00000000000c');
 insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
@@ -125,10 +128,57 @@ do $$ begin
   assert (select count(*) from public.story_versions where company_id = 'check') = 0, 'no story survives its experience';
 end $$;
 
+-- Y3 placement count: distinct consenting people who started work, shown from 3 (ARCH-49 to 53, ARCH-E6).
+-- A (two contracts) and B always count. Only C changes, so "hidden" below means C did not count.
+insert into public.companies (id, name, reviewed) values ('check-count', 'Check Count', true);
+insert into public.experiences (user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome, aggregate_consent)
+  select ('00000000-0000-4000-8000-00000000000' || who)::uuid, 'check-count', 'backend', engagement, 'Check',
+    extract(year from current_date), 'work', true, 'started', who <> 'c'
+  from (values ('a', 'internship'), ('a', 'job'), ('b', 'job'), ('c', 'job')) people (who, engagement);
+create function pg_temp.shown() returns bigint language sql as
+  $$ select contributors from public.career_placements(array['check-count'], 'backend') $$;
+create function pg_temp.shown_after(change text) returns bigint language plpgsql as $$
+begin
+  execute 'update public.experiences set ' || change || $q$ where company_id = 'check-count' and user_id = '00000000-0000-4000-8000-00000000000c'$q$;
+  return pg_temp.shown();
+end $$;
+do $$
+declare this_year int := extract(year from current_date);
+begin
+  assert pg_temp.shown() is null, '2 people stay hidden, and A''s two contracts count once';
+  assert pg_temp.shown_after('aggregate_consent = true') = 3, '3 consenting people show';
+  assert pg_temp.shown_after($q$kind = 'application', started_work = false, outcome = 'rejected'$q$) is null, 'an interview doesn''t count';
+  assert pg_temp.shown_after($q$kind = 'work', outcome = 'offer-not-started'$q$) is null, 'an unstarted offer doesn''t count';
+  assert pg_temp.shown_after($q$started_work = true, outcome = 'started'$q$) = 3, 'started work counts';
+  assert pg_temp.shown_after($q$field = 'frontend'$q$) is null, 'another field doesn''t count';
+  assert pg_temp.shown_after($q$field = 'backend', year = $q$ || this_year - 2) = 3, 'two years ago counts';
+  assert pg_temp.shown_after('year = ' || this_year - 3) is null, 'three years ago doesn''t';
+  assert pg_temp.shown_after('currently_working = true') = 3, 'unless they still work there';
+  update public.companies set reviewed = false where id = 'check-count';
+  assert pg_temp.shown() is null, 'an unreviewed company has no count';
+  update public.companies set reviewed = true, is_fictional = true where id = 'check-count';
+  assert pg_temp.shown() is null, 'a fictional company has no real count';
+  update public.companies set is_fictional = false where id = 'check-count';
+end $$;
+-- C, signed in, turns consent off and on again, and only for C.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+do $$
+declare changed int;
+begin
+  assert pg_temp.shown() = 3, 'C sees the number, not the people';
+  update public.experiences set aggregate_consent = false where company_id = 'check-count';
+  get diagnostics changed = row_count;
+  assert changed = 1, 'C changes only C''s own consent';
+  assert pg_temp.shown() is null, 'removing consent hides the count again';
+end $$;
+reset role;
+
 -- Signed out: nothing at all.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports']) t;
+select pg_temp.refused($q$select * from public.career_placements(array['check-count'], 'backend')$q$);
 rollback;

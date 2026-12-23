@@ -16,6 +16,7 @@ export const ServerEnvSchema = z
     SUPABASE_SECRET_KEY: OptionalText,
     SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID: OptionalText,
     SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET: OptionalText,
+    FORTYTWO_OFFERS_ENABLED: z.preprocess(blankToUndefined, z.enum(["true","false"]).optional()),
     FORTYTWO_CLIENT_ID: OptionalText,
     FORTYTWO_CLIENT_SECRET: OptionalText,
     MODEL_BASE_URL: OptionalHttpUrl,

@@ -23,7 +23,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <PageHeader title="My profile">
         Your projects and the skills they show. Only the ones you confirm are used.
       </PageHeader>
-      {saved === "experience" && <p role="status" className="mb-4">Experience saved. Only you can see it, under My experiences.</p>}
+      {saved === "experience" && <p role="status" className="mb-4">Experience saved. Only you can see it, under <Link href="/experiences" className="text-primary underline">My experiences</Link>. If you worked there, you can choose to be counted.</p>}
       <div className="flex flex-wrap gap-4">
         <Link href="/profile/import" className="text-primary underline">Import public GitHub repositories</Link>
         <Link href="/experiences/new" className="text-primary underline">Add an experience</Link>

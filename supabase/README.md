@@ -29,7 +29,7 @@ erDiagram
 | A5 jobs | Mohamed | `sources`, `jobs` | Create the source and the company first. Check `allow_store` in code before saving |
 | A6, M4 paths | Mohamed | `profiles` | Paths themselves live in `fixtures/` |
 | A2, A7 ranking | Aymane | `evidence`, `jobs`, `profiles` | |
-| Y2, Y3 companies, counts | Aymane | `companies`, `company_aliases`, `experiences` | Counts run on the server and stay hidden below 3. Leave out companies with `reviewed = false`: a reviewer confirms them first (ARCH-E6) |
+| Y2, Y3 companies, counts | Aymane | `companies`, `company_aliases`, `experiences` | Counts come from the `career_placements` function, which returns only groups of 3 or more and leaves out fictional companies and `reviewed = false`: a reviewer confirms them first (ARCH-E6) |
 | Y4 stories | Aymane | `stories`, `story_versions`, `story_reports` | Approve, hide after a report and withdraw run on the server |
 
 ## Rules

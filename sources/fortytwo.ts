@@ -14,7 +14,7 @@ export function normalizeIntraProfile(raw: unknown) {
         url: `https://projects.intra.42.fr/projects/${encodeURIComponent(p.project.slug)}` }])).values()],
   };
 }
-export async function fetchIntraProfile(input: { code: string; verifier: string; clientId: string; clientSecret: string; redirectUri: string }) {
+export async function fetchIntraProfile(input: { code: string; verifier: string; clientId: string; clientSecret: string; redirectUri: string }, onVerified?: (profile: ReturnType<typeof normalizeIntraProfile>, token: string) => Promise<void>) {
   const response = await fetch("https://api.intra.42.fr/oauth/token", { method: "POST", cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(10_000), headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "authorization_code", client_id: input.clientId,
@@ -25,5 +25,7 @@ export async function fetchIntraProfile(input: { code: string; verifier: string;
   const profile = await fetch("https://api.intra.42.fr/v2/me", { cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(10_000), headers: { Authorization: `Bearer ${token.access_token}` } });
   if (!profile.ok) throw new AppError("provider-unavailable", "42 projects could not be loaded. Reconnect to retry.");
-  return normalizeIntraProfile(await profile.json());
+  const normalized = normalizeIntraProfile(await profile.json());
+  await onVerified?.(normalized, token.access_token);
+  return normalized;
 }
