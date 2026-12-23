@@ -26,7 +26,7 @@ test("A4 importing selected public repositories twice is idempotent and keeps ot
   await importRepositories(viewer, ["fictional", "fictional"]); await importRepositories(viewer, ["fictional"]);
   expect(projects.size).toBe(2);
   expect(getPublicRepository).toHaveBeenCalledTimes(2);
-  expect([...projects.values()]).toContainEqual({ user_id: viewer.userId, source: "github", external_id: "5", name: "fictional", url: "https://github.com/student/fictional" });
+  expect([...projects.values()]).toContainEqual({ user_id: viewer.userId, source: "github", external_id: "5", name: "fictional", url: "https://github.com/student/fictional", archived: false });
 });
 test("A4 validates selection and doesn't persist partial results on provider failure", async () => {
   await expect(importRepositories(viewer, ["../private"])).rejects.toThrow();
@@ -50,13 +50,33 @@ test("A4 lists only the authenticated GitHub account with bounded pagination", a
   await expect(availableRepositories(viewer, 0)).rejects.toMatchObject({ code: "invalid" });
 });
 
+const chosenGithub = (ids: string[], rpc: unknown) => {
+  const source = vi.fn(async () => ({ data: ids.map(external_id => ({ external_id })), error: null }));
+  const owner = vi.fn(() => ({ eq: source }));
+  vi.mocked(importClient).mockReturnValue({ rpc, from: () => ({ select: () => ({ eq: owner }) }) } as never);
+  return { owner, source };
+};
+
+test("ARCH-15 a student who chose nothing gets nothing imported at sign-in", async () => {
+  const rpc = vi.fn();
+  const { owner, source } = chosenGithub([], rpc);
+  vi.mocked(requireIdentitySession).mockResolvedValue({ user: { id: viewer.userId, identities: [
+    { provider: "github", identity_data: { user_name: "student", provider_id: "42" } },
+  ] } } as never);
+  expect(await refreshGithubProjects(viewer)).toBe(0);
+  expect(owner).toHaveBeenCalledWith("user_id", viewer.userId);
+  expect(source).toHaveBeenCalledWith("source", "github");
+  expect(allPublicRepositories).not.toHaveBeenCalled();
+  expect(rpc).not.toHaveBeenCalled();
+});
+
 test("A4 refresh binds the repository snapshot to the verified Supabase identity", async () => {
   const rpc = vi.fn().mockResolvedValue({ error:null });
-  vi.mocked(importClient).mockReturnValue({rpc} as never);
+  chosenGithub(["5"], rpc);
   vi.mocked(requireIdentitySession).mockResolvedValue({user:{id:viewer.userId,identities:[
     {provider:"github",identity_data:{user_name:"student",provider_id:"42"}},
   ]}} as never);
-  vi.mocked(allPublicRepositories).mockResolvedValueOnce([repo]);
+  vi.mocked(allPublicRepositories).mockResolvedValueOnce([repo, { ...repo, id: 6, name: "not-chosen" }]);
   expect(await refreshGithubProjects(viewer)).toBe(1);
   expect(allPublicRepositories).toHaveBeenCalledWith("student","42",undefined);
   expect(rpc).toHaveBeenCalledWith("sync_public_repositories",{

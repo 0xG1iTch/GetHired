@@ -59,6 +59,8 @@ jobs:
         run: docker exec -i "$(docker ps --quiet --filter name=supabase_db)" psql -U postgres -v ON_ERROR_STOP=1 < supabase/checks/access.sql
       - name: Goals, applications and counts stay private
         run: docker exec -i "$(docker ps --quiet --filter name=supabase_db)" psql -U postgres -v ON_ERROR_STOP=1 < tests/career-privacy.sql
+      - name: Project refresh stays with its owner
+        run: docker exec -i "$(docker ps --quiet --filter name=supabase_db)" psql -U postgres -v ON_ERROR_STOP=1 < tests/project-sync.sql
 
   image:
     name: Container starts and is healthy

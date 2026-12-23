@@ -117,7 +117,7 @@ test("local Docker OAuth opens the host API in the browser and preserves the cal
   } });
 });
 
-test.each([false,true])("GitHub OAuth syncs automatically and preserves sign-in on import failure (%s)", async failed => {
+test.each([false,true])("GitHub OAuth refreshes chosen repositories and preserves sign-in on import failure (%s)", async failed => {
   const user = { id:"student", identities:[{ provider:"github", id:"12", identity_data:{ user_name:"fictional" } }] };
   auth.setSession.mockResolvedValueOnce({ data:{user}, error:null });
   if (failed) vi.mocked(syncGithubProjects).mockRejectedValueOnce(new Error("rate limit"));

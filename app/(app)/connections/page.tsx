@@ -6,6 +6,7 @@ import type { Connection } from "@/lib/contracts";
 import { ConnectionRow } from "@/components/shell/connection-row";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
+import { listMyExperiences } from "@/services/experiences";
 import { identity } from "@/services/identity";
 import { requireViewer } from "../viewer";
 
@@ -16,16 +17,17 @@ const connectHref: Record<Connection["provider"], string | null> = { github: "/a
 export default async function ConnectionsPage({ searchParams }: { searchParams: Promise<{ intra?: string; github?: string }> }) {
   const { intra, github } = await searchParams;
   const viewer = await requireViewer();
-  const connections = await identity.listConnections(viewer);
+  const [connections, experiences] = await Promise.all([identity.listConnections(viewer), listMyExperiences(viewer)]);
   return (
     <>
       <PageHeader title="Connections">
         Each account works on its own. If one fails, the other keeps working and your projects stay.
       </PageHeader>
       {github === "retry" && <p role="alert">GitHub could not refresh your repositories. Your existing projects are safe. Retry below.</p>}
-      {github && /^\d+$/.test(github) && <p role="status">Public GitHub repositories synced: {github}.</p>}
+      {github && /^[1-9]\d*$/.test(github) && <p role="status">Your chosen GitHub repositories are up to date.</p>}
       {intra && <p role={intra === "failed" || intra === "unavailable" ? "alert" : "status"} className="mb-4">{intra === "connected" ? "42 linked. Validated 42cursus projects synced. Review them on your profile." : intra === "disconnected" ? "42 disconnected. Its confirmed evidence needs review." : "42 could not connect. Your existing projects are safe. Try connecting again."}</p>}
       <div className="mb-5 flex flex-wrap gap-4">
+        <Link href="/profile/import" className="text-primary underline">Choose GitHub repositories</Link>
         {connections.some(c => c.provider === "github" && c.status === "connected") && <RefreshGithub />}
         {connections.some(c => c.provider === "42" && c.status === "connected") && <a href="/api/connect/42" className="text-primary underline">Refresh 42cursus projects</a>}
         {connections.some(c => c.provider === "42" && c.status === "connected") && <form action={disconnectIntraAction}><button className="text-primary underline">Disconnect 42</button></form>}
@@ -36,7 +38,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         ))}
       </ul>
       <Button asChild variant="outline" size="lg" className="mt-8 h-11 px-5">
-        <Link href="/profile">Continue to my profile</Link>
+        {experiences.length ? <Link href="/profile">Continue to my profile</Link> : <Link href="/experiences/new">Continue</Link>}
       </Button>
       <details className="mt-12 border-t pt-5">
         <summary className="w-fit cursor-pointer py-2 underline">Delete my account</summary>
