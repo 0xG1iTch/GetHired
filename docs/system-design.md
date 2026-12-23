@@ -146,7 +146,7 @@ The one structural rule: **screens and agent tools call the same functions in `s
 | `provider_identities` | provider, provider user ID, login, status. Unique on (provider, provider user ID) | owner | server |
 | `projects` | imported or manual projects | owner | server |
 | `evidence` | skill, claim, source, status | owner | owner |
-| `companies`, `company_aliases` | canonical companies | any signed-in user | server |
+| `companies`, `company_aliases` | canonical companies, and new ones a student named (`reviewed = false`) | reviewed: any signed-in user; unreviewed: only students with their own experience there | server |
 | `experiences` | private record, `aggregate_consent` | owner | owner |
 | `stories` | author, the experience it tells, raw draft. Deleting the experience deletes the story | owner | owner |
 | `story_versions` | redacted text, status, revision | owner; reviewers once submitted; everyone signed in when approved | server |

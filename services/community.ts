@@ -1,5 +1,6 @@
 // Public reads for M2/M5. Placement and legacy practice fixtures remain for Y3/Y6.
-import { Company, PublicStory } from "@/lib/contracts";
+import { PublicStory } from "@/lib/contracts";
+import { companyColumns, parseCompany } from "./companies";
 import { requireIdentitySession, databaseFailure } from "./identity/session";
 import { matches, placements, practice, stories } from "@/fixtures/demo";
 import { AppError, type CommunityService } from "@/lib/contracts";
@@ -7,12 +8,11 @@ import { AppError, type CommunityService } from "@/lib/contracts";
 export const community: CommunityService = {
   getCompany: async (viewer, companyId) => {
     const { client } = await requireIdentitySession(viewer);
-    const { data, error } = await client.from("companies").select("id,name,is_fictional,company_aliases(alias)")
+    const { data, error } = await client.from("companies").select(companyColumns)
       .eq("id", companyId).maybeSingle();
     databaseFailure(error);
     if (!data) throw new AppError("not-found", "Company not available");
-    return Company.parse({ id: data.id, name: data.name, isFictional: data.is_fictional,
-      aliases: data.company_aliases.map((a: {alias:string}) => a.alias) });
+    return parseCompany(data);
   },
   getPlacementSummaries: async (companyIds, field) =>
     companyIds.map((companyId) => placements.find((p) => p.companyId === companyId && p.field === field) ?? { visible: false, companyId, field }),

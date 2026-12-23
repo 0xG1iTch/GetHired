@@ -21,9 +21,9 @@ export const evidence = z.array(Evidence).parse([
 ]);
 
 export const companies = z.array(Company).parse([
-  { id: "atlas-labs", name: "Atlas Labs", aliases: [], isFictional: true },
-  { id: "cedar-tech", name: "Cedar Tech", aliases: [], isFictional: true },
-  { id: "north-stack", name: "North Stack", aliases: [], isFictional: true },
+  { id: "atlas-labs", name: "Atlas Labs", aliases: ["atlas"], isFictional: true },
+  { id: "cedar-tech", name: "Cedar Tech", aliases: ["cedar"], isFictional: true },
+  { id: "north-stack", name: "North Stack", aliases: ["northstack"], isFictional: true },
 ]);
 
 export const placements = z.array(PlacementSummary).parse([
