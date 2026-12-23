@@ -1,10 +1,23 @@
-// Public reads for M2/M5. The practice fixtures remain until Y6.
-import { PlacementSummary, PublicStory } from "@/lib/contracts";
+// Public reads for M2/M5: companies, counts, approved stories and practice.
+import { PlacementSummary, PublicStory, type Company, type Viewer } from "@/lib/contracts";
 import { companyColumns, parseCompany } from "./companies";
 import { getSessionClient } from "./identity/client";
 import { requireIdentitySession, databaseFailure } from "./identity/session";
-import { matches, practice, stories } from "@/fixtures/demo";
+import { personalPractice } from "./practice";
 import { AppError, type CommunityService } from "@/lib/contracts";
+
+/** Companies with at least one published story, so a story is findable even where nobody is hiring. */
+export async function companiesWithStories(viewer: Viewer): Promise<Company[]> {
+  const { client } = await requireIdentitySession(viewer);
+  // shortcut: reads up to 1000 approved stories, move the grouping into Postgres beyond that.
+  const { data, error } = await client.from("story_versions").select("company_id").eq("status", "approved");
+  databaseFailure(error);
+  const ids = [...new Set((data ?? []).map((r) => r.company_id as string))];
+  if (!ids.length) return [];
+  const found = await client.from("companies").select(companyColumns).in("id", ids).order("name");
+  databaseFailure(found.error);
+  return (found.data ?? []).map(parseCompany);
+}
 
 export const community: CommunityService = {
   getCompany: async (viewer, companyId) => {
@@ -36,10 +49,5 @@ export const community: CommunityService = {
     return (data ?? []).map(row => PublicStory.parse({ ...row, companyId: row.company_id,
       applicationRoute: row.application_route, assessmentFormat: row.assessment_format }));
   },
-  suggestPractice: async (_viewer, jobId) => {
-    const found = matches.find((m) => m.job.id === jobId);
-    if (!found) throw new AppError("not-found", "Job not available");
-    if (stories.some((s) => s.companyId === found.job.companyId)) return practice;
-    return { action: `Practise ${found.missing[0]}.`, why: "The listing asks for it.", sources: [{ kind: "job", id: jobId }] };
-  },
+  suggestPractice: async (viewer, jobId) => (await personalPractice(viewer, jobId)).practice,
 };

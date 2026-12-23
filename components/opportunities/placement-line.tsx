@@ -1,8 +1,8 @@
-import type { Match } from "@/lib/contracts";
+import type { Job, Match } from "@/lib/contracts";
 import { fieldLabels } from "@/lib/experience";
 
 /** The same count, in the same words, on the list, Companies and the job page. Demo people never read as real ones (PROD-06). */
-export function PlacementLine({ match: { job, placement } }: { match: Match }) {
+export function PlacementLine({ match: { job, placement } }: { match: { job: Pick<Job, "field" | "isFictional">; placement: Match["placement"] } }) {
   const field = fieldLabels[job.field];
   return (
     <p className="text-muted-foreground">

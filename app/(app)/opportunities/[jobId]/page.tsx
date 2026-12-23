@@ -3,14 +3,12 @@ import { notFound } from "next/navigation";
 import { AppError } from "@/lib/contracts";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageContext } from "@/components/chat/page-context";
-import { PlacementLine } from "@/components/opportunities/placement-line";
 import { matching } from "@/services/matching";
 import { evidence } from "@/services/evidence";
 import { prepareRole } from "@/services/preparation";
 import { sourcePolicies } from "@/services/jobs";
-import { ReportableStory } from "@/components/stories/reportable-story";
-import { StoryText } from "@/components/stories/story-text";
-import { RefreshOnReturn } from "@/components/shell/refresh-on-return";
+import { OthersEncountered } from "@/components/stories/others-encountered";
+import { PracticeCard } from "@/components/opportunities/practice-card";
 import { requireViewer } from "../../viewer";
 export default async function RolePage({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ back?: string }> }) {
   const viewer = await requireViewer(); const { jobId } = await params;
@@ -40,18 +38,18 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <p className="mt-3">Gaps: {match.missing.join(", ") || "No listed required skills missing"}</p>
         <Link href="/profile" className="mt-3 inline-block text-primary underline">Review your evidence</Link>
       </section>
-      <section className="rounded-lg border p-5"><h2 className="text-2xl font-semibold">Others encountered</h2>
-        <div className="mt-3"><PlacementLine match={match} /></div>
-        {!stories.length && (unavailable || match.placement.visible) && <p>{unavailable ? "Community stories are temporarily unavailable." : "Stories: limited shared history"}</p>}
-        {stories.length > 0 && <RefreshOnReturn />}
-        {stories.map(s => <article id={`story-${s.id}`} key={s.id} className="mt-4 border-t pt-3"><p className="text-sm text-muted-foreground">{match.job.isFictional ? "Fictional example" : "Community report"} · {s.year} · {s.kind} · revision {s.revision}</p><ReportableStory id={s.id}><StoryText story={s} /><p className="mt-2 text-sm">Source: approved story {s.id}. Individual experience is not an employer requirement.</p></ReportableStory></article>)}
-      </section>
+      <div>
+        <OthersEncountered stories={unavailable ? null : stories} placements={[match.placement]} isFictional={match.job.isFictional} />
+        <Link href={`/companies/${encodeURIComponent(match.job.companyId)}`} className="mt-3 inline-block text-primary underline">Everything students shared about this company</Link>
+      </div>
       <section className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Practise for this role</h2>
-        <p className="mt-3">{practice.action}</p><p>{practice.why}</p>
-        {practice.communityTip && <p>Others encountered “{practice.communityTip.theme}”. Treat this as an example, not a requirement.</p>}
-        <p>Source: {source?.attribution ?? match.job.sourceId}</p>
-        {practice.sources.filter(s => s.kind === "story").map(s => <a key={s.id} className="underline" href={s.href}>Read the approved story</a>)}
+        <PracticeCard jobId={jobId} approvedIds={stories.map(s => s.id)}>
+          <p>{practice.action}</p><p>{practice.why}</p>
+          {practice.communityTip && <p>Others encountered “{practice.communityTip.theme}”. Treat this as an example, not a requirement.</p>}
+          <p className="text-sm text-muted-foreground">Source: {source?.attribution ?? match.job.sourceId}</p>
+          {practice.sources.filter(s => s.kind === "story").map(s => <a key={s.id} className="w-fit text-primary underline" href={`#story-${encodeURIComponent(s.id)}`}>Read the approved story</a>)}
+        </PracticeCard>
       </section>
     </div>
   </>;
