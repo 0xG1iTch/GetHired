@@ -4,9 +4,9 @@ import {useRef, useState, type PointerEvent} from "react";
 import {Campus} from "./campus";
 
 const points = [
-  {x:268,y:123,name:"Projects",note:"webserv · You built an HTTP server."},
-  {x:488,y:280,name:"Skills",note:"HTTP · You confirmed writing the request parser."},
-  {x:199,y:287,name:"Job matches",note:"Backend Intern · Show how you handled malformed requests."},
+  {x:268,y:123,name:"Projects",note:"Choose work from GitHub or your 42 cursus."},
+  {x:488,y:280,name:"Skills",note:"Confirm what you personally built."},
+  {x:199,y:287,name:"Job matches",note:"Compare requirements with your experience."},
 ];
 
 export function Drawing(){
