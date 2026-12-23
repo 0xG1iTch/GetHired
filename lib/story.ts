@@ -9,7 +9,8 @@ export const refusalReasons = ["It names or identifies someone", "It shares a co
 
 // ARCH-58. Names can't be caught by a pattern: the author confirms, then a reviewer reads the text.
 const contact = /https?:|www\.|(^|\s)@\w|\w\.(com|ma|fr)\b|\S@\S|(\+|\b0)\d[\d .-]{7,}\d/i;
-const text = (max: number) => z.string().trim().min(2).max(max).refine((v) => !contact.test(v), "Remove links, emails, @names and phone numbers.");
+export const hasContact = (v: string) => contact.test(v);
+const text = (max: number) => z.string().trim().min(2).max(max).refine((v) => !hasContact(v), "Remove links, emails, @names and phone numbers.");
 export const StoryInput = z.strictObject({
   applicationRoute: z.enum(storyRoutes).nullable(),
   stages: z.array(z.enum(storyStages)).max(storyStages.length),

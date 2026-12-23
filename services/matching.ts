@@ -1,5 +1,5 @@
 // A7 integration for Mohamed's M2/M4: keep Aymane's pure ranking algorithm unchanged.
-import { AppError, type Job, type Match, type MatchingService, type PlacementSummary } from "@/lib/contracts";
+import { AppError, type Company, type Field, type Job, type Match, type MatchingService, type PlacementSummary, type Viewer } from "@/lib/contracts";
 import { suggestPaths, careerPaths } from "./paths";
 import { evidence } from "./evidence";
 import { community } from "./community";
@@ -10,11 +10,20 @@ import { listMyExperiences, type MyExperience } from "./experiences";
 import { demoPeople } from "@/fixtures/demo";
 
 /** A demo company counts its fictional people plus the viewer's own consented record, never another student's (TASKS.md, "Demo data"). */
-function demoPlacement({ companyId, field }: Job, mine: MyExperience[]): PlacementSummary {
+function demoPlacement({ companyId, field }: Pick<Job, "companyId" | "field">, mine: MyExperience[]): PlacementSummary {
   const me = mine.some(e => e.companyId === companyId && e.field === field && e.aggregateConsent && e.startedWork
     && (e.currentlyWorking || e.year >= new Date().getFullYear() - 2));
   const count = (demoPeople[`${companyId}/${field}`] ?? 0) + (me ? 1 : 0);
   return count >= 3 ? { visible: true, companyId, field, count } : { visible: false, companyId, field };
+}
+
+/** The company page's counts, by the same rules as the ranking. No overall total, so nothing can be found by subtraction (ARCH-52). */
+export async function companyPlacements(viewer: Viewer, { id: companyId, isFictional }: Company, fields: Field[]): Promise<PlacementSummary[]> {
+  if (isFictional) {
+    const mine = await listMyExperiences(viewer).catch(() => []);
+    return fields.map(field => demoPlacement({ companyId, field }, mine));
+  }
+  return (await Promise.all(fields.map(field => community.getPlacementSummaries([companyId], field).catch(() => [])))).flat();
 }
 
 export const matching: MatchingService = {
