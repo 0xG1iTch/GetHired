@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { fieldLabels, outcomeLabels } from "@/lib/experience";
-import { listCompaniesToReview } from "@/services/companies";
 import { listMyExperiences } from "@/services/experiences";
-import { listStoriesToReview } from "@/services/stories";
 import { requireViewer } from "../viewer";
 import { deleteExperienceAction, setCountedAction } from "./actions";
 
@@ -20,17 +19,16 @@ const storyMessages: Record<string, string> = {
 // Owner: Aymane. Y2 records, Y3 consent switch, Y4 stories.
 export default async function ExperiencesPage({ searchParams }: { searchParams: Promise<{ story?: string }> }) {
   const viewer = await requireViewer();
-  const [experiences, { story: result }, waiting] = await Promise.all([listMyExperiences(viewer), searchParams,
-    viewer.isReviewer ? Promise.all([listStoriesToReview(viewer), listCompaniesToReview(viewer)]) : []]);
+  const [experiences, { story: result }] = await Promise.all([listMyExperiences(viewer), searchParams]);
   return (
     <>
       <PageHeader title="My experiences">Your interviews, internships and jobs. Only you can see this page.</PageHeader>
       {result && storyMessages[result] && <p role="status" className="mb-4">{storyMessages[result]}</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
         <Button asChild size="lg" className="h-11 px-5"><Link href="/experiences/new">Add an experience</Link></Button>
-        {viewer.isReviewer && <Link href="/review" className="text-primary underline">Review ({waiting.flat().length} waiting)</Link>}
+        <Link href="/stories" className="text-primary underline">Read other students&apos; stories</Link>
       </div>
-      {!experiences.length && <p className="rounded-lg border p-6">Nothing saved yet. Adding one is optional.</p>}
+      {!experiences.length && <Note title="Nothing saved yet">Add a place you worked, or a company where you applied or interviewed. It stays private, and you decide later whether to share its story.</Note>}
       <ul className="divide-y border-y empty:hidden">
         {experiences.map((e) => (
           <li key={e.id} className="flex flex-col gap-1 py-5">

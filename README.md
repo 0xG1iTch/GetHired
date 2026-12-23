@@ -15,13 +15,14 @@ Students can resume a draft, approve a mission and optionally share a completed 
 
 - **Profile:** choose GitHub repositories, connect 42, and confirm the skills you used yourself.
 - **Live offers:** real internships and jobs in Morocco, ranked for you. The list shows which of your projects support each role and what is missing.
+- **Add an offer:** paste an offer you found elsewhere, and the AI fills in the form for you to check. It stays private, or a reviewer checks it and every student sees it.
 - **Companies:** what real employers in Morocco do, where they recruit and what they have open. Also how many 1337 students worked there, shown only from 3 people who agreed, and stories reviewed before anyone reads them.
 - **Preparation:** one practice task per role, written by AI from the listing and those stories, with its sources.
 - **Career agent:** answers questions about the same list. It can read, but it can't apply, publish or change anything.
 
 ## What is real and what is a demo
 
-Sign-in, the 42 and GitHub connections, ranking, counting, stories and the AI are real. The offers in **Live offers** are real: we read each one on the employer's own careers page on 23 December 2026 and added it by hand, so one can close without us knowing. Company facts come from the companies' own sites. We have no partnership with any of them, and their logos belong to them. **Everything in Demo listings is fictional**, and so are Atlas Labs, Cedar Tech and North Stack. The app labels them and never mixes them with live offers. Real companies show no numbers until students share.
+Sign-in, the 42 and GitHub connections, ranking, counting, stories and the AI are real. The offers in **Live offers** are real: we read the first ones on the employers' own careers pages on 23 December 2026, and students can add more, each checked by a reviewer. One can still close without us knowing. Company facts come from the companies' own sites. We have no partnership with any of them, and their logos belong to them. **Everything in Demo listings is fictional**, and so are Atlas Labs, Cedar Tech and North Stack. The app labels them and never mixes them with live offers. Real companies show no numbers until students share.
 
 ## How it works
 

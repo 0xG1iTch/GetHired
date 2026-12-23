@@ -98,6 +98,8 @@ Opening a role MUST preserve the shortlist position. The role shows three visual
 | UX-21 | A fit score MUST NOT be presented as a hiring probability. Missing mandatory skills MUST remain visible even on a high-scoring role. |
 | UX-22 | A role marked **Needs confirmation** MUST quote the posting's education or eligibility wording verbatim and MUST NOT appear as fully eligible. |
 | UX-23 | A listing that names no required skills MUST show "Not scored" and "Insufficient detail" outside the scored list, even when it describes tasks. A score made without a career path MUST be labelled provisional. |
+| UX-23a | A student MUST be able to add an offer from its link and text. The AI only fills in the form; the student checks every field and the company before saving. **Save for me only** and **Share with 1337 students** MUST be separate buttons, and the page MUST show whether the offer is private, waiting, shared or refused, with the reason. |
+| UX-23b | A slow page MUST show the loading route (five stops the student can open), offer a way out after 8 seconds, and keep the menu usable. |
 
 ---
 

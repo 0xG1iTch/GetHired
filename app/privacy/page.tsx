@@ -12,7 +12,7 @@ const sections: { title: string; points: string[] }[] = [
       "The basic account details GitHub sends when you sign in, such as your username and email, and your 42 login if you connect it.",
       "The names and links of the public repositories you choose, and of your finished 42 projects if you connect 42.",
       "The skills, career path, preferences, goals and applications you add.",
-      "The experiences and stories you write.",
+      "The experiences and stories you write, and the offers you add.",
       "How many times you used the AI each day, to keep the daily limit. The questions themselves are not saved.",
     ],
   },
@@ -22,14 +22,16 @@ const sections: { title: string; points: string[] }[] = [
       "Your profile, skills, goals, applications and experiences are private to you.",
       "You are counted at a company only if you press Count me. A number shows only from 3 students, and never with names.",
       "A story is public to signed-in students only after you preview it, send it and a reviewer approves it. Reviewers and readers don't see your name.",
+      "An offer you add is private to you. If you share it, a reviewer checks it first, then signed-in students see the offer but not who added it.",
       "If you type a company we don't know, a reviewer sees its name to confirm it.",
     ],
   },
   {
     title: "What the AI receives",
     points: [
-      "An outside AI service answers your questions. It gets the questions in your current chat, your confirmed and suggested skills with their project names, your career path, the type of work and cities you want, the job listings and how you fit them, and approved stories. It also turns approved stories into numbers, so they can be searched by meaning.",
+      "An outside AI service answers your questions. It gets the questions in your current chat, your confirmed and suggested skills with their project names, your career path, the type of work and cities you want, the job listings (with the facts of offers you added) and how you fit them, and approved stories. It also turns approved stories into numbers, so they can be searched by meaning.",
       "When you add a GitHub repository, it also gets short extracts from up to 8 of its public files, to suggest your skills.",
+      "If you press Read it with AI when adding an offer, it gets the text you pasted, once.",
       "Your goals, tracked applications, private experiences, degree, dates and pay are never sent to it by the app. Leave personal details out of your questions.",
       "Every section works without AI. In the career agent, tick Use guided steps without AI.",
     ],
@@ -39,12 +41,13 @@ const sections: { title: string; points: string[] }[] = [
     points: [
       "Your GitHub and 42 access keys. Each one is used while connecting, then dropped.",
       "The content of your repositories.",
+      "The job descriptions you paste. We keep only the facts you confirm.",
     ],
   },
   {
     title: "How to remove it",
     points: [
-      "In My experiences, stop being counted, withdraw a story or delete an experience. Withdrawn stories disappear at once, with the practice tips that used them.",
+      "In My experiences, stop being counted, withdraw a story or delete an experience. Open an offer you added to delete it. An offer that was already published stays, without your name; a reviewer can take it down. Withdrawn stories disappear at once, with the practice tips that used them.",
       "In Connected accounts, disconnect 42, or delete your account. Deleting removes your profile, projects, experiences, stories and counts for good.",
     ],
   },

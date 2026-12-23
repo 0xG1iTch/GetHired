@@ -36,6 +36,7 @@ function Track() {
     const url = path + (query && `?${query}`), trail = read();
     const last = trail.at(-1), before = trail.at(-2);
     if (last && pathOf(last) === path) { if (last !== url) save([...trail.slice(0, -1), url]); return; } // a filter, not a new page
+    if (last?.startsWith("/opportunities/new") && url.includes("offer=")) { save([...trail.slice(0, -1), url]); popped = null; return; } // the sent form was replaced
     if (popped === path && before && pathOf(before) === path) { opened = Math.max(0, opened - 1); save(trail.slice(0, -1)); }
     else { if (trail.length) opened++; save([...trail, url]); }
     popped = null;
@@ -46,10 +47,12 @@ function Track() {
 export function Trail() { return <Suspense><Track /></Suspense>; }
 
 function nameOf(url: string): string {
+  if (url.startsWith("/opportunities/new")) return "Add an offer";
   if (/^\/opportunities\/./.test(url)) return "the offer";
   if (/^\/companies\/./.test(url)) return "the company";
   if (url.includes("scope=demo")) return "Demo listings";
   if (url.includes("scope=42")) return "42 network";
+  if (url.includes("scope=mine")) return "Added by me";
   return sections.find(([href]) => pathOf(url) === href || url.startsWith(`${href}/`))?.[1] ?? "the last page";
 }
 

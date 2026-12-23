@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageContext } from "@/components/chat/page-context";
 import { CompanyLogo } from "@/components/companies/logo";
+import { OfferStatus, RefuseOffer } from "@/components/offers/offer-status";
 import { AskEmployer } from "@/components/opportunities/ask-employer";
 import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { PracticeCard } from "@/components/opportunities/practice-card";
@@ -16,12 +17,14 @@ import { day } from "@/lib/day";
 import { education } from "@/lib/education";
 import { fieldLabels } from "@/lib/experience";
 import { provisional } from "@/lib/fit";
+import { byStudent, SHARED_SOURCE } from "@/lib/offers";
 import { readCareer } from "@/services/career";
 import { companyCards } from "@/services/companies";
 import { evidence } from "@/services/evidence";
 import { identity } from "@/services/identity";
 import { sourcePolicies } from "@/services/jobs";
 import { matching } from "@/services/matching";
+import { mySubmissions } from "@/services/offers";
 import { getPreferences } from "@/services/preferences";
 import { prepareRole } from "@/services/preparation";
 import { roleProof } from "@/services/ranking";
@@ -33,20 +36,28 @@ function facts(job: Job) {
   const known: [string, string | null][] = [
     ["Type", job.engagement === "internship" ? "Internship" : "Job"], ["Field", fieldLabels[job.field]], ["City", place || null],
     ["Starts", job.startsOn && day(job.startsOn)], ["Pay", job.monthlyMad ? `${job.monthlyMad.toLocaleString("en-GB")} MAD a month` : null],
-    ["Closes", job.expiresOn && day(job.expiresOn)], ["Posted", day(job.postedOn)],
+    ["Closes", job.expiresOn && day(job.expiresOn)], [byStudent(job.sourceId) ? "Added" : "Posted", day(job.postedOn)],
   ];
   return { known: known.filter((f): f is [string, string] => !!f[1]), unknown: known.filter((f) => !f[1]).map(([name]) => ({ Starts: "start date", Closes: "closing date" })[name] ?? name.toLowerCase()) };
 }
 
-export default async function RolePage({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ back?: string }> }) {
+const offerMessages: Record<string, string> = {
+  saved: "Saved. It is in your applications, and only you see it.",
+  sent: "Sent to a reviewer. You can already track it and prepare for it.",
+  published: "Published in Live offers.",
+  known: "We already have this offer, so we added it to your applications instead of making a copy.",
+};
+
+export default async function RolePage({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ back?: string; offer?: string }> }) {
   const viewer = await requireViewer(); const { jobId } = await params;
-  const back = (await searchParams).back;
+  const { back, offer } = await searchParams;
   const backHref = back === "/agent" || (back?.startsWith("/opportunities?") && !back.includes("\\")) ? back : "/opportunities";
   let match;
   try { match = await matching.explainMatch(viewer, jobId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
   const { job } = match;
-  const [rows, projects, policies, [company], { stories, practice, unavailable }, career, choice] = await Promise.all([evidence.listEvidence(viewer), identity.listProjects(viewer),
-    sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer)]);
+  const [rows, projects, policies, [company], { stories, practice, unavailable }, career, choice, submissions] = await Promise.all([evidence.listEvidence(viewer), identity.listProjects(viewer),
+    sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer)]);
+  const mine = submissions.get(jobId);
   const entry = career.applications.find((a) => a.jobId === jobId);
   const rule = education(job.educationText, choice.qualification);
   const source = policies.find((p) => p.id === job.sourceId)?.attribution ?? job.sourceId;
@@ -60,6 +71,8 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     <PageContext selected={{ kind: "job", id: jobId }} visibleJobIds={[]} label={`${job.title}${company ? ` at ${company.name}` : ""}`} />
     {company && <p className="mt-3 flex items-center gap-3"><CompanyLogo name={company.name} logo={company.logo} /><Link href={companyHref} className={link}>{company.name}</Link></p>}
     <PageHeader title={job.title}>{job.isFictional ? "A fictional demo listing. There is nothing to apply to." : undefined}</PageHeader>
+    {offer && Object.hasOwn(offerMessages, offer) && <p role="status" className="mb-4">{offerMessages[offer]}</p>}
+    {mine && <div className="mb-6"><OfferStatus jobId={jobId} submission={mine} /></div>}
     <dl className="role-facts">{known.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     {unknown.length > 0 && <p className="mt-3 text-sm text-muted-foreground">The listing doesn&apos;t give: {unknown.join(", ")}.</p>}
     {!job.isFictional && <p className="mt-5"><a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer</a></p>}
@@ -112,6 +125,10 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <p className="mt-2 text-muted-foreground">Opening the offer records nothing here. Set the stage yourself, and only you can see it.</p>
         <Tracker key={jobId} jobId={jobId} entry={entry} />
       </section>
+
+      {viewer.isReviewer && job.sourceId === SHARED_SOURCE && <details className="rounded-lg border p-5"><summary className="w-fit cursor-pointer py-2 underline">Reviewer: take this offer down</summary>
+        <p className="py-2">It leaves Live offers at once and goes back to the private list of the student who added it.</p>
+        <RefuseOffer jobId={jobId} label="Take it down" /></details>}
     </div>
   </>;
 }

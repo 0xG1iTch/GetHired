@@ -11,6 +11,18 @@ export const storyColumns = "id,revision,company_id,field,engagement,year,kind,a
 export const parseStory = (row: Record<string, unknown>) => PublicStory.parse({ ...row, companyId: row.company_id,
   applicationRoute: row.application_route, assessmentFormat: row.assessment_format });
 
+export type StoryWithCompany = PublicStory & { companyName: string; isFictional: boolean };
+/** Every published story, newest first, so a student can read them without knowing the company. */
+export async function publishedStories(viewer: Viewer): Promise<StoryWithCompany[]> {
+  const { client } = await requireIdentitySession(viewer);
+  const { data, error } = await client.from("story_versions").select(`${storyColumns},companies(name,is_fictional)`).eq("status", "approved").order("year", { ascending: false }).order("id").limit(200);
+  databaseFailure(error);
+  return (data ?? []).map((row) => {
+    const { companies, ...story } = row as unknown as Record<string, unknown> & { companies: { name: string; is_fictional: boolean } };
+    return { ...parseStory(story), companyName: companies.name, isFictional: companies.is_fictional };
+  });
+}
+
 /** Companies with at least one published story, so a story is findable even where nobody is hiring. */
 export async function companiesWithStories(viewer: Viewer): Promise<Company[]> {
   const { client } = await requireIdentitySession(viewer);

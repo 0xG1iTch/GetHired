@@ -1,6 +1,6 @@
 // Honest scores, real next steps, and an agent that knows the student (ARCH-42, UX-21, UX-23, SRC-10).
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { MockLanguageModelV4 } from "ai/test";
 import { createCareerAgent } from "@/agent/career-agent";
 import { interpret } from "@/agent/guided";

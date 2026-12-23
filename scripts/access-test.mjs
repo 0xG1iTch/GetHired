@@ -48,10 +48,11 @@ try {
     profiles: [own, { min_monthly_mad: 1 }], reviewers: [own, own], ai_testers: [own, own],
     career_goals: [own, { skill: "sql" }], career_decisions: [own, { stage: "applied" }],
     story_vectors: [{ version_id: version.id }, { model: "changed" }],
+    job_submissions: [own, { status: "published" }],
     ai_usage: [own, { used: 0 }], intra_offer_access: [own, { valid_until: "2030-01-01" }],
   };
   await must(admin.from("profiles").upsert(own));
-  for (const [table, row] of [["reviewers", own], ["ai_testers", own], ["ai_usage", { ...own, day, kind: "question", used: 3 }],
+  for (const [table, row] of [["job_submissions", { ...own, job_id: job.id, status: "waiting" }], ["reviewers", own], ["ai_testers", own], ["ai_usage", { ...own, day, kind: "question", used: 3 }],
     ["story_vectors", { version_id: version.id, model: "check", embedding: JSON.stringify(Array(1536).fill(1)) }],
     ["career_goals", { ...own, skill: "http", target_day: "2027-01-01" }], ["career_decisions", { ...own, job_id: job.id, stage: "saved" }],
     ["intra_offer_access", { ...own, job_id: job.id, valid_until: "2030-01-01T00:00:00Z" }]]) await must(admin.from(table).insert(row));
@@ -85,9 +86,10 @@ try {
     }
     check(!(await db.from("ai_days").select()).data?.length, `${who} read the app's AI total`);
     for (const [name, args] of [["submit_story", { for_experience: experience.id, content: { stages: [], themes: ["B"], advice: null, applicationRoute: null, assessmentFormat: null } }],
-      ["withdraw_story", { for_experience: experience.id }], ["review_story", { version: version.id, approve: true, reason: null }], ["review_company", { company: "atlas-labs", approved_name: "changed" }],
+      ["withdraw_story", { for_experience: experience.id }], ["review_story", { version: version.id, approve: true, reason: null }], ["review_company", { company: "atlas-labs", approved_name: "changed" }], ["review_offer", { offer: job.id, approve: true, why: null }],
       ["disconnect_intra", { owner_id: a.id }], ["import_intra_projects", { owner_id: a.id, provider_id: "x", provider_login: "x", project_rows: [] }]]) await db.rpc(name, args);
     check(!(await db.rpc("companies_to_review")).data?.length, `${who} listed companies to review`);
+    check(!(await db.rpc("offers_to_review")).data?.length, `${who} listed offers to review`);
     if (who === "signed out") check(Boolean((await db.rpc("career_placements", { company_ids: ["atlas-labs"], requested_field: "backend" })).error), "signed out reached the counts");
   }
   for (const [table, [where]] of Object.entries(records)) // no change, no delete, and no copy written into A's account
