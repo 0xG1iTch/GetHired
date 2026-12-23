@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Star, starPoints } from "@/components/shell/star";
 import { Button } from "@/components/ui/button";
 
@@ -36,7 +37,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
           <p className="text-sm text-muted-foreground">Choose which public repositories to import after signing in.</p>
         </div>
         <p className="max-w-[48ch] text-sm text-muted-foreground">
-          You connect 42 Intra after signing in. Your experiences stay private unless you choose to share them.
+          You connect 42 Intra after signing in. Your experiences stay private unless you choose to share them.{" "}
+          <Link href="/privacy" className="text-primary underline">See what we keep</Link>
         </p>
       </div>
       <div className="relative isolate flex items-center overflow-hidden bg-band px-6 py-16 text-band-foreground sm:px-12 lg:px-16">

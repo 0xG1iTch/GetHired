@@ -40,7 +40,8 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
       <Button asChild variant="outline" size="lg" className="mt-8 h-11 px-5">
         {experiences.length ? <Link href="/profile">Continue to my profile</Link> : <Link href="/experiences/new">Continue</Link>}
       </Button>
-      <details className="mt-12 border-t pt-5">
+      <p className="mt-12"><Link href="/privacy" className="text-primary underline">What we keep about you, and who sees it</Link></p>
+      <details className="mt-5 border-t pt-5">
         <summary className="w-fit cursor-pointer py-2 underline">Delete my account</summary>
         <form action={deleteAccountAction} className="flex flex-col items-start gap-3 pt-2">
           <p>This deletes your profile, projects, experiences, stories and connections, and removes you from every count. You can&apos;t undo it.</p>

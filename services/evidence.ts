@@ -6,6 +6,7 @@ import { databaseFailure, requireIdentitySession } from "./identity/session";
 import rawPaths from "@/fixtures/paths.json";
 import { AppError, CareerPath, Evidence, type EvidenceService, type Viewer } from "@/lib/contracts";
 import { projectSourceForExtraction } from "./projects";
+import { logAiFailure } from "@/lib/ai-failure";
 import { createModelFromEnv } from "@/lib/model";
 import { takeAiTurn } from "./ai-limits";
 
@@ -175,7 +176,10 @@ export const evidence: EvidenceService = {
     const source = await projectSourceForExtraction(viewer, projectId);
     if (!source.files.length) throw new AppError("model-unavailable", "No readable source files found. Add skills by hand.");
     if (!await takeAiTurn(viewer, "extraction")) throw new AppError("invalid", "You have used today's AI skill suggestions. Add skills by hand, or try again tomorrow.");
-    const result = await extractSkillsWithModel({ projectId, ...source });
+    const result = await extractSkillsWithModel({ projectId, ...source }).catch((error: unknown) => {
+      logAiFailure("skill-suggestions", error);
+      throw error;
+    });
     if (!result.accepted.length) return [];
     // Ignore conflicts: a retry must never replace a student's confirmed/rejected decision.
     const { data, error } = await client.from("evidence").upsert(result.accepted.map(row => ({
