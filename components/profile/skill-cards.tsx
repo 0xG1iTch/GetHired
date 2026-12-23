@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import { CheckIcon } from "lucide-react";
-import { addByHandAction, confirmAllAction, saveSkillsAction, type ActionState } from "@/app/(app)/profile/actions";
+import { addByHandAction, confirmAllAction, removeProjectAction, saveSkillsAction, type ActionState } from "@/app/(app)/profile/actions";
 import { Button } from "@/components/ui/button";
 import { skillLabel } from "@/lib/skills";
 import type { ProjectCard } from "@/services/project-skills";
@@ -23,6 +23,18 @@ function useTicks(initial: string[]) {
   return { on, toggle, clear: () => setOn(new Set()) };
 }
 
+/** Two steps, because the skills confirmed on it go too. */
+function Remove({ id, label }: { id: string; label: string }) {
+  const [asking, setAsking] = useState(false);
+  const [state, setState] = useState<ActionState>(null);
+  const [pending, start] = useTransition();
+  if (!asking) return <button type="button" className="text-sm underline" aria-label={`Remove ${label}`} onClick={() => setAsking(true)}>Remove</button>;
+  return <span role="group" aria-label={`Remove ${label}`} className="flex flex-wrap gap-x-3 text-sm">Remove it and its skills?
+    <button type="button" className="text-destructive underline" disabled={pending} onClick={() => start(async () => setState(await removeProjectAction(id)))}>{pending ? "Removing…" : "Yes, remove"}</button>
+    <button type="button" className="underline" disabled={pending} onClick={() => setAsking(false)}>Keep it</button>
+    {state && !state.ok && <span role="alert">{state.message}</span>}</span>;
+}
+
 /** Give it a key made of its chips, so it starts again when the saved skills change. */
 export function SkillCard({ card, skills }: { card: ProjectCard; skills: string[] }) {
   const listed = (...states: string[]) => card.chips.filter(chip => states.includes(chip.state)).map(chip => chip.skill).toSorted();
@@ -38,9 +50,9 @@ export function SkillCard({ card, skills }: { card: ProjectCard; skills: string[
   return <li className="grid gap-4 rounded-lg border bg-card p-5">
     <div>
       <h3 className="text-lg font-semibold break-words">{card.name}</h3>
-      <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">{card.links.map(link => link.url
-        ? <a key={link.label} href={link.url} target="_blank" rel="noreferrer" className="underline">{link.label}</a>
-        : <span key={link.label}>{link.label}</span>)}</p>
+      <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">{card.links.map(link => <span key={link.id} className="flex flex-wrap gap-x-2">{link.url
+        ? <a href={link.url} target="_blank" rel="noreferrer" className="underline">{link.label}</a>
+        : link.label}{link.removable && <Remove id={link.id} label={link.label} />}</span>)}</p>
     </div>
     <fieldset className="grid gap-4">
       <legend className="sr-only">Skills you used in {card.name}</legend>

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { AppError } from "@/lib/contracts";
 import { generatedPath } from "@/lib/skills";
 const Repo = z.object({ id: z.number().int().positive(), name: z.string(), full_name: z.string(),
-  html_url: z.url(), private: z.boolean(), owner: z.object({ login: z.string(), id: z.number().int().positive().optional() }), default_branch: z.string() });
+  html_url: z.url(), private: z.boolean(), owner: z.object({ login: z.string(), id: z.number().int().positive().optional() }), default_branch: z.string(),
+  fork: z.boolean().optional(), pushed_at: z.string().nullish() });
 export type PublicRepo = z.infer<typeof Repo>;
 const segment = (s: string) => encodeURIComponent(s);
 async function read(path: string, signal = AbortSignal.timeout(10_000), token?: string) {
@@ -47,9 +48,9 @@ export async function getPublicRepository(login: string, name: string, owner = l
 const MAX_FILES = 8;
 /** The files worth reading first: what the project depends on, how it runs, then its main code. */
 export function filesToRead(paths: readonly string[], limit: number): string[] {
-  const order = [/(^|\/)(package\.json|requirements[^/]*\.txt)$/, /(^|\/)(dockerfile|(docker-)?compose[^/]*\.ya?ml)$/i, /(^|\/)readme[^/]*$/i,
-    /(^|\/)schema\.prisma$|\.sql$/, /(route|controller|server|service|auth|socket|main|app)[^/]*\.(c|cpp|hpp|ts|tsx|js|jsx|py|go|rs)$/i,
-    /\.(c|cpp|hpp|h|ts|tsx|js|jsx|py|go|rs)$/i, /(^|\/)makefile$/i];
+  const order = [/(^|\/)(package\.json|requirements[^/]*\.txt|pyproject\.toml|pom\.xml|build\.gradle(\.kts)?)$/, /(^|\/)(dockerfile|(docker-)?compose[^/]*\.ya?ml)$/i, /(^|\/)readme[^/]*$/i,
+    /(^|\/)schema\.prisma$|\.sql$/, /(route|controller|server|service|auth|socket|main|app)[^/]*\.(c|cpp|hpp|ts|tsx|js|jsx|py|go|rs|java|kt|php|cs)$/i,
+    /\.(c|cpp|hpp|h|ts|tsx|js|jsx|py|go|rs|java|kt|php|cs|dart)$/i, /(^|\/)makefile$/i];
   const depth = (path: string) => path.split("/").length;
   const own = paths.filter((path) => !generatedPath.test(path)).toSorted((a, b) => depth(a) - depth(b) || a.localeCompare(b));
   // At most two of a kind, so ten package files can't hide the code.

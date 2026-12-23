@@ -7,7 +7,7 @@ import { matching } from "./matching";
 import { getPreferences } from "./preferences";
 import { evidence } from "./evidence";
 import { exercise } from "./exercises";
-import { nextSkills } from "./ranking";
+import { liveFirst, nextSkills } from "./ranking";
 import { careerPaths } from "./paths";
 import { prepareRole } from "./preparation";
 
@@ -26,8 +26,10 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
   student: Parameters<typeof nextSkills>[1], today: string) {
   const byId = new Map(matches.map(m => [m.job.id, m]));
   const history = new Map(decisions.map(d => [d.jobId, d.stage]));
-  const active = matches.filter(m => m.eligibility === "eligible" && !m.insufficientDetail &&
+  const open = liveFirst(matches).filter(m => !m.insufficientDetail &&
     !["dismissed","rejected","withdrawn","accepted"].includes(history.get(m.job.id) ?? ""));
+  // Most real internships ask for a final-year student. When every role needs that confirmation, plan from them anyway.
+  const active = open.some(m => m.eligibility === "eligible") ? open.filter(m => m.eligibility === "eligible") : open;
   const confirmed = new Set(student.evidence.filter(e => e.status === "confirmed").map(e => e.skill));
   const goalMet = !!goal && confirmed.has(goal.skill);
   const targets = active.filter(m => ["saved","interview","applied"].includes(history.get(m.job.id) ?? ""));

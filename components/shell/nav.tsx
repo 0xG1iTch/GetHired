@@ -5,7 +5,7 @@ import {BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,Boo
 import { SheetClose } from "@/components/ui/sheet";
 
 export const sections=[
-  ["/opportunities","Job matches",BriefcaseBusiness],
+  ["/opportunities","Live offers",BriefcaseBusiness],
   ["/companies","Companies",Building2],
   ["/applications","Applications",PanelsTopLeft],
   ["/plan","Action plan",Route],

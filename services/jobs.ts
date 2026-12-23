@@ -48,6 +48,10 @@ export async function listJobs(viewer: Viewer, scope?: "42" | "morocco") {
     return (!scope || policy?.scope === scope) && canReadJob(job, policy, !!intra.data);
   });
 }
+/** Every real offer the student may see, whatever their preferences, newest first (SRC-34). */
+export async function liveOffers(viewer: Viewer): Promise<Job[]> {
+  return (await listJobs(viewer, "morocco")).filter(job => !job.isFictional).toSorted((a, b) => b.postedOn.localeCompare(a.postedOn));
+}
 // Import callers must be verified reviewers; catalogue input cannot grant its own permissions.
 export async function importJobCatalogue(viewer: Viewer, rawJobs: unknown[]) {
   const { client, user } = await requireIdentitySession(viewer);

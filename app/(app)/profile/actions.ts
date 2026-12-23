@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { AppError, type Viewer } from "@/lib/contracts";
 import { addSkillsByHand, confirmAllSuggestions, saveProjectSkills } from "@/services/evidence";
 import { identity } from "@/services/identity";
+import { removeProject } from "@/services/projects";
 
 export type ActionState = { ok: boolean; message: string } | null;
 
@@ -21,6 +22,10 @@ async function change(work: (viewer: Viewer) => Promise<string>): Promise<Action
 
 export async function saveSkillsAction(projectId: string, skills: string[]): Promise<ActionState> {
   return change(async (viewer) => { await saveProjectSkills(viewer, projectId, skills); return "Saved."; });
+}
+
+export async function removeProjectAction(projectId: string): Promise<ActionState> {
+  return change(async (viewer) => { await removeProject(viewer, projectId); return "Removed."; });
 }
 
 export async function confirmAllAction(): Promise<ActionState> {

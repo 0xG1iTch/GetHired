@@ -2,6 +2,7 @@
 // Messages stay in browser memory only so withdrawn stories never persist (ARCH-31, UX-03).
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart } from "ai/ui";
@@ -205,7 +206,8 @@ export function ChatPanel() {
                 if (isTextUIPart(part) && part.text) {
                   return (
                     <p key={`${message.id}-text-${index}`} className="whitespace-pre-wrap leading-relaxed">
-                      {part.text.replace(/\*\*(.+?)\*\*/g, "$1")}
+                      {part.text.replace(/\*\*(.+?)\*\*/g, "$1").split(/\((\/opportunities\/[\w%#.-]+)\)/).map((piece, i) =>
+                        i % 2 ? <Link key={i} href={piece} className="text-primary underline">Open</Link> : piece)}
                     </p>
                   );
                 }

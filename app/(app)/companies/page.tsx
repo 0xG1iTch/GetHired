@@ -1,64 +1,93 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CompanyLogo } from "@/components/companies/logo";
 import { PlacementLine } from "@/components/opportunities/placement-line";
-import { MatchReasons } from "@/components/opportunities/match-reasons";
 import { PageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
+import { companyCards, listCompanies, type CompanyCard } from "@/services/companies";
 import { matching } from "@/services/matching";
 import { companiesWithStories } from "@/services/community";
+import { liveOffers } from "@/services/jobs";
 import { companiesForViewer } from "@/services/recommendations";
 import { requireViewer } from "../viewer";
 
 export const metadata: Metadata = { title: "Companies" };
 
-// Owner: Aymane.
-export default async function CompaniesPage() {
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const href = (id: string) => `/companies/${encodeURIComponent(id)}`;
+const field = "h-11 w-full rounded-md border border-input bg-background px-3";
+
+function Cards({ cards, open }: { cards: CompanyCard[]; open: Map<string, number> }) {
+  return (
+    <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+      {cards.map((c) => (
+        <li key={c.id} className="flex gap-4 rounded-lg border bg-card p-4">
+          <CompanyLogo name={c.name} logo={c.logo} />
+          <div className="min-w-0">
+            <h3 className="text-lg font-semibold break-words"><Link href={href(c.id)} className="underline underline-offset-4">{c.name}</Link></h3>
+            <p className="text-sm text-muted-foreground">{[c.sector, c.cities.join(", ")].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1">{c.about}</p>
+            {open.has(c.id) && <p className="mt-1 font-medium text-primary">{open.get(c.id)} live {open.get(c.id) === 1 ? "offer" : "offers"}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Owner: Aymane. Facts, never a rating (PROD-11).
+export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ q?: string | string[]; sector?: string | string[]; city?: string | string[] }> }) {
   const viewer = await requireViewer();
-  const [companies, told] = await Promise.all([
-    matching.findOpenings(viewer).then((matches) => companiesForViewer(viewer, matches)),
-    companiesWithStories(viewer).catch(() => []),
+  const params = await searchParams;
+  const [q, sector, city] = [params.q, params.sector, params.city].map((value) => (typeof value === "string" ? value.trim().slice(0, 100) : ""));
+  const filtering = Boolean(q || sector || city);
+  const [cards, offers, told, demo, names] = await Promise.all([
+    companyCards(viewer), liveOffers(viewer), companiesWithStories(viewer).catch(() => []),
+    matching.findOpenings(viewer).then((matches) => companiesForViewer(viewer, matches.filter((m) => m.job.isFictional))),
+    q ? listCompanies(viewer) : [],
   ]);
-  const others = told.filter((c) => !companies.some(({ company }) => company.id === c.id));
+  const open = new Map([...Map.groupBy(offers, (job) => job.companyId)].map(([id, jobs]) => [id, jobs.length]));
+  const shown = cards.filter((c) => (!sector || c.sector === sector) && (!city || c.cities.includes(city))
+    && plain([c.name, c.sector, c.about, ...c.cities].join(" ")).includes(plain(q)));
+  const hiring = shown.filter((c) => open.has(c.id));
+  const others = shown.filter((c) => !open.has(c.id));
+  // We know the names of many more employers than we have checked facts for.
+  const nameOnly = q ? names.filter((c) => !c.isFictional && !cards.some((card) => card.id === c.id) && plain([c.name, ...c.aliases].join(" ")).includes(plain(q))) : [];
+  const options = (values: (string | null)[]) => [...new Set(values)].filter((value) => value !== null).toSorted((a, b) => a.localeCompare(b));
   return (
     <>
       <PageHeader title="Companies">
-        Companies with openings for you, in the same order as your job list. These are facts, not a rating.
+        Real companies that hire in Morocco. Pick one to see what it does, where it recruits, its live offers and what students shared. These are facts, not a rating.
       </PageHeader>
-      {!companies.length && (
-        <p className="rounded-lg border p-6">
-          No company has an opening for your preferences right now.{" "}
-          <Link href="/paths" className="text-primary underline">Edit preferences</Link>
-        </p>
-      )}
-      <ol className="divide-y border-y">
-        {companies.map(({ company, matches: [best, ...more] }) => (
-          <li key={company.id} className="flex flex-col gap-2 py-5">
-            {company.isFictional && <p className="text-xs font-semibold uppercase text-muted-foreground">Fictional demo company</p>}
-            <h2 className="text-xl font-semibold"><Link href={`/companies/${encodeURIComponent(company.id)}`} className="text-primary underline underline-offset-4">{company.name}</Link></h2>
-            <p>
-              Best for you:{" "}
-              <Link href={`/opportunities/${encodeURIComponent(best.job.id)}`} className="text-primary underline underline-offset-4">
-                {best.job.title}
-              </Link>
-              , fit {best.fit.toFixed(1)} / 100
-            </p>
-            <MatchReasons match={best} />
-            <PlacementLine match={best} />
-            {more.length > 0 && (
-              <p className="text-sm text-muted-foreground">Also open: {more.map((m) => m.job.title).join(", ")}</p>
-            )}
-          </li>
-        ))}
-      </ol>
-      {others.length > 0 && (
+      <form className="grid items-end gap-4 sm:grid-cols-3">
+        <label className="grid gap-1">Search<input name="q" type="search" key={q} defaultValue={q} placeholder="Name, field or city" className={field} /></label>
+        <label className="grid gap-1">Sector<select name="sector" key={sector} defaultValue={sector} className={field}><option value="">All sectors</option>{options(cards.map((c) => c.sector)).map((s) => <option key={s}>{s}</option>)}</select></label>
+        <label className="grid gap-1">City<select name="city" key={city} defaultValue={city} className={field}><option value="">All cities</option>{options(cards.flatMap((c) => c.cities)).map((c) => <option key={c}>{c}</option>)}</select></label>
+        <div className="flex items-center gap-4"><Button type="submit" className="h-11 px-5">Search</Button>{filtering && <Link href="/companies" className="text-primary underline">Clear</Link>}</div>
+      </form>
+
+      {hiring.length > 0 && <section aria-labelledby="hiring" className="mt-8"><h2 id="hiring" className="text-xl font-semibold">Hiring now ({hiring.length})</h2><Cards cards={hiring} open={open} /></section>}
+      {others.length > 0 && <section aria-labelledby="others" className="mt-8"><h2 id="others" className="text-xl font-semibold">{hiring.length ? "More companies" : "Companies"} ({others.length})</h2>
+        <p className="text-muted-foreground">We have no live offer from them today. Their careers page is one tap away.</p><Cards cards={others} open={open} /></section>}
+      {nameOnly.length > 0 && <section aria-labelledby="names" className="mt-8"><h2 id="names" className="text-xl font-semibold">We only know the name so far</h2>
+        <ul className="mt-2">{nameOnly.slice(0, 30).map((c) => <li key={c.id}><Link href={href(c.id)} className="inline-block py-2 text-primary underline underline-offset-4">{c.name}</Link></li>)}</ul></section>}
+      {filtering && !shown.length && !nameOnly.length && <p className="mt-8 rounded-lg border p-6">No company matches. Try fewer words, or <Link href="/companies" className="text-primary underline">see them all</Link>.</p>}
+
+      {!filtering && told.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-xl font-semibold">Also described by students</h2>
-          <p className="text-muted-foreground">No opening for you here right now, but someone shared a story.</p>
-          <ul className="mt-2">
-            {others.map((c) => (
-              <li key={c.id}><Link href={`/companies/${encodeURIComponent(c.id)}`} className="inline-block py-2 text-primary underline underline-offset-4">{c.name}</Link></li>
-            ))}
-          </ul>
+          <h2 className="text-xl font-semibold">Described by students</h2>
+          <ul className="mt-2">{told.map((c) => <li key={c.id}><Link href={href(c.id)} className="inline-block py-2 text-primary underline underline-offset-4">{c.name}</Link>{c.isFictional && " (fictional demo)"}</li>)}</ul>
         </section>
+      )}
+      {!filtering && demo.length > 0 && (
+        <details className="mt-8"><summary className="w-fit cursor-pointer py-3 text-xl font-semibold">Fictional demo companies ({demo.length})</summary>
+          <ul className="divide-y border-y">{demo.map(({ company, matches: [best] }) => (
+            <li key={company.id} className="py-4">
+              <Link href={href(company.id)} className="text-primary underline underline-offset-4">{company.name}</Link>
+              <p>Best for you: {best.job.title}, fit {best.fit.toFixed(1)} / 100</p>
+              <PlacementLine match={best} />
+            </li>))}</ul>
+        </details>
       )}
     </>
   );

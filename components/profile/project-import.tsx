@@ -18,17 +18,24 @@ export function RepositoryPicker({ repositories, projects42 }: ImportChoices) {
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [same, setSame] = useState<Record<string, string>>(() => Object.fromEntries(repositories.map(r => [r.name, r.sameAs ?? ""])));
   const [team, setTeam] = useState("");
+  const [find, setFind] = useState("");
   const count = Object.values(picked).filter(Boolean).length + (team.trim() ? 1 : 0);
   return <form action={action} className="grid gap-6">
-    <ul className="divide-y border-y">{repositories.map(r => <li key={r.name} className="grid gap-2 py-3">
+    {repositories.length > 8 && <label className="grid gap-1 font-medium">Find a repository
+      <input value={find} onChange={e => setFind(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }} className="h-11 w-full rounded-md border border-input bg-background px-3 font-normal" />
+    </label>}
+    {/* Filtered rows are only hidden, so a tick is never lost. */}
+    <ul className="divide-y border-y">{repositories.map(r => <li key={r.name} hidden={!r.name.toLowerCase().includes(find.trim().toLowerCase())} className="grid gap-2 py-3 [&[hidden]]:hidden">
       <label className="flex min-h-11 items-center gap-3">
         <input name="repository" type="checkbox" value={r.name} checked={Boolean(picked[r.name])} onChange={e => setPicked({ ...picked, [r.name]: e.target.checked })} />
         <span className="min-w-0 break-words font-medium">{r.name}</span>
         {r.added && <span className="text-sm text-muted-foreground">Already added. Tick it to read it again.</span>}
+        {!r.added && r.sameAs && <span className="text-sm text-muted-foreground">Looks like your {projects42.find(p => p.id === r.sameAs)?.name}</span>}
+        {r.fork && <span className="text-sm text-muted-foreground">Fork: a copy of someone’s project</span>}
       </label>
       {picked[r.name] && <SameAs name={`same:${r.name}`} projects={projects42} value={same[r.name] ?? ""} onChange={id => setSame({ ...same, [r.name]: id })} />}
     </li>)}</ul>
-    {!repositories.length && <p>No public repositories on this page.</p>}
+    {!repositories.length && <p>You have no public repositories on GitHub.</p>}
     <div className="grid gap-2">
       <label className="grid gap-1 font-medium">Team project on someone else’s account?
         <input name="team" value={team} placeholder="https://github.com/teammate/ft_transcendence" className="h-11 w-full rounded-md border border-input bg-background px-3 font-normal"

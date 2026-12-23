@@ -1,6 +1,6 @@
 export function Intro(){
   return <div className="intro" aria-hidden="true">
-    <span>GetHired / Job matches</span>
+    <span>GetHired / Live offers</span>
     <span className="drawing-progress"/>
   </div>;
 }

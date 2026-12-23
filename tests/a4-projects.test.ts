@@ -1,12 +1,12 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { refreshGithubProjects, importRepositories, addManualProject, availableRepositories } from "@/services/projects";
+import { refreshGithubProjects, importRepositories, addManualProject, importChoices, removeProject } from "@/services/projects";
 import { requireIdentitySession } from "@/services/identity/session";
 import { importClient } from "@/services/identity/admin";
-import { allPublicRepositories, getPublicRepository, listPublicRepositories } from "@/sources/github";
+import { allPublicRepositories, getPublicRepository } from "@/sources/github";
 import { viewer } from "@/fixtures/demo";
 vi.mock("@/services/identity/session", async original => ({ ...await original<typeof import("@/services/identity/session")>(), requireIdentitySession: vi.fn() }));
 vi.mock("@/services/identity/admin", () => ({ importClient: vi.fn() }));
-vi.mock("@/sources/github", () => ({ allPublicRepositories: vi.fn(), getPublicRepository: vi.fn(), listPublicRepositories: vi.fn() }));
+vi.mock("@/sources/github", () => ({ allPublicRepositories: vi.fn(), getPublicRepository: vi.fn() }));
 const repo = { id: 5, name: "fictional", full_name: "student/fictional", html_url: "https://github.com/student/fictional", private: false, owner: { login: "student" }, default_branch: "main" };
 const projects = new Map<string, unknown>();
 const answer = (data: { id: string }[]) => ({ select: () => Object.assign(Promise.resolve({ data, error: null }), { single: async () => ({ data: data[0], error: null }) }) });
@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.clearAllMocks(); projects.clear();
   vi.mocked(requireIdentitySession).mockResolvedValue({ client: { from: () => query }, user: { id: viewer.userId, identities: [{ provider: "github", identity_data: { user_name: "student" } }] } } as never);
   vi.mocked(importClient).mockReturnValue({ from: () => ({ upsert, insert }) } as never);
-  vi.mocked(getPublicRepository).mockResolvedValue(repo); vi.mocked(listPublicRepositories).mockResolvedValue([repo]);
+  vi.mocked(getPublicRepository).mockResolvedValue(repo);
 });
 test("A4 importing selected public repositories twice is idempotent and keeps other sources", async () => {
   projects.set(`${viewer.userId}:42:existing`, { source: "42" });
@@ -66,10 +66,26 @@ test("M3 skills learned outside a project share one entry per student", async ()
   await addManualProject(viewer, null); await addManualProject(viewer, null);
   expect([...projects.keys()]).toEqual([`${viewer.userId}:manual:elsewhere`]);
 });
-test("A4 lists only the authenticated GitHub account with bounded pagination", async () => {
-  await availableRepositories(viewer, 2);
-  expect(listPublicRepositories).toHaveBeenCalledWith("student", 2);
-  await expect(availableRepositories(viewer, 0)).rejects.toMatchObject({ code: "invalid" });
+test("A4 the picker shows every repository at once: likely 42 matches, then the newest, forks last", async () => {
+  const saved = [{ id: owned, source: "42", name: "ft_transcendence", url: null, same_as: null }, { id: "mine", source: "github", name: "old", url: "https://github.com/Student/old", same_as: null }];
+  const list = { select: () => list, eq: () => list, order: () => list, then: (done: (r: unknown) => unknown) => Promise.resolve({ data: saved, error: null }).then(done) };
+  vi.mocked(requireIdentitySession).mockResolvedValue({ client: { from: () => list }, user: { id: viewer.userId, identities: [{ provider: "github", identity_data: { user_name: "student", provider_id: "42" } }] } } as never);
+  const named = (name: string, pushed_at: string, fork = false) => ({ ...repo, name, html_url: `https://github.com/student/${name}`, pushed_at, fork });
+  vi.mocked(allPublicRepositories).mockResolvedValue([named("copy", "2026-12-20", true), named("old", "2024-01-01"), named("new", "2026-12-01"), named("transcendence", "2023-01-01")] as never);
+  const { repositories } = await importChoices(viewer);
+  expect(allPublicRepositories).toHaveBeenCalledWith("student", "42");
+  expect(repositories.map(r => r.name)).toEqual(["transcendence", "new", "old", "copy"]);
+  expect(repositories.map(r => [r.sameAs, r.added, r.fork])).toEqual([[owned, false, false], [null, false, false], [null, true, false], [null, false, true]]);
+});
+test("ARCH-44 a student removes only their own project, and never a 42 one", async () => {
+  const filters: unknown[][] = []; let found: { id: string }[] = [{ id: owned }];
+  const chain = { eq: (...f: unknown[]) => { filters.push(["eq", ...f]); return chain; }, neq: (...f: unknown[]) => { filters.push(["neq", ...f]); return chain; }, select: async () => ({ data: found, error: null }) };
+  vi.mocked(importClient).mockReturnValue({ from: () => ({ delete: () => chain }) } as never);
+  await removeProject(viewer, owned);
+  expect(filters).toEqual([["eq", "user_id", viewer.userId], ["eq", "id", owned], ["neq", "source", "42"]]);
+  found = [];
+  await expect(removeProject(viewer, owned)).rejects.toMatchObject({ code: "not-found" });
+  await expect(removeProject(viewer, "not-an-id")).rejects.toMatchObject({ code: "invalid" });
 });
 
 const chosenGithub = (ids: string[], rpc: unknown) => {

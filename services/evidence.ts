@@ -3,18 +3,13 @@
 import { Output, generateText } from "ai";
 import { z } from "zod";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
-import rawPaths from "@/fixtures/paths.json";
-import { AppError, CareerPath, Evidence, type EvidenceService, type Viewer } from "@/lib/contracts";
+import { AppError, Evidence, type EvidenceService, type Viewer } from "@/lib/contracts";
 import { addManualProject, projectRows, projectSourceForExtraction } from "./projects";
 import { cursusHints, groupProjects, projectCards, repositoryHints, type ProjectCard } from "./project-skills";
 import { logAiFailure } from "@/lib/ai-failure";
 import { createModelFromEnv } from "@/lib/model";
+import { knownSkills } from "@/lib/skills";
 import { takeAiTurn } from "./ai-limits";
-
-const canonicalPaths = z.array(CareerPath).min(1).parse(rawPaths);
-const canonicalSkills: ReadonlySet<string> = new Set(
-  canonicalPaths.flatMap((path) => [...path.coreSkills, ...path.tasks]),
-);
 
 export const ProposedSkillCandidate = z.object({
   skill: z.string().min(1),
@@ -41,7 +36,7 @@ export function verifyProposedSkills(
     knownFiles: ReadonlySet<string>;
   },
 ): VerifyResult {
-  const allowed = opts.allowedSkills ?? canonicalSkills;
+  const allowed = opts.allowedSkills ?? knownSkills;
   const accepted: Evidence[] = [];
   const seen = new Set<string>();
   let droppedCount = 0;
@@ -79,7 +74,7 @@ export function verifyProposedSkills(
 }
 
 export function getAllowedSkillList(): string[] {
-  return [...canonicalSkills].sort();
+  return [...knownSkills].sort();
 }
 
 export async function extractSkillsWithModel(input: {
@@ -157,7 +152,7 @@ export async function addManualEvidence(
   const parsed = ManualEvidenceInput.safeParse(rawInput);
   if (!parsed.success) throw new AppError("invalid", "Check the project, skill and contribution fields.");
   const input = parsed.data;
-  if (!canonicalSkills.has(input.skill)) throw new AppError("invalid", "Pick a skill from the supported list.");
+  if (!knownSkills.has(input.skill)) throw new AppError("invalid", "Pick a skill from the supported list.");
   const { client, user } = await ownedProject(viewer, input.projectId);
   const { data, error } = await client.from("evidence").insert({
     user_id: user.id,
@@ -245,7 +240,7 @@ export async function skillBoard(viewer: Viewer): Promise<ProjectCard[]> {
 /** Saves the student's choice for one project: ticked skills are confirmed, suggestions left out are rejected. */
 export async function saveProjectSkills(viewer: Viewer, projectId: string, skills: string[]): Promise<void> {
   const parsed = z.array(z.string()).max(60).safeParse(skills);
-  if (!parsed.success || parsed.data.some((skill) => !canonicalSkills.has(skill))) throw new AppError("invalid", "Pick skills from the supported list.");
+  if (!parsed.success || parsed.data.some((skill) => !knownSkills.has(skill))) throw new AppError("invalid", "Pick skills from the supported list.");
   const ticked = new Set(parsed.data);
   const [rows, items] = await Promise.all([projectRows(viewer), evidence.listEvidence(viewer)]);
   const { rootOf } = groupProjects(rows);
@@ -316,7 +311,7 @@ export const evidence: EvidenceService = {
 
 /** Skills typed by hand: for a project that isn't on GitHub or 42, or (no name) learned anywhere else. */
 export async function addSkillsByHand(viewer: Viewer, name: string | null, skills: string[]): Promise<void> {
-  if (!skills.length || skills.some((skill) => !canonicalSkills.has(skill))) throw new AppError("invalid", "Tick at least one skill.");
+  if (!skills.length || skills.some((skill) => !knownSkills.has(skill))) throw new AppError("invalid", "Tick at least one skill.");
   const id = await addManualProject(viewer, name);
   const before = (await evidence.listEvidence(viewer)).filter((row) => row.projectId === id && row.status === "confirmed").map((row) => row.skill);
   await saveProjectSkills(viewer, id, [...new Set([...before, ...skills])]);

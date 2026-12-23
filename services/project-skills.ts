@@ -48,6 +48,19 @@ const fromPaths: [RegExp, string[], string][] = [
   [/\.c$/, ["c"], "C source files"],
   [/\.(cpp|cc|cxx|hpp)$/, ["cpp"], "C++ source files"],
   [/(?<!\.d)\.tsx?$/, ["typescript"], "TypeScript files"],
+  [/(?<!\.config)\.(jsx?|mjs|cjs)$/, ["javascript"], "JavaScript files"],
+  [/\.(py|ipynb)$/, ["python"], "Python files"],
+  [/\.java$/, ["java"], "Java files"],
+  [/\.kt$/, ["kotlin"], "Kotlin files"],
+  [/\.php$/, ["php"], "PHP files"],
+  [/\.cs$/, ["dotnet"], "C# files"],
+  [/\.go$/, ["go"], "Go files"],
+  [/\.rs$/, ["rust"], "Rust files"],
+  [/\.dart$/, ["flutter"], "Dart files"],
+  [/(^|\/)AndroidManifest\.xml$/, ["android"], "an Android app"],
+  [/\.ino$|(^|\/)platformio\.ini$/, ["embedded"], "microcontroller code"],
+  [/(^|\/)(k8s|kubernetes|helm)\/|(^|\/)Chart\.yaml$/, ["kubernetes"], "a Kubernetes setup"],
+  [/(^|\/)\.gitignore$/, ["git"], "a Git setup"],
   [/\.(css|scss|sass)$/, ["css"], "stylesheets"],
   [/(^|\/)(dockerfile[^/]*|(docker-)?compose[^/]*\.ya?ml)$/i, ["docker", "containers"], "Docker setup"],
   [/^\.github\/workflows\/|(^|\/)(\.gitlab-ci\.yml|jenkinsfile)$/i, ["ci-cd"], "a CI pipeline"],
@@ -58,13 +71,21 @@ const fromPaths: [RegExp, string[], string][] = [
 ];
 const fromPackages: [RegExp, string[]][] = [
   [/^(react|next|preact)$/, ["react", "ui-components"]],
-  [/^(express|fastify|koa|hono|@nestjs\/core|fastapi|flask|django)$/, ["http", "rest-api", "api-endpoints"]],
+  [/^@angular\/core$/, ["angular", "ui-components"]],
+  [/^(vue|nuxt)$/, ["vue", "ui-components"]],
+  [/^(express|fastify|koa|hono|@nestjs\/core)$/, ["nodejs"]],
+  [/^(express|fastify|koa|hono|@nestjs\/core|fastapi|flask|django|djangorestframework|spring-boot)$/, ["http", "rest-api", "api-endpoints"]],
+  [/^spring-boot$/, ["spring"]],
+  [/^(scikit-learn|tensorflow|torch|keras|xgboost)$/, ["machine-learning"]],
+  [/^(pandas|numpy|polars)$/, ["data-analysis"]],
+  [/^(langchain|langgraph|llama-index|openai|anthropic|ai|@anthropic-ai\/sdk|@langchain\/core)$/, ["ai-agents"]],
   [/^(pg|mysql2?|typeorm|prisma|@prisma\/client|drizzle-orm|sequelize|knex|better-sqlite3|sqlite3|sqlalchemy|psycopg2?(-binary)?)$/, ["sql", "database-queries"]],
   [/^(passport|@nestjs\/(passport|jwt)|jsonwebtoken|next-auth|bcrypt(js)?|@fastify\/jwt)$/, ["auth"]],
   [/^(redux|@reduxjs\/toolkit|zustand|jotai|mobx|@tanstack\/react-query)$/, ["client-state"]],
   [/^(react-hook-form|formik)$/, ["forms"]],
-  [/^(@playwright\/test|playwright|cypress|@testing-library\/react)$/, ["ui-testing"]],
-  [/^(vitest|jest|mocha|pytest)$/, ["testing"]],
+  [/^(@playwright\/test|playwright|cypress|selenium|selenium-webdriver)$/, ["ui-testing", "test-automation"]],
+  [/^@testing-library\/react$/, ["ui-testing"]],
+  [/^(vitest|jest|mocha|pytest|junit)$/, ["testing"]],
 ];
 
 function packages(path: string, text: string): string[] {
@@ -75,6 +96,8 @@ function packages(path: string, text: string): string[] {
     } catch { return []; }
   }
   if (/(^|\/)requirements[^/]*\.txt$/.test(path)) return text.split("\n").map((line) => line.trim().toLowerCase().split(/[=<>~![ ;]/)[0]);
+  if (/(^|\/)pyproject\.toml$/.test(path)) return [...text.toLowerCase().matchAll(/^\s*"?([a-z][a-z0-9_.-]*)/gm)].map((match) => match[1]);
+  if (/(^|\/)(pom\.xml|build\.gradle(\.kts)?)$/.test(path)) return [...new Set(text.match(/spring-boot|junit/g))];
   return [];
 }
 
@@ -113,7 +136,7 @@ export function groupProjects(rows: readonly ProjectRow[]): { projects: Project[
 }
 
 export type SkillChip = { skill: string; state: "confirmed" | "suggested" | "optional" | "rejected"; why: string };
-export type ProjectCard = { id: string; name: string; links: { label: string; url: string | null }[]; chips: SkillChip[]; waiting: number };
+export type ProjectCard = { id: string; name: string; links: { id: string; label: string; url: string | null; removable: boolean }[]; chips: SkillChip[]; waiting: number };
 
 /** The Projects & skills screen: each project once, with what is confirmed, suggested, and commonly added. */
 export function projectCards(rows: readonly ProjectRow[], evidence: readonly Evidence[]): ProjectCard[] {
@@ -131,7 +154,7 @@ export function projectCards(rows: readonly ProjectRow[], evidence: readonly Evi
     return {
       id: project.id, name: project.name, chips: [...chips.values()],
       links: members.filter((row, i) => members.findIndex((other) => other.source === row.source) === i || row.source === "github")
-        .map((row) => ({ label: row.source === "42" ? "42" : row.source === "github" ? `GitHub: ${row.name}` : "Added by you", url: row.url })),
+        .map((row) => ({ id: row.id, removable: row.source !== "42", label: row.source === "42" ? "42" : row.source === "github" ? `GitHub: ${row.name}` : "Added by you", url: row.url })),
       waiting: [...chips.values()].filter((chip) => chip.state === "suggested").length,
     };
   });

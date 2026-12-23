@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import type { Evidence } from "@/lib/contracts";
 import { getAllowedSkillList } from "@/services/evidence";
 import { cursusHints, groupProjects, projectCards, projectKey, repositoryHints, type ProjectRow } from "@/services/project-skills";
+import { knownSkills } from "@/lib/skills";
 import { filesToRead } from "@/sources/github";
 
 const row = (id: string, source: ProjectRow["source"], name: string, same_as: string | null = null): ProjectRow => ({ id, source, name, url: null, same_as });
@@ -40,6 +41,14 @@ test("files show several skills, and installed or unrelated files show none", ()
   for (const hint of hints) { expect(allowed.has(hint.skill)).toBe(true); expect(paths).toContain(hint.sourceFile); }
   expect(repositoryHints(["package.json"], { "package.json": "{ broken" })).toEqual([]);
   expect(repositoryHints(["types/a.d.ts"], {})).toEqual([]);
+});
+
+test("Python, Java, PHP and mobile projects get suggestions too, not only TypeScript", () => {
+  const skills = (path: string, text: string, more: string[] = []) => repositoryHints([path, ...more], { [path]: text }).map(h => h.skill);
+  expect(skills("requirements.txt", "django==5.0\npandas\nscikit-learn", ["app/main.py"])).toEqual(expect.arrayContaining(["python", "data-analysis", "machine-learning"]));
+  expect(skills("pom.xml", "<artifactId>spring-boot-starter-web</artifactId>", ["src/main/java/App.java"])).toEqual(expect.arrayContaining(["java", "spring"]));
+  expect(skills("package.json", JSON.stringify({ dependencies: { "@angular/core": "20" } }))).toContain("angular");
+  for (const skill of skills("requirements.txt", "django", ["a.py", "b.kt", "c.go", "d.rs", "e.php", "f.cs", "g.dart"])) expect(knownSkills.has(skill)).toBe(true);
 });
 
 test("the files read first explain the project, not its dependencies", () => {

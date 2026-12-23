@@ -115,6 +115,12 @@ export function rankMatches(matches: Match[], opts: { fitOnly?: boolean } = {}):
   );
 }
 
+/** Real offers only, whenever there are some. Demo listings never join a live list (SRC-34). */
+export function liveFirst(matches: Match[]): Match[] {
+  const live = matches.filter((m) => !m.job.isFictional);
+  return live.length ? live : matches;
+}
+
 export type NextSkill = { skill: string; jobIds: string[] };
 
 /**

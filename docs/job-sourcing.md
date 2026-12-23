@@ -58,6 +58,7 @@ The source policy is the permission record for one source. It is defined as `Sou
 | Source | Intended use | Activation gate |
 |---|---|---|
 | [42 Offers API](https://api.intra.42.fr/apidoc/2.0/offers.html) | Primary integration using `GET /v2/offers` and `GET /v2/offers/:id` | Test real app access, fields, pagination and country coverage. Confirm display, retention and processing against the 42 agreement. |
+| Employers' own careers pages (`employer-careers`) | Facts and a link for single offers, added by hand | No written permission yet, so: public facts only, no listing text, the employer's page as the destination, a visible check date, nothing sent to a model (SRC-10), removed 30 days after the last check or when an employer asks. |
 | Moroccan employers or career staff | Small permitted catalogue via CSV, JSON or a posting form | Record permission, agreed fields, application destination and takedown contact. A manual import is enough first. |
 | [Jobdata API](https://jobdataapi.com/job-post-data-backfill-for-morocco/) | Evaluation of Morocco filtering and internship coverage | Limited public testing per the reviewed [plans](https://jobdataapi.com/accounts/pricing/). Review production use and ownership limits before any subscription. |
 | [Himalayas](https://himalayas.app/docs/remote-jobs-api) | Optional Morocco-only remote offers | Follow [API terms §113](https://himalayas.app/terms): credit, supplied application links, expiry handling, redistribution limits. Check external model processing separately. |
