@@ -1,4 +1,5 @@
 // M5, ARCH-20/23/28/30: shared read guards; tools cannot elevate permissions.
+import { searchStories } from "./story-search";
 import { AppError, ChatContext, Company, Match, PublicStory, type SourcePolicy, type Viewer } from "@/lib/contracts";
 import { z } from "zod";
 import { suggestNextSkills } from "./recommendations";
@@ -81,6 +82,10 @@ export async function modelCompany(viewer: Viewer, companyId: string) {
 export async function modelExperiences(viewer: Viewer, companyId: string, field?: PublicStory["field"]) {
   await verifiedViewer(viewer);
   return z.array(PublicStory).parse(await community.getExperiences(viewer, companyId, field));
+}
+export async function modelStorySearch(viewer: Viewer, question: string) {
+  await verifiedViewer(viewer);
+  return searchStories(viewer, question);
 }
 
 async function verifiedViewer(viewer: Viewer) {

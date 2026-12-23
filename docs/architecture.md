@@ -60,6 +60,7 @@ Three rules shape the boundary:
 | Agent runtime | Vercel AI SDK + `@ai-sdk/openai-compatible` | Apache-2.0 | Bounded tool loop, structured extraction, explanations |
 | Model inference | Hosted inference website with an OpenAI-style chat completions endpoint | Hosted service (not a bundled tool) | Streaming, tool calling and structured output via a server-configured base URL, model and API key |
 | Database | Supabase Postgres (self-hosted) | PostgreSQL License / Apache-2.0 | Private tables, approved views, row-level security |
+| Story search | `pgvector` 0.8 (Postgres extension) | PostgreSQL License | Finds approved stories by meaning for the agent |
 | Scheduling (deferred) | `pg_cron` now, Graphile Worker later | PostgreSQL License / MIT | Periodic source fetches and saved-search refresh |
 | Tests | Vitest, Playwright, axe-core | MIT / Apache-2.0 / MPL-2.0 | Unit, contract, acceptance and accessibility checks |
 | Repo checks | ESLint, Prettier, dependency-cruiser, gitleaks | MIT | Style, import boundaries, secret scanning |

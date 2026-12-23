@@ -132,6 +132,7 @@ The one structural rule: **screens and agent tools call the same functions in `s
 | Import 42 projects inside the callback, then discard the token | No provider tokens stored, so none to leak | Refreshing means reconnecting |
 | Accounts link only by an explicit click | Supabase auto-links sign-ins that share a verified email. With GitHub as the only sign-in, that never triggers | Recheck before adding a second sign-in provider |
 | Matching is plain TypeScript, no model | Same input, same order; testable; works with the model down | Hand-written skill list |
+| Student stories are searched by meaning (pgvector, `services/story-search.ts`): the closest approved stories are found first, then the agent answers from them and lists them | Stories are the only free text: "joins", "SQL questions" and a question in French mean the same thing. One extension in the database we already have, no second service | Stories written in the same words gain little. Needs an index past about ten thousand stories |
 | Skills come from one fixed list (`fixtures/paths.json`) | Jobs, evidence and paths compare by exact slug, so no embeddings | New skills are added by hand |
 | The model is reached through an OpenAI-compatible endpoint (`@ai-sdk/openai-compatible`); base URL, model and key are server environment variables | Changing provider is configuration only (Abderrahmane, ARCH-05) | The model must support tool calling and structured output; S3 checks both |
 | Chat history lives in the browser session only | Withdrawn stories cannot survive in saved chats, and it removes two tables | No history after a reload |
@@ -196,7 +197,7 @@ sequenceDiagram
   R-->>P: steps, then cards with links to sources
 ```
 
-- Seven read-only tools: `getProfileEvidence`, `suggestPaths`, `findOpenings`, `explainMatch`, `getCompany`, `getExperiences`, `suggestPractice`.
+- Eight read-only tools: `getProfileEvidence`, `suggestPaths`, `findOpenings`, `explainMatch`, `getCompany`, `getExperiences`, `searchStories`, `suggestPractice`.
 - At most 8 steps and 45 seconds. Stopping keeps the results already shown.
 - Job, story and README text goes in as quoted data. It can influence wording, never trigger an action.
 - Jobs whose source has `sendToModel: false` reach the agent as ID and fit only.

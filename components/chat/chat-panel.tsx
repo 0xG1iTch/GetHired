@@ -15,11 +15,12 @@ const STARTER_PROMPTS = [
   "Which roles fit me right now?",
   "Sort my openings by fit only",
   "Suggest career paths from my confirmed skills",
+  "What do interviewers really ask about SQL?",
 ];
 
 const TOOL_NAMES: Record<string, string> = {
   getProfileEvidence: "your confirmed skills", suggestPaths: "career paths", explainMatch: "this role",
-  getCompany: "the company", getExperiences: "student stories", suggestPractice: "a practice task",
+  getCompany: "the company", getExperiences: "student stories", searchStories: "student stories", suggestPractice: "a practice task",
 };
 
 function toolLabel(name: string): { active: string; done: string; failed: string } {

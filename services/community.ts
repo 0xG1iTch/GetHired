@@ -6,6 +6,11 @@ import { requireIdentitySession, databaseFailure } from "./identity/session";
 import { personalPractice } from "./practice";
 import { AppError, type CommunityService } from "@/lib/contracts";
 
+// The published text of a story. Never add an owner or reviewer column (CON-05).
+export const storyColumns = "id,revision,company_id,field,engagement,year,kind,application_route,stages,themes,assessment_format,advice";
+export const parseStory = (row: Record<string, unknown>) => PublicStory.parse({ ...row, companyId: row.company_id,
+  applicationRoute: row.application_route, assessmentFormat: row.assessment_format });
+
 /** Companies with at least one published story, so a story is findable even where nobody is hiring. */
 export async function companiesWithStories(viewer: Viewer): Promise<Company[]> {
   const { client } = await requireIdentitySession(viewer);
@@ -41,13 +46,12 @@ export const community: CommunityService = {
     const { client } = await requireIdentitySession(viewer);
     // RLS also lets authors and reviewers see drafts. Public reads always require approved.
     let query = client.from("story_versions")
-      .select("id,revision,company_id,field,engagement,year,kind,application_route,stages,themes,assessment_format,advice")
+      .select(storyColumns)
       .eq("company_id", companyId).eq("status", "approved");
     if (field) query = query.eq("field", field);
     const { data, error } = await query.order("year", { ascending: false }).order("id");
     databaseFailure(error);
-    return (data ?? []).map(row => PublicStory.parse({ ...row, companyId: row.company_id,
-      applicationRoute: row.application_route, assessmentFormat: row.assessment_format }));
+    return (data ?? []).map(parseStory);
   },
   suggestPractice: async (viewer, jobId) => (await personalPractice(viewer, jobId)).practice,
 };

@@ -387,13 +387,37 @@ do $$ begin
 end $$;
 reset role;
 
+-- Story search: students can't read vectors or call the search directly, and only approved stories are found.
+set local role authenticated;
+select pg_temp.act_as('a');
+select pg_temp.refused('select 1 from public.story_vectors');
+select pg_temp.refused($q$select public.closest_stories(null, 'm', 5)$q$);
+select pg_temp.refused($q$select public.stories_without_vector('m')$q$);
+reset role;
+do $$ declare one uuid; before text;
+begin
+  select id, status into one, before from public.story_versions where status = 'approved' limit 1;
+  if one is null then select id, status into one, before from public.story_versions limit 1; update public.story_versions set status = 'approved' where id = one; end if;
+  assert one is not null, 'the checks need a story';
+  assert one in (select public.stories_without_vector('m')), 'a new approved story waits for its vector';
+  insert into public.story_vectors values (one, 'm', (select ('[' || string_agg('1', ',') || ']')::extensions.vector from generate_series(1, 1536)));
+  assert one not in (select public.stories_without_vector('m')), 'one vector is enough';
+  assert one in (select public.closest_stories((select embedding from public.story_vectors where version_id = one), 'm', 5)), 'an approved story is found';
+  assert not exists (select public.closest_stories((select embedding from public.story_vectors where version_id = one), 'other', 5)), 'models never mix';
+  update public.story_versions set status = 'withdrawn' where id = one;
+  assert one not in (select public.closest_stories((select embedding from public.story_vectors where version_id = one), 'm', 5)), 'a withdrawn story is gone at once';
+  update public.story_versions set status = 'reported' where id = one;
+  assert one not in (select public.closest_stories((select embedding from public.story_vectors where version_id = one), 'm', 5)), 'so is a reported one';
+  update public.story_versions set status = before where id = one;
+end $$;
+
 -- Signed out: nothing at all.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
-    'ai_usage', 'ai_days', 'ai_testers']) t;
+    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors']) t;
 select pg_temp.refused($q$select public.take_ai_turn('question')$q$);
 select pg_temp.refused($q$select * from public.career_placements(array['check-count'], 'backend')$q$);
 select pg_temp.refused($q$select public.submit_story('00000000-0000-4000-8000-0000000000e2', '{}')$q$);

@@ -40,6 +40,12 @@ export function ToolResult({ name, output }: { name: string; output: unknown }) 
     if (paths.success) return <ul className="grid gap-2">{paths.data.map(item => <PathChoice key={item.pathId} item={item}/>)}</ul>;
   }
   if (name === "getProfileEvidence") return <Link className="underline" href="/profile">Review project evidence</Link>;
+  if (name === "searchStories") {
+    const search = z.object({ stories: z.array(z.object({ id: z.string(), companyId: z.string(), companyName: z.string(), year: z.number(), isFictional: z.boolean() })) }).safeParse(output);
+    if (!search.success || !search.data.stories.length) return null;
+    return <div><p className="text-xs">Stories read for this answer:</p><ul className="grid gap-1">{search.data.stories.map(story =>
+      <li key={story.id}><Link className="underline" href={`/companies/${encodeURIComponent(story.companyId)}`}>{story.companyName}, {story.year}</Link>{story.isFictional && " · Fictional"}</li>)}</ul></div>;
+  }
   if (name !== "findOpenings") return null;
   const result = openings.safeParse(output);
   if (!result.success) return null;
