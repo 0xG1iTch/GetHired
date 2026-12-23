@@ -51,9 +51,9 @@ The `.excalidraw` files here are the originals: edit those, in VS Code or at exc
 
 ![Questions the judges may ask](rendered/12-judges-qa.png)
 
-## 13. The tech stack, layer by layer
+## 13. The tech stack: frontend, backend, outside
 
-![The tech stack, layer by layer](rendered/13-tech-stack.png)
+![The tech stack: frontend, backend, outside](rendered/13-tech-stack.png)
 
 ## 14. Why these tools
 
