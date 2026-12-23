@@ -31,7 +31,7 @@ const sections: { title: string; points: string[] }[] = [
       "An outside AI service answers your questions. It gets the questions in your current chat, your confirmed skills and the projects behind them, the job listings and how you fit them, and approved stories.",
       "If you press Suggest skills on a repository, it also gets short extracts from up to 5 of its public files.",
       "Your goals, tracked applications and private experiences are never sent to it by the app. Leave personal details out of your questions.",
-      "Every section works without AI. In the assistant, tick Use guided steps without AI.",
+      "Every section works without AI. In the career agent, tick Use guided steps without AI.",
     ],
   },
   {
@@ -45,7 +45,7 @@ const sections: { title: string; points: string[] }[] = [
     title: "How to remove it",
     points: [
       "In My experiences, stop being counted, withdraw a story or delete an experience. Withdrawn stories disappear at once, with the practice tips that used them.",
-      "In Connections, disconnect 42, or delete your account. Deleting removes your profile, projects, experiences, stories and counts for good.",
+      "In Connected accounts, disconnect 42, or delete your account. Deleting removes your profile, projects, experiences, stories and counts for good.",
     ],
   },
 ];

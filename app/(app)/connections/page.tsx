@@ -10,7 +10,7 @@ import { listMyExperiences } from "@/services/experiences";
 import { identity } from "@/services/identity";
 import { requireViewer } from "../viewer";
 
-export const metadata: Metadata = { title: "Connections" };
+export const metadata: Metadata = { title: "Connected accounts" };
 
 const connectHref: Record<Connection["provider"], string | null> = { github: "/auth/sign-in", "42": "/api/connect/42" };
 
@@ -21,7 +21,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
   return (
     <>
       <PageHeader title="Connected accounts">
-        Refresh GitHub to import public repositories. Connect 42 to import completed cursus projects. Piscine exercises are excluded.
+        Choose which GitHub repositories to add. Connect 42 to import completed cursus projects. Piscine exercises are excluded.
       </PageHeader>
       {github === "retry" && <p role="alert">GitHub could not refresh your repositories. Your existing projects are safe. Retry below.</p>}
       {github && /^[1-9]\d*$/.test(github) && <p role="status">Your chosen GitHub repositories are up to date.</p>}
@@ -38,7 +38,6 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         ))}
       </ul>
       <Button asChild variant="outline" size="lg" className="mt-8 h-11 px-5">
-        <Link href="/profile">Review projects and skills</Link>
         {experiences.length ? <Link href="/profile">Continue to my profile</Link> : <Link href="/experiences/new">Continue</Link>}
       </Button>
       <p className="mt-12"><Link href="/privacy" className="text-primary underline">What we keep about you, and who sees it</Link></p>

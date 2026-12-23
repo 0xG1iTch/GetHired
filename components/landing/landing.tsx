@@ -8,7 +8,7 @@ import {Campus} from "./campus";
 import {Intro} from "./intro";
 
 const steps=[
-  ["Import your projects","Sign in with GitHub to import public repositories. Connect 42 for completed cursus projects, or add your own."],
+  ["Import your projects","Sign in with GitHub and choose which public repositories to add. Connect 42 for completed cursus projects, or add your own."],
   ["Confirm your skills","Tell us what you built. You decide which skills count toward your matches."],
   ["Explore your matches","Compare roles, spot missing skills and build a practice plan with your career agent."],
 ];
@@ -60,7 +60,7 @@ export function Landing(){
       <section className="hero wrap">
         <div className="pitch">
           <div className="kicker micro"><BriefcaseBusiness size={16} color="var(--hot)"/> Jobs & internships for 1337</div>
-          <h1>Find <span>jobs</span><br/>that fits<br/>your skills<span>.</span></h1>
+          <h1>Find <span>jobs</span><br/>that fit<br/>your skills<span>.</span></h1>
           <p>GetHired uses your GitHub and 42 projects to find jobs and internships. Ask your career agent why a role fits and what to practise next.</p>
           <div className="actions"><Link className="pill start" href="/sign-in">Build my profile <ArrowUpRight/></Link>
           <button className="watch" aria-haspopup="dialog" onClick={()=>{setPreview(true);dialog.current?.showModal()}}><span><Play size={13} fill="currentColor"/></span> Try the demo</button></div>

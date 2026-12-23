@@ -8,7 +8,7 @@ import { matching } from "@/services/matching";
 import { companiesForViewer, suggestNextSkills } from "@/services/recommendations";
 import { sourcePolicies } from "@/services/jobs";
 import { requireViewer } from "../viewer";
-export const metadata: Metadata = { title: "Opportunities" };
+export const metadata: Metadata = { title: "Job matches" };
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<{ sort?: string; scope?: string }> }) {
   const viewer = await requireViewer(); const params = await searchParams;
   const scope = params.scope === "42" ? "42" : "morocco";
@@ -16,7 +16,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const [next, companies] = await Promise.all([suggestNextSkills(viewer, matches), companiesForViewer(viewer, matches)]);
   const names = new Map(companies.map(({ company }) => [company.id, company.name]));
   const returnTo = `/opportunities?scope=${scope}&sort=${params.sort === "fit" ? "fit" : "history"}`;
-  return <><PageHeader title="Job matches">Open a role to review its requirements and track your application. The fit score shows how closely your skills and career path match the role.</PageHeader>
+  return <><PageHeader title="Job matches">Open a role to review its requirements and track your application. The fit score shows how closely your skills and career path match the role. It is not your chance of being hired.</PageHeader>
     <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} />
     <form className="sorting">
       <label>Source<select name="scope" defaultValue={scope} className="ml-2 rounded border p-2"><option value="morocco">Morocco</option><option value="42">42 network</option></select></label>
@@ -39,7 +39,8 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <p className="text-muted-foreground">{names.get(m.job.companyId)} · {m.job.city??"City unspecified"}</p>
       <div className="fit">{m.fit.toFixed(1)}<small>Fit / 100</small></div>
       {m.eligibility==="needs-confirmation"?<p>Confirm eligibility with the employer.</p>:m.insufficientDetail?<p>Insufficient listing detail for ranking.</p>:null}
-      <details><summary>Why this match?</summary><MatchReasons match={m}/><PlacementLine match={m}/>
+      <PlacementLine match={m}/>
+      <details><summary>Why this match?</summary><MatchReasons match={m}/>
         <p className="text-muted-foreground">{sources.find(s=>s.id===m.job.sourceId)?.attribution??m.job.sourceId} · Last checked {m.job.lastCheckedAt.slice(0,10)}</p>
       </details>
     </li>)}</ol>
