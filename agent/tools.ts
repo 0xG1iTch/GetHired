@@ -16,13 +16,16 @@ export const AGENT_INSTRUCTIONS = [
   "For ordinal references such as 'the second role', pass ordinal:2 to explainMatch or suggestPractice. Never resolve from a freshly sorted list.",
   "For preparation, call explainMatch then suggestPractice. Use source links returned by tools. If a tool gives only jobId and fit, source content is restricted: don't infer or retrieve it through other tools.",
   "When listing openings, volunteer one suggested next skill if available, citing the supporting job. Keep company order as returned.",
+  "With no confirmed skills, still present the openings returned, say that fit is low because nothing is confirmed yet, and point to My profile.",
+  "For how many 1337 students worked at a company, call findOpenings and use only its placement value. Say you never know who they are.",
+  "Write plain text without Markdown. Never mention tool names, IDs or field names.",
   "Label fictional/demo records clearly. Never treat an application story as confirmed employment. Be concise.",
 ].join("\n");
 export const findOpeningsInputSchema = z.object({ scope: z.enum(["42", "morocco"]).optional(), sortByFitOnly: z.boolean().optional() }).strict();
 const empty = z.object({}).strict();
 const company = z.object({ companyId: z.string().min(1).max(200) }).strict();
 const experiences = company.extend({ field: Field.optional() }).strict();
-export function createReadTools(viewer: Viewer, context: ChatContext = { selected: null, visibleJobIds: [] }, focus?: JobReference) {
+export function createReadTools(viewer: Viewer, context: ChatContext = { selected: null, visibleJobIds: [] }, focus?: JobReference, asked?: { scope?: "42" | "morocco"; sortByFitOnly?: boolean }) {
   function reference(input: unknown) {
     const parsed = JobReference.parse(input);
     return focus ?? parsed;
@@ -33,7 +36,8 @@ export function createReadTools(viewer: Viewer, context: ChatContext = { selecte
     suggestPaths: tool({ description: "Suggest up to three paths supported by confirmed evidence, with uncertainties.", inputSchema: empty,
       execute: async input => { empty.parse(input); return matching.suggestPaths(viewer); } }),
     findOpenings: tool({ description: "Find eligible openings, companies in shortlist order and next skills with supporting job IDs. Source-restricted roles contain ID and fit only.", inputSchema: findOpeningsInputSchema,
-      execute: async input => modelOpenings(viewer, findOpeningsInputSchema.parse(input)) }),
+      execute: async input => // The student's own words pick the source and order. A model guess of "42" returned an empty list.
+      { const args = findOpeningsInputSchema.parse(input); return modelOpenings(viewer, asked ?? args); } }),
     explainMatch: tool({ description: "Explain a job by ID, its ordinal position in the visible list, or the selected role if omitted.", inputSchema: JobReference,
       execute: async input => modelExplanation(viewer, reference(input), context) }),
     getCompany: tool({ description: "Read a public company by ID.", inputSchema: company,

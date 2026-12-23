@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PlacementLine } from "@/components/opportunities/placement-line";
 import { MatchReasons } from "@/components/opportunities/match-reasons";
 import { PageHeader } from "@/components/shell/page-header";
 import { matching } from "@/services/matching";
@@ -36,11 +37,7 @@ export default async function CompaniesPage() {
               , fit {best.fit.toFixed(1)} / 100
             </p>
             <MatchReasons match={best} />
-            <p className="text-muted-foreground">
-              {best.placement.visible
-                ? `${best.placement.count} from 1337 worked here in ${best.job.field} (self-reported, last 3 years)`
-                : "Limited shared history"}
-            </p>
+            <PlacementLine match={best} />
             {others.length > 0 && (
               <p className="text-sm text-muted-foreground">Also open: {others.map((m) => m.job.title).join(", ")}</p>
             )}

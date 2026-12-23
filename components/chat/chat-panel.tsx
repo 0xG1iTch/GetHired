@@ -2,7 +2,7 @@
 // Messages stay in browser memory only so withdrawn stories never persist (ARCH-31, UX-03).
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart } from "ai/ui";
 import { AlertCircleIcon, CheckCircle2Icon, Loader2Icon, RotateCcwIcon, SendIcon, SquareIcon } from "lucide-react";
@@ -17,6 +17,11 @@ const STARTER_PROMPTS = [
   "Suggest career paths from my confirmed skills",
 ];
 
+const TOOL_NAMES: Record<string, string> = {
+  getProfileEvidence: "your confirmed skills", suggestPaths: "career paths", explainMatch: "this role",
+  getCompany: "the company", getExperiences: "student stories", suggestPractice: "a practice task",
+};
+
 function toolLabel(name: string): { active: string; done: string; failed: string } {
   if (name === "findOpenings") {
     return {
@@ -26,9 +31,9 @@ function toolLabel(name: string): { active: string; done: string; failed: string
     };
   }
   return {
-    active: `Running ${name}…`,
-    done: `Completed ${name}`,
-    failed: `Failed ${name}`,
+    active: `Checking ${TOOL_NAMES[name] ?? "your data"}…`,
+    done: `Checked ${TOOL_NAMES[name] ?? "your data"}`,
+    failed: `Could not check ${TOOL_NAMES[name] ?? "your data"}`,
   };
 }
 
@@ -76,14 +81,36 @@ export function ChatPanel() {
   const lastList = messages.slice().reverse().flatMap(m => m.parts.slice().reverse())
     .find(p => isToolUIPart(p) && getToolName(p) === "findOpenings" && p.state === "output-available");
   const chatIds = lastList && isToolUIPart(lastList) ? openingIds(lastList.output) : undefined;
-  const fromChat = !!chatIds && !page.selected && (!usePage || !page.visibleJobIds.length);
+  // An empty chat list never hides the roles on the page.
+  const fromChat = !!chatIds?.length && !page.selected && (!usePage || !page.visibleJobIds.length);
   const context = fromChat ? { selected: null, visibleJobIds: chatIds } : page;
   const isBusy = status === "submitted" || status === "streaming";
+
+  // Follow the newest message, unless the student scrolled up to read.
+  const log = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  useEffect(() => {
+    const scroller = log.current?.closest("[data-chat-scroll]");
+    if (!scroller) return;
+    let last = scroller.scrollTop;
+    const onScroll = () => {
+      if (scroller.scrollTop < last) follow.current = false;
+      if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 40) follow.current = true;
+      last = scroller.scrollTop;
+    };
+    scroller.addEventListener("scroll", onScroll);
+    return () => scroller.removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => {
+    const scroller = log.current?.closest("[data-chat-scroll]");
+    if (scroller && messages.length && follow.current) scroller.scrollTop = scroller.scrollHeight;
+  }, [messages, status, error]);
 
   function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
     clearError();
+    follow.current = true;
     if (/shortlist|openings|roles fit|help me get hired/i.test(trimmed)) setUsePage(false);
     void sendMessage({ text: trimmed }, { body: { context, guided } });
     setInput("");
@@ -93,8 +120,9 @@ export function ChatPanel() {
     <div className="flex min-h-full flex-col gap-4">
       <p className="rounded border bg-muted p-2 text-xs" aria-label="Assistant context">{context.selected ? `Selected ${context.selected.kind}: ${context.selected.id}` : context.visibleJobIds.length ? `${context.visibleJobIds.length} roles in your visible shortlist` : "No role selected"}</p>
       <label className="text-xs"><input type="checkbox" checked={guided} onChange={e => setGuided(e.target.checked)} /> Use guided steps without AI</label>
-      {chatIds && !page.selected && <p className="text-xs">{fromChat ? "Using the chat shortlist." : "Using the page shortlist."} {!!page.visibleJobIds.length && <button className="underline" onClick={() => setUsePage(fromChat)}>Use {fromChat ? "page" : "chat"} order</button>}</p>}
+      {!!chatIds?.length && !page.selected && <p className="text-xs">{fromChat ? "Using the chat shortlist." : "Using the page shortlist."} {!!page.visibleJobIds.length && <button className="underline" onClick={() => setUsePage(fromChat)}>Use {fromChat ? "page" : "chat"} order</button>}</p>}
       <div
+        ref={log}
         role="log"
         aria-live="polite"
         aria-relevant="additions text"
@@ -176,7 +204,7 @@ export function ChatPanel() {
                 if (isTextUIPart(part) && part.text) {
                   return (
                     <p key={`${message.id}-text-${index}`} className="whitespace-pre-wrap leading-relaxed">
-                      {part.text}
+                      {part.text.replace(/\*\*(.+?)\*\*/g, "$1")}
                     </p>
                   );
                 }
@@ -226,7 +254,7 @@ export function ChatPanel() {
           event.preventDefault();
           submit(input);
         }}
-        className="sticky bottom-0 flex gap-2 border-t bg-card pt-3"
+        className="sticky -bottom-4 -mb-4 flex gap-2 border-t bg-card pt-3 pb-4"
       >
         <label htmlFor="assistant-input" className="sr-only">
           Ask the assistant

@@ -138,3 +138,28 @@ test.each([
   expect(result.steps.flatMap(step => step.toolResults.map(r => r.toolName))).toEqual(sequence);
   expect(result.steps).toHaveLength(sequence.length + 1);
 });
+
+// Live bug, 23 Dec: the model picked the empty "42" source, so the chat said 0 roles while the page showed 9.
+test.each([
+  ["Which roles fit me right now?", undefined],
+  ["Which roles fit my 42 projects?", undefined],
+  ["Show 42 network roles", "42"],
+])("%s: the student's words choose the source, not the model", async (question, scope) => {
+  const model = new MockLanguageModelV4({ doGenerate: async ({ toolChoice }) => ({
+    content: toolChoice?.type === "tool" ? [{ type:"tool-call", toolName:"findOpenings", toolCallId:"1", input:'{"scope":"42","sortByFitOnly":true}' }] : [{ type:"text", text:"Done" }],
+    finishReason:{ unified: toolChoice?.type === "tool" ? "tool-calls" : "stop", raw:undefined },
+    usage:{ inputTokens:{ total:1,noCache:1,cacheRead:undefined,cacheWrite:undefined }, outputTokens:{ total:1,text:1,reasoning:undefined } }, warnings:[],
+  }) });
+  vi.mocked(matching.findOpenings).mockClear();
+  await createCareerAgent({ viewer, model, context, question }).generate({ prompt: question });
+  expect(vi.mocked(matching.findOpenings).mock.calls[0][1]).toEqual({ scope, sortByFitOnly: false });
+});
+
+test.each(["Explain the second one", "Compare the first two roles"])("%s starts from the roles on the page", async (question) => {
+  const model = new MockLanguageModelV4({ doGenerate: async ({ toolChoice }) => ({
+    content: toolChoice?.type === "tool" ? [{ type:"tool-call", toolName:"explainMatch", toolCallId:"1", input:'{"ordinal":2}' }] : [{ type:"text", text:"Done" }],
+    finishReason:{ unified: toolChoice?.type === "tool" ? "tool-calls" : "stop", raw:undefined }, usage:{ inputTokens:{ total:1,noCache:1,cacheRead:undefined,cacheWrite:undefined }, outputTokens:{ total:1,text:1,reasoning:undefined } }, warnings:[] }) });
+  await createCareerAgent({ viewer, model, context, question }).generate({ prompt: question });
+  expect(model.doGenerateCalls[0].toolChoice).toEqual({ type:"tool", toolName:"explainMatch" });
+  expect(vi.mocked(matching.explainMatch).mock.lastCall?.[1]).toBe("atlas-backend");
+});

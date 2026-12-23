@@ -1,0 +1,14 @@
+import type { Match } from "@/lib/contracts";
+import { fieldLabels } from "@/lib/experience";
+
+/** The same count, in the same words, on the list, Companies and the job page. Demo people never read as real ones (PROD-06). */
+export function PlacementLine({ match: { job, placement } }: { match: Match }) {
+  const field = fieldLabels[job.field];
+  return (
+    <p className="text-muted-foreground">
+      {!placement.visible ? "Limited shared history"
+        : job.isFictional ? `Fictional example: ${placement.count} students worked here in ${field}`
+        : `${placement.count} from 1337 worked here in ${field} (self-reported, last 3 years)`}
+    </p>
+  );
+}
