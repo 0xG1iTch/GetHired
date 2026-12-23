@@ -213,7 +213,7 @@ The one structural rule: **screens and agent tools call the same functions in `s
 
 3. **Sort** by band (`floor(fit / 5)`), then visible same-field placement history (yes or no, never the count), then exact fit, then newest. "Sort by fit only" skips the placement step.
 4. A hard condition the listing leaves unclear (for example education) gives `needs-confirmation`, quotes the listing, and stays out of the ranked list.
-5. No required skills and no tasks: `insufficientDetail` is true, and the card says so.
+5. No required skills: `insufficientDetail` is true. The role gets no score, comes last, and the card says so, even when it names tasks. Two matching tasks alone used to give 100.
 
 The weights are prototype guesses. A fit score is never shown as a chance of being hired.
 

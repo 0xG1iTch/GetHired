@@ -5,10 +5,11 @@ import Link from "next/link";
 import {Menu,X,LogOut,Terminal,Search,ArrowUpRight,Moon,Sun} from "lucide-react";
 import {Sheet,SheetContent,SheetDescription,SheetHeader,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
 import {Navigation,sections} from "./nav";
+import {Trail} from "./trail";
 import {Brand} from "@/components/landing/brand";
 
 const beside="(min-width: 1150px)";
-export function AppShell({children,chat,reviewer}:{children:React.ReactNode;chat:React.ReactNode;reviewer:boolean}){
+export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactNode;chat:React.ReactNode;reviewer:boolean;waiting:number}){
   const workspace = usePathname() === "/agent";
   const dialog=useRef<HTMLDialogElement>(null), search=useRef<HTMLDialogElement>(null);
   const [chatOpen,setChatOpen]=useState(false),[query,setQuery]=useState(""),[dark,setDark]=useState(false);
@@ -33,17 +34,18 @@ export function AppShell({children,chat,reviewer}:{children:React.ReactNode;chat
   const filtered=sections.filter(([url,label])=> (reviewer||url!=="/review")&&label.toLowerCase().includes(query.trim().toLowerCase()));
   const logout=<form action="/auth/sign-out" method="post"><button className="flex items-center gap-3 p-3 text-sm"><LogOut size={16}/>Sign out</button></form>;
   return <div className="desk" data-theme={dark?"night":"day"}>
+    <Trail/>
     <a href="#content" className="sr-only focus:not-sr-only">Skip to content</a>
     <aside className="rail">
       <Link href="/agent"><Brand/></Link>
-      <Navigation reviewer={reviewer}/>
+      <Navigation reviewer={reviewer} waiting={waiting}/>
       <div className="mt-auto pt-10">{logout}</div>
     </aside>
     <div className="bench">
       <header className="toolbar">
         <Sheet><SheetTrigger className="drawer-button" aria-label="Open navigation"><Menu size={21}/></SheetTrigger>
           <SheetContent side="left"><SheetHeader><SheetTitle>GetHired</SheetTitle><SheetDescription className="sr-only">Workspace navigation</SheetDescription></SheetHeader>
-            <div className="overflow-y-auto px-4"><Navigation reviewer={reviewer} mobile/>{logout}</div>
+            <div className="overflow-y-auto px-4"><Navigation reviewer={reviewer} waiting={waiting} mobile/>{logout}</div>
           </SheetContent>
         </Sheet>
         <button className="jump" onClick={()=>search.current?.showModal()} aria-label="Search pages"><Search size={16}/><span>Find a page</span><kbd>⌘ K</kbd></button>

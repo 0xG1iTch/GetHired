@@ -1,27 +1,30 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Plug,ShieldCheck} from "lucide-react";
+import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Plug,ShieldCheck,MessagesSquare,CircleUser} from "lucide-react";
 import { SheetClose } from "@/components/ui/sheet";
 
 export const sections=[
   ["/agent","Career agent",Terminal],
   ["/opportunities","Live offers",BriefcaseBusiness],
   ["/companies","Companies",Building2],
+  ["/stories","Student stories",MessagesSquare],
   ["/applications","Applications",PanelsTopLeft],
   ["/plan","Action plan",Route],
+  ["/me","My profile",CircleUser],
   ["/paths","Career paths",Milestone],
   ["/profile","Projects & skills",FolderGit2],
   ["/experiences","My experiences",BookOpen],
   ["/connections","Connected accounts",Plug],
   ["/review","Review",ShieldCheck],
 ] as const;
-export function Navigation({mobile,reviewer}:{mobile?:boolean;reviewer:boolean}){
+const groups:Record<string,string>={"/agent":"Job search","/me":"Me","/review":"Reviewer"};
+export function Navigation({mobile,reviewer,waiting}:{mobile?:boolean;reviewer:boolean;waiting:number}){
   const path=usePathname();
-  return <nav aria-label="Sections" className="rail-nav">{sections.map(([url,label,Icon],index)=>{
+  return <nav aria-label="Sections" className="rail-nav">{sections.map(([url,label,Icon])=>{
     if(url==="/review"&&!reviewer)return null;
-    const link=<Link href={url} aria-current={path===url||path.startsWith(url+"/")?"page":undefined}><Icon size={17}/>{label}</Link>;
-    return <div key={url}>{(index===0||url==="/profile")&&<div className="micro">{index?"My profile":"Job search"}</div>}
+    const link=<Link href={url} aria-current={path===url||path.startsWith(url+"/")?"page":undefined}><Icon size={17}/>{label}{url==="/review"&&waiting>0&&<span className="nav-count">{waiting}<span className="sr-only"> waiting</span></span>}</Link>;
+    return <div key={url}>{groups[url]&&<div className="micro">{groups[url]}</div>}
       {mobile?<SheetClose asChild>{link}</SheetClose>:link}</div>;
   })}</nav>;
 }

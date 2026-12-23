@@ -8,6 +8,8 @@ import { getPreferences } from "./preferences";
 import { matchJob, rankMatches } from "./ranking";
 import { listMyExperiences, type MyExperience } from "./experiences";
 import { education } from "@/lib/education";
+import { OWN_SOURCE, SHARED_SOURCE } from "@/lib/offers";
+import { mySubmissions } from "./offers";
 import { demoPeople } from "@/fixtures/demo";
 
 /** A demo company counts its fictional people plus the viewer's own consented record, never another student's (TASKS.md, "Demo data"). */
@@ -39,15 +41,19 @@ export const matching: MatchingService = {
       return community.getPlacementSummaries(ids, field).catch(() => []);
     }));
     const mine = jobs.some(j => j.isFictional) ? await listMyExperiences(viewer).catch(() => []) : [];
+    const added = jobs.some(j => j.sourceId === SHARED_SOURCE) ? await mySubmissions(viewer).catch(() => new Map()) : new Map();
     const matches: Match[] = [];
     for (const job of jobs) {
       // Real listings only ever get real counts.
       const placement = job.isFictional ? demoPlacement(job, mine)
         : summaries.flat().find(s => s.companyId === job.companyId && s.field === job.field);
-      const match = matchJob(job, student, placement ?? { visible: false, companyId: job.companyId, field: job.field }, today);
+      // An offer the student added is always shown to them, whatever type of work they search for.
+      const own = job.sourceId === OWN_SOURCE || added.has(job.id);
+      const match = matchJob(job, own ? { ...student, preferences: { ...student.preferences, engagement: job.engagement } } : student, placement ?? { visible: false, companyId: job.companyId, field: job.field }, today);
       if (!match) continue;
       const condition = education(job.educationText, choice.qualification);
       if (condition.result !== "excluded") matches.push({ ...match, eligibility: condition.result });
+      else if (own) matches.push({ ...match, eligibility: "needs-confirmation" });
     }
     return rankMatches(matches, { fitOnly: opts?.sortByFitOnly });
   },

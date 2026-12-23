@@ -10,6 +10,7 @@ import { evidence } from "./evidence";
 import { prepareRole } from "./preparation";
 import { sourcePolicies } from "./jobs";
 import { liveFirst } from "./ranking";
+import { provisional } from "@/lib/fit";
 export const JobReference = z.object({ jobId: z.string().min(1).max(200).optional(), ordinal: z.number().int().min(1).max(50).optional() })
   .strict().refine(r => !(r.jobId && r.ordinal), "Use either jobId or ordinal.");
 export type JobReference = z.infer<typeof JobReference>;
@@ -35,16 +36,18 @@ export async function profileEvidence(viewer: Viewer) {
   const supported = new Set(confirmed.map(e => e.projectId));
   return { projects: projects.filter(p => supported.has(p.id)).map(({ id, name, source }) => ({ id, name, source })), evidence: confirmed };
 }
+/** null = not scored: the listing names no required skills. The model must never see a number for it. */
+const scored = (match: Match) => match.insufficientDetail ? null : match.fit;
 export async function modelMatch(viewer: Viewer, raw: Match, policies?: SourcePolicy[], names?: Map<string, string>) {
   const match = Match.parse(raw); // strips accidental private/suppressed fields
   const policy = (policies ?? await sourcePolicies(viewer)).find(p => p.id === match.job.sourceId);
-  if (!policy?.allow.sendToModel) return { jobId: match.job.id, fit: match.fit };
+  if (!policy?.allow.sendToModel) return { jobId: match.job.id, fit: scored(match) };
   let companyName = names?.get(match.job.companyId) ?? match.job.companyId;
   if (!names) try { companyName = Company.parse(await community.getCompany(viewer, match.job.companyId)).name; } catch { /* Company integration pending; keep its public ID. */ }
   return {
     jobId: match.job.id, title: match.job.title, companyId: match.job.companyId, companyName,
     field: match.job.field, engagement: match.job.engagement, city: match.job.city,
-    eligibility: match.eligibility, fit: match.fit, band: match.band,
+    eligibility: match.eligibility, fit: scored(match), band: match.band, provisional: provisional(match),
     requiredSkills: match.job.requiredSkills, tasks: match.job.tasks, evidence: match.met, attribution: policy.attribution,
     metSkills: match.met.map(m => m.skill), missingSkills: match.missing,
     insufficientDetail: match.insufficientDetail, placement: match.placement,
@@ -78,7 +81,7 @@ export async function modelPractice(viewer: Viewer, ref: JobReference, context: 
   const id = resolveJobReference(ref, context);
   const match = await matching.explainMatch(viewer, id);
   const policy = (await sourcePolicies(viewer)).find(p => p.id === match.job.sourceId);
-  if (!policy?.allow.sendToModel) return { jobId: id, fit: match.fit };
+  if (!policy?.allow.sendToModel) return { jobId: id, fit: scored(match) };
   return (await prepareRole(viewer, match)).practice;
 }
 export async function modelCompany(viewer: Viewer, companyId: string) {

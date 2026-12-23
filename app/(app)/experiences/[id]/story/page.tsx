@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/shell/trail";
 import { PageHeader } from "@/components/shell/page-header";
 import { StoryForm } from "@/components/stories/story-form";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export default async function StoryPage({ params }: PageProps<"/experiences/[id]
   const { story, companyName, companyFictional, engagement, field, year, kind } = experience;
   return (
     <>
-      <Link href="/experiences" className="text-primary underline">Back to my experiences</Link>
+      <BackLink href="/experiences" label="My experiences" />
       <PageHeader title={`Your story about ${companyName}`}>
         A short, honest story can save the next student weeks. Your name is never shown.
       </PageHeader>

@@ -5,6 +5,10 @@ import type { ChatContext, Viewer } from "@/lib/contracts";
 import { readCareer } from "@/services/career";
 import { brief, notices } from "./career-brief";
 import { createReadTools, AGENT_TIMEOUT_MS } from "./tools";
+import { skillLabel } from "@/lib/skills";
+import { standing } from "@/services/next-steps";
+
+const named = (skills: string[], none: string) => [...new Set(skills)].map(skillLabel).join(", ") || none;
 
 export function interpret(text: string) {
   const q = text.toLowerCase();
@@ -16,6 +20,7 @@ export function interpret(text: string) {
     : /my goals?|remember|my preferences|career memory/.test(q) ? "memory"
     : /learning plan|action plan|next skill|learn next|work on|improve my shortlist|study plan/.test(q) ? "learning"
     : /\b(recommendations?|new (roles|jobs|openings|matches)|what.s new|companies)\b/.test(q) ? "updates"
+    : !ordinal && /\bnext (best )?(steps?|moves?|actions?)\b|\bwhat (should|can|do|shall) i (do|start|improve)\b|\bwhat now\b|\bwhere (do|should) i start\b|\bam i ready\b/.test(q) ? "next"
     : /help me get hired|build my career plan|make a career plan/.test(q) ? "plan"
     : /\b(prep|prepare|practise|practice|interview prep)\b/.test(q) ? "prepare"
     : /\bcompare\b/.test(q) ? "compare"
@@ -66,11 +71,14 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
         const career = await bounded(readCareer(viewer, plan.scope));
         abort.throwIfAborted();
         say(brief(career, topic));
+      } else if (topic === "next") {
+        const { steps } = await bounded(standing(viewer));
+        say(steps.length ? steps.map((step, i) => `${i + 1}. ${step.title}. ${step.why}`).join("\n") : "Your profile is complete and no new role fits right now. Check Live offers again tomorrow.");
       } else if (plan.action === "plan") {
         const profile = await step("getProfileEvidence", {}, () => tools.getProfileEvidence.execute!({}, options));
         await step("suggestPaths", {}, () => tools.suggestPaths.execute!({}, options));
         if ("evidence" in profile && profile.evidence.length) {
-          say("Your confirmed skills: " + [...new Set(profile.evidence.map(e => e.skill))].join(", ") + ". Roles use your saved path until you confirm a change.");
+          say("Your confirmed skills: " + named(profile.evidence.map(e => e.skill), "none") + ". Roles use your saved path until you confirm a change.");
           const args = { scope: plan.scope };
           const list = await step("findOpenings", args, () => tools.findOpenings.execute!(args, options));
           const top = "openings" in list && startingRole(list.openings);
@@ -78,17 +86,17 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
             const ref = { jobId: top.jobId };
             const match = await step("explainMatch", ref, () => tools.explainMatch.execute!(ref, options));
             if ("title" in match && match.title) {
-              say(`Start with ${match.title} at ${match.companyName}. Confirmed matches: ${match.metSkills.join(", ") || "none yet"}. Gaps: ${match.missingSkills.join(", ") || "none listed"}.`);
+              say(`Start with ${match.title} at ${match.companyName}. Confirmed matches: ${named(match.metSkills, "none yet")}. Still missing: ${named(match.missingSkills, "nothing it lists")}.`);
               const next = await step("suggestPractice", ref, () => tools.suggestPractice.execute!(ref, options));
               if ("action" in next) say(next.action + " " + next.why);
             }
           } else say("No detailed role is available for guided preparation. Check your source and engagement preferences.");
-        } else say("Start with one project. What did you personally implement? Confirm that contribution in My profile before we match you to roles.");
+        } else say("Start with one project. What did you personally implement? Confirm that contribution in Projects & skills before we match you to roles.");
       } else if (plan.action === "refuse") {
         say("I can help you review your options. Changes and applications require your own confirmation.");
       } else if (plan.action === "paths" || plan.action === "profile") {
         const profile = await step("getProfileEvidence", {}, () => tools.getProfileEvidence.execute!({}, options));
-        if ("evidence" in profile) say(profile.evidence.length ? "Confirmed skills: " + [...new Set(profile.evidence.map(e => e.skill))].join(", ") : "No confirmed skills yet. Add a project and confirm your contribution on My profile.");
+        if ("evidence" in profile) say(profile.evidence.length ? "Confirmed skills: " + named(profile.evidence.map(e => e.skill), "none") : "You have no confirmed skill yet. Open Projects & skills and confirm one you used yourself.");
         if (plan.action === "paths") await step("suggestPaths", {}, () => tools.suggestPaths.execute!({}, options));
       } else if (plan.action === "find") {
         const args = { scope: plan.scope, sortByFitOnly: plan.fitOnly };
@@ -106,7 +114,7 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
               say("Open the role for the full listing.");
               continue;
             }
-            say(`${match.isFictional ? "Fictional · " : ""}${match.title} · ${match.companyName} · Fit ${match.fit}/100\nEmployer asks: ${match.requiredSkills.join(", ") || "No skills specified"}\nYou can show: ${match.metSkills.join(", ") || "No confirmed match yet"}\nGaps: ${match.missingSkills.join(", ") || "None listed"}`);
+            say(`${match.isFictional ? "Fictional · " : ""}${match.title} · ${match.companyName} · ${match.fit === null ? "Not scored, the listing names no required skills" : `Fit ${match.fit}/100`}\nEmployer asks: ${named(match.requiredSkills, "the listing names no skills")}\nYou can show: ${named(match.metSkills, "none of them is confirmed yet")}\nStill missing: ${named(match.missingSkills, "nothing it lists")}`);
             if (plan.action === "prepare") {
               const practice = await step("suggestPractice", ref, () => tools.suggestPractice.execute!(ref, options));
               if ("action" in practice) say(`${practice.action}\n${practice.why}` + (practice.communityTip ? `\nOthers encountered: ${practice.communityTip.theme} (${practice.communityTip.year}).` : "\nLimited shared history"));

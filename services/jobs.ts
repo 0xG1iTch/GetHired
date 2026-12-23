@@ -4,6 +4,7 @@ import { AppError, Job, SourcePolicy, type Viewer } from "@/lib/contracts";
 import { requireIdentitySession, databaseFailure } from "./identity/session";
 import { canStoreJob, isExpired, isMoroccoEligible } from "@/sources/policy";
 import { importClient } from "./identity/admin";
+import { OWN_SOURCE } from "@/lib/offers";
 const SourceRow = z.object({ id: z.string(), name: z.string(), scope: z.string(),
   allow_retrieve: z.boolean(), allow_display: z.boolean(), allow_store: z.boolean(), allow_rank: z.boolean(), allow_send_to_model: z.boolean(),
   permission_ref: z.string(), attribution: z.string(), reviewed_on: z.string(), retention_days: z.number().nullable(), is_fictional: z.boolean(),
@@ -50,7 +51,7 @@ export async function listJobs(viewer: Viewer, scope?: "42" | "morocco") {
 }
 /** Every real offer the student may see, whatever their preferences, newest first (SRC-34). */
 export async function liveOffers(viewer: Viewer): Promise<Job[]> {
-  return (await listJobs(viewer, "morocco")).filter(job => !job.isFictional).toSorted((a, b) => b.postedOn.localeCompare(a.postedOn));
+  return (await listJobs(viewer, "morocco")).filter(job => !job.isFictional && job.sourceId !== OWN_SOURCE).toSorted((a, b) => b.postedOn.localeCompare(a.postedOn));
 }
 // Import callers must be verified reviewers; catalogue input cannot grant its own permissions.
 export async function importJobCatalogue(viewer: Viewer, rawJobs: unknown[]) {

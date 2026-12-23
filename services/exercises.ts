@@ -1,5 +1,7 @@
 // Concrete, repeatable exercises for the canonical M3 skills. These are practice
 // suggestions, never employer requirements or claims about an interview.
+import { skillLabel } from "@/lib/skills";
+
 const exercises: [string[], string][] = [
   [["http","rest-api","api-endpoints"],"Implement a paginated job search endpoint. Return a helpful error for an invalid cursor."],
   [["sql","database-queries"],"Join applications to roles, count applications per company and include companies with no applications. Compare query plans before and after adding an index."],
@@ -16,5 +18,5 @@ const exercises: [string[], string][] = [
   [["forms","css","accessibility"],"Create a responsive form with keyboard navigation and accessible field errors. Verify focus after an invalid submission."],
 ];
 export function exercise(skill: string) {
-  return exercises.find(([skills]) => skills.includes(skill))?.[1] ?? "Build a small example using " + skill + ".";
+  return exercises.find(([skills]) => skills.includes(skill))?.[1] ?? `Build one small example with ${skillLabel(skill)}.`;
 }

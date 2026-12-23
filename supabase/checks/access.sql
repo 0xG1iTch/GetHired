@@ -411,13 +411,76 @@ begin
   update public.story_versions set status = before where id = one;
 end $$;
 
+-- Offers students add: private to their owner, public only after a reviewer, and never signed with a name.
+reset role;
+insert into public.companies (id, name, reviewed) values ('check-offer', 'Check Offer', false);
+insert into public.jobs (id, source_id, external_id, company_id, title, field, engagement, country, posted_on, last_checked_at, apply_url)
+  values ('00000000-0000-4000-8000-0000000000b1', 'my-offers', 'check-1', 'check-offer', 'Check offer', 'backend', 'internship', 'MA', current_date, now(), 'https://example.com/check-offer');
+insert into public.job_submissions (job_id, user_id) values ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-00000000000a');
+insert into public.career_decisions (user_id, job_id, stage) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000b1', 'saved');
+create function pg_temp.sees_offer(who text) returns boolean language plpgsql as $$
+begin perform pg_temp.act_as(who); return exists (select from public.jobs where id = '00000000-0000-4000-8000-0000000000b1'); end $$;
+set local role authenticated;
+do $$ begin
+  assert pg_temp.sees_offer('a') and exists (select from public.companies where id = 'check-offer'), 'A sees their own offer and its new company';
+  assert not pg_temp.sees_offer('b') and not exists (select from public.companies where id = 'check-offer'), 'B sees neither';
+  assert not exists (select from public.job_submissions), 'B can''t read who added what';
+  assert not exists (select from public.offers_to_review()), 'only reviewers list offers';
+  assert not pg_temp.sees_offer('c') and not exists (select from public.offers_to_review()), 'a private offer is hidden from reviewers too';
+  assert not exists (select from public.companies_to_review() r where r.id = 'check-offer'), 'and so is its company';
+end $$;
+select pg_temp.act_as('c');
+select pg_temp.refused($q$select public.review_offer('00000000-0000-4000-8000-0000000000b1', true)$q$); -- not sent yet
+select pg_temp.act_as('a');
+select pg_temp.refused($q$update public.job_submissions set status = 'published'$q$);
+select pg_temp.refused($q$insert into public.job_submissions (job_id, user_id) select id, '00000000-0000-4000-8000-00000000000a' from public.jobs limit 1$q$);
+reset role;
+update public.job_submissions set status = 'waiting' where job_id = '00000000-0000-4000-8000-0000000000b1';
+set local role authenticated;
+select pg_temp.act_as('a');
+select pg_temp.refused($q$select public.review_offer('00000000-0000-4000-8000-0000000000b1', true)$q$); -- a student can't publish
+select pg_temp.act_as('c');
+do $$ begin
+  assert (select not company_ready and not is_mine from public.offers_to_review()), 'the reviewer sees it, without a name';
+  assert exists (select from public.companies_to_review() r where r.id = 'check-offer'), 'its company waits too';
+  begin perform public.review_offer('00000000-0000-4000-8000-0000000000b1', true); assert false, 'an unknown company can''t be published';
+  exception when check_violation then null; end;
+  perform public.review_company('check-offer', 'Check Offer');
+  perform public.review_offer('00000000-0000-4000-8000-0000000000b1', true);
+  assert pg_temp.sees_offer('b') and pg_temp.sees_offer('a'), 'everyone sees a published offer';
+  perform pg_temp.act_as('b');
+  assert not exists (select from public.job_submissions), 'and nobody learns who added it';
+  perform pg_temp.act_as('c');
+  perform public.review_offer('00000000-0000-4000-8000-0000000000b1', false, 'The offer is closed');
+  assert not pg_temp.sees_offer('b') and pg_temp.sees_offer('a'), 'taken down: back to its owner alone';
+  assert (select status = 'refused' and reason = 'The offer is closed' from public.job_submissions), 'the owner reads why';
+end $$;
+reset role;
+insert into public.jobs (id, source_id, external_id, company_id, title, field, engagement, country, posted_on, last_checked_at, apply_url)
+  values ('00000000-0000-4000-8000-0000000000b2', 'added-by-students', 'check-2', 'check-offer', 'Check offer', 'backend', 'internship', 'MA', current_date, now(), 'https://EXAMPLE.com/check-offer/');
+update public.job_submissions set status = 'waiting' where job_id = '00000000-0000-4000-8000-0000000000b1';
+set local role authenticated;
+select pg_temp.act_as('c');
+do $$ begin
+  begin perform public.review_offer('00000000-0000-4000-8000-0000000000b1', true); assert false, 'the same link twice';
+  exception when unique_violation then null; end;
+end $$;
+reset role;
+delete from public.job_submissions where job_id = '00000000-0000-4000-8000-0000000000b1';
+do $$ begin
+  assert not exists (select from public.jobs where id = '00000000-0000-4000-8000-0000000000b1'), 'deleting it, or the account, removes the private offer';
+  assert not exists (select from public.career_decisions where job_id = '00000000-0000-4000-8000-0000000000b1'), 'and its tracked application';
+end $$;
+
 -- Signed out: nothing at all.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
-    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors']) t;
+    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions']) t;
+select pg_temp.refused($q$select * from public.offers_to_review()$q$);
+select pg_temp.refused($q$select public.review_offer('00000000-0000-4000-8000-0000000000b1', true)$q$);
 select pg_temp.refused($q$select public.take_ai_turn('question')$q$);
 select pg_temp.refused($q$select * from public.career_placements(array['check-count'], 'backend')$q$);
 select pg_temp.refused($q$select public.submit_story('00000000-0000-4000-8000-0000000000e2', '{}')$q$);

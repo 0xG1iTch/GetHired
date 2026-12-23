@@ -6,7 +6,7 @@ export function PlacementLine({ match: { job, placement } }: { match: { job: Pic
   const field = fieldLabels[job.field];
   return (
     <p className="text-muted-foreground">
-      {!placement.visible ? "Limited shared history"
+      {!placement.visible ? "1337 students here: limited shared history"
         : job.isFictional ? `Fictional example: ${placement.count} students worked here in ${field}`
         : `${placement.count} from 1337 worked here in ${field} (self-reported, last 3 years)`}
     </p>

@@ -1,68 +1,134 @@
-import { education } from "@/lib/education";
-import { getPreferences } from "@/services/preferences";
-import {Tracker} from "@/components/profile/tracker";
-import {readCareer} from "@/services/career";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AppError } from "@/lib/contracts";
-import { PageHeader } from "@/components/shell/page-header";
 import { PageContext } from "@/components/chat/page-context";
-import { matching } from "@/services/matching";
-import { evidence } from "@/services/evidence";
-import { prepareRole } from "@/services/preparation";
-import { companyCards } from "@/services/companies";
-import { sourcePolicies } from "@/services/jobs";
 import { CompanyLogo } from "@/components/companies/logo";
-import { day } from "@/lib/day";
-import { skillLabel } from "@/lib/skills";
-import { OthersEncountered } from "@/components/stories/others-encountered";
+import { OfferStatus, RefuseOffer } from "@/components/offers/offer-status";
+import { AskEmployer } from "@/components/opportunities/ask-employer";
+import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { PracticeCard } from "@/components/opportunities/practice-card";
+import { ProofList } from "@/components/opportunities/proof-list";
+import { Tracker } from "@/components/profile/tracker";
+import { Note } from "@/components/shell/note";
+import { PageHeader } from "@/components/shell/page-header";
+import { BackLink } from "@/components/shell/trail";
+import { OthersEncountered } from "@/components/stories/others-encountered";
+import { AppError, type Job } from "@/lib/contracts";
+import { day } from "@/lib/day";
+import { education } from "@/lib/education";
+import { fieldLabels } from "@/lib/experience";
+import { provisional } from "@/lib/fit";
+import { byStudent, SHARED_SOURCE } from "@/lib/offers";
+import { readCareer } from "@/services/career";
+import { companyCards } from "@/services/companies";
+import { evidence } from "@/services/evidence";
+import { identity } from "@/services/identity";
+import { sourcePolicies } from "@/services/jobs";
+import { matching } from "@/services/matching";
+import { mySubmissions } from "@/services/offers";
+import { getPreferences } from "@/services/preferences";
+import { prepareRole } from "@/services/preparation";
+import { roleProof } from "@/services/ranking";
 import { requireViewer } from "../../viewer";
-export default async function RolePage({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ back?: string }> }) {
+
+/** What the listing says, and what it leaves out, so a gap never looks like a bug on our side. */
+function facts(job: Job) {
+  const place = [job.city, job.remote === "morocco-only" ? "remote in Morocco" : job.remote === "wider" ? "remote" : null].filter(Boolean).join(", ");
+  const known: [string, string | null][] = [
+    ["Type", job.engagement === "internship" ? "Internship" : "Job"], ["Field", fieldLabels[job.field]], ["City", place || null],
+    ["Starts", job.startsOn && day(job.startsOn)], ["Pay", job.monthlyMad ? `${job.monthlyMad.toLocaleString("en-GB")} MAD a month` : null],
+    ["Closes", job.expiresOn && day(job.expiresOn)], [byStudent(job.sourceId) ? "Added" : "Posted", day(job.postedOn)],
+  ];
+  return { known: known.filter((f): f is [string, string] => !!f[1]), unknown: known.filter((f) => !f[1]).map(([name]) => ({ Starts: "start date", Closes: "closing date" })[name] ?? name.toLowerCase()) };
+}
+
+const offerMessages: Record<string, string> = {
+  saved: "Saved. It is in your applications, and only you see it.",
+  sent: "Sent to a reviewer. You can already track it and prepare for it.",
+  published: "Published in Live offers.",
+  known: "We already have this offer, so we added it to your applications instead of making a copy.",
+};
+
+export default async function RolePage({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ back?: string; offer?: string }> }) {
   const viewer = await requireViewer(); const { jobId } = await params;
-  const back = (await searchParams).back;
-  const backHref = back === "/agent" ? back : back?.startsWith("/opportunities?") && !back.includes("\\") ? back : "/opportunities";
+  const { back, offer } = await searchParams;
+  const backHref = back === "/agent" || (back?.startsWith("/opportunities?") && !back.includes("\\")) ? back : "/opportunities";
   let match;
   try { match = await matching.explainMatch(viewer, jobId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
-  const [rows, policies, [company], { stories, practice, unavailable }] = await Promise.all([evidence.listEvidence(viewer), sourcePolicies(viewer),
-    companyCards(viewer, [match.job.companyId]), prepareRole(viewer, match)]);
-  const entry = (await readCareer(viewer)).applications.find(a=>a.jobId===jobId);
-  const rule = education(match.job.educationText,(await getPreferences(viewer)).qualification);
-  const source = policies.find(p => p.id === match.job.sourceId);
+  const { job } = match;
+  const [rows, projects, policies, [company], { stories, practice, unavailable }, career, choice, submissions] = await Promise.all([evidence.listEvidence(viewer), identity.listProjects(viewer),
+    sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer)]);
+  const mine = submissions.get(jobId);
+  const entry = career.applications.find((a) => a.jobId === jobId);
+  const rule = education(job.educationText, choice.qualification);
+  const source = policies.find((p) => p.id === job.sourceId)?.attribution ?? job.sourceId;
+  const proof = roleProof(job, rows, projects);
+  const named = [...proof.skills, ...proof.tasks];
+  const { known, unknown } = facts(job);
+  const companyHref = `/companies/${encodeURIComponent(job.companyId)}`;
+  const link = "text-primary underline underline-offset-4";
   return <>
-    <Link href={backHref} className="text-primary underline">{backHref === "/agent" ? "Back to career agent" : "Back to shortlist"}</Link>
-    <PageContext selected={{ kind: "job", id: jobId }} visibleJobIds={[]} />
-    {company && <p className="mt-4 flex items-center gap-3"><CompanyLogo name={company.name} logo={company.logo} /><Link href={`/companies/${encodeURIComponent(company.id)}`} className="text-primary underline">{company.name}</Link></p>}
-    <PageHeader title={match.job.title}>{match.job.isFictional ? "Fictional demo listing · " : `${match.job.city ?? "Morocco, city not given"} · posted ${day(match.job.postedOn)} · `}Fit {match.fit.toFixed(1)} / 100. This is not a hiring probability.</PageHeader>
-    <Tracker key={jobId} jobId={jobId} entry={entry}/>
-    <div className="grid gap-6">
-      <section className="rounded-lg border p-5"><h2 className="text-2xl font-semibold">Employer asks</h2>
-        <p className="mt-3">Required skills: {match.job.requiredSkills.map(skillLabel).join(", ") || "Not specified"}</p>
-        <p>Tasks: {match.job.tasks.map(skillLabel).join(", ") || "Not specified"}</p>
-        <p className="mt-3">{rule.reason}{match.job.educationText && `: ${match.job.educationText}`}</p>
-        <p className="mt-3 text-sm text-muted-foreground">Source: {source?.attribution ?? match.job.sourceId}. Last checked {day(match.job.lastCheckedAt)}.</p>
-        {match.job.isFictional ? <p className="mt-3">This is a demo listing, so there is nothing to apply to.</p>
-          : <a href={match.job.applyUrl} rel="noreferrer" target="_blank" className="mt-3 inline-block text-primary underline">Open original offer</a>}
+    <BackLink href={backHref} label={backHref === "/agent" ? "Career agent" : "Live offers"} />
+    <PageContext selected={{ kind: "job", id: jobId }} visibleJobIds={[]} label={`${job.title}${company ? ` at ${company.name}` : ""}`} />
+    {company && <p className="mt-3 flex items-center gap-3"><CompanyLogo name={company.name} logo={company.logo} /><Link href={companyHref} className={link}>{company.name}</Link></p>}
+    <PageHeader title={job.title}>{job.isFictional ? "A fictional demo listing. There is nothing to apply to." : undefined}</PageHeader>
+    {offer && Object.hasOwn(offerMessages, offer) && <p role="status" className="mb-4">{offerMessages[offer]}</p>}
+    {mine && <div className="mb-6"><OfferStatus jobId={jobId} submission={mine} /></div>}
+    <dl className="role-facts">{known.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+    {unknown.length > 0 && <p className="mt-3 text-sm text-muted-foreground">The listing doesn&apos;t give: {unknown.join(", ")}.</p>}
+    {!job.isFictional && <p className="mt-5"><a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer</a></p>}
+
+    <div className="mt-8 grid gap-6">
+      <section className="rounded-lg border p-5" aria-labelledby="fit">
+        <div className="fit-head"><h2 id="fit" className="text-2xl font-semibold">How you fit</h2><FitNumber match={match} /></div>
+        <FitBreakdown match={match} />
+        {provisional(match) && <Note title="This score is provisional" href="/paths" action="Choose a career path">It only compares your skills with the listing. Your career path counts for almost a third of the score.</Note>}
+        <p className="mt-4 text-sm text-muted-foreground">Fit compares your profile with the listing. It is not your chance of being hired.</p>
       </section>
-      <section className="rounded-lg border p-5"><h2 className="text-2xl font-semibold">You can show</h2>
-        {!match.met.length && <p className="mt-3">No confirmed matching skills yet.</p>}
-        <ul className="mt-3 grid gap-3">{match.met.map(item => <li key={item.skill}><strong>{skillLabel(item.skill)}</strong><ul>{rows.filter(r => item.evidenceIds.includes(r.id) && r.status === "confirmed").map(r => <li key={r.id}>{r.claim} <span className="text-sm text-muted-foreground">— {r.sourceRef}</span></li>)}</ul></li>)}</ul>
-        <p className="mt-3">Gaps: {match.missing.map(skillLabel).join(", ") || "No listed required skills missing"}</p>
-        <Link href="/profile" className="mt-3 inline-block text-primary underline">Review your evidence</Link>
+
+      {match.eligibility === "needs-confirmation" && <section className="rounded-lg border p-5">
+        <h2 className="text-2xl font-semibold">Check this first</h2>
+        <blockquote className="quote">{job.educationText}</blockquote>
+        <p>{rule.reason}. We can&apos;t tell whether your 1337 studies count, so ask before you spend time on the application.</p>
+        <AskEmployer title={job.title} />
+      </section>}
+
+      <section className="rounded-lg border p-5">
+        <h2 className="text-2xl font-semibold">Employer asks</h2>
+        {proof.skills.length > 0 && <><h3 className="mt-4 font-semibold">Required skills</h3><ProofList items={proof.skills} /></>}
+        {proof.tasks.length > 0 && <><h3 className="mt-6 font-semibold">{proof.skills.length ? "What you would work on" : "Work it describes"}</h3><ProofList items={proof.tasks} /></>}
+        {!proof.skills.length && <Note title={named.length ? "The listing names no required skills" : "Insufficient detail"}>{named.length ? "We only recognised the work above. The original offer has the full description." : "The listing names no skills and no tasks we recognise. The original offer has the full description."}</Note>}
+        {!rows.some((r) => r.status === "confirmed") && <Note title="Nothing is compared yet" href="/profile" action="Check my skills">Confirm the skills your projects show, and this page tells you which ones this role asks for.</Note>}
+        {match.eligibility !== "needs-confirmation" && <p className="mt-5">{rule.reason}{job.educationText && `: ${job.educationText}`}.</p>}
+        <p className="mt-5 text-sm text-muted-foreground">Source: {source}. Last checked {day(job.lastCheckedAt)}.</p>
       </section>
-      <div>
-        <OthersEncountered stories={unavailable ? null : stories} placements={[match.placement]} isFictional={match.job.isFictional} />
-        <Link href={`/companies/${encodeURIComponent(match.job.companyId)}`} className="mt-3 inline-block text-primary underline">Everything students shared about this company</Link>
-      </div>
+
+      {company && !job.isFictional && <section className="rounded-lg border p-5">
+        <h2 className="text-2xl font-semibold">About {company.name}</h2>
+        <p className="mt-3">{company.about ?? "We only know this company's name so far."}</p>
+        {(company.sector || company.cities.length > 0) && <p className="mt-2 text-muted-foreground">{[company.sector, company.cities.join(", ")].filter(Boolean).join(" · ")}</p>}
+        <Link href={companyHref} className={`mt-3 inline-block ${link}`}>See the company, its other offers and student stories</Link>
+      </section>}
+
+      <OthersEncountered stories={unavailable ? null : stories} placements={[match.placement]} isFictional={job.isFictional} />
+
       <section id="practice" className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Practise for this role</h2>
-        <PracticeCard jobId={jobId} approvedIds={stories.map(s => s.id)}>
-          <p>{practice.action}</p><p>{practice.why}</p>
+        <PracticeCard jobId={jobId} approvedIds={stories.map((s) => s.id)}>
+          <p>{practice.action}</p><p className="text-muted-foreground">{practice.why}</p>
           {practice.communityTip && <p>Others encountered “{practice.communityTip.theme}”. Treat this as an example, not a requirement.</p>}
-          <p className="text-sm text-muted-foreground">Source: {source?.attribution ?? match.job.sourceId}</p>
-          {practice.sources.filter(s => s.kind === "story").map(s => <a key={s.id} className="w-fit text-primary underline" href={`#story-${encodeURIComponent(s.id)}`}>Read the approved story</a>)}
+          {practice.sources.filter((s) => s.kind === "story").map((s) => <a key={s.id} className={`w-fit ${link}`} href={`#story-${encodeURIComponent(s.id)}`}>Read the approved story</a>)}
         </PracticeCard>
       </section>
+
+      <section className="rounded-lg border p-5">
+        <h2 className="text-2xl font-semibold">Your application</h2>
+        <p className="mt-2 text-muted-foreground">Opening the offer records nothing here. Set the stage yourself, and only you can see it.</p>
+        <Tracker key={jobId} jobId={jobId} entry={entry} />
+      </section>
+
+      {viewer.isReviewer && job.sourceId === SHARED_SOURCE && <details className="rounded-lg border p-5"><summary className="w-fit cursor-pointer py-2 underline">Reviewer: take this offer down</summary>
+        <p className="py-2">It leaves Live offers at once and goes back to the private list of the student who added it.</p>
+        <RefuseOffer jobId={jobId} label="Take it down" /></details>}
     </div>
   </>;
 }

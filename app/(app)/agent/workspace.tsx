@@ -5,12 +5,16 @@ import { useState, useTransition } from "react";
 import { ArrowUpRight, ArrowRight, ArrowDownRight, SlidersHorizontal } from "lucide-react";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { PageContext } from "@/components/chat/page-context";
+import { AskEmployer } from "@/components/opportunities/ask-employer";
+import { FitMeter } from "@/components/opportunities/fit";
+import { fitText } from "@/lib/fit";
 import { PlacementLine } from "@/components/opportunities/placement-line";
 import { Tracker } from "@/components/profile/tracker";
 import { education } from "@/lib/education";
 import { reasons, type Mission } from "@/lib/mission";
 import { skillLabel as skill } from "@/lib/skills";
 import type { workspace } from "@/services/workspace";
+import { Note } from "@/components/shell/note";
 import { MissionGuide, Contributions, type GuideProps } from "./mission";
 import { RefreshBriefing } from "./refresh";
 import { feedbackAction } from "./actions";
@@ -102,7 +106,7 @@ export function Workspace({guide,action,shortlist,questions,feedback,active,due,
                 {i+1}. {f.title ?? "Listing unavailable"} · {reasons[f.reason as keyof typeof reasons] ?? "Skipped"} · <button disabled={busy} className="underline" onClick={() => decide(f.id,"restore")}>Restore</button></p>)}</>}
               {mode === "compare" && <><h2>Compare your first two</h2>
                 <div className="comparison">{shortlist.slice(0,2).map(({role,match}) => <article key={role.jobId}>
-                  <span className="micro">{role.isFictional && "Demo · "}Fit {role.fit.toFixed(1)}</span>
+                  <span className="micro">{role.isFictional && "Demo · "}{fitText(match)}</span><FitMeter match={match}/>
                   <h3>{company(role.companyId)}</h3><Link href={role.href+"?back=/agent"}>{role.title} ↗</Link>
                   <p>{match.job.city} · {education(match.job.educationText,choice.qualification).reason}</p>
                   <p>Confirmed · {role.matched.map(skill).join(", ") || "None yet"}</p>
@@ -135,7 +139,7 @@ export function Workspace({guide,action,shortlist,questions,feedback,active,due,
       </div>
       <section className="career-list">
         <header><h2>Your shortlist</h2><Link href="/opportunities">All matches ↗</Link></header>
-        {!ids.length && <p>No unseen matches right now.</p>}
+        {!ids.length && <Note title={questions.length ? "No role you can apply to without checking first" : "You have seen every role that fits"} href="/opportunities" action="See all live offers">{questions.length ? "The roles below fit your skills, but each one has a study condition to confirm with the employer." : "New offers appear here when they fit your mission. You can also change your mission or restore a role you skipped."}</Note>}
         <ol>{shortlist.map(({role,match},i) => <li key={role.jobId}>
           <span className="micro">0{i+1}</span><div>
             <span className="micro">{role.isFictional && "Fictional · "}{company(role.companyId)} · {match.job.city}</span>
@@ -144,7 +148,7 @@ export function Workspace({guide,action,shortlist,questions,feedback,active,due,
             <small>{sources[match.job.sourceId]} · Checked {match.job.lastCheckedAt.slice(0,10)}</small>
             <div className="controls">{(["investigate","track","skip"] as const).map(m =>
               <button key={m} className="capitalize" onClick={() => open(m,i)}>{m}</button>)}</div>
-          </div><span className="micro">Fit {role.fit.toFixed(1)}/100</span>
+          </div><span className="micro">{fitText(match)}</span>
         </li>)}</ol>
         <small>Fit measures alignment with the role. It does not predict hiring.</small>
       </section>
@@ -154,7 +158,7 @@ export function Workspace({guide,action,shortlist,questions,feedback,active,due,
           <p>{company(job.companyId)}{job.city && " · " + job.city}</p>
           <p>{job.educationText} · {education(job.educationText,choice.qualification).reason}</p>
           <small>{sources[job.sourceId]} · {job.lastCheckedAt.slice(0,10)}</small>
-          <details><summary>Draft a question</summary><p>Hello, I’m interested in your {job.title} opening. Could you clarify whether project work from 1337 can count toward the education requirement? I can share a project example.</p></details>
+          <AskEmployer title={job.title}/>
         </article>)}</section>}
     </>}
   </div>;

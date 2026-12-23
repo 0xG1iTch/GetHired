@@ -8,6 +8,7 @@ import { createModelFromEnv } from "@/lib/model";
 import { takeAiTurn } from "@/services/ai-limits";
 import { AGENT_TIMEOUT_MS } from "@/agent/tools";
 import { validatedContext } from "@/services/agent-reads";
+import { studentBrief } from "@/services/next-steps";
 import { guidedResponse, interpret } from "@/agent/guided";
 import { AppError, ChatContext } from "@/lib/contracts";
 import { identity } from "@/services/identity";
@@ -122,7 +123,9 @@ export async function POST(req: Request) {
       ? guidedResponse(viewer, context, question, req.signal, reason)
       : problem(code === "daily-limit" ? 429 : 502, code, "Assistant unavailable", reason);
     if (!await takeAiTurn(viewer, "question")) return withoutAi("daily-limit", "Today's AI questions are used up.");
-    const agent = createCareerAgent({ model, viewer, context, question });
+    // The AI starts every answer knowing the student. If that read fails it can still use its tools.
+    const student = await studentBrief(viewer).catch(() => null);
+    const agent = createCareerAgent({ model, viewer, context, question, student });
     const stream = await started(await createAgentUIStream({
       agent,
       uiMessages: messages,

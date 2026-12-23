@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppError, Field } from "@/lib/contracts";
 import { fieldLabels } from "@/lib/experience";
 import { PageContext } from "@/components/chat/page-context";
 import { PageHeader } from "@/components/shell/page-header";
+import { Note } from "@/components/shell/note";
+import { BackLink } from "@/components/shell/trail";
+import { FitMeter } from "@/components/opportunities/fit";
+import { fitText } from "@/lib/fit";
 import { CompanyLogo } from "@/components/companies/logo";
 import { OthersEncountered } from "@/components/stories/others-encountered";
 import { day } from "@/lib/day";
@@ -36,8 +41,8 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const link = "text-primary underline underline-offset-4";
   return (
     <>
-      <Link href="/companies" className="text-primary underline">Back to companies</Link>
-      <PageContext selected={{ kind: "company", id: company.id }} visibleJobIds={roles.slice(0, 50).map((m) => m.job.id)} />
+      <BackLink href="/companies" label="Companies" />
+      <PageContext selected={{ kind: "company", id: company.id }} visibleJobIds={roles.slice(0, 50).map((m) => m.job.id)} label={company.name} />
       <div className="mt-4 flex items-center gap-4">{!company.isFictional && <CompanyLogo name={company.name} logo={facts?.logo} />}<div className="min-w-0">
         <PageHeader title={company.name}>{company.isFictional ? "Fictional demo company." : facts?.about ?? "We only know this company's name so far."}</PageHeader></div></div>
       {facts?.checkedOn && <section aria-label="Facts" className="mb-6 rounded-lg border p-5">
@@ -49,7 +54,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
         </dl>
         <p className="mt-4 text-sm text-muted-foreground">From the company&apos;s own site and offers, checked {day(facts.checkedOn)}. GetHired has no partnership with it.</p>
       </section>}
-      <form className="mb-6 flex flex-wrap items-end gap-4">
+      <Form action={`/companies/${encodeURIComponent(company.id)}`} replace scroll={false} className="mb-6 flex flex-wrap items-end gap-4">
         <label>Field
           <select key={field} name="field" defaultValue={field ?? ""} className="ml-2 rounded border bg-background p-2">
             <option value="">All fields</option>
@@ -57,16 +62,19 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
           </select>
         </label>
         <button className="rounded bg-primary px-4 py-2 text-primary-foreground">Show</button>
-      </form>
+      </Form>
       <div className="grid gap-6">
         <section className="rounded-lg border p-5">
           <h2 className="text-2xl font-semibold">{company.isFictional ? "Openings for you" : "Live offers"}</h2>
-          {!roles.length && <p className="mt-3">{more.length ? "None of its offers match your preferences" : "No live offer here"}{field ? " in this field" : ""} right now.</p>}
-          <ul className="mt-3 grid gap-2">
+          {!roles.length && (more.length
+            ? <Note title="Its offers are outside your preferences" href="/paths" action="Change my career preferences">They are the other type of work, internship or job. You can still open them below.</Note>
+            : <Note title={`No live offer${field ? " in this field" : ""} right now`} href={facts?.careersUrl ? undefined : "/opportunities"} action="See the live offers">{facts?.careersUrl ? "We check offers by hand, so its own careers page, linked above, may have newer ones." : "We add an offer when the employer publishes one we can check."}</Note>)}
+          <ul className="mt-3 grid gap-5">
             {roles.map((m) => (
               <li key={m.job.id}>
-                <Link href={`/opportunities/${encodeURIComponent(m.job.id)}`} className="text-primary underline underline-offset-4">{m.job.title}</Link>
-                {" "}· {m.job.engagement} · {m.job.city ?? "Morocco"} · posted {day(m.job.postedOn)} · Fit {m.fit.toFixed(1)} / 100
+                <Link href={`/opportunities/${encodeURIComponent(m.job.id)}`} className="text-lg text-primary underline underline-offset-4">{m.job.title}</Link>
+                <p className="mb-2 text-sm text-muted-foreground">{m.job.engagement === "internship" ? "Internship" : "Job"} · {m.job.city ?? "Morocco, city not given"} · posted {day(m.job.postedOn)} · {fitText(m)}</p>
+                <div className="max-w-md"><FitMeter match={m} /></div>
               </li>
             ))}
           </ul>

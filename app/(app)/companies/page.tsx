@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompanyLogo } from "@/components/companies/logo";
+import { fitText } from "@/lib/fit";
 import { PlacementLine } from "@/components/opportunities/placement-line";
+import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { companyCards, listCompanies, type CompanyCard } from "@/services/companies";
@@ -71,7 +73,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         <p className="text-muted-foreground">We have no live offer from them today. Their careers page is one tap away.</p><Cards cards={others} open={open} /></section>}
       {nameOnly.length > 0 && <section aria-labelledby="names" className="mt-8"><h2 id="names" className="text-xl font-semibold">We only know the name so far</h2>
         <ul className="mt-2">{nameOnly.slice(0, 30).map((c) => <li key={c.id}><Link href={href(c.id)} className="inline-block py-2 text-primary underline underline-offset-4">{c.name}</Link></li>)}</ul></section>}
-      {filtering && !shown.length && !nameOnly.length && <p className="mt-8 rounded-lg border p-6">No company matches. Try fewer words, or <Link href="/companies" className="text-primary underline">see them all</Link>.</p>}
+      {filtering && !shown.length && !nameOnly.length && <Note title="No company matches" href="/opportunities/new" action="Add an offer from this company">Try fewer words first. If we really don&apos;t have it, add an offer or <Link href="/experiences/new" className="text-primary underline">an experience</Link> there and type its name: a reviewer confirms it, then everyone can find it.</Note>}
 
       {!filtering && told.length > 0 && (
         <section className="mt-8">
@@ -84,7 +86,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
           <ul className="divide-y border-y">{demo.map(({ company, matches: [best] }) => (
             <li key={company.id} className="py-4">
               <Link href={href(company.id)} className="text-primary underline underline-offset-4">{company.name}</Link>
-              <p>Best for you: {best.job.title}, fit {best.fit.toFixed(1)} / 100</p>
+              <p>Best for you: {best.job.title} · {fitText(best)}</p>
               <PlacementLine match={best} />
             </li>))}</ul>
         </details>
