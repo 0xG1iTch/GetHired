@@ -13,6 +13,46 @@ Size: a demo with tens of users, dozens of jobs, a few dozen stories. So one Nex
 
 What matters most, in order: private data stays private, results are explainable, the app still works when the model or 42 is down.
 
+## Mission and briefing design for the next release
+
+The workspace reads existing services in an authenticated request. The [workflow](agent-workflows.md) defines priority.
+
+```mermaid
+flowchart TD
+    H[Open home or refresh] --> V[Verify viewer and scope]
+    V --> C[Read career and preferences]
+    C --> E[Check access and education]
+    E --> R[Rank eligible roles and read permitted history]
+    R --> B[Choose next action and render cards]
+    B --> Q[Ask a follow-up or investigate]
+    Q --> T[Read tools and guided flows]
+    T --> B
+    B --> U[Student reviews and confirms a change]
+    U --> W[Authenticated action validates and saves]
+    W --> H
+```
+
+- **Mission state.** Reuse `profiles.active_path_id` and preference fields. Keep `career_goals` for the learning target and `career_decisions` for role stages. A saved path alone does not prove mission approval. Propose a private confirmation timestamp and optional self-reported qualifications with owner-only policies. Existing accounts review prefilled choices once. Save the approved values together. Changes outside that form invalidate approval until reviewed. Never infer a degree from 1337 attendance.
+- **Read model.** Extend `readCareer` and `careerSummary` in `services/career.ts` to select one primary action, its reason, source references, ordered matching IDs and separate clarification items. Reuse the matches already loaded there. Resolve eligibility inside the matching pipeline before ordering. Keep application history and qualifications out of model prompts. No second scoring formula or mandatory inference on page load.
+- **Freshness.** Rebuild on entry, manual refresh and successful actions. Distinguish the time of calculation from each listing’s last source check. Unseen means no recorded decision. Only claim “since your last visit” after implementing a per-viewer baseline with comparable scope and mission. Never report hidden records or suppressed totals.
+- **Interaction.** Keep `/api/chat` read-only and use `/api/career` or existing authenticated actions for student decisions. Give the agent the ordered IDs actually displayed, then recheck access. Use server-rendered cards even when model use is prohibited. Recheck stories on every new read. Never persist copied story excerpts in a briefing.
+- **Later monitoring.** A scheduled worker can react to permitted catalogue changes for active missions. Deduplicate by viewer, mission revision and listing revision. Store references, recheck access on display and stop on pause. Notifications require opt-in. A page refresh alone is never described as background monitoring.
+
+### Education decisions before ranking
+
+`services/matching.ts` uses `lib/education.ts` to check French and English wording against the optional qualification before ordering roles. Ambiguous conditions require confirmation. Education is separate from the technical score.
+
+| Employer wording | Decision for the default shortlist |
+|---|---|
+| Explicitly accepts candidates without a degree | Rank if other checks pass |
+| No degree stated | Rank with “No degree stated”. No guarantee of acceptance |
+| Degree preferred, e.g. “Bac+5 souhaité” | Rank with a visible preference note |
+| Degree or equivalent experience | Rank if the student meets the explicit degree route. Otherwise clarify unless the alternative is demonstrably satisfied |
+| Mandatory degree, e.g. “Bac+5 obligatoire” | Rank if met, clarify unknowns, exclude a confirmed mismatch |
+| Ambiguous or conflicting text | Keep outside ranked results and quote the permitted condition |
+
+Use the existing eligible, needs-confirmation and excluded outcomes. Reasons are a proposed addition to the presentation data. A confirmed conflict can be explained to its owner using authorized wording without returning excluded jobs in the ranked list. Prior hiring never overrides a condition. Retain the five-point band, three-person suppression threshold, Morocco-only external pool and entitled 42 access.
+
 ## Architecture
 
 **Style: a modular monolith.** One deployable app with strict internal modules, one Postgres. Two people and one product don't need network calls between services; they need boundaries that stay clean, so a module can be split out later without a rewrite.
@@ -132,6 +172,7 @@ The one structural rule: **screens and agent tools call the same functions in `s
 | Import 42 projects inside the callback, then discard the token | No provider tokens stored, so none to leak | Refreshing means reconnecting |
 | Accounts link only by an explicit click | Supabase auto-links sign-ins that share a verified email. With GitHub as the only sign-in, that never triggers | Recheck before adding a second sign-in provider |
 | Matching is plain TypeScript, no model | Same input, same order; testable; works with the model down | Hand-written skill list |
+| Student stories are searched by meaning (pgvector, `services/story-search.ts`): the closest approved stories are found first, then the agent answers from them and lists them | Stories are the only free text: "joins", "SQL questions" and a question in French mean the same thing. One extension in the database we already have, no second service | Stories written in the same words gain little. Needs an index past about ten thousand stories |
 | Skills come from one fixed list (`fixtures/paths.json`) | Jobs, evidence and paths compare by exact slug, so no embeddings | New skills are added by hand |
 | The model is reached through an OpenAI-compatible endpoint (`@ai-sdk/openai-compatible`); base URL, model and key are server environment variables | Changing provider is configuration only (Abderrahmane, ARCH-05) | The model must support tool calling and structured output; S3 checks both |
 | Chat history lives in the browser session only | Withdrawn stories cannot survive in saved chats, and it removes two tables | No history after a reload |
@@ -196,7 +237,7 @@ sequenceDiagram
   R-->>P: steps, then cards with links to sources
 ```
 
-- Seven read-only tools: `getProfileEvidence`, `suggestPaths`, `findOpenings`, `explainMatch`, `getCompany`, `getExperiences`, `suggestPractice`.
+- Eight read-only tools: `getProfileEvidence`, `suggestPaths`, `findOpenings`, `explainMatch`, `getCompany`, `getExperiences`, `searchStories`, `suggestPractice`.
 - At most 8 steps and 45 seconds. Stopping keeps the results already shown.
 - Job, story and README text goes in as quoted data. It can influence wording, never trigger an action.
 - Jobs whose source has `sendToModel: false` reach the agent as ID and fit only.

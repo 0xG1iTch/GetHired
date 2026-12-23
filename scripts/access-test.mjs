@@ -47,10 +47,12 @@ try {
     story_reports: [{ id: (await add("story_reports", { version_id: version.id, reporter_id: a.id, reason: "It looks false" })).id }, { reason: "Something else" }],
     profiles: [own, { min_monthly_mad: 1 }], reviewers: [own, own], ai_testers: [own, own],
     career_goals: [own, { skill: "sql" }], career_decisions: [own, { stage: "applied" }],
+    story_vectors: [{ version_id: version.id }, { model: "changed" }],
     ai_usage: [own, { used: 0 }], intra_offer_access: [own, { valid_until: "2030-01-01" }],
   };
   await must(admin.from("profiles").upsert(own));
   for (const [table, row] of [["reviewers", own], ["ai_testers", own], ["ai_usage", { ...own, day, kind: "question", used: 3 }],
+    ["story_vectors", { version_id: version.id, model: "check", embedding: JSON.stringify(Array(1536).fill(1)) }],
     ["career_goals", { ...own, skill: "http", target_day: "2027-01-01" }], ["career_decisions", { ...own, job_id: job.id, stage: "saved" }],
     ["intra_offer_access", { ...own, job_id: job.id, valid_until: "2030-01-01T00:00:00Z" }]]) await must(admin.from(table).insert(row));
 

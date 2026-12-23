@@ -53,7 +53,7 @@ function Building(){
       <line pathLength="1" x1="444.6" y1="223.7" x2="461.8" y2="233.6" stroke="var(--hot)" strokeWidth="4.25" strokeLinecap="round"/>
       <line pathLength="1" x1="461.8" y1="233.6" x2="406.8" y2="252.5" stroke="var(--hot)" strokeWidth="4.25" strokeLinecap="round"/>
       <polygon pathLength="1" points="143.6,199.5 438.9,370.0 438.9,289.7 143.6,119.2" fill="var(--paper)" stroke="currentColor" strokeWidth="1.39" strokeLinejoin="round" />
-      <polygon pathLength="1" points="524.6,320.5 438.9,370.0 438.9,289.7 524.6,240.2" fill="#d4cbd8" stroke="currentColor" strokeWidth="1.39" strokeLinejoin="round" />
+      <polygon pathLength="1" points="524.6,320.5 438.9,370.0 438.9,289.7 524.6,240.2" fill="#d4d3cd" stroke="currentColor" strokeWidth="1.39" strokeLinejoin="round" />
       <line pathLength="1" x1="143.6" y1="192.9" x2="438.9" y2="363.4" stroke="currentColor" strokeWidth="0.82" strokeLinecap="round"/>
       <line pathLength="1" x1="524.6" y1="313.9" x2="438.9" y2="363.4" stroke="currentColor" strokeWidth="0.82" strokeLinecap="round"/>
       <line pathLength="1" x1="143.6" y1="187.0" x2="438.9" y2="357.5" stroke="currentColor" strokeWidth="0.82" strokeLinecap="round"/>

@@ -7,6 +7,7 @@ import { listJobs } from "./jobs";
 import { getPreferences } from "./preferences";
 import { matchJob, rankMatches } from "./ranking";
 import { listMyExperiences, type MyExperience } from "./experiences";
+import { education } from "@/lib/education";
 import { demoPeople } from "@/fixtures/demo";
 
 /** A demo company counts its fictional people plus the viewer's own consented record, never another student's (TASKS.md, "Demo data"). */
@@ -44,7 +45,9 @@ export const matching: MatchingService = {
       const placement = job.isFictional ? demoPlacement(job, mine)
         : summaries.flat().find(s => s.companyId === job.companyId && s.field === job.field);
       const match = matchJob(job, student, placement ?? { visible: false, companyId: job.companyId, field: job.field }, today);
-      if (match) matches.push(match);
+      if (!match) continue;
+      const condition = education(job.educationText, choice.qualification);
+      if (condition.result !== "excluded") matches.push({ ...match, eligibility: condition.result });
     }
     return rankMatches(matches, { fitOnly: opts?.sortByFitOnly });
   },

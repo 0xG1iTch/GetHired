@@ -3,6 +3,7 @@ import { z } from "zod";
 import rawPaths from "@/fixtures/paths.json";
 import { CareerPath, PathSuggestion, type Evidence, type Field, type Viewer } from "@/lib/contracts";
 import { evidence as evidenceService } from "@/services/evidence";
+import { knownSkills } from "@/lib/skills";
 
 export const MAX_PATH_SUGGESTIONS = 3;
 export const STRONG_MIN_CORE_SKILLS = 2;
@@ -10,9 +11,7 @@ export const STRONG_MIN_CORE_SKILLS = 2;
 export const careerPaths: readonly CareerPath[] = z.array(CareerPath).min(1).parse(rawPaths);
 
 // Canonical skill slug allowlist shared by evidence verification (M3), jobs (A5), and ranking (A2).
-export const allowedSkills: ReadonlySet<string> = new Set(
-  careerPaths.flatMap((path) => [...path.coreSkills, ...path.tasks]),
-);
+export const allowedSkills = knownSkills;
 
 function formatSkillList(skills: string[]): string {
   if (skills.length === 0) return "";

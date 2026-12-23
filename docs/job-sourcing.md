@@ -43,7 +43,7 @@ The source policy is the permission record for one source. It is defined as `Sou
 | SRC-07 | Permissions MUST be evaluated separately for retrieve, display, store, rank and `sendToModel`. Permission for one capability MUST NOT imply another. |
 | SRC-08 | Only the backend `policy.check` service MAY apply these decisions. The agent, UI and connectors MUST NOT override or skip a policy decision. |
 | SRC-09 | A missing, expired or ambiguous policy MUST fail closed: no store, no display, no ranking, no model access. The gap MUST be recorded for review. |
-| SRC-10 | If matching is allowed but external model processing is not resolved, matching MUST use permitted structured fields locally. Raw or full text MUST NOT be sent to a model. |
+| SRC-10 | If matching is allowed but external model processing is not resolved, matching MUST use permitted structured fields locally. Raw or full text MUST NOT be sent to a model. For `employer-careers` the team decided on 23 December 2026 that a model may see the structured facts (title, company, city, field, skills, tasks, dates, link). Listing text is never stored, and the quoted education condition is never sent. |
 | SRC-11 | If only display is allowed, records MUST stay in a transient partner-search view. They MUST NOT enter the shared catalogue, logs, public snippets, summaries, caches, another student's chat or any model prompt. |
 | SRC-12 | Restricted listings MUST NOT leak through company summaries, explanations, error messages, logs or dedupe groups. |
 | SRC-13 | Policy changes MUST increment `version`, keep an audit record and trigger recomputation of affected jobs, matches and caches (`source.policy_changed`). |
@@ -58,6 +58,7 @@ The source policy is the permission record for one source. It is defined as `Sou
 | Source | Intended use | Activation gate |
 |---|---|---|
 | [42 Offers API](https://api.intra.42.fr/apidoc/2.0/offers.html) | Primary integration using `GET /v2/offers` and `GET /v2/offers/:id` | Test real app access, fields, pagination and country coverage. Confirm display, retention and processing against the 42 agreement. |
+| Employers' own careers pages (`employer-careers`) | Facts and a link for single offers, added by hand | No written permission yet, so: public facts only, no listing text, the employer's page as the destination, a visible check date, removed 30 days after the last check or when an employer asks. |
 | Moroccan employers or career staff | Small permitted catalogue via CSV, JSON or a posting form | Record permission, agreed fields, application destination and takedown contact. A manual import is enough first. |
 | [Jobdata API](https://jobdataapi.com/job-post-data-backfill-for-morocco/) | Evaluation of Morocco filtering and internship coverage | Limited public testing per the reviewed [plans](https://jobdataapi.com/accounts/pricing/). Review production use and ownership limits before any subscription. |
 | [Himalayas](https://himalayas.app/docs/remote-jobs-api) | Optional Morocco-only remote offers | Follow [API terms §113](https://himalayas.app/terms): credit, supplied application links, expiry handling, redistribution limits. Check external model processing separately. |

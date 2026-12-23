@@ -1,9 +1,7 @@
 // Deny-by-default source policy and Morocco geography gate (SRC-01 to SRC-12, SRC-37).
 // Pure module: never writes to the database and never imports app/, agent/, or components/.
-import paths from "@/fixtures/paths.json";
 import { Job, SourcePolicy } from "@/lib/contracts";
-
-const canonicalSkills = new Set(paths.flatMap(path => [...path.coreSkills, ...path.tasks]));
+import { knownSkills } from "@/lib/skills";
 
 export type PolicyRejectReason =
   | "invalid-job"
@@ -59,7 +57,7 @@ export function canStoreJob(
   }
 
   const job = parsed.data;
-  if ([...job.requiredSkills, ...job.preferredSkills, ...job.tasks].some(skill => !canonicalSkills.has(skill))) return { ok: false, reason: "invalid-job", jobId: job.id };
+  if ([...job.requiredSkills, ...job.preferredSkills, ...job.tasks].some(skill => !knownSkills.has(skill))) return { ok: false, reason: "invalid-job", jobId: job.id };
   if (!["https:", "http:"].includes(new URL(job.applyUrl).protocol)) return { ok: false, reason: "invalid-job", jobId: job.id };
   const policy = policies.get(job.sourceId);
   if (!policy) {

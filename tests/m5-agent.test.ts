@@ -19,9 +19,9 @@ beforeEach(() => {
   vi.spyOn(matching, "findOpenings").mockResolvedValue(matches);
   vi.spyOn(matching, "explainMatch").mockImplementation(async (_v, id) => { const match = matches.find(m => m.job.id === id); if (!match) throw new Error("Unavailable"); return match; });
 });
-test("M5 exposes exactly seven read tools, and invalid arguments never reach services", async () => {
+test("M5 exposes exactly eight read tools, and invalid arguments never reach services", async () => {
   const tools = createReadTools(viewer, context);
-  expect(Object.keys(tools).sort()).toEqual(["explainMatch", "findOpenings", "getCompany", "getExperiences", "getProfileEvidence", "suggestPaths", "suggestPractice"]);
+  expect(Object.keys(tools).sort()).toEqual(["explainMatch", "findOpenings", "getCompany", "getExperiences", "getProfileEvidence", "searchStories", "suggestPaths", "suggestPractice"]);
   await expect(tools.findOpenings.execute!({ scope: "mars" } as never, { toolCallId: "t", messages: [], context: {} })).rejects.toThrow();
   expect(matching.findOpenings).not.toHaveBeenCalled();
 });

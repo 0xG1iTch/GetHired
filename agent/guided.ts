@@ -1,4 +1,5 @@
 // ARCH-25, UX-35. Explicit service workflows also work without an inference provider.
+import { startingRole } from "@/services/agent-reads";
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import type { ChatContext, Viewer } from "@/lib/contracts";
 import { readCareer } from "@/services/career";
@@ -72,7 +73,7 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
           say("Your confirmed skills: " + [...new Set(profile.evidence.map(e => e.skill))].join(", ") + ". Roles use your saved path until you confirm a change.");
           const args = { scope: plan.scope };
           const list = await step("findOpenings", args, () => tools.findOpenings.execute!(args, options));
-          const top = "openings" in list && list.openings.find(o => o.title && o.eligibility === "eligible" && !o.insufficientDetail);
+          const top = "openings" in list && startingRole(list.openings);
           if (top) {
             const ref = { jobId: top.jobId };
             const match = await step("explainMatch", ref, () => tools.explainMatch.execute!(ref, options));
@@ -81,7 +82,7 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
               const next = await step("suggestPractice", ref, () => tools.suggestPractice.execute!(ref, options));
               if ("action" in next) say(next.action + " " + next.why);
             }
-          } else say("No detailed, eligible role is available for guided preparation. Check your source and engagement preferences.");
+          } else say("No detailed role is available for guided preparation. Check your source and engagement preferences.");
         } else say("Start with one project. What did you personally implement? Confirm that contribution in My profile before we match you to roles.");
       } else if (plan.action === "refuse") {
         say("I can help you review your options. Changes and applications require your own confirmation.");
@@ -102,7 +103,7 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
             const ref = ordinal ? { ordinal } : {};
             const match = await step("explainMatch", ref, () => tools.explainMatch.execute!(ref, options));
             if (!("title" in match) || !match.title) {
-              say("The listing is restricted. Open the role to review it directly.");
+              say("Open the role for the full listing.");
               continue;
             }
             say(`${match.isFictional ? "Fictional · " : ""}${match.title} · ${match.companyName} · Fit ${match.fit}/100\nEmployer asks: ${match.requiredSkills.join(", ") || "No skills specified"}\nYou can show: ${match.metSkills.join(", ") || "No confirmed match yet"}\nGaps: ${match.missingSkills.join(", ") || "None listed"}`);

@@ -1,6 +1,7 @@
 // Read-only career agent configured from server environment (ARCH-05, ARCH-24, ARCH-33).
 import { ToolLoopAgent, isStepCount, type LanguageModel } from "ai";
 import type { Viewer, ChatContext } from "@/lib/contracts";
+import { startingRole } from "@/services/agent-reads";
 import { interpret } from "./guided";
 import { AGENT_INSTRUCTIONS, AGENT_MAX_STEPS, createReadTools } from "./tools";
 
@@ -46,7 +47,7 @@ export function createCareerAgent({ model, viewer, context, question = "" }: { m
         if (stepNumber === 3) {
           const list = steps[2].toolResults[0];
           if (list.dynamic || list.toolName !== "findOpenings") return finish;
-          target.jobId = list.output.openings.find(o => o.title && o.eligibility === "eligible" && !o.insufficientDetail)?.jobId;
+          target.jobId = startingRole(list.output.openings)?.jobId;
           if (!target.jobId) return finish;
         }
         return { activeTools: [toolName], toolChoice: { type: "tool" as const, toolName } };

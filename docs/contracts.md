@@ -603,6 +603,7 @@ Tools are read-only. Each accepts only the input fields listed and MUST NOT acce
 | `explainMatch` | `{ jobId: JobId }` | `{ job: Job, match: Match }` | `role_detail` | Recomputing the score; exposing suppressed counts |
 | `getCompany` | `{ companyId: CompanyId }` | `{ company: Company, summary: CompanySummary, openings: Job[] }` | `company` | Returning raw contributor data; unscoped openings |
 | `getExperiences` | `{ companyId: CompanyId, fieldId?: FieldId, roleTitle?: string }` | `{ stories: PublicStory[] }` | `story_list` | Drafts, submitted or reported stories, owner or reviewer IDs |
+| `searchStories` | `{ question: string }` (3 to 300 characters) | `{ byMeaning: boolean, stories: PublicStory[] }` with company name and fictional label | `story_list` | Drafts, submitted, reported or withdrawn stories, vectors, owner or reviewer IDs |
 | `suggestPractice` | `{ jobId: JobId }` | `PracticeSuggestion & { story: PublicStory \| null }` | `practice_card` | Advice from an unapproved or withdrawn story; copying story text into the message |
 
 Validated tool result envelope:
@@ -610,7 +611,7 @@ Validated tool result envelope:
 ```ts
 export const ToolName = z.enum([
   "getProfileEvidence", "suggestPaths", "findOpenings", "explainMatch",
-  "getCompany", "getExperiences", "suggestPractice",
+  "getCompany", "getExperiences", "searchStories", "suggestPractice",
 ]);
 
 export const ToolOk = <T extends z.ZodTypeAny>(data: T) => z.object({

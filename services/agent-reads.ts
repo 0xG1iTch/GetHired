@@ -1,4 +1,5 @@
 // M5, ARCH-20/23/28/30: shared read guards; tools cannot elevate permissions.
+import { searchStories } from "./story-search";
 import { AppError, ChatContext, Company, Match, PublicStory, type SourcePolicy, type Viewer } from "@/lib/contracts";
 import { z } from "zod";
 import { suggestNextSkills } from "./recommendations";
@@ -8,6 +9,7 @@ import { identity } from "./identity";
 import { evidence } from "./evidence";
 import { prepareRole } from "./preparation";
 import { sourcePolicies } from "./jobs";
+import { liveFirst } from "./ranking";
 export const JobReference = z.object({ jobId: z.string().min(1).max(200).optional(), ordinal: z.number().int().min(1).max(50).optional() })
   .strict().refine(r => !(r.jobId && r.ordinal), "Use either jobId or ordinal.");
 export type JobReference = z.infer<typeof JobReference>;
@@ -52,7 +54,7 @@ export async function modelMatch(viewer: Viewer, raw: Match, policies?: SourcePo
   };
 }
 export async function modelOpenings(viewer: Viewer, opts: { scope?: "42" | "morocco"; sortByFitOnly?: boolean }) {
-  const matches = await matching.findOpenings(viewer, opts);
+  const matches = liveFirst(await matching.findOpenings(viewer, opts));
   const policies = await sourcePolicies(viewer);
   const visible = matches.slice(0, 50);
   const ids = new Set(visible.filter(m => policies.some(p => p.id === m.job.sourceId && p.allow.sendToModel)).map(m => m.job.companyId));
@@ -63,6 +65,11 @@ export async function modelOpenings(viewer: Viewer, opts: { scope?: "42" | "moro
   const companies = [...Map.groupBy(allowed, m => m.job.companyId)].map(([companyId, roles]) =>
     ({ companyId, name: names.get(companyId), bestJobId: roles[0].job.id, isFictional: roles[0].job.isFictional }));
   return { openings: await Promise.all(visible.map(m => modelMatch(viewer, m, policies, names))), nextSkills, companies };
+}
+/** Where a plan starts: the best role with details, one the student can surely apply to first. */
+export function startingRole<T extends { title?: string; eligibility?: string; insufficientDetail?: boolean }>(openings: readonly T[]): T | undefined {
+  const detailed = openings.filter(o => o.title && !o.insufficientDetail);
+  return detailed.find(o => o.eligibility === "eligible") ?? detailed[0];
 }
 export async function modelExplanation(viewer: Viewer, ref: JobReference, context: ChatContext) {
   return modelMatch(viewer, await matching.explainMatch(viewer, resolveJobReference(ref, context)));
@@ -81,6 +88,10 @@ export async function modelCompany(viewer: Viewer, companyId: string) {
 export async function modelExperiences(viewer: Viewer, companyId: string, field?: PublicStory["field"]) {
   await verifiedViewer(viewer);
   return z.array(PublicStory).parse(await community.getExperiences(viewer, companyId, field));
+}
+export async function modelStorySearch(viewer: Viewer, question: string) {
+  await verifiedViewer(viewer);
+  return searchStories(viewer, question);
 }
 
 async function verifiedViewer(viewer: Viewer) {

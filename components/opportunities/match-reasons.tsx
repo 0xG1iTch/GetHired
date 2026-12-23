@@ -1,4 +1,5 @@
 import type { Match } from "@/lib/contracts";
+import { skillLabel } from "@/lib/skills";
 
 /** Why a role sits where it does, in words. Never the raw fractions (ARCH-42). */
 export function MatchReasons({ match }: { match: Match }) {
@@ -12,9 +13,9 @@ export function MatchReasons({ match }: { match: Match }) {
         </>
       )}
       <dt className="text-muted-foreground">You can show</dt>
-      <dd>{match.met.map((m) => m.skill).join(", ") || "Nothing confirmed for this role yet"}</dd>
+      <dd>{match.met.map((m) => skillLabel(m.skill)).join(", ") || "Nothing confirmed for this role yet"}</dd>
       <dt className="text-muted-foreground">Missing</dt>
-      <dd>{match.missing.join(", ") || "No required skill"}</dd>
+      <dd>{match.missing.map(skillLabel).join(", ") || "No required skill"}</dd>
     </dl>
   );
 }

@@ -1,3 +1,4 @@
+import { ConversationProvider } from "@/components/chat/conversation";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createReadTools, findOpeningsInputSchema } from "@/agent/tools";
@@ -93,7 +94,7 @@ describe("M1 /api/chat route (ARCH-19, ARCH-25, ARCH-71)", () => {
 
 describe("M1 ChatPanel component", () => {
   test("renders starter prompts and accessible composer", () => {
-    const html = renderToStaticMarkup(<ChatPanel />);
+    const html = renderToStaticMarkup(<ConversationProvider><ChatPanel /></ConversationProvider>);
     expect(html).toContain("Which roles fit me right now?");
     expect(html).toContain("Sort my openings by fit only");
     expect(html).toContain("Ask the assistant");

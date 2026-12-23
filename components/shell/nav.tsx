@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Plug,ShieldCheck} from "lucide-react";
+import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Plug,ShieldCheck} from "lucide-react";
 import { SheetClose } from "@/components/ui/sheet";
 
 export const sections=[
-  ["/opportunities","Job matches",BriefcaseBusiness],
+  ["/agent","Career agent",Terminal],
+  ["/opportunities","Live offers",BriefcaseBusiness],
   ["/companies","Companies",Building2],
   ["/applications","Applications",PanelsTopLeft],
   ["/plan","Action plan",Route],
@@ -20,7 +21,7 @@ export function Navigation({mobile,reviewer}:{mobile?:boolean;reviewer:boolean})
   return <nav aria-label="Sections" className="rail-nav">{sections.map(([url,label,Icon],index)=>{
     if(url==="/review"&&!reviewer)return null;
     const link=<Link href={url} aria-current={path===url||path.startsWith(url+"/")?"page":undefined}><Icon size={17}/>{label}</Link>;
-    return <div key={url}>{(index===0||index===5)&&<div className="micro">{index?"My profile":"Job search"}</div>}
+    return <div key={url}>{(index===0||url==="/profile")&&<div className="micro">{index?"My profile":"Job search"}</div>}
       {mobile?<SheetClose asChild>{link}</SheetClose>:link}</div>;
   })}</nav>;
 }
