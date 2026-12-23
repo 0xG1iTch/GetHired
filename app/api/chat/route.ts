@@ -1,9 +1,10 @@
 // Streaming chat endpoint for the read-only GetHired assistant (M1, ARCH-23 to ARCH-33, ARCH-68, ARCH-71).
 import { createAgentUIStreamResponse } from "ai";
 import { z } from "zod";
-import { createCareerAgent, createModelFromEnv } from "@/agent/career-agent";
+import { createCareerAgent } from "@/agent/career-agent";
 import { AGENT_TIMEOUT_MS } from "@/agent/tools";
 import { ChatContext } from "@/lib/contracts";
+import { createModelFromEnv } from "@/lib/model";
 import { identity } from "@/services/identity";
 
 export const dynamic = "force-dynamic";
