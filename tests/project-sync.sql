@@ -21,9 +21,23 @@ do $$ begin
     if sqlerrm <> 'GitHub identity unavailable' then raise; end if;
   end;
 end $$;
+-- ARCH-45: a repository can point at its 42 project, never at another student's project or at itself.
+update public.projects set same_as=(select id from public.projects where user_id=auth.uid() and source='42' and external_id='2') where source='github' and external_id='1' and user_id=auth.uid();
+insert into public.projects(id,user_id,source,name) values ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002','manual','Foreign');
+do $$ begin
+  begin
+    update public.projects set same_as='30000000-0000-4000-8000-000000000003' where user_id=auth.uid() and source='github';
+    raise exception 'foreign link succeeded';
+  exception when foreign_key_violation then null; end;
+  begin
+    update public.projects set same_as=id where user_id=auth.uid() and source='github';
+    raise exception 'self link succeeded';
+  exception when check_violation then null; end;
+end $$;
 set local role authenticated;
 do $$ begin
   assert (select count(*) from public.projects)=3;
+  assert (select count(*) from public.projects where same_as is not null)=1;
   assert (select name from public.projects where source='github')='renamed';
   assert (select name from public.projects where source='42')='libft';
   assert (select count(*) from public.evidence where status='confirmed')=1;

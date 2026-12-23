@@ -1,6 +1,7 @@
 // A4: public API only, fixed host, bounded reads. No provider token is needed or stored.
 import { z } from "zod";
 import { AppError } from "@/lib/contracts";
+import { generatedPath } from "@/lib/skills";
 const Repo = z.object({ id: z.number().int().positive(), name: z.string(), full_name: z.string(),
   html_url: z.url(), private: z.boolean(), owner: z.object({ login: z.string(), id: z.number().int().positive().optional() }), default_branch: z.string() });
 export type PublicRepo = z.infer<typeof Repo>;
@@ -33,24 +34,42 @@ export async function listPublicRepositories(login: string, page = 1): Promise<P
   const repos = z.array(Repo).parse(await read(`/users/${segment(login)}/repos?type=owner&sort=updated&per_page=30&page=${page}`));
   return repos.filter(r => !r.private && r.owner.login.toLowerCase() === login.toLowerCase());
 }
-export async function getPublicRepository(login: string, name: string) {
-  const repo = Repo.parse(await read(`/repos/${segment(login)}/${segment(name)}`));
-  if (repo.private || repo.owner.login.toLowerCase() !== login.toLowerCase()) throw new AppError("forbidden", "Choose one of your public repositories.");
+/** The student's own repository, or a team repository GitHub lists them as a contributor of. */
+export async function getPublicRepository(login: string, name: string, owner = login) {
+  const repo = Repo.parse(await read(`/repos/${segment(owner)}/${segment(name)}`));
+  if (repo.private || repo.owner.login.toLowerCase() !== owner.toLowerCase()) throw new AppError("forbidden", "Choose a public repository.");
+  if (owner.toLowerCase() !== login.toLowerCase()) {
+    const people = z.array(z.object({ login: z.string().optional() })).parse(await read(`/repos/${segment(owner)}/${segment(name)}/contributors?per_page=100`));
+    if (!people.some(p => p.login?.toLowerCase() === login.toLowerCase())) throw new AppError("forbidden", `GitHub doesn't list you as a contributor of ${owner}/${name}. Commit with your GitHub email, or add the project by hand.`);
+  }
   return repo;
 }
-export async function readRepositoryEvidence(login: string, name: string) {
-  const repo = await getPublicRepository(login, name);
+const MAX_FILES = 8;
+/** The files worth reading first: what the project depends on, how it runs, then its main code. */
+export function filesToRead(paths: readonly string[], limit: number): string[] {
+  const order = [/(^|\/)(package\.json|requirements[^/]*\.txt)$/, /(^|\/)(dockerfile|(docker-)?compose[^/]*\.ya?ml)$/i, /(^|\/)readme[^/]*$/i,
+    /(^|\/)schema\.prisma$|\.sql$/, /(route|controller|server|service|auth|socket|main|app)[^/]*\.(c|cpp|hpp|ts|tsx|js|jsx|py|go|rs)$/i,
+    /\.(c|cpp|hpp|h|ts|tsx|js|jsx|py|go|rs)$/i, /(^|\/)makefile$/i];
+  const depth = (path: string) => path.split("/").length;
+  const own = paths.filter((path) => !generatedPath.test(path)).toSorted((a, b) => depth(a) - depth(b) || a.localeCompare(b));
+  // At most two of a kind, so ten package files can't hide the code.
+  return [...new Set(order.flatMap((pattern) => own.filter((path) => pattern.test(path)).slice(0, 2)))].slice(0, limit);
+}
+// File contents come from GitHub's raw host, which doesn't use up the API's hourly limit.
+async function readFile(owner: string, name: string, path: string) {
+  const response = await fetch(`https://raw.githubusercontent.com/${[owner, name, "HEAD", ...path.split("/")].map(segment).join("/")}`,
+    { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!response?.ok || Number(response.headers.get("content-length") ?? 0) > 100_000) return null;
+  const text = await response.text();
+  return text.length > 100_000 ? null : text;
+}
+// One API call per repository. Requests carry no token, so a private repository is simply not found.
+export async function readRepositoryEvidence(owner: string, name: string) {
   const result = z.object({ tree: z.array(z.object({ path: z.string(), type: z.string() })), truncated: z.boolean() })
-    .parse(await read(`/repos/${segment(login)}/${segment(name)}/git/trees/${segment(repo.default_branch)}?recursive=1`));
-  const files = result.tree.filter(f => f.type === "blob").map(f => f.path).slice(0, 300);
+    .parse(await read(`/repos/${segment(owner)}/${segment(name)}/git/trees/HEAD?recursive=1`));
+  const paths = result.tree.filter(f => f.type === "blob").map(f => f.path);
   // Only text actually read is eligible as model evidence; don't invent project files.
-  const chosen = files.filter(f => /(^|\/)(readme[^/]*|dockerfile|makefile|package\.json)$|\.(c|cpp|h|ts|tsx|py|go|rs)$/i.test(f)).slice(0, 5);
-  const excerpts: string[] = []; const knownFiles: string[] = [];
-  for (const file of chosen) {
-    const data = z.object({ type: z.literal("file"), encoding: z.literal("base64"), content: z.string(), size: z.number() })
-      .parse(await read(`/repos/${segment(login)}/${segment(name)}/contents/${file.split("/").map(segment).join("/")}?ref=${segment(repo.default_branch)}`));
-    if (data.size > 100_000) continue;
-    knownFiles.push(file); excerpts.push(`${file}:\n${Buffer.from(data.content, "base64").toString("utf8").slice(0, 750)}`);
-  }
-  return { files: knownFiles, excerpt: excerpts.join("\n\n") };
+  const contents = await Promise.all(filesToRead(paths, MAX_FILES).map(async path => [path, await readFile(owner, name, path)] as const));
+  const texts = Object.fromEntries(contents.filter((entry): entry is [string, string] => entry[1] !== null));
+  return { files: Object.keys(texts), excerpt: Object.entries(texts).map(([file, text]) => `${file}:\n${text.slice(0, 750)}`).join("\n\n"), paths, texts };
 }

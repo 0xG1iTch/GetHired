@@ -9,40 +9,62 @@ vi.mock("@/services/identity/admin", () => ({ importClient: vi.fn() }));
 vi.mock("@/sources/github", () => ({ allPublicRepositories: vi.fn(), getPublicRepository: vi.fn(), listPublicRepositories: vi.fn() }));
 const repo = { id: 5, name: "fictional", full_name: "student/fictional", html_url: "https://github.com/student/fictional", private: false, owner: { login: "student" }, default_branch: "main" };
 const projects = new Map<string, unknown>();
-const upsert = vi.fn(async (rows: Record<string, unknown>[], options: { onConflict: string }) => {
+const answer = (data: { id: string }[]) => ({ select: () => Object.assign(Promise.resolve({ data, error: null }), { single: async () => ({ data: data[0], error: null }) }) });
+const upsert = vi.fn((input: Record<string, unknown> | Record<string, unknown>[], options: { onConflict: string }) => {
   expect(options.onConflict).toBe("user_id,source,external_id");
+  const rows = [input].flat();
   for (const row of rows) projects.set(`${row.user_id}:${row.source}:${row.external_id}`, row);
-  return { error: null };
+  return answer(rows.map(row => ({ id: `id-${row.external_id}` })));
 });
-const insert = vi.fn(async () => ({ error: null }));
+const insert = vi.fn(() => answer([{ id: "id-manual" }]));
+const pick = (repository: string, sameAs: string | null = null) => ({ repository, sameAs });
+// What the student's own session can see: only the 42 project in `owned`.
+const owned = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const query = { select: () => query, eq: () => query, in: async (_: string, ids: string[]) => ({ data: ids.filter(id => id === owned).map(id => ({ id })), error: null }) };
 beforeEach(() => {
   vi.clearAllMocks(); projects.clear();
-  vi.mocked(requireIdentitySession).mockResolvedValue({ user: { id: viewer.userId, identities: [{ provider: "github", identity_data: { user_name: "student" } }] } } as never);
+  vi.mocked(requireIdentitySession).mockResolvedValue({ client: { from: () => query }, user: { id: viewer.userId, identities: [{ provider: "github", identity_data: { user_name: "student" } }] } } as never);
   vi.mocked(importClient).mockReturnValue({ from: () => ({ upsert, insert }) } as never);
   vi.mocked(getPublicRepository).mockResolvedValue(repo); vi.mocked(listPublicRepositories).mockResolvedValue([repo]);
 });
 test("A4 importing selected public repositories twice is idempotent and keeps other sources", async () => {
   projects.set(`${viewer.userId}:42:existing`, { source: "42" });
-  await importRepositories(viewer, ["fictional", "fictional"]); await importRepositories(viewer, ["fictional"]);
+  expect(await importRepositories(viewer, [pick("fictional"), pick("fictional")])).toEqual(["id-5"]); await importRepositories(viewer, [pick("fictional")]);
   expect(projects.size).toBe(2);
   expect(getPublicRepository).toHaveBeenCalledTimes(2);
-  expect([...projects.values()]).toContainEqual({ user_id: viewer.userId, source: "github", external_id: "5", name: "fictional", url: "https://github.com/student/fictional", archived: false });
+  expect([...projects.values()]).toContainEqual({ user_id: viewer.userId, source: "github", external_id: "5", name: "fictional", url: "https://github.com/student/fictional", archived: false, same_as: null });
 });
 test("A4 validates selection and doesn't persist partial results on provider failure", async () => {
-  await expect(importRepositories(viewer, ["../private"])).rejects.toThrow();
+  await expect(importRepositories(viewer, [pick("../private")])).rejects.toThrow();
   vi.mocked(getPublicRepository).mockRejectedValueOnce(new Error("offline"));
-  await expect(importRepositories(viewer, ["fictional"])).rejects.toThrow();
+  await expect(importRepositories(viewer, [pick("fictional")])).rejects.toThrow();
   expect(upsert).not.toHaveBeenCalled();
 });
 test("A4 rechecks authentication before privileged access", async () => {
   vi.mocked(requireIdentitySession).mockRejectedValueOnce(new Error("forbidden"));
-  await expect(importRepositories(viewer, ["fictional"])).rejects.toThrow("forbidden");
+  await expect(importRepositories(viewer, [pick("fictional")])).rejects.toThrow("forbidden");
   expect(importClient).not.toHaveBeenCalled();
 });
 test("M3 manual projects require a name and are saved under the verified owner", async () => {
   await expect(addManualProject(viewer, "  ")).rejects.toMatchObject({ code: "invalid" });
   await addManualProject(viewer, " My project ");
   expect(insert).toHaveBeenCalledWith({ user_id: viewer.userId, source: "manual", name: "My project" });
+});
+test("ARCH-45 a repository can be linked to the student's own 42 project, never to someone else's", async () => {
+  await importRepositories(viewer, [pick("fictional", owned)]);
+  expect(projects.get(`${viewer.userId}:github:5`)).toMatchObject({ same_as: owned });
+  upsert.mockClear();
+  await expect(importRepositories(viewer, [pick("fictional", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")])).rejects.toMatchObject({ code: "invalid" });
+  expect(upsert).not.toHaveBeenCalled();
+});
+test("A4 a team repository is looked up under its owner, and keeps that address", async () => {
+  await importRepositories(viewer, [pick("teammate/fictional")]);
+  expect(getPublicRepository).toHaveBeenCalledWith("student", "fictional", "teammate");
+  expect(projects.get(`${viewer.userId}:github:5`)).toMatchObject({ url: "https://github.com/teammate/fictional" });
+});
+test("M3 skills learned outside a project share one entry per student", async () => {
+  await addManualProject(viewer, null); await addManualProject(viewer, null);
+  expect([...projects.keys()]).toEqual([`${viewer.userId}:manual:elsewhere`]);
 });
 test("A4 lists only the authenticated GitHub account with bounded pagination", async () => {
   await availableRepositories(viewer, 2);
@@ -83,7 +105,14 @@ test("A4 refresh binds the repository snapshot to the verified Supabase identity
     owner_id:viewer.userId, github_id:"42",
     project_rows:[{externalId:"5",name:"fictional",url:"https://github.com/student/fictional"}],
   });
+  // A team repository is not in the student's own list, so the sync must send it back or it would be archived.
+  vi.mocked(importClient).mockReturnValue({ rpc, from: () => ({ select: () => ({ eq: () => ({ eq: async () => ({ error: null, data: [
+    { external_id: "9", name: "team", url: "https://github.com/teammate/team" }, { external_id: "8", name: "deleted", url: "https://github.com/student/deleted" }] }) }) }) }) } as never);
+  vi.mocked(allPublicRepositories).mockResolvedValueOnce([repo]);
+  await refreshGithubProjects(viewer);
+  expect(rpc.mock.lastCall![1].project_rows).toEqual([{ externalId: "9", name: "team", url: "https://github.com/teammate/team" }]);
+  rpc.mockClear();
   vi.mocked(allPublicRepositories).mockRejectedValueOnce(new Error("rate limited"));
   await expect(refreshGithubProjects(viewer)).rejects.toThrow("rate limited");
-  expect(rpc).toHaveBeenCalledTimes(1);
+  expect(rpc).not.toHaveBeenCalled();
 });

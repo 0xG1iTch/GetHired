@@ -1,18 +1,54 @@
 "use client";
-import { useActionState } from "react";
-import { importRepositoriesAction, refreshGithubAction, addProjectAction } from "@/app/(app)/profile/import-actions";
+import { useActionState, useState } from "react";
+import { importRepositoriesAction, refreshGithubAction } from "@/app/(app)/profile/import-actions";
 import { Button } from "@/components/ui/button";
-import type { PublicRepo } from "@/sources/github";
-export function RepositoryPicker({ repos }: { repos: PublicRepo[] }) {
+import type { ImportChoices } from "@/services/projects";
+import { projectKey } from "@/services/project-skills";
+function SameAs({ name, projects, value, onChange }: { name: string; projects: ImportChoices["projects42"]; value: string; onChange: (id: string) => void }) {
+  if (!projects.length) return null;
+  return <label className="flex flex-wrap items-center gap-2 text-sm">Same work as this 42 project:
+    <select name={name} value={value} onChange={e => onChange(e.target.value)} className="h-11 max-w-full rounded-md border border-input bg-background px-3">
+      <option value="">None, it’s a separate project</option>
+      {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+    </select>
+  </label>;
+}
+export function RepositoryPicker({ repositories, projects42 }: ImportChoices) {
   const [state, action, pending] = useActionState(importRepositoriesAction, null);
-  return <form action={action} className="grid gap-4">
-    <p>Choose up to ten public repositories. Nothing is imported until you confirm.</p>
-    <ul className="divide-y border-y">{repos.map(r => <li key={r.id} className="py-4">
-      <label className="flex items-center gap-3"><input name="repository" type="checkbox" value={r.name} />{r.full_name}</label>
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [same, setSame] = useState<Record<string, string>>(() => Object.fromEntries(repositories.map(r => [r.name, r.sameAs ?? ""])));
+  const [team, setTeam] = useState("");
+  const count = Object.values(picked).filter(Boolean).length + (team.trim() ? 1 : 0);
+  return <form action={action} className="grid gap-6">
+    <ul className="divide-y border-y">{repositories.map(r => <li key={r.name} className="grid gap-2 py-3">
+      <label className="flex min-h-11 items-center gap-3">
+        <input name="repository" type="checkbox" value={r.name} checked={Boolean(picked[r.name])} onChange={e => setPicked({ ...picked, [r.name]: e.target.checked })} />
+        <span className="min-w-0 break-words font-medium">{r.name}</span>
+        {r.added && <span className="text-sm text-muted-foreground">Already added. Tick it to read it again.</span>}
+      </label>
+      {picked[r.name] && <SameAs name={`same:${r.name}`} projects={projects42} value={same[r.name] ?? ""} onChange={id => setSame({ ...same, [r.name]: id })} />}
     </li>)}</ul>
-    {!repos.length && <p>No public repositories on this page.</p>}
-    <Button type="submit" disabled={pending || !repos.length}>{pending ? "Importing…" : "Import selected repositories"}</Button>
-    {state && <p role={state.ok ? "status" : "alert"}>{state.message}</p>}
+    {!repositories.length && <p>No public repositories on this page.</p>}
+    <div className="grid gap-2">
+      <label className="grid gap-1 font-medium">Team project on someone else’s account?
+        <input name="team" value={team} placeholder="https://github.com/teammate/ft_transcendence" className="h-11 w-full rounded-md border border-input bg-background px-3 font-normal"
+          onChange={e => {
+            setTeam(e.target.value);
+            const key = projectKey(e.target.value.trim().replace(/\/$/, "").split("/").at(-1)?.replace(/\.git$/, "") ?? "");
+            const match = key && projects42.find(p => projectKey(p.name) === key);
+            if (match) setSame({ ...same, team: match.id });
+          }} />
+      </label>
+      <p className="text-sm text-muted-foreground">Paste its link. It must be public, and GitHub must list you as a contributor.</p>
+      {team.trim() && <SameAs name="same:team" projects={projects42} value={same.team ?? ""} onChange={id => setSame({ ...same, team: id })} />}
+    </div>
+    <div className="grid gap-3">
+      <Button type="submit" size="lg" className="h-11 w-fit px-5" disabled={pending || !count || count > 10}>
+        {pending ? "Reading your code. This can take 30 seconds…" : count ? `Add ${count} and find my skills` : "Add and find my skills"}
+      </Button>
+      {count > 10 && <p role="alert">Choose up to ten at a time.</p>}
+      {state && <p role="alert">{state.message}</p>}
+    </div>
   </form>;
 }
 export function RefreshGithub() {
@@ -21,16 +57,6 @@ export function RefreshGithub() {
     <button type="submit" className="text-primary underline" disabled={pending}>
       {pending ? "Refreshing…" : "Refresh my chosen repositories"}
     </button>
-    {state && <p role={state.ok ? "status" : "alert"}>{state.message}</p>}
-  </form>;
-}
-export function ManualProjectForm() {
-  const [state, action, pending] = useActionState(addProjectAction, null);
-  return <form action={action} className="my-6 grid gap-3 rounded-lg border p-5">
-    <h2 className="text-xl font-semibold">Missing a project?</h2>
-    <p>Add work that isn’t on your public GitHub or 42cursus, such as a private or personal project.</p>
-    <label>Project name<input name="name" required minLength={2} maxLength={100} className="mt-1 block w-full rounded-md border bg-background p-3" /></label>
-    <Button className="w-fit" type="submit" disabled={pending}>{pending ? "Adding…" : "Add project"}</Button>
     {state && <p role={state.ok ? "status" : "alert"}>{state.message}</p>}
   </form>;
 }

@@ -6,7 +6,7 @@ One student sees which role fits their projects, and one new contribution change
 
 **Demo account** (Aymane's, already in `ai_testers`):
 
-1. **Projects & skills:** confirm exactly `http`, `rest-api` and `docker`, each on a project that really used it. Leave `sql` out: it is the gap the demo shows.
+1. **Projects & skills:** on the **ft_transcendence** card, leave only Docker and HTTP ticked, tick REST API, then press **Confirm 3 skills**. Don't press **Yes, confirm all**, and leave SQL out: it is the gap the demo shows. If you already confirmed other skills, untick them and press **Save changes**.
 2. **Career paths:** Backend engineering, internship, city Rabat only, start 10 Feb 2027, remote off, no minimum pay.
 
 **Mohamed's account:** in **My experiences**, add Atlas Labs as "applied", Backend, internship. Write a fictional story with the topic "SQL joins" and send it. Aymane publishes it from **Review**.
@@ -26,7 +26,7 @@ Then run `scripts/demo-reset.sql` in the Supabase SQL editor. It should answer `
 | Time | Do | Say |
 |---|---|---|
 | 0:00 | Stay on the first screen | Students at 1337 finish real projects and still don't know which job they fit. What others learned at each company stays in private chats. |
-| 0:20 | **Projects & skills**, show one confirmed skill | Each skill links to a project, and only counts after the student confirms it. |
+| 0:20 | **Projects & skills**, show the ft_transcendence card, then the suggestions on another card | The app finds the skills in 42 projects and GitHub code. The student only confirms, and nothing counts before that. |
 | 0:45 | **Job matches** | Cedar Tech leads with 63.3. Atlas Labs is just behind with 61.7. Fit is not a chance of being hired. |
 | 1:10 | Second tab: add Atlas Labs, worked there, Backend, this year. Save, then **Count me** | I choose to be counted. It is off by default, and a count only shows from 3 people. |
 | 1:35 | Refresh **Job matches** | Atlas is first now, because 3 students worked there. Both fit scores are the same as before. |

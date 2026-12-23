@@ -7,6 +7,7 @@ import {
   Project as ProjectSchema,
 } from "@/lib/contracts";
 import type { Connection, Evidence, IdentityService, Project } from "@/lib/contracts";
+import { groupProjects } from "./project-skills";
 import { getSessionClient } from "./identity/client";
 import { getServerEnv } from "@/lib/env";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
@@ -46,10 +47,10 @@ export const identity: IdentityService = {
   },
   listProjects: async (viewer) => {
     const { client, user } = await requireIdentitySession(viewer);
-    const { data, error } = await client.from("projects").select("id,source,name,url")
+    const { data, error } = await client.from("projects").select("id,source,name,url,same_as")
       .eq("user_id", user.id).order("created_at").order("id");
     databaseFailure(error);
-    return (data ?? []).map((row) => ProjectSchema.parse(row));
+    return groupProjects((data ?? []).map((row) => ({ ...ProjectSchema.parse(row), same_as: row.same_as ?? null }))).projects;
   },
 };
 
