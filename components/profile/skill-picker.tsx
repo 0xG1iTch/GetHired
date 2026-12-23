@@ -18,24 +18,24 @@ export function SkillFields({ on, known, custom }: { on: ReadonlySet<string>; kn
 }
 
 /** Three ways to add a skill: search it, let us find it in a text, or browse. The text stays on the device. */
-export function SkillPicker({ on, toggle, label, hide = [] }: { on: ReadonlySet<string>; toggle: (skill: string, on: boolean) => void; label: string; hide?: readonly string[] }) {
+export function SkillPicker({ on, toggle, label, hide = [], own: allowOwn = true }: { on: ReadonlySet<string>; toggle: (skill: string, on: boolean) => void; label: string; hide?: readonly string[]; own?: boolean }) {
   const id = useId();
   const [typed, setTyped] = useState(""), [text, setText] = useState(""), [found, setFound] = useState<string[] | null>(null);
   const wanted = typed.trim(), slug = toSkill(wanted);
   const matches = wanted ? searchSkills(wanted).filter(skill => !hide.includes(skill)) : [];
-  const own = slug && !knownSkills.has(slug) && !on.has(slug) ? slug : null;
+  const own = allowOwn && slug && !knownSkills.has(slug) && !on.has(slug) ? slug : null;
   const add = (skill: string) => { toggle(skill, true); setTyped(""); };
   return <div className="grid gap-3">
     <div>
       <label htmlFor={id} className="text-sm font-medium">{label}</label>
       <input id={id} type="search" value={typed} maxLength={60} autoComplete="off" placeholder="Docker, réseaux, Figma…" className="mt-1 h-11 w-full max-w-md rounded-md border border-input bg-background px-3"
         onChange={e => setTyped(e.target.value)}
-        onKeyDown={e => { if (e.key !== "Enter") return; e.preventDefault(); const pick = slug && (knownSkills.has(slug) || !matches.length) ? slug : matches[0]; if (pick) add(pick); }} />
+        onKeyDown={e => { if (e.key !== "Enter") return; e.preventDefault(); const pick = slug && (knownSkills.has(slug) || (allowOwn && !matches.length)) ? slug : matches[0]; if (pick) add(pick); }} />
     </div>
     <div aria-live="polite" className="empty:hidden">
       {matches.length > 0 && <SkillChips skills={matches} on={on} toggle={(skill, value) => { toggle(skill, value); if (value) setTyped(""); }} />}
       {own && <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-md border border-dashed border-primary px-3 text-sm" onClick={() => add(own)}><Plus size={15} aria-hidden="true" />Add “{wanted}” as a new skill</button>}
-      {wanted && !slug && !matches.length && <p className="text-sm">Write a skill in 2 to 40 letters.</p>}
+      {wanted && !matches.length && !own && !(slug && on.has(slug)) && <p className="text-sm">{allowOwn ? "Write a skill in 2 to 40 letters." : "We don't know this one. Add it to the required skills if the offer asks for it."}</p>}
     </div>
     <details className="text-sm"><summary className="w-fit cursor-pointer py-2 underline">Find skills in a text</summary>
       <div className="grid gap-2 pt-1">

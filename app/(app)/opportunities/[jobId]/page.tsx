@@ -16,7 +16,11 @@ import { AppError, type Job } from "@/lib/contracts";
 import { day } from "@/lib/day";
 import { education } from "@/lib/education";
 import { fieldLabels } from "@/lib/experience";
-import { provisional } from "@/lib/fit";
+import { MAX_FIT, provisional } from "@/lib/fit";
+import { aRole, askAbout, roleOfOffer } from "@/lib/roles";
+import { skillLabel } from "@/lib/skills";
+import { listed } from "@/components/paths/role-score";
+import { AskAgent } from "@/components/paths/ask-agent";
 import { byStudent, SHARED_SOURCE } from "@/lib/offers";
 import { readCareer } from "@/services/career";
 import { companyCards } from "@/services/companies";
@@ -27,7 +31,8 @@ import { matching } from "@/services/matching";
 import { mySubmissions } from "@/services/offers";
 import { getPreferences } from "@/services/preferences";
 import { prepareRole } from "@/services/preparation";
-import { roleProof } from "@/services/ranking";
+import { careerPaths } from "@/services/paths";
+import { improvements, roleProof } from "@/services/ranking";
 import { requireViewer } from "../../viewer";
 
 /** What the listing says, and what it leaves out, so a gap never looks like a bug on our side. */
@@ -64,6 +69,10 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   const proof = roleProof(job, rows, projects);
   const named = [...proof.skills, ...proof.tasks];
   const { known, unknown } = facts(job);
+  const role = roleOfOffer(job);
+  const gains = improvements(match, { path: careerPaths.find((p) => p.id === choice.pathId) ?? null, evidence: rows, preferences: choice.preferences });
+  const confirmed = new Set(rows.filter((r) => r.status === "confirmed").map((r) => r.skill));
+  const further = role?.further.filter((skill) => !confirmed.has(skill)) ?? [];
   const companyHref = `/companies/${encodeURIComponent(job.companyId)}`;
   const link = "text-primary underline underline-offset-4";
   return <>
@@ -82,8 +91,16 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <div className="fit-head"><h2 id="fit" className="text-2xl font-semibold">How you fit</h2><FitNumber match={match} /></div>
         <FitBreakdown match={match} />
         {provisional(match) && <Note title="This score is provisional" href="/paths" action="Choose a career path">It only compares your skills with the listing. Your career path counts for almost a third of the score.</Note>}
-        <p className="mt-4 text-sm text-muted-foreground">Fit compares your profile with the listing. It is not your chance of being hired.</p>
+        <p className="mt-4 text-sm text-muted-foreground">Fit compares your profile with the listing. It is not your chance of being hired. It stops at {MAX_FIT}, because no listing says everything the work needs.</p>
       </section>
+
+      {(gains.length > 0 || role) && <section className="rounded-lg border p-5" aria-labelledby="stronger">
+        <h2 id="stronger" className="text-2xl font-semibold">{gains.length ? "What would raise your score" : "What would make you stand out"}</h2>
+        {gains.length > 0 && <ol className="steps">{gains.slice(0, 3).map((step) => <li key={step.skill}><strong>{skillLabel(step.skill)}</strong><span>Your fit goes from {match.fit} to {step.fit}.</span></li>)}</ol>}
+        {!gains.length && further.length > 0 && <p className="mt-3">{match.insufficientDetail ? "The listing names no skill" : "You show every skill the listing names"}. In this kind of role, {listed(further)} would also help you.</p>}
+        {role && <p className="mt-4">This is {aRole(role.title)} role. {role.about} <Link href={`/paths/${role.id}`} className={link}>See how close you are to it</Link></p>}
+        <AskAgent className="mt-2 min-h-11 underline underline-offset-4" question={role ? askAbout(role.title) : "What should I do next?"}>Ask the agent</AskAgent>
+      </section>}
 
       {match.eligibility === "needs-confirmation" && <section className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Check this first</h2>

@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { AppError } from "@/lib/contracts";
+import { reviewCompany } from "@/services/companies";
 import { identity } from "@/services/identity";
 import { addOffer, removeOffer, reviewOffer, shareOffer } from "@/services/offers";
 import { readListing, type OfferDraft } from "@/services/read-listing";
@@ -22,17 +23,17 @@ export async function addOfferAction(_previous: { message: string } | null, form
   try {
     const viewer = await identity.getViewer();
     if (!viewer) return { message: ended };
-    const { jobId, known } = await addOffer(viewer, {
+    const { jobId, known, newCompanyId } = await addOffer(viewer, {
       companyName: text("companyName"), confirmedCompanyId: text("confirmedCompany") === "new" ? null : text("confirmedCompany"),
       title: text("title"), field: text("field"), engagement: text("engagement"), city: text("city"), remote: form.get("remote") === "on", inMorocco: form.get("inMorocco") === "on",
-      requiredSkills: form.getAll("requiredSkills"), tasks: form.getAll("tasks"), educationText: text("educationText"),
+      requiredSkills: form.getAll("requiredSkills"), otherSkills: form.getAll("otherSkills"), tasks: form.getAll("tasks"), educationText: text("educationText"),
       monthlyMad: text("monthlyMad") ? Number(text("monthlyMad")) : null, startsOn: text("startsOn") || null, expiresOn: text("expiresOn") || null,
       applyUrl: text("applyUrl"), share: intent !== "private",
     });
     next = role(jobId, known ? "known" : intent === "private" ? "saved" : "sent");
     if (intent === "publish" && viewer.isReviewer && !known) {
-      // A new company has to be confirmed first, so the offer then waits on the Review page.
-      try { await reviewOffer(viewer, jobId, true, null); next = role(jobId, "published"); }
+      // The reviewer just confirmed the new company's name on the form. One that another student typed still waits on the Review page.
+      try { if (newCompanyId) await reviewCompany(viewer, newCompanyId, text("companyName")); await reviewOffer(viewer, jobId, true, null); next = role(jobId, "published"); }
       catch (e) { if (!(e instanceof AppError && e.code === "invalid")) throw e; next = "/review?result=company-first"; }
     }
   } catch (e) { return { message: e instanceof AppError ? e.message : "Could not save. Try again." }; }

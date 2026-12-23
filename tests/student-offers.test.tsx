@@ -13,7 +13,8 @@ vi.mock("@/app/(app)/review/actions", () => ({ reviewOfferAction: () => {} }));
 import Loading from "@/app/(app)/loading";
 import { OfferStatus } from "@/components/offers/offer-status";
 import { OfferInput } from "@/services/offers";
-import { readListing, skillsNamedIn, verifyReading } from "@/services/read-listing";
+import { companyIn, similarCompanies } from "@/lib/experience";
+import { draftFromText, readListing, skillsNamedIn, verifyReading } from "@/services/read-listing";
 
 const text = "Stage PFE Backend chez Example Corp, Rabat. Vous maîtrisez Docker, SQL et les REST API. Indemnité : 4 000 MAD. Vous êtes en dernière année d'école d'ingénieur. Contactez-nous vite.";
 const reading = { title: "  Stage PFE   Backend ", company: "Example Corp", engagement: "internship" as const, field: "backend" as const, city: "Rabat", remoteFromMorocco: false,
@@ -68,4 +69,39 @@ test("the loading screen names its state, and its star stops for people who pref
   expect(html).toContain('role="status"');
   expect(html.match(/<button/g)).toHaveLength(5);
   expect(readFileSync("app/studio.css", "utf8")).toContain("@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}");
+});
+
+test("without AI the draft still has the title, role, type, city and the exact study sentence", () => {
+  const draft = draftFromText("Offre d'emploi\nStage PFE - Développeur Full Stack Java/Angular\nLieu : Tanger\nVous maîtrisez Spring Boot, Angular et Docker.\nÉtudiant en dernière année d'école d'ingénieur, vous êtes curieux.");
+  expect(draft).toMatchObject({ title: "Stage PFE - Développeur Full Stack Java/Angular", role: "fullstack", field: "fullstack", engagement: "internship", city: "Tanger",
+    educationText: "Étudiant en dernière année d'école d'ingénieur, vous êtes curieux." });
+  expect(draft.requiredSkills).toEqual(expect.arrayContaining(["java", "angular", "spring", "docker"]));
+  expect(draftFromText("We are a nice team and we love coffee, music and long walks in the city.")).toMatchObject({ title: "", role: "", field: "", engagement: "", city: "", requiredSkills: [], educationText: "" });
+});
+
+test("the AI's extra skills survive only when the listing really names them", () => {
+  const draft = verifyReading({ ...reading, role: "backend", otherSkills: ["Kafka", "PostgreSQL", "Blockchain"] }, `${text} Kafka et PostgreSQL appréciés.`);
+  expect(draft).toMatchObject({ role: "backend", otherSkills: ["kafka"] }); // PostgreSQL is our "sql", Blockchain isn't in the text
+  expect(draft.requiredSkills).toEqual(["docker", "sql"]);
+  expect(verifyReading({ ...reading, role: "astronaut", otherSkills: [] }, text).role).toBe("backend"); // an invented role falls back to the title
+});
+
+test("a new skill needs its own field, and a bad one is refused", () => {
+  const offer = { companyName: "Example Corp", confirmedCompanyId: null, title: "Backend intern", field: "backend", engagement: "internship", city: "Rabat", remote: false, inMorocco: true,
+    requiredSkills: ["docker"], tasks: [], educationText: "", monthlyMad: null, startsOn: null, expiresOn: null, applyUrl: "https://example.com/jobs/1", share: false };
+  expect(OfferInput.parse({ ...offer, otherSkills: ["Kafka"] }).otherSkills).toEqual(["kafka"]);
+  expect(OfferInput.safeParse({ ...offer, otherSkills: ["!!"] }).success).toBe(false);
+  expect(OfferInput.safeParse({ ...offer, requiredSkills: ["kafka"] }).success).toBe(false);
+});
+
+test("a close company name is offered, never joined by itself", () => {
+  const companies = [["capgemini", "Capgemini Engineering"], ["ocp", "OCP Group"], ["orange", "Orange"], ["sqli", "SQLI"]].map(([id, name]) => ({ id, name, aliases: [], isFictional: false }));
+  const ids = (name: string) => similarCompanies(name, companies).map((c) => c.id);
+  expect(ids("capgemini")).toEqual(["capgemini"]);
+  expect(ids("Orange Maroc")).toEqual(["orange"]);
+  expect(ids("OCP")).toEqual(["ocp"]);
+  expect(ids("Orange")).toEqual([]); // exact: nothing to suggest
+  expect(ids("Totally New Startup")).toEqual([]);
+  expect(companyIn("SQLI recrute un développeur à Rabat", companies)?.id).toBe("sqli");
+  expect(companyIn("A small team in Rabat", companies)).toBeUndefined();
 });
