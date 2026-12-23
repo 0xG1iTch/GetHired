@@ -118,9 +118,9 @@ export function ChatPanel() {
 
   return (
     <div className="flex min-h-full flex-col gap-4">
-      <p className="rounded border bg-muted p-2 text-xs" aria-label="Assistant context">{context.selected ? `Selected ${context.selected.kind}: ${context.selected.id}` : context.visibleJobIds.length ? `${context.visibleJobIds.length} roles in your visible shortlist` : "No role selected"}</p>
+      <p className="rounded border bg-muted p-2 text-xs" aria-label="Assistant context">{context.selected ? `Discussing the selected ${context.selected.kind}` : context.visibleJobIds.length ? `${context.visibleJobIds.length} openings in this list` : "No role selected"}</p>
       <label className="text-xs"><input type="checkbox" checked={guided} onChange={e => setGuided(e.target.checked)} /> Use guided steps without AI</label>
-      {!!chatIds?.length && !page.selected && <p className="text-xs">{fromChat ? "Using the chat shortlist." : "Using the page shortlist."} {!!page.visibleJobIds.length && <button className="underline" onClick={() => setUsePage(fromChat)}>Use {fromChat ? "page" : "chat"} order</button>}</p>}
+      {!!chatIds?.length && !page.selected && <p className="text-xs">{fromChat ? "Using the order from this chat." : "Using the order on the page."} {!!page.visibleJobIds.length && <button className="underline" onClick={() => setUsePage(fromChat)}>Use {fromChat ? "page" : "chat"} order</button>}</p>}
       <div
         ref={log}
         role="log"
@@ -131,7 +131,7 @@ export function ChatPanel() {
         {messages.length === 0 ? (
           <div className="flex flex-col gap-3 text-sm text-muted-foreground">
             <p>
-              Ask about roles that fit your confirmed skills. The assistant only reads from the same services as the pages — it never edits your profile or applies for you.
+              Ask a question to compare jobs or practise for interviews. The agent never edits your profile or applies for you.
             </p>
             <div className="flex flex-col gap-2">
               {STARTER_PROMPTS.map((prompt) => (

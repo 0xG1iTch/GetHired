@@ -1,98 +1,65 @@
 "use client";
-
-import { useEffect, useRef, useState } from "react";
+import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
-import { MenuIcon, MessageSquareIcon, XIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { BandNav, MenuNav } from "./nav";
-import { Star } from "./star";
+import {Menu,X,LogOut,Terminal,Search,ArrowUpRight,Moon,Sun} from "lucide-react";
+import {Sheet,SheetContent,SheetDescription,SheetHeader,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
+import {Navigation,sections} from "./nav";
+import {Brand} from "@/components/landing/brand";
 
-const beside = "(min-width: 64rem)"; // Tailwind's lg
-
-export function AppShell({ children, chat }: { children: React.ReactNode; chat: React.ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [chatOpen, setChatOpen] = useState(false);
-
-  // One <dialog>, always mounted: beside the page on desktop, a drawer on tablet, full screen on phone (UX-02).
-  // The browser moves focus in, traps it when modal, and gives it back on close (UX-40).
-  function openChat() {
-    if (window.matchMedia(beside).matches) dialog.current?.show();
-    else dialog.current?.showModal();
+const beside="(min-width: 1150px)";
+export function AppShell({children,chat,reviewer}:{children:React.ReactNode;chat:React.ReactNode;reviewer:boolean}){
+  const dialog=useRef<HTMLDialogElement>(null), search=useRef<HTMLDialogElement>(null);
+  const [chatOpen,setChatOpen]=useState(false),[query,setQuery]=useState(""),[dark,setDark]=useState(false);
+  function openChat(){
+    const d=dialog.current!;
+    if(window.matchMedia(beside).matches)d.show();else d.showModal();
     setChatOpen(true);
   }
-
-  useEffect(() => {
-    const query = window.matchMedia(beside);
-    function reopen() {
-      if (!dialog.current?.open) return;
-      dialog.current.close();
-      openChat();
+  useEffect(()=>{
+    const media=window.matchMedia(beside);
+    function resize(){if(dialog.current?.open){dialog.current.close();openChat()}}
+    function key(e:KeyboardEvent){
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();search.current?.showModal()}
     }
-    query.addEventListener("change", reopen);
-    return () => query.removeEventListener("change", reopen);
-  }, []);
-
-  return (
-    <>
-      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">
-        Skip to content
-      </a>
-      <header className="flex h-14 items-center gap-2 bg-band px-4 text-band-foreground [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-saffron lg:gap-4">
-        <Sheet>
-          <SheetTrigger className="flex h-11 items-center gap-2 pr-2 lg:hidden">
-            <MenuIcon aria-hidden="true" className="size-5" />
-            Menu
-          </SheetTrigger>
-          <SheetContent side="left">
-            <SheetHeader>
-              <SheetTitle>Menu</SheetTitle>
-              <SheetDescription className="sr-only">Go to a section</SheetDescription>
-            </SheetHeader>
-            <MenuNav />
+    const frame=requestAnimationFrame(()=>{
+      setDark(localStorage.getItem("gh-theme")==="dark");
+      if(media.matches&&!dialog.current?.open){openChat(); document.querySelector<HTMLElement>("#content")?.focus({preventScroll:true})}
+    });
+    window.addEventListener("keydown",key);media.addEventListener("change",resize);
+    return ()=>{cancelAnimationFrame(frame);window.removeEventListener("keydown",key);media.removeEventListener("change",resize)};
+  },[]);
+  const filtered=sections.filter(([url,label])=> (reviewer||url!=="/review")&&label.toLowerCase().includes(query.trim().toLowerCase()));
+  const logout=<form action="/auth/sign-out" method="post"><button className="flex items-center gap-3 p-3 text-sm"><LogOut size={16}/>Sign out</button></form>;
+  return <div className="desk" data-theme={dark?"night":"day"}>
+    <a href="#content" className="sr-only focus:not-sr-only">Skip to content</a>
+    <aside className="rail">
+      <Link href="/opportunities"><Brand/></Link>
+      <Navigation reviewer={reviewer}/>
+      <div className="mt-auto pt-10">{logout}</div>
+    </aside>
+    <div className="bench">
+      <header className="toolbar">
+        <Sheet><SheetTrigger className="drawer-button" aria-label="Open navigation"><Menu size={21}/></SheetTrigger>
+          <SheetContent side="left"><SheetHeader><SheetTitle>GetHired</SheetTitle><SheetDescription className="sr-only">Workspace navigation</SheetDescription></SheetHeader>
+            <div className="overflow-y-auto px-4"><Navigation reviewer={reviewer} mobile/>{logout}</div>
           </SheetContent>
         </Sheet>
-        <Link href="/opportunities" className="mx-auto flex h-11 items-center gap-2 font-heading text-xl font-semibold lg:mx-0">
-          <Star className="size-6 text-saffron max-[23rem]:hidden" />
-          GetHired
-        </Link>
-        <BandNav />
-        <form action="/auth/sign-out" method="post"><button className="py-3 text-sm whitespace-nowrap underline sm:px-2">Sign out</button></form>
-        <button
-          type="button"
-          aria-expanded={chatOpen}
-          aria-controls="assistant"
-          onClick={() => (chatOpen ? dialog.current?.close() : openChat())}
-          className="flex h-11 items-center gap-2 lg:h-9 lg:rounded-lg lg:border lg:border-band-foreground/60 lg:px-3 lg:hover:bg-band-foreground/10"
-        >
-          <MessageSquareIcon aria-hidden="true" className="size-5 max-sm:hidden" />
-          Assistant
-        </button>
+        <button className="jump" onClick={()=>search.current?.showModal()} aria-label="Search pages"><Search size={16}/><span>Find a page</span><kbd>⌘ K</kbd></button>
+        <button className="ml-auto p-2" aria-label="Toggle dark mode" onClick={()=>{localStorage.setItem("gh-theme",dark?"day":"dark");setDark(!dark)}}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
+        <button className="open-agent" onClick={()=>chatOpen?dialog.current?.close():openChat()} aria-expanded={chatOpen} aria-controls="assistant"><Terminal size={17}/>Career agent</button>
       </header>
-      <aside aria-label="Demo notice" className="bg-secondary px-4 py-1.5 text-center text-sm text-secondary-foreground">
-        Fictional listings and community examples are labelled. Your profile and preferences are private.
-      </aside>
       <div className="flex flex-1">
-        <main id="content" tabIndex={-1} className="mx-auto w-full max-w-4xl min-w-0 flex-1 px-4 py-8 outline-none sm:px-8 sm:py-10">
-          {children}
-        </main>
-        <dialog
-          ref={dialog}
-          id="assistant"
-          aria-labelledby="assistant-title"
-          onClose={() => setChatOpen(dialog.current?.open ?? false)}
-          className="m-0 ml-auto h-dvh max-h-none w-full max-w-none flex-col bg-card text-card-foreground backdrop:bg-black/40 open:flex sm:w-96 sm:border-l lg:sticky lg:top-0 lg:shrink-0"
-        >
-          <div className="flex items-center justify-between border-b px-4 py-2">
-            <h2 id="assistant-title" className="text-lg font-semibold">Assistant</h2>
-            <Button variant="ghost" size="lg" onClick={() => dialog.current?.close()}>
-              <XIcon data-icon="inline-start" />
-              Back to page
-            </Button>
-          </div>
-          <div data-chat-scroll className="flex-1 overflow-y-auto p-4">{chat}</div>
+        <main id="content" tabIndex={-1} className="work-area">{children}</main>
+        <dialog id="assistant" aria-labelledby="assistant-title" ref={dialog} onClose={()=>setChatOpen(dialog.current?.open??false)}>
+          <header><h2 id="assistant-title"><Terminal size={18}/>Career agent</h2><button onClick={()=>dialog.current?.close()} aria-label="Close agent"><X size={18}/></button></header>
+          <div data-chat-scroll className="flex-1 overflow-y-auto p-5">{chat}</div>
         </dialog>
       </div>
-    </>
-  );
+    </div>
+    <dialog className="finder" ref={search} aria-label="Jump to page" onClose={()=>setQuery("")}>
+      <header><Search size={18}/><input autoFocus placeholder="Find a page" aria-label="Find a page" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter") search.current?.querySelector("a")?.click()}}/><button aria-label="Close search" onClick={()=>search.current?.close()}><X size={17}/></button></header>
+      {filtered.map(([href,label,Icon])=><Link key={href} href={href} onClick={()=>search.current?.close()}><Icon size={16}/>{label}<ArrowUpRight className="ml-auto" size={14}/></Link>)}
+      {!filtered.length&&<p className="p-5">No page found. Try “skills” or “applications”.</p>}
+    </dialog>
+  </div>;
 }

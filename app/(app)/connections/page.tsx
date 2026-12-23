@@ -10,7 +10,7 @@ import { listMyExperiences } from "@/services/experiences";
 import { identity } from "@/services/identity";
 import { requireViewer } from "../viewer";
 
-export const metadata: Metadata = { title: "Connections" };
+export const metadata: Metadata = { title: "Connected accounts" };
 
 const connectHref: Record<Connection["provider"], string | null> = { github: "/auth/sign-in", "42": "/api/connect/42" };
 
@@ -20,8 +20,8 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
   const [connections, experiences] = await Promise.all([identity.listConnections(viewer), listMyExperiences(viewer)]);
   return (
     <>
-      <PageHeader title="Connections">
-        Each account works on its own. If one fails, the other keeps working and your projects stay.
+      <PageHeader title="Connected accounts">
+        Choose which GitHub repositories to add. Connect 42 to import completed cursus projects. Piscine exercises are excluded.
       </PageHeader>
       {github === "retry" && <p role="alert">GitHub could not refresh your repositories. Your existing projects are safe. Retry below.</p>}
       {github && /^[1-9]\d*$/.test(github) && <p role="status">Your chosen GitHub repositories are up to date.</p>}

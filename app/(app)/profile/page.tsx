@@ -7,7 +7,7 @@ import { evidence, getAllowedSkillList } from "@/services/evidence";
 import { identity } from "@/services/identity";
 import { requireViewer } from "../viewer";
 
-export const metadata: Metadata = { title: "My profile" };
+export const metadata: Metadata = { title: "Projects & skills" };
 
 // Owner: Mohamed. M3: review, confirm, reject, or add personal skill evidence by hand.
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
@@ -20,12 +20,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="My profile">
-        Your projects and the skills they show. Only the ones you confirm are used.
+      <PageHeader title="Projects & skills">
+        Choose a project and confirm the skills you used. Your job matches update when you confirm a skill.
       </PageHeader>
       {saved === "experience" && <p role="status" className="mb-4">Experience saved. Only you can see it, under <Link href="/experiences" className="text-primary underline">My experiences</Link>. If you worked there, you can choose to be counted.</p>}
       <div className="flex flex-wrap gap-4">
-        <Link href="/connections" className="text-primary underline">Manage connected accounts</Link>
+        <Link href="/connections" className="text-primary underline">Import from GitHub or 42</Link>
         <Link href="/experiences/new" className="text-primary underline">Add an experience</Link>
       </div>
       {!rows.some(row => row.status === "confirmed") && (

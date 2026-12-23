@@ -7,6 +7,6 @@ import { requireViewer } from "./viewer";
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  await requireViewer();
-  return <ChatContextProvider><AppShell chat={<ChatPanel />}>{children}</AppShell></ChatContextProvider>;
+  const viewer = await requireViewer();
+  return <ChatContextProvider><AppShell reviewer={viewer.isReviewer} chat={<ChatPanel />}>{children}</AppShell></ChatContextProvider>;
 }

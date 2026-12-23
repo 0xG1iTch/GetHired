@@ -1,0 +1,15 @@
+import Link from "next/link";
+import {readCareer} from "@/services/career";
+import {Tracker} from "@/components/profile/tracker";
+import {PageHeader} from "@/components/shell/page-header";
+import {requireViewer} from "../viewer";
+export const metadata={title:"Applications"};
+export default async function Applications(){
+ const {applications}=await readCareer(await requireViewer());
+ return <><PageHeader title="Applications">Track your progress and follow-ups privately. You submit applications directly to employers.</PageHeader>
+ {!applications.length&&<div className="chapter"><h2>Start with your shortlist</h2><p>Open a role and choose Track role to add it here.</p><Link className="solid mt-6" href="/opportunities">Explore roles ↗</Link></div>}
+ {applications.map(a=><article key={a.jobId} className="chapter">
+ <span className="micro">{a.stage}{a.due?" · Follow-up due":""}{a.role?.isFictional?" · Demo":""}</span>
+ <h2>{a.role?<Link href={a.role.href}>{a.role.title} ↗</Link>:"Listing unavailable"}</h2>
+ <p>{a.next}</p><Tracker jobId={a.jobId} entry={a}/></article>)}</>;
+}

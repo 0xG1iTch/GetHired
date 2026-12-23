@@ -8,10 +8,10 @@
 Students at 1337 finish real projects and still don't know which job they fit. What others learned at each company stays in private chats. GetHired puts the two together:
 
 - **Profile:** choose GitHub repositories, connect 42, and confirm the skills you used yourself.
-- **Opportunities:** a ranked list that shows which of your projects support each role and what is missing.
+- **Job matches:** a ranked list that shows which of your projects support each role and what is missing.
 - **Companies:** how many 1337 students worked there, shown only from 3 people who agreed, and stories reviewed before anyone reads them.
 - **Preparation:** one practice task per role, written by AI from the listing and those stories, with its sources.
-- **Assistant:** answers questions about the same list. It can read, but it can't apply, publish or change anything.
+- **Career agent:** answers questions about the same list. It can read, but it can't apply, publish or change anything.
 
 ## What is real and what is a demo
 
