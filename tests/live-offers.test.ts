@@ -55,7 +55,7 @@ test("SRC-10 the student sees a restricted offer's title, only for roles in thei
   const labels = await roleLabels([first.id, "someone-elses-role"]);
   expect(Object.keys(labels)).toEqual([first.id]);
   expect(labels[first.id].title).toContain(first.title);
-  expect(labels[first.id].detail).toMatch(/^You can show: .+\. Gaps: .+\.$/);
+  expect(labels[first.id].detail).toMatch(/^You show: .+\. Still missing: .+\.$/);
 });
 
 test("SRC-10 the AI sees an offer's facts, never the education condition we quote from the listing", async () => {

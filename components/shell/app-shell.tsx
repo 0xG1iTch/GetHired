@@ -5,6 +5,7 @@ import Link from "next/link";
 import {Menu,X,LogOut,Terminal,Search,ArrowUpRight,Moon,Sun} from "lucide-react";
 import {Sheet,SheetContent,SheetDescription,SheetHeader,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
 import {Navigation,sections} from "./nav";
+import {Trail} from "./trail";
 import {Brand} from "@/components/landing/brand";
 
 const beside="(min-width: 1150px)";
@@ -33,6 +34,7 @@ export function AppShell({children,chat,reviewer}:{children:React.ReactNode;chat
   const filtered=sections.filter(([url,label])=> (reviewer||url!=="/review")&&label.toLowerCase().includes(query.trim().toLowerCase()));
   const logout=<form action="/auth/sign-out" method="post"><button className="flex items-center gap-3 p-3 text-sm"><LogOut size={16}/>Sign out</button></form>;
   return <div className="desk" data-theme={dark?"night":"day"}>
+    <Trail/>
     <a href="#content" className="sr-only focus:not-sr-only">Skip to content</a>
     <aside className="rail">
       <Link href="/agent"><Brand/></Link>

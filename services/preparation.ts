@@ -1,6 +1,8 @@
 // M2/M5: role and chat use the same approved revisions, skills and citations.
 import { type Match, type PublicStory, type Viewer } from "@/lib/contracts";
+import { skillLabel } from "@/lib/skills";
 import { community } from "./community";
+import { exercise } from "./exercises";
 
 export async function prepareRole(viewer: Viewer, match: Match) {
   const { job } = match;
@@ -16,11 +18,11 @@ export async function prepareRole(viewer: Viewer, match: Match) {
   const gap = match.missing[0];
   const skill = gap ?? match.met[0]?.skill ?? job.tasks[0];
   const action = gap
-    ? `Build a small example using ${gap}. Show one working case and one failure case, then explain how you tested both.`
-    : skill ? `Walk through a project using ${skill}. Explain your own contribution, one trade-off and a test that caught a mistake.`
-    : "Ask which technical tasks matter most before choosing an exercise.";
-  const why = gap ? `The listing asks for ${gap}. Your confirmed evidence does not cover it yet.`
-    : skill ? "This draws on a skill or task in the listing." : "The listing gives too little detail to target a skill.";
+    ? `${exercise(gap)} Show one working case and one failure case, and explain how you tested both.`
+    : skill ? `Pick a project where you used ${skillLabel(skill)}. Explain what you built yourself, one choice you had to weigh, and a test that caught a mistake.`
+    : "Ask the employer which technical tasks matter most, then pick an exercise.";
+  const why = gap ? `The listing asks for ${skillLabel(gap)}, and none of your confirmed skills shows it yet.`
+    : skill ? "The listing names this, and you already have a project to talk about." : "The listing says too little to choose a skill.";
   const story = stories.find(s => s.engagement === job.engagement && s.themes.length);
   if (story) sources.push({ kind: "story", id: story.id, href: href + "#story-" + encodeURIComponent(story.id) });
   return { stories, unavailable, practice: {

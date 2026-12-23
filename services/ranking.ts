@@ -2,10 +2,10 @@
 // No database, no model, no clock: the same input always gives the same order (ARCH-40). A7 feeds it real data in matching.ts.
 // Source policy, entitlement and geography come first and live in one place, the policy service (A5, SRC-01 to SRC-12):
 // pass only jobs it allowed. This file applies the rest of ARCH-38: active state, then the student's hard constraints.
-import { AppError, type CareerPath, type Evidence, type Job, type Match, type PlacementSummary, type Preferences } from "@/lib/contracts";
+import { AppError, type CareerPath, type Evidence, type Job, type Match, type PlacementSummary, type Preferences, type Project } from "@/lib/contracts";
+import { WEIGHTS } from "@/lib/fit";
 
-// Prototype guesses (system-design: "The weights are prototype guesses"), kept in one place so they can be tuned (§7.2).
-export const WEIGHTS = { path: 30, skills: 35, evidence: 25, preferences: 10 } as const;
+// The weights are prototype guesses, kept in one place (lib/fit.ts) so they can be tuned (§7.2).
 export const BAND_WIDTH = 5; // Match.band is floor(fit / 5) in lib/contracts.ts
 
 export type Parts = Match["parts"];
@@ -83,7 +83,9 @@ export function matchJob(job: Job, student: Student, placement: PlacementSummary
   }
   const shown = confirmedBySkill(student.evidence);
   const parts = scoreParts(job, student);
-  const fit = fitScore(parts);
+  // Tasks alone gave 100 to a listing that asks for no skill. Without required skills there is no honest number (UX-23).
+  const insufficientDetail = job.requiredSkills.length === 0;
+  const fit = insufficientDetail ? 0 : fitScore(parts);
   return {
     job,
     eligibility: status,
@@ -92,7 +94,7 @@ export function matchJob(job: Job, student: Student, placement: PlacementSummary
     parts,
     met: job.requiredSkills.filter((s) => shown.has(s)).map((skill) => ({ skill, evidenceIds: shown.get(skill)! })),
     missing: job.requiredSkills.filter((s) => !shown.has(s)), // stays visible even on a high score (§7.2)
-    insufficientDetail: job.requiredSkills.length === 0 && job.tasks.length === 0,
+    insufficientDetail,
     placement,
   };
 }
@@ -102,7 +104,7 @@ export function matchJob(job: Job, student: Student, placement: PlacementSummary
  * Fit only drops the history step. "Needs confirmation" and "insufficient detail" go after the ranked list.
  */
 export function rankMatches(matches: Match[], opts: { fitOnly?: boolean } = {}): Match[] {
-  const outside = (m: Match) => (m.eligibility !== "eligible" || m.insufficientDetail ? 1 : 0);
+  const outside = (m: Match) => (m.insufficientDetail ? 2 : m.eligibility !== "eligible" ? 1 : 0);
   const history = (m: Match) => (!opts.fitOnly && m.placement.visible ? 1 : 0);
   return matches.toSorted(
     (a, b) =>
@@ -148,4 +150,18 @@ export function nextSkills(matches: Match[], student: Student, limit = 3): NextS
     .toSorted((a, b) => b.gain - a.gain || b.jobIds.length - a.jobIds.length || a.skill.localeCompare(b.skill))
     .slice(0, limit)
     .map(({ skill, jobIds }) => ({ skill, jobIds }));
+}
+
+/** One thing the listing names. `projects` is null when the student has not confirmed it. */
+export type Proof = { skill: string; projects: string[] | null };
+
+/** Everything the listing names, each with the student's own projects that show it. */
+export function roleProof(job: Pick<Job, "requiredSkills" | "tasks">, evidence: Evidence[], projects: Pick<Project, "id" | "name">[]): { skills: Proof[]; tasks: Proof[] } {
+  const names = new Map(projects.map((p) => [p.id, p.name]));
+  const shown = Map.groupBy(evidence.filter((e) => e.status === "confirmed"), (e) => e.skill);
+  const proof = (skill: string): Proof => {
+    const rows = shown.get(skill);
+    return { skill, projects: rows ? [...new Set(rows.flatMap((e) => names.get(e.projectId) ?? []))] : null };
+  };
+  return { skills: job.requiredSkills.map(proof), tasks: job.tasks.filter((task) => !job.requiredSkills.includes(task)).map(proof) };
 }

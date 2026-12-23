@@ -14,6 +14,6 @@ export async function roleLabels(ids: string[]): Promise<Record<string, RoleLabe
   const list = (skills: string[], none: string) => skills.map(skillLabel).join(", ") || none;
   return Object.fromEntries(matches.filter((m) => ids.includes(m.job.id)).map((m) => [m.job.id, {
     title: `${m.job.title} · ${names.get(m.job.companyId) ?? "Company"}`,
-    detail: `You can show: ${list(m.met.map((e) => e.skill), "no confirmed match yet")}. Gaps: ${list(m.missing, "none listed")}.`,
+    detail: `You show: ${list(m.met.map((e) => e.skill), "nothing confirmed yet")}. Still missing: ${list(m.missing, "nothing it lists")}.`,
   }]));
 }

@@ -7,18 +7,20 @@ import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { getToolName, isTextUIPart, isToolUIPart } from "ai/ui";
 import { AlertCircleIcon, CheckCircle2Icon, Loader2Icon, RotateCcwIcon, SendIcon, SquareIcon } from "lucide-react";
+import type { NextStep } from "@/services/next-steps";
+import { Prose } from "./prose";
 import { openingIds, ToolResult } from "./results";
 import { useConversation } from "./conversation";
 import { usePageContext } from "./page-context";
 import { Button } from "@/components/ui/button";
 
 const STARTER_PROMPTS = [
-  "Help me get hired",
   "Which roles fit me right now?",
+  "What should I do next?",
   "Sort my openings by fit only",
-  "Suggest career paths from my confirmed skills",
   "What do interviewers really ask about SQL?",
 ];
+const ROLE_PROMPTS = ["Why does this role fit me?", "What is missing for this role?", "Prepare me for this role"];
 
 const TOOL_NAMES: Record<string, string> = {
   getProfileEvidence: "your confirmed skills", suggestPaths: "career paths", explainMatch: "this role",
@@ -28,15 +30,15 @@ const TOOL_NAMES: Record<string, string> = {
 function toolLabel(name: string): { active: string; done: string; failed: string } {
   if (name === "findOpenings") {
     return {
-      active: "Checking matching openings…",
-      done: "Checked matching openings",
-      failed: "Could not check matching openings",
+      active: "Reading the offers…",
+      done: "Read the offers",
+      failed: "Couldn't read the offers",
     };
   }
   return {
-    active: `Checking ${TOOL_NAMES[name] ?? "your data"}…`,
-    done: `Checked ${TOOL_NAMES[name] ?? "your data"}`,
-    failed: `Could not check ${TOOL_NAMES[name] ?? "your data"}`,
+    active: `Reading ${TOOL_NAMES[name] ?? "your data"}…`,
+    done: `Read ${TOOL_NAMES[name] ?? "your data"}`,
+    failed: `Couldn't read ${TOOL_NAMES[name] ?? "your data"}`,
   };
 }
 
@@ -56,22 +58,22 @@ function sourceLinks(output: unknown): { href: string; label: string }[] {
 
 function friendlyError(error: Error): string {
   const message = error.message;
-  if (message.includes("stale-context")) return "That list changed. Refresh your opportunities and choose again.";
+  if (message.includes("stale-context")) return "That list changed. Reload the page, then ask again.";
   if (message.includes("daily-limit")) {
-    return "Today's AI questions are used up. Guided questions still work, such as “Help me get hired” or “Compare the first two roles”.";
+    return "Today's AI questions are used up. They come back tomorrow. Questions like “What should I do next?” and “Compare the first two roles” still work without AI.";
   }
   if (message.includes("model-unavailable") || message.includes("isn't configured")) {
-    return "Try a guided question such as “Help me get hired” or “Compare the first two roles”.";
+    return "I can't answer that one without AI. Try “What should I do next?”, “Which roles fit me right now?” or “Compare the first two roles”.";
   }
   if (message.includes("unauthenticated") || message.includes("Sign in")) {
     return "Sign in again to use the assistant.";
   }
-  return "Could not get an answer right now. Every section works without the assistant.";
+  return "No answer came back. Try again, or keep going: every page works without me.";
 }
 
 type Guide = (mode: "compare"|"edit"|"track"|"skills"|"skip"|"investigate", index?:number, focus?:string) => void;
 export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boolean; onGuide?: Guide; focusedId?:string } = {}) {
-  const page = usePageContext();
+  const { label, ...page } = usePageContext();
   const [usePage, setUsePage] = useState(inline);
   const { chat, input, setInput, guided, setGuided } = useConversation();
   const { messages, sendMessage, status, stop, regenerate, error, clearError } = useChat({ chat });
@@ -84,7 +86,22 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
   const context = fromChat ? { selected: null, visibleJobIds: chatIds } : page;
   const prompts = inline
     ? [context.visibleJobIds.length ? "Explain the first role" : "Help me get hired", "My applications", "My action plan"]
-    : STARTER_PROMPTS;
+    : context.selected?.kind === "job" ? ROLE_PROMPTS : STARTER_PROMPTS;
+  // The panel opens with the student's own next steps, read again when they come from another page.
+  const [steps, setSteps] = useState<NextStep[] | null>(null);
+  const empty = !messages.length && !inline;
+  useEffect(() => {
+    if (!empty) return;
+    const abort = new AbortController();
+    fetch("/api/next-steps", { signal: abort.signal }).then((r) => r.ok ? r.json() : { steps: [] }).then((d: { steps: NextStep[] }) => setSteps(d.steps), () => {});
+    return () => abort.abort();
+  }, [empty, label]);
+  const followUps: [string, string][] = [
+    ...(inline ? [["Next skill", "My action plan"], ["Confirm a skill", "Review skills"]] as [string, string][] : [["What next?", "What should I do next?"]] as [string, string][]),
+    ...((!inline || fromChat) && context.visibleJobIds.length >= 2 ? [["Compare the first two", "Compare the first two roles"]] as [string, string][] : []),
+    ...(context.selected?.kind === "job" ? [["Prepare for this role", "Prepare me for this role"]] as [string, string][]
+      : context.visibleJobIds.length >= 2 ? [["Prepare for role 2", "Prepare me for the second role"]] as [string, string][] : []),
+  ];
   const isBusy = status === "submitted" || status === "streaming";
 
   // Follow the newest message, unless the student scrolled up to read.
@@ -133,9 +150,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
 
   return (
     <div className="flex min-h-full flex-col gap-4">
-      <p className="rounded border bg-muted p-2 text-xs" aria-label="Assistant context">{context.selected ? `Discussing the selected ${context.selected.kind}` : context.visibleJobIds.length ? `${context.visibleJobIds.length} openings in this list` : "No role selected"}</p>
-      <label className="text-xs"><input type="checkbox" checked={guided} onChange={e => setGuided(e.target.checked)} /> Use guided steps without AI</label>
-      {!!chatIds?.length && !page.selected && <p className="text-xs">{fromChat ? "Using the order from this chat." : "Using the order on the page."} {!!page.visibleJobIds.length && <button className="underline" onClick={() => setUsePage(fromChat)}>Use {fromChat ? "page" : "chat"} order</button>}</p>}
+      <p className="chat-about" aria-label="Assistant context"><span>About</span> {context.selected ? label ?? `this ${context.selected.kind === "job" ? "offer" : "company"}` : context.visibleJobIds.length ? fromChat ? `the ${context.visibleJobIds.length} roles from this chat` : label ?? `${context.visibleJobIds.length} roles on this page` : "your profile and all live offers"}
+        {!!chatIds?.length && !page.selected && !!page.visibleJobIds.length && <> <button type="button" className="underline" onClick={() => setUsePage(fromChat)}>Use the {fromChat ? "page" : "chat"} list</button></>}</p>
       <div
         ref={log}
         data-chat-scroll={inline ? "" : undefined}
@@ -145,32 +161,30 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
         className="flex flex-1 flex-col gap-3"
       >
         {messages.length === 0 ? (
-          inline ? null : <div className="flex flex-col gap-3 text-sm text-muted-foreground">
-            <p>
-              Ask a question to compare jobs or practise for interviews. The agent never edits your profile or applies for you.
-            </p>
-            <div className={inline ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>
-              {prompts.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => submit(prompt)}
-                  className="rounded-md border border-border bg-background px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-                >
-                  {prompt}
-                </button>
-              ))}
+          inline ? null : <div className="flex flex-col gap-5">
+            <div aria-live="off">
+              <h3 className="text-lg font-semibold">Your next steps</h3>
+              {steps === null ? <p className="mt-2 text-sm text-muted-foreground">Reading your profile…</p>
+                : !steps.length ? <p className="mt-2 text-sm text-muted-foreground">Nothing is waiting for you right now. Ask me about a role or a company.</p>
+                : <ol className="chat-steps">{steps.map((step) => <li key={step.href + step.title}>
+                    <Link href={step.href}>{step.title}</Link><p>{step.why}</p></li>)}</ol>}
             </div>
+            <div>
+              <h3 className="text-sm font-semibold">Or ask me</h3>
+              <div className="mt-2 flex flex-col gap-2">
+                {prompts.map((prompt) => (
+                  <button key={prompt} type="button" disabled={isBusy} onClick={() => submit(prompt)} className="chat-prompt">{prompt}</button>
+                ))}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">I read your confirmed skills, the offers and approved stories. The agent never edits your profile or applies for you.</p>
           </div>
         ) : (
           messages.map((message) => (
             <div
               key={message.id}
               className={
-                message.role === "user"
-                  ? "ml-6 rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground"
-                  : "flex flex-col gap-2 text-sm text-foreground"
+                message.role === "user" ? "chat-user" : "chat-answer"
               }
             >
               <span className="sr-only">{message.role === "user" ? "You:" : "Assistant:"}</span>
@@ -180,10 +194,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
                   if (part.state === "output-available") {
                     const count = openingCount(part.output);
                     return (
-                      <div key={part.toolCallId}>
-                      <div
-                        className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground"
-                      >
+                      <div key={part.toolCallId} className="grid gap-2">
+                      <div className="chat-step">
                         <CheckCircle2Icon aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
                         <span>
                           {labels.done}
@@ -199,8 +211,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
                     return (
                       <div
                         key={part.toolCallId}
-                        className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-2.5 py-1.5 text-xs text-destructive"
-                      >
+                        className="chat-step text-destructive"
+                        >
                         <AlertCircleIcon aria-hidden="true" className="size-3.5 shrink-0" />
                         <span>{labels.failed}</span>
                       </div>
@@ -209,8 +221,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
                   return (
                     <div
                       key={part.toolCallId}
-                      className="flex items-center gap-2 rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground"
-                    >
+                      className="chat-step"
+                      >
                       <Loader2Icon aria-hidden="true" className="size-3.5 shrink-0 animate-spin" />
                       <span>{labels.active}</span>
                     </div>
@@ -218,12 +230,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
                 }
 
                 if (isTextUIPart(part) && part.text) {
-                  return (
-                    <p key={`${message.id}-text-${index}`} className="whitespace-pre-wrap leading-relaxed">
-                      {part.text.replace(/\*\*(.+?)\*\*/g, "$1").split(/\((\/opportunities\/[\w%#.-]+)\)/).map((piece, i) =>
-                        i % 2 ? <Link key={i} href={piece} className="text-primary underline">Open</Link> : piece)}
-                    </p>
-                  );
+                  return message.role === "user" ? <p key={`${message.id}-text-${index}`}>{part.text}</p> : <Prose key={`${message.id}-text-${index}`} text={part.text} />;
                 }
 
                 return null;
@@ -262,29 +269,29 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
         ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-3 text-xs">
-        {inline && <button disabled={isBusy} className="underline" onClick={() => submit("My action plan")}>Next skill</button>}
-        {inline && <button disabled={isBusy} className="underline" onClick={() => submit("Review skills")}>Confirm a skill</button>}
-        {(!inline || fromChat) && context.visibleJobIds.length >= 2 && <button disabled={isBusy} className="underline" onClick={() => submit("Compare the first two roles")}>Compare first two</button>}
-        {(context.selected?.kind === "job" || context.visibleJobIds.length >= 2) && <button disabled={isBusy} className="underline" onClick={() => submit(context.selected ? "Prepare me for this role" : "Prepare me for the second role")}>{context.selected ? "Prepare for this role" : "Prepare for role 2"}</button>}
-      </div>
+      {(inline || messages.length > 0) && <div className="flex flex-wrap gap-2">
+        {followUps.map(([name, prompt]) => <button key={name} type="button" disabled={isBusy} className="chat-chip" onClick={() => submit(prompt)}>{name}</button>)}
+      </div>}
       <form
         onSubmit={(event) => {
           event.preventDefault();
           submit(input);
         }}
-        className="sticky -bottom-4 -mb-4 flex gap-2 border-t bg-card pt-3 pb-4"
+        className="chat-composer"
       >
         <label htmlFor="assistant-input" className="sr-only">
           Ask the assistant
         </label>
-        <input
+        <textarea
           id="assistant-input"
+          rows={1}
           value={input}
+          maxLength={4000}
           onChange={(event) => setInput(event.target.value)}
-          disabled={isBusy}
-          placeholder={inline ? "Ask about your next step…" : "Ask about matching roles…"}
-          className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(input); }
+          }}
+          placeholder={inline ? "Ask about your next step…" : context.selected?.kind === "job" ? "Ask about this role…" : "Ask about roles, companies or skills…"}
         />
         {isBusy ? (
           <Button type="button" variant="outline" size="icon" aria-label="Stop" onClick={() => void stop()} className="size-10 shrink-0">
@@ -295,6 +302,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
             <SendIcon aria-hidden="true" className="size-4" />
           </Button>
         )}
+        <label className="chat-guided"><input type="checkbox" checked={guided} onChange={e => setGuided(e.target.checked)} /> Use guided steps without AI</label>
       </form>
     </div>
   );

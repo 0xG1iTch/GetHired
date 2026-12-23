@@ -1,6 +1,7 @@
 import type { PlacementSummary, PublicStory } from "@/lib/contracts";
 import { fieldLabels } from "@/lib/experience";
 import { PlacementLine } from "@/components/opportunities/placement-line";
+import { Note } from "@/components/shell/note";
 import { RefreshOnReturn } from "@/components/shell/refresh-on-return";
 import { ReportableStory } from "./reportable-story";
 import { StoryText } from "./story-text";
@@ -13,10 +14,12 @@ export function OthersEncountered({ stories, placements, isFictional }: { storie
       <h2 className="text-2xl font-semibold">Others encountered</h2>
       <div className="mt-3">
         {counted.map((p) => <PlacementLine key={p.field} match={{ job: { field: p.field, isFictional }, placement: p }} />)}
-        {!counted.length && <p className="text-muted-foreground">Limited shared history</p>}
       </div>
-      {!stories && <p>Community stories are temporarily unavailable.</p>}
-      {stories?.length === 0 && counted.length > 0 && <p>Stories: limited shared history</p>}
+      {!stories ? <Note title="The stories didn't load">Reload the page to try again. The rest of this page is up to date.</Note>
+        : !counted.length && !stories.length ? <Note title="Limited shared history" href="/experiences/new" action="Worked or applied here? Share how it went">
+            We show a number only from 3 students, and a story only after its author sends it and a reviewer approves it. This says nothing about the company.</Note>
+        : !counted.length ? <p className="text-muted-foreground">1337 students here: limited shared history. We show a number only from 3 students.</p>
+        : !stories.length && <p className="mt-2 text-muted-foreground">There is no published story to read yet. <a href="/experiences/new" className="text-primary underline">Share yours</a></p>}
       {stories && stories.length > 0 && <RefreshOnReturn />}
       {stories?.map((s) => (
         <article id={`story-${s.id}`} key={s.id} className="mt-4 scroll-mt-5 border-t pt-3">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompanyLogo } from "@/components/companies/logo";
+import { fitText } from "@/lib/fit";
 import { PlacementLine } from "@/components/opportunities/placement-line";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -84,7 +85,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
           <ul className="divide-y border-y">{demo.map(({ company, matches: [best] }) => (
             <li key={company.id} className="py-4">
               <Link href={href(company.id)} className="text-primary underline underline-offset-4">{company.name}</Link>
-              <p>Best for you: {best.job.title}, fit {best.fit.toFixed(1)} / 100</p>
+              <p>Best for you: {best.job.title} · {fitText(best)}</p>
               <PlacementLine match={best} />
             </li>))}</ul>
         </details>

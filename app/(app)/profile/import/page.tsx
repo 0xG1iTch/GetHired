@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppError } from "@/lib/contracts";
+import { BackLink } from "@/components/shell/trail";
 import { PageHeader } from "@/components/shell/page-header";
 import { RepositoryPicker } from "@/components/profile/project-import";
 import { importChoices } from "@/services/projects";
@@ -14,5 +15,5 @@ export default async function ImportPage() {
   catch (e) { return <><PageHeader title="Add GitHub projects" /><p role="alert">{e instanceof AppError ? e.message : "GitHub could not be reached. Try again."}</p><Link href="/profile/import" className="underline">Try again</Link></>; }
   return <><PageHeader title="Add GitHub projects">Tick the projects you worked on. We read a few of their public files and suggest your skills. An outside AI service sees short extracts of them.</PageHeader>
     <RepositoryPicker {...choices} />
-    <Link href="/profile" className="mt-5 inline-block underline">Back to Projects &amp; skills</Link></>;
+    <div className="mt-5"><BackLink href="/profile" label="Projects &amp; skills" /></div></>;
 }

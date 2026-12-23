@@ -28,9 +28,9 @@ const sections: { title: string; points: string[] }[] = [
   {
     title: "What the AI receives",
     points: [
-      "An outside AI service answers your questions. It gets the questions in your current chat, your confirmed skills and the projects behind them, the job listings and how you fit them, and approved stories. It also turns approved stories into numbers, so they can be searched by meaning.",
+      "An outside AI service answers your questions. It gets the questions in your current chat, your confirmed and suggested skills with their project names, your career path, the type of work and cities you want, the job listings and how you fit them, and approved stories. It also turns approved stories into numbers, so they can be searched by meaning.",
       "When you add a GitHub repository, it also gets short extracts from up to 8 of its public files, to suggest your skills.",
-      "Your goals, tracked applications and private experiences are never sent to it by the app. Leave personal details out of your questions.",
+      "Your goals, tracked applications, private experiences, degree, dates and pay are never sent to it by the app. Leave personal details out of your questions.",
       "Every section works without AI. In the career agent, tick Use guided steps without AI.",
     ],
   },

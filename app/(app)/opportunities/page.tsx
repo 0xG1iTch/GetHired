@@ -4,63 +4,76 @@ import { CompanyLogo } from "@/components/companies/logo";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageContext } from "@/components/chat/page-context";
 import { PlacementLine } from "@/components/opportunities/placement-line";
-import { MatchReasons } from "@/components/opportunities/match-reasons";
+import { FitBreakdown, FitMeter, FitNumber } from "@/components/opportunities/fit";
+import { ProofSummary } from "@/components/opportunities/proof-list";
+import { Note } from "@/components/shell/note";
 import { day } from "@/lib/day";
 import { skillLabel } from "@/lib/skills";
 import { companyCards } from "@/services/companies";
 import { matching } from "@/services/matching";
 import { suggestNextSkills } from "@/services/recommendations";
 import { sourcePolicies } from "@/services/jobs";
+import { evidence } from "@/services/evidence";
+import { roleProof } from "@/services/ranking";
+import { provisional } from "@/lib/fit";
 import { requireViewer } from "../viewer";
 export const metadata: Metadata = { title: "Live offers" };
 
 // Real offers and demo listings are two lists, never one (SRC-34).
 const lists = {
-  live: { label: "Live offers", about: "Real openings in Morocco, each checked on the employer's own careers page. Fit shows how closely your skills and career path match the role. It is not your chance of being hired.",
-    empty: "No live offer matches your preferences right now. Try the other type of work, internship or job, in your career preferences." },
+  live: { label: "Live offers", about: "Real openings in Morocco, each checked on the employer's own careers page. The fit score compares your profile with the listing. It is not your chance of being hired.",
+    empty: "You see internships or jobs, depending on your career preferences. Switch to the other one to see more." },
   demo: { label: "Demo listings", about: "Fictional roles at fictional companies, to show how ranking works. There is nothing to apply to here.",
-    empty: "No demo listing matches your preferences." },
-  "42": { label: "42 network", about: "Offers from the 42 network, for students with a connected 42 account.", empty: "No 42 network offers are available to you yet." },
+    empty: "Every demo listing is outside your career preferences." },
+  "42": { label: "42 network", about: "Offers from the 42 network, for students with a connected 42 account.", empty: "The 42 network shares its offers with us only when it allows it. There are none for your account today." },
 } as const;
 
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<{ sort?: string; scope?: string }> }) {
   const viewer = await requireViewer(); const params = await searchParams;
   const scope = params.scope === "42" || params.scope === "demo" ? params.scope : "live";
   const sort = params.sort === "fit" ? "fit" : "history";
-  const [all, sources] = await Promise.all([matching.findOpenings(viewer, { scope: scope === "42" ? "42" : "morocco", sortByFitOnly: sort === "fit" }), sourcePolicies(viewer)]);
+  const [rows, all, sources] = await Promise.all([evidence.listEvidence(viewer), matching.findOpenings(viewer, { scope: scope === "42" ? "42" : "morocco", sortByFitOnly: sort === "fit" }), sourcePolicies(viewer)]);
   const matches = scope === "42" ? all : all.filter(m => m.job.isFictional === (scope === "demo"));
   const [next, companies] = await Promise.all([suggestNextSkills(viewer, matches), companyCards(viewer, [...new Set(matches.map(m => m.job.companyId))])]);
   const company = new Map(companies.map(c => [c.id, c]));
   const returnTo = `/opportunities?scope=${scope}&sort=${sort}`;
   const text = lists[scope];
+  const confirmed = rows.some(r => r.status === "confirmed");
   return <><PageHeader title={text.label}>{text.about}</PageHeader>
-    <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} />
+    <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} label={`${matches.length} ${matches.length === 1 ? "offer" : "offers"} on this page`} />
     <nav aria-label="Lists" className="flex flex-wrap gap-2">{(["live", "demo", "42"] as const).map(key =>
       <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}
         className="inline-flex min-h-11 items-center rounded-md border px-4 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground">{lists[key].label}</Link>)}</nav>
     <form className="sorting">
       <input type="hidden" name="scope" value={scope} />
-      <label>Order<select key={sort} name="sort" defaultValue={sort} className="ml-2 rounded border p-2"><option value="history">Fit, then hiring history</option><option value="fit">Fit only</option></select></label>
+      <label>Order<select key={sort} name="sort" defaultValue={sort} className="ml-2 rounded border p-2"><option value="history">Best fit, then where 1337 students worked</option><option value="fit">Best fit only</option></select></label>
       <button className="rounded bg-primary px-4 py-2 text-primary-foreground">Sort</button>
       <Link className="text-primary underline" href="/paths">Career preferences</Link>
     </form>
-    {!matches.length && <p className="rounded-lg border p-6">{text.empty} <Link className="text-primary underline" href="/companies">Look at companies instead</Link></p>}
-    {matches.length > 0 && matches.every(m => !m.met.length) && <section className="briefing">
-      <h2 className="text-xl font-semibold">Personalise your matches</h2>
-      <p className="mt-1">Confirm the skills your projects show, and this list is ranked for you. <Link className="text-primary underline" href="/profile">Check my skills</Link></p>
+    {!matches.length && <Note title="Nothing to show here right now" href={scope === "42" ? "/opportunities" : "/paths"} action={scope === "42" ? "See the live offers" : "Change my career preferences"}>{text.empty}</Note>}
+    {matches.length > 0 && !confirmed && <section className="briefing">
+      <h2 className="text-xl font-semibold">Start with your skills</h2>
+      <p className="mt-1">Nothing is compared yet. Confirm the skills your projects show, and this list is ranked for you. <Link className="text-primary underline" href="/profile">Check my skills</Link></p>
     </section>}
-    {next.length>0 && matches.some(m=>m.met.length>0) && <section className="briefing">
-      <h2 className="text-xl">Focus on {skillLabel(next[0].skill)}</h2>
-      <p>{next[0].jobIds.length} {next[0].jobIds.length===1?"role here needs":"roles here need"} this skill. <Link href="/plan" className="text-primary underline">View your action plan ↗</Link></p>
+    {confirmed && matches.some(provisional) && <section className="briefing">
+      <h2 className="text-xl font-semibold">Your scores are provisional</h2>
+      <p>They compare your skills with each listing, but you haven&apos;t chosen a career path yet. Choosing one ranks this list for the work you want. <Link href="/paths" className="text-primary underline">Choose a career path</Link></p>
+    </section>}
+    {confirmed && next.length>0 && !matches.some(provisional) && <section className="briefing">
+      <h2 className="text-xl font-semibold">{skillLabel(next[0].skill)} would help you most</h2>
+      <p>{next[0].jobIds.length===1?"One role here asks":`${next[0].jobIds.length} roles here ask`} for it, and none of your projects shows it yet. <Link href="/plan" className="text-primary underline">See how to practise it</Link></p>
     </section>}
     <ol className="job-list">{matches.map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id}>
       <div className="micro">{String(i+1).padStart(2,"0")} / {m.job.engagement}{m.job.isFictional?" · Fictional listing":` · Posted ${day(m.job.postedOn)}`}</div>
       <h2><Link href={`/opportunities/${encodeURIComponent(m.job.id)}?back=${encodeURIComponent(`${returnTo}#${m.job.id}`)}`}>{m.job.title} ↗</Link></h2>
       <p className="flex items-center gap-3 text-muted-foreground"><CompanyLogo name={at?.name ?? "?"} logo={at?.logo} />{at?.name} · {m.job.city??"Morocco, city not given"}</p>
-      <div className="fit">{m.fit.toFixed(1)}<small>Fit / 100</small></div>
-      {m.eligibility==="needs-confirmation"?<p className="mt-2">Confirm with the employer: {m.job.educationText}</p>:m.insufficientDetail?<p>Insufficient listing detail for ranking.</p>:null}
+      <FitMeter match={m}/>
+      <ProofSummary {...roleProof(m.job, rows, [])}/>
+      <FitNumber match={m}/>
+      {m.eligibility==="needs-confirmation"?<p className="mt-2">Check first: “{m.job.educationText}”</p>:null}
       <PlacementLine match={m}/>
-      <details><summary>Why this match?</summary><MatchReasons match={m}/>
+      <details><summary>What makes this score</summary><FitBreakdown match={m}/>
+        {!m.placement.visible && <p className="text-muted-foreground">We show how many 1337 students worked somewhere only from 3 students.</p>}
         <p className="text-muted-foreground">{sources.find(s=>s.id===m.job.sourceId)?.attribution??m.job.sourceId} · Last checked {day(m.job.lastCheckedAt)}</p>
       </details>
       {!m.job.isFictional && <a href={m.job.applyUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Open original offer</a>}

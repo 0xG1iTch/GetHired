@@ -97,7 +97,7 @@ Opening a role MUST preserve the shortlist position. The role shows three visual
 | UX-20 | When company history affects ordering, the role card MUST say so. **Sort by fit only** MUST remove that influence and reorder the list. |
 | UX-21 | A fit score MUST NOT be presented as a hiring probability. Missing mandatory skills MUST remain visible even on a high-scoring role. |
 | UX-22 | A role marked **Needs confirmation** MUST quote the posting's education or eligibility wording verbatim and MUST NOT appear as fully eligible. |
-| UX-23 | Unknown listing detail MUST show as "Insufficient detail" outside the scored list when both requirements and responsibilities are missing. |
+| UX-23 | A listing that names no required skills MUST show "Not scored" and "Insufficient detail" outside the scored list, even when it describes tasks. A score made without a career path MUST be labelled provisional. |
 
 ---
 
