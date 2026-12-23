@@ -254,6 +254,27 @@ begin
   perform pg_temp.act_as('c');
   select id into waiting from public.story_versions where advice = 'new company';
   perform pg_temp.refused(format('select public.review_story(%L, true)', waiting));
+
+  -- Text far larger than any form allows is refused, even without our forms.
+  perform pg_temp.act_as('a');
+  begin
+    perform public.submit_story(job, pg_temp.told(repeat('x', 5000)));
+    raise exception 'an oversized story was stored';
+  exception when check_violation then null; end;
+  begin
+    update public.experiences set role_title = repeat('x', 101) where id = job;
+    raise exception 'an oversized role was stored';
+  exception when check_violation then null; end;
+
+  -- Deleting the record takes the published story with it, and nobody else can do it (UX-26, ARCH-53).
+  perform public.submit_story(job, pg_temp.told('five'));
+  perform pg_temp.review(true);
+  perform pg_temp.act_as('b');
+  delete from public.experiences where id = job;
+  assert pg_temp.reads('b') = 'five', 'B cannot delete A''s record';
+  perform pg_temp.act_as('a');
+  delete from public.experiences where id = job;
+  assert pg_temp.reads('b') is null, 'deleted: the story is gone';
 end $$;
 reset role;
 

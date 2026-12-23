@@ -49,6 +49,17 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<vo
   databaseFailure(error);
 }
 
+/** Removes the record, and with it the student's place in the count and their story: the database cascades (UX-26, ARCH-53). */
+export async function deleteExperience(viewer: Viewer, experienceId: unknown): Promise<void> {
+  const id = z.uuid().safeParse(experienceId);
+  if (!id.success) return;
+  const { client, user } = await requireIdentitySession(viewer);
+  const { data, error } = await client.from("experiences").delete().eq("id", id.data).eq("user_id", user.id).select("company_id").maybeSingle();
+  databaseFailure(error);
+  // A company only this record used goes too. The foreign key keeps one that is still in use, so that refusal is expected.
+  if (data) await importClient().from("companies").delete().eq("id", data.company_id).eq("reviewed", false);
+}
+
 export type MyExperience = Experience & { companyName: string; companyReviewed: boolean; companyFictional: boolean;
   story: { label: string | null; draft: unknown; published: boolean; canWithdraw: boolean } };
 

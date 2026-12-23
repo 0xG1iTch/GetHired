@@ -7,7 +7,7 @@ import { reportReasons } from "@/lib/story";
 /** Any signed-in reader can report a story, and stops seeing it at once (UX-28). */
 export function ReportableStory({ id, children }: { id: string; children: React.ReactNode }) {
   const [state, action, pending] = useActionState(reportStoryAction, null);
-  if (state?.done) return <p role="status" className="mt-2">Thanks. This story is hidden until a reviewer checks it.</p>;
+  if (state?.hidden) return <p role="status" className="mt-2">{state.hidden}</p>;
   return (
     <>
       {children}

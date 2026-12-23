@@ -23,7 +23,7 @@ test("Y4 the preview is the exact text that is sent (ARCH-57, UX-25)", async () 
   expect(rpc).toHaveBeenCalledWith("submit_story", { for_experience: experience, content: story });
 });
 test("Y4 links, emails and phone numbers are refused, normal technical words are not (ARCH-58)", async () => {
-  for (const advice of ["See https://x.io/a", "www.site.org", "Ask me at a.b@mail.org", "Call 06 12 34 56 78", "Call +212612345678", "Look at atlaslabs.ma"])
+  for (const advice of ["See https://x.io/a", "www.site.org", "Ask me at a.b@mail.org", "Call 06 12 34 56 78", "Call +212612345678", "Look at atlaslabs.ma", "Ask @someone_1337"])
     await expect(submitStory(viewer, experience, { ...story, advice }), advice).rejects.toThrow("Remove links");
   await expect(saveDraft(viewer, experience, { ...story, themes: ["me@mail.org"] })).rejects.toThrow("Remove links");
   expect(rpc).not.toHaveBeenCalled(); expect(upsert).not.toHaveBeenCalled();
@@ -33,7 +33,7 @@ test("Y4 links, emails and phone numbers are refused, normal technical words are
 });
 test("Y4 an empty story, an unknown choice and extra fields are refused", async () => {
   await expect(submitStory(viewer, experience, { ...story, themes: [], advice: null })).rejects.toThrow("at least one topic");
-  for (const bad of [{ stages: ["Bribe"] }, { themes: Array(6).fill("SQL") }, { advice: "x".repeat(601) }, { companyId: "atlas-labs" }, { author: "me" }])
+  for (const bad of [{ stages: ["Bribe"] }, { themes: ["a1", "b2", "c3", "d4", "e5", "f6"] }, { advice: "x".repeat(601) }, { companyId: "atlas-labs" }, { author: "me" }])
     await expect(submitStory(viewer, experience, { ...story, ...bad })).rejects.toMatchObject({ code: "invalid" });
   expect(rpc).not.toHaveBeenCalled();
 });
@@ -58,6 +58,9 @@ test("Y4 the reviewer sees the text and the reasons, never an author or a hidden
   const [review] = await listStoriesToReview(viewer);
   expect(review).toMatchObject({ companyName: null, isMine: false, reported: true, reasons: ["It looks false"], themes: ["SQL"] });
   expect(JSON.stringify(review)).not.toMatch(/user_id|userId|reporter/);
+});
+test("Y4 the same topic twice is sent once", async () => {
+  expect((await saveDraft(viewer, experience, { ...story, themes: ["SQL", " sql ", "Docker", "SQL"] })).themes).toEqual(["SQL", "Docker"]);
 });
 test("Y4 the author always knows where the story stands (UX-29)", () => {
   expect(storyLabel([], false)).toBeNull();

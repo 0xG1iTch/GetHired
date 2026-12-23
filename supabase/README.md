@@ -29,7 +29,7 @@ erDiagram
 | A5 jobs | Mohamed | `sources`, `jobs` | Create the source and the company first. Check `allow_store` in code before saving |
 | A6, M4 paths | Mohamed | `profiles` | Paths themselves live in `fixtures/` |
 | A2, A7 ranking | Aymane | `evidence`, `jobs`, `profiles` | |
-| Y2, Y3 companies, counts | Aymane | `companies`, `company_aliases`, `experiences` | Counts come from the `career_placements` function, which returns only groups of 3 or more and leaves out fictional companies and `reviewed = false`: a reviewer confirms them first (ARCH-E6) |
+| Y2, Y3 companies, counts | Aymane | `companies`, `company_aliases`, `experiences` | Counts come from the `career_placements` function, which returns only groups of 3 or more and leaves out fictional companies and `reviewed = false`: a reviewer confirms them first (ARCH-E6) Demo companies are counted in `services/matching.ts` instead: their fictional people plus the viewer's own consented record. Deleting an experience removes its consent and its story by cascade |
 | Y4 stories | Aymane | `stories`, `story_versions`, `story_reports` | Students only write drafts. Send, approve and withdraw are the functions `submit_story`, `review_story` and `withdraw_story`; a trigger hides a reported story. Reviewers are added by hand in `reviewers`, and nobody can approve their own story |
 
 ## Rules

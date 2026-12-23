@@ -40,13 +40,16 @@ export async function withdrawStoryAction(form: FormData) {
   redirect("/experiences?story=withdrawn");
 }
 
-export async function reportStoryAction(_previous: unknown, form: FormData): Promise<{ done?: true; message?: string }> {
+export async function reportStoryAction(_previous: unknown, form: FormData): Promise<{ hidden?: string; message?: string }> {
   try {
     const viewer = await identity.getViewer();
     if (!viewer) return { message: "Your session ended. Sign in, then try again." };
     await reportStory(viewer, form.get("versionId"), form.get("reason"));
-    return { done: true };
-  } catch (e) { return { message: message(e) }; }
+    return { hidden: "Thanks. This story is hidden until a reviewer checks it." };
+  } catch (e) {
+    // Withdrawn or already reported while this page was open: stop showing it (UX-E11).
+    return e instanceof AppError && e.code === "not-found" ? { hidden: e.message } : { message: message(e) };
+  }
 }
 
 export async function reviewStoryAction(form: FormData) {

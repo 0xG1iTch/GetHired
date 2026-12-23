@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { fieldLabels, outcomeLabels } from "@/lib/experience";
 import { listMyExperiences } from "@/services/experiences";
 import { requireViewer } from "../viewer";
-import { setCountedAction } from "./actions";
+import { deleteExperienceAction, setCountedAction } from "./actions";
 
 export const metadata: Metadata = { title: "My experiences" };
 
 const storyMessages: Record<string, string> = {
   sent: "Story sent. A reviewer reads it before anyone else can.",
+  deleted: "Experience deleted, with its story and its place in the count.",
   withdrawn: "Story withdrawn. It is gone for every reader, and so is any practice tip that used it.",
 };
 
@@ -48,8 +49,8 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                 </Button>
                 <p id={`counted-${e.id}`} className="text-sm text-muted-foreground">
                   {e.companyFictional
-                    ? "This is a demo company, so nobody is really counted here."
-                    : `Adds 1 to "from 1337 worked here", never your name. The number stays hidden while the group is small. Turn it off any time.${e.companyReviewed ? "" : " Counting starts once the company is reviewed."}`}
+                    ? "Demo company: this adds you to its fictional group, on your own screen only. It never enters a real count."
+                    : `Adds 1 to "from 1337 worked here", never your name. It covers the last 3 years and stays hidden while the group is small. Turn it off any time.${e.companyReviewed ? "" : " Counting starts once the company is reviewed."}`}
                 </p>
               </form>
             )}
@@ -59,6 +60,14 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                 {e.story.label ? "Open the story" : "Help the next student: share your story"}
               </Link>
             </p>
+            <details className="text-sm">
+              <summary className="w-fit cursor-pointer py-2 underline" aria-label={`Delete ${e.roleTitle}, ${e.companyName}`}>Delete</summary>
+              <form action={deleteExperienceAction} className="flex flex-col items-start gap-3 pt-2">
+                <input type="hidden" name="experienceId" value={e.id} />
+                <p>This removes the record, your place in the count and your story. You can&apos;t undo it.</p>
+                <Button type="submit" variant="outline" className="h-11 px-4">Delete for good</Button>
+              </form>
+            </details>
           </li>
         ))}
       </ul>

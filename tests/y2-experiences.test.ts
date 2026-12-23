@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { companies, viewer } from "@/fixtures/demo";
 import { findCompany } from "@/lib/experience";
-import { listMyExperiences, saveExperience } from "@/services/experiences";
+import { deleteExperience, listMyExperiences, saveExperience } from "@/services/experiences";
 import { importClient } from "@/services/identity/admin";
 import { requireIdentitySession } from "@/services/identity/session";
 vi.mock("@/services/identity/session", async original => ({ ...await original<typeof import("@/services/identity/session")>(), requireIdentitySession: vi.fn() }));
@@ -72,4 +72,17 @@ test("Y2 a forged viewer is refused before any write, and the list is read for t
   vi.mocked(requireIdentitySession).mockRejectedValue(new Error("forbidden"));
   await expect(saveExperience(viewer, { ...work, companyName: "New Place", confirmedCompanyId: null })).rejects.toThrow("forbidden");
   expect(insert).not.toHaveBeenCalled(); expect(createCompany).not.toHaveBeenCalled();
+});
+test("Y2 deleting takes only the student's own record, then a company nobody else can see (UX-26)", async () => {
+  const filters: unknown[][] = [], gone = { data: { company_id: "suggested-x" } as { company_id: string } | null, error: null };
+  const mine = { eq: (...f: unknown[]) => { filters.push(f); return mine; }, select: () => ({ maybeSingle: async () => gone }) };
+  vi.mocked(requireIdentitySession).mockResolvedValue({ user: { id: viewer.userId }, client: { from: () => ({ delete: () => mine }) } } as never);
+  const company = { eq: vi.fn(() => company) }; vi.mocked(importClient).mockReturnValue({ from: () => ({ delete: () => company }) } as never);
+  const id = "00000000-0000-4000-8000-0000000000e1";
+  await deleteExperience(viewer, id);
+  expect(filters).toEqual([["id", id], ["user_id", viewer.userId]]);
+  expect(company.eq.mock.calls).toEqual([["id", "suggested-x"], ["reviewed", false]]);
+  gone.data = null; company.eq.mockClear();
+  await deleteExperience(viewer, id); await deleteExperience(viewer, "not-an-id");
+  expect(company.eq).not.toHaveBeenCalled();
 });
