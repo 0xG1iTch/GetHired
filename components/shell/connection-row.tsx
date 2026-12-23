@@ -3,8 +3,8 @@ import type { Connection } from "@/lib/contracts";
 import { Button } from "@/components/ui/button";
 
 const providers = {
-  github: { name: "GitHub", gives: "Signs you in. You choose which repositories to import." },
-  "42": { name: "42 Intra", gives: "Brings in your 1337 projects." },
+  github: { name: "GitHub", gives: "Your public repositories sync automatically when you sign in." },
+  "42": { name: "42 Intra", gives: "Imports validated 42cursus projects and skips the Piscine." },
 } satisfies Record<Connection["provider"], unknown>;
 
 const states = {

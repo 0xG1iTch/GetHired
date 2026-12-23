@@ -33,7 +33,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
             <p role="alert" className="text-destructive">GitHub didn&apos;t sign you in. Try again.</p>
           )}
           <Button asChild size="lg" className="h-12 px-6 text-base"><a href="/auth/sign-in">Continue with GitHub</a></Button>
-          <p className="text-sm text-muted-foreground">Choose which public repositories to import after signing in.</p>
+          <p className="text-sm text-muted-foreground">Signing in automatically imports your public repository names and links.</p>
         </div>
         <p className="max-w-[48ch] text-sm text-muted-foreground">
           You connect 42 Intra after signing in. Your experiences stay private unless you choose to share them.

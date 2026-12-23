@@ -51,7 +51,7 @@ test("A3 failure can be retried with a fresh transaction, success carries no tok
 test("A3 normalizes completed projects only, deduplicates and drops provider tokens", () => {
   const project = { id: 1, name: "Fictional shell", slug: "fictional-shell" };
   const parsed = normalizeIntraProfile({ id: 12, login: "fictional", access_token: "never-store", projects_users: [
-    { status: "finished", "validated?": true, project }, { status: "finished", "validated?": true, project },
+    { status: "finished", "validated?": true, cursus_ids: [21], project }, { status: "finished", "validated?": true, cursus_ids: [21], project },
     { status: "in_progress", "validated?": null, project: { ...project, id: 2 } },
   ] });
   expect(parsed.projects).toHaveLength(1); expect(JSON.stringify(parsed)).not.toContain("never-store");
@@ -64,4 +64,16 @@ test("A3 disconnected reservation refuses imports until explicit reconnect", () 
   const reconnected = linkProvider(disconnected, "a", { provider: "42", providerId: "1", login: "fictional" });
   if (!reconnected.ok) throw new Error("Reconnect failed");
   expect(applyImport(reconnected.store, "a", { provider: "42", outcome: "success", projects: [] }).status).toBe("connected");
+});
+
+test("42 imports only validated 42cursus work, even when a Piscine project passed", () => {
+  const row = (id: number, slug: string, cursus_ids?: number[]) => ({
+    project: { id, name:slug, slug }, "validated?":true, status:"finished", cursus_ids,
+  });
+  const profile = normalizeIntraProfile({id:123, login:"fictional", projects_users:[
+    row(1,"libft",[21]), row(2,"c-00",[9]), row(3,"C-Piscine-Shell-00",[21,9]),
+    row(4,"unknown"), row(5,"other",[22]), row(6,"minishell",[21,42]),
+    {...row(7,"retry",[21]),"validated?":false}, {...row(8,"incomplete",[21]),status:"in_progress"},
+  ]});
+  expect(profile.projects.map(p=>p.name)).toEqual(["libft","minishell"]);
 });

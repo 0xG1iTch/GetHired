@@ -25,10 +25,18 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </PageHeader>
       {saved === "experience" && <p role="status" className="mb-4">Experience saved. Only you can see it, under <Link href="/experiences" className="text-primary underline">My experiences</Link>. If you worked there, you can choose to be counted.</p>}
       <div className="flex flex-wrap gap-4">
-        <Link href="/profile/import" className="text-primary underline">Import public GitHub repositories</Link>
+        <Link href="/connections" className="text-primary underline">Manage connected accounts</Link>
         <Link href="/experiences/new" className="text-primary underline">Add an experience</Link>
       </div>
-      {!rows.some((row) => row.status === "confirmed") && <p className="mt-6 rounded-lg border border-primary p-5"><strong>Start here:</strong> {projects.length ? "pick one project you know well, then " : "add a project, then "}<a href="#manual-heading" className="text-primary underline">add a skill</a> it shows. Your fit scores change right away.</p>}
+      {!rows.some(row => row.status === "confirmed") && (
+        <p className="mt-6 rounded-lg border border-primary p-5">
+          {projects.length ? (
+            <>Pick a project you know well and <a href="#manual-heading" className="text-primary underline">add a skill</a> it shows. Your fit scores change right away.</>
+          ) : (
+            <>No projects yet. <Link href="/connections" className="text-primary underline">Connect 42 or refresh GitHub</Link> to import your work automatically.</>
+          )}
+        </p>
+      )}
       <ManualProjectForm />
       <EvidenceManager projects={projects} evidence={rows} skills={getAllowedSkillList()} />
     </>
