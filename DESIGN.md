@@ -1,0 +1,2 @@
+# Visual direction
+Swiss editorial typography, ink text, paper backgrounds, precise rules and a single plum accent. An isometric drawing of the 1337 campus represents a path from projects to roles. Use generous whitespace on public pages, compact navigation and evidence-first lists inside. Respect reduced motion and preserve keyboard focus. Use Geist for text and monospaced captions for technical metadata.

@@ -19,8 +19,8 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
   const connections = await identity.listConnections(viewer);
   return (
     <>
-      <PageHeader title="Connections">
-        Each account works on its own. If one fails, the other keeps working and your projects stay.
+      <PageHeader title="Connected accounts">
+        Refresh GitHub to import public repositories. Connect 42 to import completed cursus projects. Piscine exercises are excluded.
       </PageHeader>
       {github === "retry" && <p role="alert">GitHub could not refresh your repositories. Your existing projects are safe. Retry below.</p>}
       {github && /^\d+$/.test(github) && <p role="status">Public GitHub repositories synced: {github}.</p>}
@@ -36,7 +36,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         ))}
       </ul>
       <Button asChild variant="outline" size="lg" className="mt-8 h-11 px-5">
-        <Link href="/profile">Continue to my profile</Link>
+        <Link href="/profile">Review projects and skills</Link>
       </Button>
       <details className="mt-12 border-t pt-5">
         <summary className="w-fit cursor-pointer py-2 underline">Delete my account</summary>

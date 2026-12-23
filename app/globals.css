@@ -35,57 +35,21 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Zellige green, with saffron only for "you are here" and the brand star. */
 :root {
-  --background: #f5f8f5;
-  --foreground: #12261f;
-  --card: #ffffff;
-  --card-foreground: #12261f;
-  --popover: #ffffff;
-  --popover-foreground: #12261f;
-  --primary: #0b5d4a;
-  --primary-foreground: #ffffff;
-  --secondary: #e3ece5;
-  --secondary-foreground: #12261f;
-  --muted: #e9f0ea;
-  --muted-foreground: #4a5f56;
-  --accent: #dbe8df;
-  --accent-foreground: #12261f;
-  --destructive: #b3261e;
-  --border: #cbd8cf;
-  --input: #74897e;
-  --ring: #0b5d4a;
-  --band: #0b5d4a;
-  --band-foreground: #ffffff;
-  --saffron: #f5b83d;
-  --radius: 0.375rem;
-  color-scheme: light dark;
+  --font-body: var(--geist), Arial, sans-serif;
+  --font-display: var(--font-body);
+  --hot:#623B73; --paper:#f6f3f7;
+  --background:#f6f3f7; --foreground:#241e28;
+  --card:#fff; --card-foreground:var(--foreground);
+  --popover:#fff; --popover-foreground:var(--foreground);
+  --primary:#623b73; --primary-foreground:white;
+  --secondary:#ece1f1; --secondary-foreground:#392d3d;
+  --muted:#ede8ef; --muted-foreground:#685d6d;
+  --accent:#ece1f1; --accent-foreground:#482955;
+  --destructive:#b02236; --border:#dcd3df; --input:#b1a6b5;
+  --ring:var(--hot); --band:#241e28; --band-foreground:white;
+  --saffron:var(--hot); --radius:0.32rem;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0e1b17;
-    --foreground: #e7f0ea;
-    --card: #15271f;
-    --card-foreground: #e7f0ea;
-    --popover: #15271f;
-    --popover-foreground: #e7f0ea;
-    --primary: #74d3b3;
-    --primary-foreground: #06251c;
-    --secondary: #20382e;
-    --secondary-foreground: #e7f0ea;
-    --muted: #1b3027;
-    --muted-foreground: #a5baaf;
-    --accent: #264337;
-    --accent-foreground: #e7f0ea;
-    --destructive: #ff9a90;
-    --border: #2d483c;
-    --input: #6f897d;
-    --ring: #74d3b3;
-    --band: #0a4437;
-  }
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible_Next, Familjen_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
-
-const body = Atkinson_Hyperlegible_Next({ variable: "--font-body", subsets: ["latin"], adjustFontFallback: false });
-const display = Familjen_Grotesk({ variable: "--font-display", subsets: ["latin"] });
-
+import "./studio.css";
+const geist = localFont({src:"../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2", variable:"--geist", weight:"100 900"});
 export const metadata: Metadata = {
-  title: { default: "GetHired", template: "%s | GetHired" },
-  description: "Turn your 1337 projects into career opportunities.",
+  title: { default: "GetHired — Your career agent", template: "%s | GetHired" },
+  description: "Find roles that fit your GitHub and 42cursus projects and prepare with your career agent.",
 };
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
-  return (
-    <html lang="en" className={`${body.variable} ${display.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
-    </html>
-  );
+export default function RootLayout({children}: LayoutProps<"/">) {
+  return <html lang="en" className={geist.className+" "+geist.variable}><body className="flex min-h-dvh flex-col antialiased">{children}</body></html>;
 }

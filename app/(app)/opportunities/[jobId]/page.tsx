@@ -1,3 +1,5 @@
+import {Tracker} from "@/components/profile/tracker";
+import {readCareer} from "@/services/career";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppError } from "@/lib/contracts";
@@ -18,11 +20,13 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   try { match = await matching.explainMatch(viewer, jobId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
   const [rows, policies, { stories, practice, unavailable }] = await Promise.all([evidence.listEvidence(viewer), sourcePolicies(viewer),
     prepareRole(viewer, match)]);
+  const entry = (await readCareer(viewer)).applications.find(a=>a.jobId===jobId);
   const source = policies.find(p => p.id === match.job.sourceId);
   return <>
     <Link href={backHref} className="text-primary underline">Back to shortlist</Link>
     <PageContext selected={{ kind: "job", id: jobId }} visibleJobIds={[]} />
     <PageHeader title={match.job.title}>{match.job.isFictional ? "Fictional demo listing · " : ""}Fit {match.fit.toFixed(1)} / 100. This is not a hiring probability.</PageHeader>
+    <Tracker key={jobId} jobId={jobId} entry={entry}/>
     <div className="grid gap-6">
       <section className="rounded-lg border p-5"><h2 className="text-2xl font-semibold">Employer asks</h2>
         <p className="mt-3">Required skills: {match.job.requiredSkills.join(", ") || "Not specified"}</p>
