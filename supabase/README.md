@@ -30,11 +30,11 @@ erDiagram
 | A6, M4 paths | Mohamed | `profiles` | Paths themselves live in `fixtures/` |
 | A2, A7 ranking | Aymane | `evidence`, `jobs`, `profiles` | |
 | Y2, Y3 companies, counts | Aymane | `companies`, `company_aliases`, `experiences` | Counts come from the `career_placements` function, which returns only groups of 3 or more and leaves out fictional companies and `reviewed = false`: a reviewer confirms them first (ARCH-E6) |
-| Y4 stories | Aymane | `stories`, `story_versions`, `story_reports` | Approve, hide after a report and withdraw run on the server |
+| Y4 stories | Aymane | `stories`, `story_versions`, `story_reports` | Students only write drafts. Send, approve and withdraw are the functions `submit_story`, `review_story` and `withdraw_story`; a trigger hides a reported story. Reviewers are added by hand in `reviewers`, and nobody can approve their own story |
 
 ## Rules
 
-- Use the signed-in user's client, so the database hides what isn't theirs. The secret key skips every rule: server only, and only for imports, counts and story review.
+- Use the signed-in user's client, so the database hides what isn't theirs. The secret key skips every rule: server only, and only for imports and new unreviewed companies.
 - `insert` into `story_reports` without `.select()`: a reporter can't read reports back.
 - Changing a table: add a new file with `npx supabase@3.7.0 migration new <name>`, never edit an old one. Turn on row level security and grant access in the same file, because new tables are closed by default.
 - The pipeline runs `checks/rls.sql` and `checks/access.sql`. New table with private data: add it to `access.sql`.

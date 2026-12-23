@@ -9,13 +9,23 @@ import { setCountedAction } from "./actions";
 
 export const metadata: Metadata = { title: "My experiences" };
 
-// Owner: Aymane. Y2 records, Y3 consent switch. Stories come with Y4.
-export default async function ExperiencesPage() {
-  const experiences = await listMyExperiences(await requireViewer());
+const storyMessages: Record<string, string> = {
+  sent: "Story sent. A reviewer reads it before anyone else can.",
+  withdrawn: "Story withdrawn. It is gone for every reader, and so is any practice tip that used it.",
+};
+
+// Owner: Aymane. Y2 records, Y3 consent switch, Y4 stories.
+export default async function ExperiencesPage({ searchParams }: { searchParams: Promise<{ story?: string }> }) {
+  const viewer = await requireViewer();
+  const [experiences, { story: result }] = await Promise.all([listMyExperiences(viewer), searchParams]);
   return (
     <>
       <PageHeader title="My experiences">Your interviews, internships and jobs. Only you can see this page.</PageHeader>
-      <Button asChild size="lg" className="mb-8 h-11 px-5"><Link href="/experiences/new">Add an experience</Link></Button>
+      {result && storyMessages[result] && <p role="status" className="mb-4">{storyMessages[result]}</p>}
+      <div className="mb-8 flex flex-wrap items-center gap-4">
+        <Button asChild size="lg" className="h-11 px-5"><Link href="/experiences/new">Add an experience</Link></Button>
+        {viewer.isReviewer && <Link href="/review" className="text-primary underline">Review stories</Link>}
+      </div>
       {!experiences.length && <p className="rounded-lg border p-6">Nothing saved yet. Adding one is optional.</p>}
       <ul className="divide-y border-y empty:hidden">
         {experiences.map((e) => (
@@ -43,6 +53,12 @@ export default async function ExperiencesPage() {
                 </p>
               </form>
             )}
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {e.story.label && <span>{e.story.label}</span>}
+              <Link href={`/experiences/${e.id}/story`} className="text-primary underline" aria-label={`${e.story.label ? "Open" : "Share"} your story about ${e.companyName}`}>
+                {e.story.label ? "Open the story" : "Help the next student: share your story"}
+              </Link>
+            </p>
           </li>
         ))}
       </ul>

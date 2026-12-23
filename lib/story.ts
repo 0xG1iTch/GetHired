@@ -1,0 +1,28 @@
+// Y4: choices and checks shared by the story form (browser) and services/stories.ts (server).
+import { z } from "zod";
+
+export const storyRoutes = ["Company website", "LinkedIn", "Someone I know", "1337 or 42", "Event or forum", "I contacted them", "Other"] as const;
+export const storyStages = ["Online test", "Take-home assignment", "Call with HR", "Technical interview", "Interview with a manager", "Offer"] as const;
+export const storyFormats = ["Live coding", "Take-home project", "Online quiz", "Questions about my projects", "Questions on theory", "No technical test"] as const;
+export const reportReasons = ["It names or identifies someone", "It shares a confidential question or solution", "It looks false", "Something else"] as const;
+
+// ARCH-58. Names can't be caught by a pattern: the author confirms, then a reviewer reads the text.
+const contact = /https?:|www\.|\w\.(com|ma|fr)\b|\S@\S|(\+|\b0)\d[\d .-]{7,}\d/i;
+const text = (max: number) => z.string().trim().min(2).max(max).refine((v) => !contact.test(v), "Remove links, emails and phone numbers.");
+export const StoryInput = z.strictObject({
+  applicationRoute: z.enum(storyRoutes).nullable(),
+  stages: z.array(z.enum(storyStages)).max(storyStages.length),
+  themes: z.array(text(60)).max(5),
+  assessmentFormat: z.enum(storyFormats).nullable(),
+  advice: text(600).nullable(),
+}).refine((s) => s.themes.length > 0 || s.advice, "Share at least one topic or one piece of advice.");
+
+/** What the author reads about their own story. Null when there is nothing yet. */
+export function storyLabel(statuses: string[], hasDraft: boolean): string | null {
+  const has = (status: string) => statuses.includes(status);
+  if (has("approved")) return has("submitted") ? "Story published. Your new version is waiting for review." : "Story published, without your name.";
+  if (has("submitted")) return "Story waiting for review. Only you and reviewers can read it.";
+  if (has("reported")) return "Story hidden after a report, until a reviewer checks it.";
+  if (has("withdrawn")) return "Story not published: you withdrew it, or a reviewer sent it back. You can edit it and send it again.";
+  return hasDraft ? "Story draft. Only you can read it." : null;
+}

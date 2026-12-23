@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { AppError, Engagement, Experience, Field, Slug, type Viewer } from "@/lib/contracts";
 import { applicationOutcomes, findCompany, stages } from "@/lib/experience";
+import { storyLabel } from "@/lib/story";
 import { listCompanies } from "./companies";
 import { importClient } from "./identity/admin";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
@@ -48,22 +49,26 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<vo
   databaseFailure(error);
 }
 
-export type MyExperience = Experience & { companyName: string; companyReviewed: boolean; companyFictional: boolean };
+export type MyExperience = Experience & { companyName: string; companyReviewed: boolean; companyFictional: boolean;
+  story: { label: string | null; draft: unknown; published: boolean; canWithdraw: boolean } };
 
 export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]> {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("experiences")
-    .select("id,company_id,field,engagement,role_title,year,kind,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional)")
+    .select("id,company_id,field,engagement,role_title,year,kind,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional),stories(draft,story_versions(status))")
     .eq("user_id", user.id).order("year", { ascending: false }).order("created_at", { ascending: false });
   databaseFailure(error);
   return (data ?? []).map((row) => {
     // supabase-js types a to-one join as a list; the API returns one object.
     const company = row.companies as unknown as { name: string; reviewed: boolean; is_fictional: boolean };
+    const story = [row.stories].flat()[0]; // at most one per experience
+    const statuses = story?.story_versions.map((v) => v.status as string) ?? [];
     return {
       ...Experience.parse({ id: row.id, companyId: row.company_id, field: row.field, engagement: row.engagement, roleTitle: row.role_title,
         year: row.year, kind: row.kind, startedWork: row.started_work, currentlyWorking: row.currently_working,
         stageReached: row.stage_reached, outcome: row.outcome, aggregateConsent: row.aggregate_consent }),
       companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
+      story: { label: storyLabel(statuses, !!story), draft: story?.draft, published: statuses.includes("approved"), canWithdraw: statuses.some((s) => s !== "withdrawn") },
     };
   });
 }

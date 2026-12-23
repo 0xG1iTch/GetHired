@@ -174,6 +174,89 @@ begin
 end $$;
 reset role;
 
+-- Y4: the whole life of a story (ARCH-57 to 62). A writes, B reads, C reviews.
+insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
+  values ('00000000-0000-4000-8000-0000000000e4', '00000000-0000-4000-8000-00000000000c', 'check', 'backend', 'job', 'Check', 2026, 'application', false, 'pending');
+create function pg_temp.act_as(who text) returns void language sql as $$
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000' || who || '","role":"authenticated"}', true) $$;
+create function pg_temp.told(advice text) returns jsonb language sql as $$
+  select jsonb_build_object('applicationRoute', null, 'stages', '["Offer"]'::jsonb, 'themes', '["SQL"]'::jsonb, 'assessmentFormat', null, 'advice', advice) $$;
+-- What a student finds: every advice they can read at this company, or null.
+create function pg_temp.reads(who text) returns text language plpgsql as $$
+begin
+  perform pg_temp.act_as(who);
+  return (select string_agg(advice, ',' order by revision) from public.story_versions where company_id = 'check');
+end $$;
+-- The version waiting for C, whatever its number.
+create function pg_temp.review(approve boolean) returns void language plpgsql as $$
+begin
+  perform pg_temp.act_as('c');
+  perform public.review_story((select id from public.story_versions where status in ('submitted', 'reported') order by revision desc limit 1), approve);
+end $$;
+set local role authenticated;
+do $$
+declare
+  job constant uuid := '00000000-0000-4000-8000-0000000000e2';
+  waiting uuid;
+begin
+  perform pg_temp.act_as('a');
+  perform public.submit_story(job, pg_temp.told('one'));
+  assert pg_temp.reads('b') is null, 'nobody reads a story before approval';
+  assert pg_temp.reads('c') = 'one', 'the reviewer does';
+  select id into waiting from public.story_versions where status = 'submitted';
+
+  perform pg_temp.act_as('b');
+  perform pg_temp.refused(format('select public.submit_story(%L, pg_temp.told(''stolen''))', job));
+  perform pg_temp.refused(format('select public.review_story(%L, true)', waiting));
+  perform public.withdraw_story(job);
+  perform pg_temp.act_as('a');
+  perform pg_temp.refused(format('select public.review_story(%L, true)', waiting));
+  assert pg_temp.reads('c') = 'one', 'B and A changed nothing';
+
+  perform pg_temp.review(true);
+  assert pg_temp.reads('b') = 'one', 'approved: B reads it';
+  perform pg_temp.act_as('a');
+  perform public.submit_story(job, pg_temp.told('two'));
+  perform public.submit_story(job, pg_temp.told('three'));
+  assert pg_temp.reads('b') = 'one', 'an edit leaves the approved text in place';
+  assert pg_temp.reads('c') = 'one,three', 'only the newest edit waits';
+  perform pg_temp.review(false);
+  assert pg_temp.reads('b') = 'one', 'a refused edit never publishes';
+  perform pg_temp.act_as('a');
+  perform public.submit_story(job, pg_temp.told('four'));
+  perform pg_temp.review(true);
+  assert pg_temp.reads('b') = 'four', 'an approved edit replaces the old text';
+
+  perform pg_temp.act_as('b');
+  insert into public.story_reports (version_id, reporter_id, reason)
+    select id, '00000000-0000-4000-8000-00000000000b', 'y4' from public.story_versions where status = 'approved';
+  assert pg_temp.reads('b') is null, 'a report hides the story at once';
+  perform pg_temp.act_as('c');
+  assert (select count(id) from public.story_reports where reason = 'y4') = 1, 'the reviewer reads the reason';
+  perform pg_temp.review(true);
+  assert pg_temp.reads('b') = 'four', 'and can bring it back';
+
+  perform pg_temp.act_as('c');
+  select id into waiting from public.story_versions where status = 'approved';
+  perform pg_temp.act_as('a');
+  perform public.withdraw_story(job);
+  assert pg_temp.reads('b') is null, 'withdrawn: gone at once';
+  assert pg_temp.reads('c') is null, 'for the reviewer too';
+  perform pg_temp.refused(format('select public.review_story(%L, true)', waiting));
+
+  -- C can't publish C's own story, nor one that would reveal an unreviewed company.
+  perform public.submit_story('00000000-0000-4000-8000-0000000000e4', pg_temp.told('mine'));
+  select id into waiting from public.story_versions where advice = 'mine';
+  perform pg_temp.refused(format('select public.review_story(%L, true)', waiting));
+  perform public.withdraw_story('00000000-0000-4000-8000-0000000000e4');
+  perform pg_temp.act_as('a');
+  perform public.submit_story('00000000-0000-4000-8000-0000000000e3', pg_temp.told('new company'));
+  perform pg_temp.act_as('c');
+  select id into waiting from public.story_versions where advice = 'new company';
+  perform pg_temp.refused(format('select public.review_story(%L, true)', waiting));
+end $$;
+reset role;
+
 -- Signed out: nothing at all.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
@@ -181,4 +264,7 @@ select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports']) t;
 select pg_temp.refused($q$select * from public.career_placements(array['check-count'], 'backend')$q$);
+select pg_temp.refused($q$select public.submit_story('00000000-0000-4000-8000-0000000000e2', '{}')$q$);
+select pg_temp.refused($q$select public.review_story('00000000-0000-4000-8000-0000000000f1', true)$q$);
+select pg_temp.refused($q$select public.withdraw_story('00000000-0000-4000-8000-0000000000e2')$q$);
 rollback;
