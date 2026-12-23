@@ -104,3 +104,13 @@ describe("A1 OAuth routes and session refresh", () => {
     expect(response.headers.get("location")).toBe(`${origin}/sign-in`);
   });
 });
+
+test("local Docker OAuth opens the host API in the browser and preserves the callback", async () => {
+  vi.mocked(getServerEnv).mockReturnValue({ APP_URL: "http://localhost:3001", SUPABASE_URL: "http://host.docker.internal:54321", SUPABASE_PUBLISHABLE_KEY: "test" });
+  auth.signInWithOAuth.mockResolvedValueOnce({ data: { url: "http://host.docker.internal:54321/auth/v1/authorize?provider=github" }, error: null });
+  const response = await signIn(new NextRequest("http://localhost:3001/auth/sign-in"));
+  expect(response.headers.get("location")).toBe("http://127.0.0.1:54321/auth/v1/authorize?provider=github");
+  expect(auth.signInWithOAuth).toHaveBeenCalledWith({ provider: "github", options: {
+    redirectTo: "http://localhost:3001/auth/callback", skipBrowserRedirect: true,
+  } });
+});

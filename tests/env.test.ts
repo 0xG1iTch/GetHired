@@ -87,3 +87,9 @@ describe("server environment", () => {
     }
   });
 });
+
+test("local GitHub OAuth keys must be paired and blanks disable the provider", () => {
+  expect(parseServerEnv({ SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID: "", SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET: "" }).SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET).toBeUndefined();
+  expect(() => parseServerEnv({ SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID: "fixture" })).toThrow(/SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET/);
+  expect(() => parseServerEnv({ SUPABASE_AUTH_EXTERNAL_GITHUB_SECRET: "fixture" })).toThrow(/SUPABASE_AUTH_EXTERNAL_GITHUB_CLIENT_ID/);
+});

@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { matching } from "@/services/matching";
 import { evidence } from "@/services/evidence";
-import { listJobs, canReadJob } from "@/services/jobs";
+import { listJobs, canReadJob, parseJobRow } from "@/services/jobs";
 import { getPreferences } from "@/services/preferences";
 import { viewer, matches } from "@/fixtures/demo";
 import { SourcePolicy } from "@/lib/contracts";
@@ -39,4 +39,12 @@ test("A5 read policy denies missing permission, old data, expired jobs, geograph
   expect(canReadJob(job, { ...policy, scope: "42" }, false)).toBe(false);
   expect(canReadJob(job, policy, false, "2027-03-01")).toBe(false);
   expect(canReadJob({ ...job, expiresOn: "2026-12-20" }, policy, false)).toBe(false);
+});
+
+test("A5 PostgREST timestamps with a UTC offset parse into the shared job contract", () => {
+  const job = matches[0].job;
+  const row = Object.fromEntries(Object.entries(job).map(([key, value]) => [
+    key.replace(/[A-Z]/g, letter => "_" + letter.toLowerCase()), value,
+  ]));
+  expect(parseJobRow({ ...row, last_checked_at: "2026-12-22T12:00:00+00:00" }).lastCheckedAt).toBe("2026-12-22T12:00:00.000Z");
 });

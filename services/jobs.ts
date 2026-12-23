@@ -17,6 +17,8 @@ const columnMap = { sourceId: "source_id", companyId: "company_id", requiredSkil
 export function parseJobRow(row: Record<string, unknown>): Job {
   const mapped = { ...row };
   for (const [key, column] of Object.entries(columnMap)) mapped[key] = row[column];
+  // PostgREST emits timestamptz with +00:00. The shared contract requires UTC Z.
+  mapped.lastCheckedAt = new Date(z.iso.datetime({ offset: true }).parse(mapped.lastCheckedAt)).toISOString();
   return Job.parse(mapped);
 }
 export async function sourcePolicies(viewer: Viewer): Promise<SourcePolicy[]> {
