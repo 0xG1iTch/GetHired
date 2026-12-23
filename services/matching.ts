@@ -3,6 +3,7 @@ import { AppError, type Match, type MatchingService } from "@/lib/contracts";
 import { suggestPaths, careerPaths } from "./paths";
 import { evidence } from "./evidence";
 import { community } from "./community";
+import { realPlacements } from "./placements";
 import { listJobs } from "./jobs";
 import { getPreferences } from "./preferences";
 import { matchJob, rankMatches } from "./ranking";
@@ -12,12 +13,17 @@ export const matching: MatchingService = {
     const [jobs, rows, choice] = await Promise.all([listJobs(viewer, opts?.scope), evidence.listEvidence(viewer), getPreferences(viewer)]);
     const student = { path: careerPaths.find(p => p.id === choice.pathId) ?? null, evidence: rows, preferences: choice.preferences };
     const today = new Date().toISOString().slice(0, 10);
-    const summaries = await Promise.all([...new Set(jobs.map(j => j.field))].map(field =>
-      community.getPlacementSummaries([...new Set(jobs.filter(j => j.field === field).map(j => j.companyId))], field)));
+    const summaries = await Promise.all([...new Set(jobs.map(j => j.field))].map(async field => {
+      const ids = (demo: boolean) => [...new Set(jobs.filter(j => j.field === field && j.isFictional === demo).map(j => j.companyId))];
+      const demo = await community.getPlacementSummaries(ids(true), field);
+      // Suppress rather than substitute a fixture when community data is unavailable.
+      const live = await realPlacements(viewer, ids(false), field).catch(() => []);
+      return { demo, live };
+    }));
     const matches: Match[] = [];
     for (const job of jobs) {
-      // Until Y3 supplies real community reads, only fictional jobs may use fictional summaries.
-      const placement = job.isFictional ? summaries.flat().find(s => s.companyId === job.companyId && s.field === job.field) : undefined;
+      const placement = summaries.flatMap(group => job.isFictional ? group.demo : group.live)
+        .find(s => s.companyId === job.companyId && s.field === job.field);
       const match = matchJob(job, student, placement ?? { visible: false, companyId: job.companyId, field: job.field }, today);
       if (match) matches.push(match);
     }

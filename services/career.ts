@@ -1,0 +1,82 @@
+// ARCH-20/26. Keep personal decisions out of provider prompts and recompute from live matches.
+import { z } from "zod";
+import { Decision, Goal } from "@/lib/career";
+import { type Match, type Viewer } from "@/lib/contracts";
+import { databaseFailure, requireIdentitySession } from "./identity/session";
+import { matching } from "./matching";
+import { getPreferences } from "./preferences";
+import { evidence } from "./evidence";
+import { exercise } from "./exercises";
+import { nextSkills } from "./ranking";
+import { careerPaths } from "./paths";
+import { prepareRole } from "./preparation";
+
+const advice = {
+  saved: "Review the requirements and decide whether to apply.",
+  applied: "Check for a reply before sending a short follow-up.",
+  interview: "Rehearse one concrete project example and a trade-off.",
+  offer: "Review the terms and confirm the decision deadline.",
+};
+function role(m: Match) {
+  return { jobId: m.job.id, title: m.job.title, companyId: m.job.companyId, fit: m.fit,
+    isFictional: m.job.isFictional, href: "/opportunities/" + encodeURIComponent(m.job.id) };
+}
+
+export function careerSummary(matches: Match[], decisions: Decision[], goal: Goal | null,
+  student: Parameters<typeof nextSkills>[1], today: string) {
+  const byId = new Map(matches.map(m => [m.job.id, m]));
+  const history = new Map(decisions.map(d => [d.jobId, d.stage]));
+  const active = matches.filter(m => m.eligibility === "eligible" && !m.insufficientDetail &&
+    !["dismissed","rejected","withdrawn","accepted"].includes(history.get(m.job.id) ?? ""));
+  const confirmed = new Set(student.evidence.filter(e => e.status === "confirmed").map(e => e.skill));
+  const goalMet = !!goal && confirmed.has(goal.skill);
+  const targets = active.filter(m => ["saved","interview","applied"].includes(history.get(m.job.id) ?? ""));
+  const skills = [...nextSkills(targets, student), ...nextSkills(active, student)];
+  if (goal && !goalMet) {
+    const jobIds = active.filter(m => [...m.job.requiredSkills,...m.job.tasks].includes(goal.skill)).map(m => m.job.id);
+    skills.unshift({ skill: goal.skill, jobIds });
+  }
+  const plan = [...new Map(skills.map(s => [s.skill,s])).values()].slice(0,3).map(({ skill, jobIds }, index) => ({
+    skill, week: index + 1, sources: jobIds.slice(0,3).map(id => role(byId.get(id)!)),
+    steps: [
+      exercise(skill),
+      "Test a success and a failure case. Record what changed after testing.",
+      "Add the project to your profile and confirm only the work you did yourself.",
+    ],
+  }));
+  const applications = decisions.filter(d => !["seen","dismissed"].includes(d.stage)).map(d => {
+    const match = byId.get(d.jobId);
+    return { ...d, role: match ? role(match) : null, due: !!d.followUp && d.followUp <= today,
+      next: d.stage in advice ? advice[d.stage as keyof typeof advice] : null };
+  }).sort((a,b) => (a.followUp ?? "9999").localeCompare(b.followUp ?? "9999"));
+  const recommendations = active.filter(m => !history.has(m.job.id) && m.parts.path !== 0 &&
+    (m.met.length || m.parts.path || (goal && m.job.requiredSkills.includes(goal.skill))))
+    .slice(0,5).map(m => ({ ...role(m), matched: m.met.map(e => e.skill), missing: m.missing,
+      reason: m.met.length ? "Confirmed skills match " + m.met.map(e => e.skill).join(", ") :
+        m.parts.path ? "Matches your selected path" : "Asks for your target skill" }));
+  return { goal, goalMet, path: student.path?.title ?? null, preferences: student.preferences, plan,
+    recommendations, applications, dismissed: decisions.filter(d => d.stage === "dismissed").map(d => d.jobId),
+    companies: [...Map.groupBy(active, m => m.job.companyId).values()].slice(0,5).map(group => role(group[0])) };
+}
+
+export async function readCareer(viewer: Viewer, scope?: "42"|"morocco") {
+  const { client, user } = await requireIdentitySession(viewer);
+  const [goal, history, matches, choice, rows] = await Promise.all([
+    client.from("career_goals").select("skill,target_day").eq("user_id",user.id).maybeSingle(),
+    client.from("career_decisions").select("job_id,stage,follow_up").eq("user_id",user.id),
+    matching.findOpenings(viewer, { scope }), getPreferences(viewer), evidence.listEvidence(viewer),
+  ]);
+  databaseFailure(goal.error);
+  databaseFailure(history.error);
+  const decisions = z.array(Decision).parse(history.data?.map(d => ({
+    jobId: d.job_id, stage: d.stage, followUp: d.follow_up,
+  })));
+  const summary = careerSummary(matches, decisions,
+    goal.data ? Goal.parse({ skill: goal.data.skill, targetDay: goal.data.target_day }) : null,
+    { path: careerPaths.find(p => p.id === choice.pathId) ?? null, evidence: rows, preferences: choice.preferences },
+    new Date().toISOString().slice(0,10));
+  const interview = summary.applications.find(a => a.stage === "interview" && a.role);
+  const target = matches.find(m => m.job.id === interview?.jobId);
+  const practice = target ? (await prepareRole(viewer,target)).practice : null;
+  return { ...summary, practice };
+}

@@ -1,6 +1,8 @@
 // ARCH-25, UX-35. Explicit service workflows also work without an inference provider.
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import type { ChatContext, Viewer } from "@/lib/contracts";
+import { readCareer } from "@/services/career";
+import { brief, notices } from "./career-brief";
 import { createReadTools, AGENT_TIMEOUT_MS } from "./tools";
 
 export function interpret(text: string) {
@@ -8,7 +10,11 @@ export function interpret(text: string) {
   const word = q.match(/\b(first|second|third|fourth|fifth|\d+(?:st|nd|rd|th))\b/)?.[1]
     ?? q.match(/(?:role|job|option|number|#)\s*#?([1-9]\d?)\b/)?.[1];
   const ordinal = word ? parseInt(word) || ["first","second","third","fourth","fifth"].indexOf(word)+1 : undefined;
-  const action = /\b(delete|apply|publish|withdraw|disconnect|save)\b/.test(q) ? "refuse"
+  const action = /\b(delete|apply|publish|withdraw|disconnect|save|consent|dismiss|forget|update|mark)\b/.test(q) ? "refuse"
+    : /\b(applications?|follow[ -]?ups?|interview reminders?)\b/.test(q) ? "tracking"
+    : /my goals?|remember|my preferences|career memory/.test(q) ? "memory"
+    : /learning plan|action plan|next skill|learn next|work on|improve my shortlist|study plan/.test(q) ? "learning"
+    : /\b(recommendations?|new (roles|jobs|openings|matches)|what.s new|companies)\b/.test(q) ? "updates"
     : /help me get hired|build my career plan|make a career plan/.test(q) ? "plan"
     : /\b(prep|prepare|practise|practice|interview prep)\b/.test(q) ? "prepare"
     : /\bcompare\b/.test(q) ? "compare"
@@ -16,7 +22,7 @@ export function interpret(text: string) {
     : /\b(paths?|career direction)\b/.test(q) ? "paths"
     : /\b(jobs?|roles?|openings|internships?|shortlist|fit only)\b/.test(q) ? "find"
     : /\b(skills?|evidence|projects?)\b/.test(q) ? "profile" : null;
-  return { action, ordinal, fitOnly: q.includes("fit only"), scope: /\b42\b/.test(q) ? "42" as const : "morocco" as const };
+  return { action, ordinal, fitOnly: q.includes("fit only"), scope: /\b42\b/.test(q) ? "42" as const : /morocco|moroccan/.test(q) ? "morocco" as const : undefined };
 }
 
 export function guidedResponse(viewer: Viewer, context: ChatContext, text: string, signal: AbortSignal) {
@@ -33,13 +39,17 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
         writer.write({ type: "text-delta", id, delta });
         writer.write({ type: "text-end", id });
       }
+      function bounded<T>(work: PromiseLike<T> | T) {
+        abort.throwIfAborted();
+        return Promise.race([work, new Promise<never>((_,reject) =>
+          abort.addEventListener("abort", () => reject(new Error("Stopped")), { once: true }))]);
+      }
       async function step<T>(toolName: keyof typeof tools, input: object, run: () => PromiseLike<T> | T) {
         abort.throwIfAborted();
         const toolCallId = crypto.randomUUID();
         writer.write({ type: "tool-input-available", toolCallId, toolName, input });
         try {
-          const output = await Promise.race([run(), new Promise<never>((_,reject) =>
-            abort.addEventListener("abort", () => reject(new Error("Stopped")), { once: true }))]);
+          const output = await bounded(run());
           abort.throwIfAborted();
           writer.write({ type: "tool-output-available", toolCallId, output });
           return output;
@@ -50,7 +60,12 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
       }
       const options = { toolCallId: crypto.randomUUID(), messages: [], context: {}, abortSignal: abort };
       say("Guided mode · using your saved data without AI.");
-      if (plan.action === "plan") {
+      const topic = plan.action;
+      if (topic === "tracking" || topic === "memory" || topic === "learning" || topic === "updates") {
+        const career = await bounded(readCareer(viewer, plan.scope));
+        abort.throwIfAborted();
+        say(brief(career, topic));
+      } else if (plan.action === "plan") {
         const profile = await step("getProfileEvidence", {}, () => tools.getProfileEvidence.execute!({}, options));
         await step("suggestPaths", {}, () => tools.suggestPaths.execute!({}, options));
         if ("evidence" in profile && profile.evidence.length) {
@@ -97,6 +112,10 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
             }
           }
         }
+      }
+      if (topic === "find" || topic === "plan") {
+        const note = await bounded(notices(viewer, plan.scope)).catch(() => "");
+        if (note && !abort.aborted) say(note);
       }
       writer.write({ type: "finish" });
     },
