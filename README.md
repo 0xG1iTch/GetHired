@@ -2,10 +2,55 @@
 
 > Turn your 1337 projects into career opportunities, and learn from the students who got there before you.
 
-**Status** — planning repository. This repository holds specifications only. No application code exists yet.
-**Audience** — product, design, engineering and demo team.
-**Build** — three teammates, submission Thu 24 Dec 2026, 14:00. Tasks and scope: [TASKS.md](TASKS.md).
-**Date** — 22 December 2026.
+**Try it:** [gethired-psi.vercel.app](https://gethired-psi.vercel.app). You sign in with GitHub.
+**Built by** [@shank187](https://github.com/shank187) and [@0xG1iTch](https://github.com/0xG1iTch) for a hackathon, submission on 24 December 2026.
+
+Students at 1337 finish real projects and still don't know which job they fit. What others learned at each company stays in private chats. GetHired puts the two together:
+
+- **Profile:** choose GitHub repositories, connect 42, and confirm the skills you used yourself.
+- **Opportunities:** a ranked list that shows which of your projects support each role and what is missing.
+- **Companies:** how many 1337 students worked there, shown only from 3 people who agreed, and stories reviewed before anyone reads them.
+- **Preparation:** one practice task per role, written by AI from the listing and those stories, with its sources.
+- **Assistant:** answers questions about the same list. It can read, but it can't apply, publish or change anything.
+
+## What is real and what is a demo
+
+Sign-in, the 42 and GitHub connections, ranking, counting, stories and the AI are real. **Every job listing is fictional**, and so are Atlas Labs, Cedar Tech and North Stack. The app labels them. The other company names are real employers, with no numbers until students share.
+
+## How it works
+
+```mermaid
+flowchart LR
+    S[Student] --> W[Next.js app on Vercel]
+    W --> V[Services: ranking, counting, consent]
+    W --> A[Read-only assistant]
+    A --> V
+    V --> D[(Supabase Postgres with row level security)]
+    A --> M[AI model]
+    V -->|one practice task or skill suggestions| M
+    W -->|chosen projects only| P[GitHub and 42]
+```
+
+- **Ranking is code, not AI.** The same profile always gives the same order, and community history only breaks near ties. A fit score is not a chance of being hired.
+- **The assistant uses the same services as the pages.** It has seven read-only tools.
+- **The database enforces privacy.** Row level security keeps students apart, and small groups are hidden there too.
+- **The app works without AI.** If the model is down or a daily limit is reached, guided steps answer instead.
+
+More detail: [system design](docs/system-design.md), [demo script](docs/demo.md), [tasks and scope](TASKS.md).
+
+## Run it
+
+You need Docker and Node 24.
+
+```bash
+make         # packages, local database and app, with live reload
+make check   # lint, types and tests
+make stop    # stops everything, your data stays
+```
+
+It starts without any keys. GitHub sign-in, 42 and the AI each need the values described in [.env.example](.env.example).
+
+The rest of this file is the product specification.
 
 ---
 

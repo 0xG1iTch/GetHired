@@ -6,7 +6,7 @@ Implemented locally; no new completion ticks added. A5/A6/M3 were already ticked
 |---|---|---|
 | A1 | Existing Supabase session work preserved; sign-in and POST sign-out controls connected | GitHub OAuth on deployed app, refresh and second-account checks |
 | A3 | 42 OAuth start/callback, user-bound state, PKCE parameters, bounded provider requests, atomic identity reservation/project import, disconnect and explicit reconnect | Register exact callback; verify 42's actual PKCE enforcement and `/v2/me` response with a real account. Do not remove PKCE if unsupported; resolve ARCH-11 first |
-| A4 | Automatically sync owned public repositories at GitHub sign-in, with pagination and a retry on Connections | Real-account import and API rate limits |
+| A4 | The student chooses public repositories (ARCH-15), with pagination. Sign-in refreshes only the chosen ones, with a retry on Connections | Real-account import and API rate limits |
 | A5 | Existing 12+ fictional catalogue retained; persistent importer uses database policies only; display/rank/geography/expiry/retention checked on reads | Reviewer-authorized sources and companies must exist before catalogue upload; real source permissions remain a human decision |
 | A6 | Existing deterministic path suggestions preserved | Deployed check |
 | M1/M5 | Seven read-only tools, visible-list context, ordinal resolution, context chip, source links, eight steps, 45 seconds, stop/retry | Configured model streaming and real provider compatibility |

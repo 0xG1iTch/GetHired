@@ -1,6 +1,6 @@
 # AGENTS.md — rules for agents working in this repository
 
-This file applies to any AI coding agent or contributor who changes this repository. It also summarizes the rules that constrain the **product's runtime agent** (the chat assistant inside GetHired). The repository is documentation-only today; these rules still govern every change until code exists.
+This file applies to any AI coding agent or contributor who changes this repository. It also summarizes the rules that constrain the **product's runtime agent** (the chat assistant inside GetHired).
 
 Normative keywords follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174).
 
@@ -102,7 +102,7 @@ Agent tests MUST include valid output, invalid input rejection, cross-account re
 
 ## 6. Checks to run before you finish
 
-These scripts do not exist yet in this documentation-only repository. When you add tooling, create them and make CI run them (`PLAN-09`):
+Today `make check` runs lint, types and tests, and `.github/workflows/pipeline.yml` also runs the database, container and secret checks. The table is the full target; a script missing from `package.json` doesn't exist yet (`PLAN-09`):
 
 | Command (planned) | Checks |
 |---|---|
