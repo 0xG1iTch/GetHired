@@ -5,7 +5,7 @@ import { interpret } from "./guided";
 import { AGENT_INSTRUCTIONS, AGENT_MAX_STEPS, createReadTools } from "./tools";
 
 export function createCareerAgent({ model, viewer, context, question = "" }: { model: LanguageModel; viewer: Viewer; context?: ChatContext; question?: string }) {
-  const { action, ordinal } = interpret(question);
+  const { action, ordinal, scope, fitOnly } = interpret(question);
   const focused = ordinal ? context?.visibleJobIds[ordinal - 1] : context?.selected?.kind === "job" ? context.selected.id : undefined;
   const prepare = action === "prepare" && !!focused;
   const target = { jobId: prepare ? focused : undefined };
@@ -21,6 +21,10 @@ export function createCareerAgent({ model, viewer, context, question = "" }: { m
       // A shortlist request always starts with the student's current ranking.
       if (action === "find" && stepNumber === 0) {
         return { activeTools: ["findOpenings"], toolChoice: { type: "tool" as const, toolName: "findOpenings" as const } };
+      }
+      // "The second one" and "compare" start from the roles the student sees (ARCH-30).
+      if (stepNumber === 0 && ((action === "explain" && focused) || (action === "compare" && (context?.visibleJobIds.length ?? 0) >= 2))) {
+        return { activeTools: ["explainMatch"], toolChoice: { type: "tool" as const, toolName: "explainMatch" as const } };
       }
       if (action === "paths") {
         if (stepNumber === 0) return { activeTools: ["getProfileEvidence"],
@@ -52,7 +56,7 @@ export function createCareerAgent({ model, viewer, context, question = "" }: { m
       if (stepNumber >= 2) return { toolChoice: "none" as const };
       return { toolChoice: { type: "tool" as const, toolName: stepNumber === 0 ? "explainMatch" as const : "suggestPractice" as const } };
     },
-    tools: createReadTools(viewer, context, prepare || plan ? target : undefined),
+    tools: createReadTools(viewer, context, prepare || plan ? target : undefined, { scope, sortByFitOnly: fitOnly }),
     stopWhen: isStepCount(AGENT_MAX_STEPS),
   });
 }

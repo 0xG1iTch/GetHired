@@ -53,19 +53,19 @@ export function AppShell({ children, chat }: { children: React.ReactNode; chat: 
           </SheetContent>
         </Sheet>
         <Link href="/opportunities" className="mx-auto flex h-11 items-center gap-2 font-heading text-xl font-semibold lg:mx-0">
-          <Star className="size-6 text-saffron" />
+          <Star className="size-6 text-saffron max-[23rem]:hidden" />
           GetHired
         </Link>
         <BandNav />
-        <form action="/auth/sign-out" method="post"><button className="px-2 py-3 text-sm underline">Sign out</button></form>
+        <form action="/auth/sign-out" method="post"><button className="py-3 text-sm whitespace-nowrap underline sm:px-2">Sign out</button></form>
         <button
           type="button"
           aria-expanded={chatOpen}
           aria-controls="assistant"
           onClick={() => (chatOpen ? dialog.current?.close() : openChat())}
-          className="flex h-11 items-center gap-2 pl-2 lg:h-9 lg:rounded-lg lg:border lg:border-band-foreground/60 lg:px-3 lg:hover:bg-band-foreground/10"
+          className="flex h-11 items-center gap-2 lg:h-9 lg:rounded-lg lg:border lg:border-band-foreground/60 lg:px-3 lg:hover:bg-band-foreground/10"
         >
-          <MessageSquareIcon aria-hidden="true" className="size-5" />
+          <MessageSquareIcon aria-hidden="true" className="size-5 max-sm:hidden" />
           Assistant
         </button>
       </header>
@@ -90,7 +90,7 @@ export function AppShell({ children, chat }: { children: React.ReactNode; chat: 
               Back to page
             </Button>
           </div>
-          <div className="flex-1 overflow-y-auto p-4">{chat}</div>
+          <div data-chat-scroll className="flex-1 overflow-y-auto p-4">{chat}</div>
         </dialog>
       </div>
     </>

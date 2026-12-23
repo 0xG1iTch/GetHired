@@ -10,7 +10,9 @@ export default async function PathsPage() {
   const viewer = await requireViewer();
   const [suggestions, value] = await Promise.all([suggestPaths(viewer), getPreferences(viewer)]);
   return <>
-    <PageHeader title="Career paths">Your confirmed work suggests these directions. You can choose any path.</PageHeader>
+    <PageHeader title="Career paths">{suggestions.some(s => s.evidenceIds.length)
+      ? "Your confirmed work suggests these directions. You can choose any path."
+      : <>These are examples until you confirm a skill in <Link className="text-primary underline" href="/profile">your profile</Link>. You can choose any path now.</>}</PageHeader>
     <ul className="grid gap-4 sm:grid-cols-3">{suggestions.map(s => <li key={s.pathId} className="rounded-lg border p-5">
       <p className="text-sm capitalize text-muted-foreground">{s.label} suggestion</p>
       <h2 className="mt-2 text-xl font-semibold">{careerPaths.find(p => p.id === s.pathId)?.title}</h2>
