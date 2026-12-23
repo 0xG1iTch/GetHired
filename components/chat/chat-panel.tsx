@@ -6,12 +6,15 @@ import { useMemo, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart } from "ai/ui";
 import { AlertCircleIcon, CheckCircle2Icon, Loader2Icon, RotateCcwIcon, SendIcon, SquareIcon } from "lucide-react";
+import { openingIds, ToolResult } from "./results";
 import { usePageContext } from "./page-context";
 import { Button } from "@/components/ui/button";
 
 const STARTER_PROMPTS = [
+  "Help me get hired",
   "Which roles fit me right now?",
   "Sort my openings by fit only",
+  "Suggest career paths from my confirmed skills",
 ];
 
 function toolLabel(name: string): { active: string; done: string; failed: string } {
@@ -45,8 +48,9 @@ function sourceLinks(output: unknown): { href: string; label: string }[] {
 
 function friendlyError(error: Error): string {
   const message = error.message;
+  if (message.includes("stale-context")) return "That list changed. Refresh your opportunities and choose again.";
   if (message.includes("model-unavailable") || message.includes("isn't configured")) {
-    return "The assistant isn't configured yet. Every section works without it.";
+    return "Try a guided question such as “Help me get hired” or “Compare the first two roles”.";
   }
   if (message.includes("unauthenticated") || message.includes("Sign in")) {
     return "Sign in again to use the assistant.";
@@ -55,24 +59,38 @@ function friendlyError(error: Error): string {
 }
 
 export function ChatPanel() {
-  const context = usePageContext();
-  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
+  const page = usePageContext();
+  const [usePage, setUsePage] = useState(false);
+  const [guided, setGuided] = useState(false);
+  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat",
+    prepareSendMessagesRequest: ({ messages, body }) => ({
+      body: { ...body, messages: messages.filter(m => m.role === "user").slice(-6) },
+    }),
+  }), []);
   const { messages, sendMessage, status, stop, regenerate, error, clearError } = useChat({ transport });
   const [input, setInput] = useState("");
 
+  const lastList = messages.slice().reverse().flatMap(m => m.parts.slice().reverse())
+    .find(p => isToolUIPart(p) && getToolName(p) === "findOpenings" && p.state === "output-available");
+  const chatIds = lastList && isToolUIPart(lastList) ? openingIds(lastList.output) : undefined;
+  const fromChat = !!chatIds && !page.selected && (!usePage || !page.visibleJobIds.length);
+  const context = fromChat ? { selected: null, visibleJobIds: chatIds } : page;
   const isBusy = status === "submitted" || status === "streaming";
 
   function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
     clearError();
-    void sendMessage({ text: trimmed }, { body: { context } });
+    if (/shortlist|openings|roles fit|help me get hired/i.test(trimmed)) setUsePage(false);
+    void sendMessage({ text: trimmed }, { body: { context, guided } });
     setInput("");
   }
 
   return (
     <div className="flex min-h-full flex-col gap-4">
       <p className="rounded border bg-muted p-2 text-xs" aria-label="Assistant context">{context.selected ? `Selected ${context.selected.kind}: ${context.selected.id}` : context.visibleJobIds.length ? `${context.visibleJobIds.length} roles in your visible shortlist` : "No role selected"}</p>
+      <label className="text-xs"><input type="checkbox" checked={guided} onChange={e => setGuided(e.target.checked)} /> Use guided steps without AI</label>
+      {chatIds && !page.selected && <p className="text-xs">{fromChat ? "Using the chat shortlist." : "Using the page shortlist."} {!!page.visibleJobIds.length && <button className="underline" onClick={() => setUsePage(fromChat)}>Use {fromChat ? "page" : "chat"} order</button>}</p>}
       <div
         role="log"
         aria-live="polite"
@@ -115,9 +133,9 @@ export function ChatPanel() {
                   if (part.state === "output-available") {
                     const count = openingCount(part.output);
                     return (
+                      <div key={part.toolCallId}>
                       <div
-                        key={part.toolCallId}
-                        className="flex items-center gap-2 rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground"
+                        className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground"
                       >
                         <CheckCircle2Icon aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
                         <span>
@@ -125,6 +143,8 @@ export function ChatPanel() {
                           {count !== null ? ` · ${count} ${count === 1 ? "role" : "roles"}` : ""}
                         </span>
                         {sourceLinks(part.output).map(source => <a key={source.href} href={source.href} className="text-primary underline">{source.label}</a>)}
+                      </div>
+                      <ToolResult name={getToolName(part)} output={part.output} />
                       </div>
                     );
                   }
@@ -184,7 +204,7 @@ export function ChatPanel() {
               className="w-fit text-foreground"
               onClick={() => {
                 clearError();
-                void regenerate({ body: { context } });
+                void regenerate({ body: { context, guided } });
               }}
             >
               <RotateCcwIcon data-icon="inline-start" />
@@ -194,6 +214,10 @@ export function ChatPanel() {
         ) : null}
       </div>
 
+      <div className="flex flex-wrap gap-3 text-xs">
+        {context.visibleJobIds.length >= 2 && <button disabled={isBusy} className="underline" onClick={() => submit("Compare the first two roles")}>Compare first two</button>}
+        {(context.selected?.kind === "job" || context.visibleJobIds.length >= 2) && <button disabled={isBusy} className="underline" onClick={() => submit(context.selected ? "Prepare me for this role" : "Prepare me for the second role")}>{context.selected ? "Prepare for this role" : "Prepare for role 2"}</button>}
+      </div>
       <form
         onSubmit={(event) => {
           event.preventDefault();

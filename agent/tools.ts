@@ -21,7 +21,11 @@ export const findOpeningsInputSchema = z.object({ scope: z.enum(["42", "morocco"
 const empty = z.object({}).strict();
 const company = z.object({ companyId: z.string().min(1).max(200) }).strict();
 const experiences = company.extend({ field: Field.optional() }).strict();
-export function createReadTools(viewer: Viewer, context: ChatContext = { selected: null, visibleJobIds: [] }) {
+export function createReadTools(viewer: Viewer, context: ChatContext = { selected: null, visibleJobIds: [] }, focus?: JobReference) {
+  function reference(input: unknown) {
+    const parsed = JobReference.parse(input);
+    return focus ?? parsed;
+  }
   return {
     getProfileEvidence: tool({ description: "Read the student's projects and confirmed skill evidence.", inputSchema: empty,
       execute: async input => { empty.parse(input); return profileEvidence(viewer); } }),
@@ -30,13 +34,13 @@ export function createReadTools(viewer: Viewer, context: ChatContext = { selecte
     findOpenings: tool({ description: "Find eligible openings from shared deterministic ranking. Source-restricted roles contain ID and fit only.", inputSchema: findOpeningsInputSchema,
       execute: async input => modelOpenings(viewer, findOpeningsInputSchema.parse(input)) }),
     explainMatch: tool({ description: "Explain a job by ID, its ordinal position in the visible list, or the selected role if omitted.", inputSchema: JobReference,
-      execute: async input => modelExplanation(viewer, JobReference.parse(input), context) }),
+      execute: async input => modelExplanation(viewer, reference(input), context) }),
     getCompany: tool({ description: "Read a public company by ID.", inputSchema: company,
       execute: async input => modelCompany(viewer, company.parse(input).companyId) }),
     getExperiences: tool({ description: "Read approved redacted stories only, optionally filtered by field.", inputSchema: experiences,
       execute: async input => { const args = experiences.parse(input); return modelExperiences(viewer, args.companyId, args.field); } }),
     suggestPractice: tool({ description: "Get practice advice with revalidated source links for a job ID, visible ordinal, or selected role.", inputSchema: JobReference,
-      execute: async input => modelPractice(viewer, JobReference.parse(input), context) }),
+      execute: async input => modelPractice(viewer, reference(input), context) }),
   };
 }
 export type CareerAgentTools = ReturnType<typeof createReadTools>;

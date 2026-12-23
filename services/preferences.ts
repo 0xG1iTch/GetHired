@@ -1,7 +1,7 @@
 // M4, ARCH-20/34/44: saved choices always belong to the verified session.
 import { z } from "zod";
 import { AppError, Preferences, type Viewer } from "@/lib/contracts";
-import { careerPaths } from "./paths";
+import { careerPaths, suggestPaths } from "./paths";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
 
 export const PathPreferences = z.object({
@@ -33,4 +33,16 @@ export async function savePreferences(viewer: Viewer, input: PathPreferences) {
     start_from: prefs.startFrom, min_monthly_mad: prefs.minMonthlyMad,
   }, { onConflict: "user_id" });
   databaseFailure(error);
+}
+
+// Only update the chosen path. A concurrent preference edit must survive.
+export async function confirmSuggestedPath(viewer: Viewer, pathId: string) {
+  const { client, user } = await requireIdentitySession(viewer);
+  if (!careerPaths.some(p => p.id === pathId) || !(await suggestPaths(viewer)).some(p => p.pathId === pathId)) {
+    throw new AppError("invalid", "Refresh your suggestions before choosing a path.");
+  }
+  const { data, error } = await client.from("profiles").update({ active_path_id: pathId })
+    .eq("user_id", user.id).select("user_id").maybeSingle();
+  databaseFailure(error);
+  if (!data) throw new AppError("not-found", "Profile unavailable.");
 }

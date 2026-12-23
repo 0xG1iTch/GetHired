@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { PageContext } from "@/components/chat/page-context";
 import { matching } from "@/services/matching";
 import { evidence } from "@/services/evidence";
-import { community } from "@/services/community";
+import { prepareRole } from "@/services/preparation";
 import { sourcePolicies } from "@/services/jobs";
 import { requireViewer } from "../../viewer";
 export default async function RolePage({ params, searchParams }: { params: Promise<{ jobId: string }>; searchParams: Promise<{ back?: string }> }) {
@@ -14,8 +14,8 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   const backHref = back?.startsWith("/opportunities?") && !back.includes("\\") ? back : "/opportunities";
   let match;
   try { match = await matching.explainMatch(viewer, jobId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
-  const [rows, policies, stories] = await Promise.all([evidence.listEvidence(viewer), sourcePolicies(viewer),
-    match.job.isFictional ? community.getExperiences(viewer, match.job.companyId, match.job.field) : Promise.resolve([])]);
+  const [rows, policies, { stories, practice, unavailable }] = await Promise.all([evidence.listEvidence(viewer), sourcePolicies(viewer),
+    prepareRole(viewer, match)]);
   const source = policies.find(p => p.id === match.job.sourceId);
   return <>
     <Link href={backHref} className="text-primary underline">Back to shortlist</Link>
@@ -36,8 +36,15 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <Link href="/profile" className="mt-3 inline-block text-primary underline">Review your evidence</Link>
       </section>
       <section className="rounded-lg border p-5"><h2 className="text-2xl font-semibold">Others encountered</h2>
-        {!stories.length && <p className="mt-3">Limited shared history</p>}
-        {stories.map(s => <article id={`story-${s.id}`} key={s.id} className="mt-4 border-t pt-3"><p className="text-sm text-muted-foreground">Fictional community example · {s.year} · {s.kind} · revision {s.revision}</p><p>{s.themes.join(", ")}</p><p>{s.advice}</p><p className="text-sm">Source: approved demo story {s.id}. Individual experience is not an employer requirement.</p></article>)}
+        {!stories.length && <p className="mt-3">{unavailable ? "Community stories are temporarily unavailable." : "Limited shared history"}</p>}
+        {stories.map(s => <article id={`story-${s.id}`} key={s.id} className="mt-4 border-t pt-3"><p className="text-sm text-muted-foreground">{match.job.isFictional ? "Fictional example" : "Community report"} · {s.year} · {s.kind} · revision {s.revision}</p><p>{s.themes.join(", ")}</p><p>{s.advice}</p><p className="text-sm">Source: approved story {s.id}. Individual experience is not an employer requirement.</p></article>)}
+      </section>
+      <section className="rounded-lg border p-5">
+        <h2 className="text-2xl font-semibold">Practise for this role</h2>
+        <p className="mt-3">{practice.action}</p><p>{practice.why}</p>
+        {practice.communityTip && <p>Others encountered “{practice.communityTip.theme}”. Treat this as an example, not a requirement.</p>}
+        <p>Source: {source?.attribution ?? match.job.sourceId}</p>
+        {practice.sources.filter(s => s.kind === "story").map(s => <a key={s.id} className="underline" href={s.href}>Read the approved story</a>)}
       </section>
     </div>
   </>;

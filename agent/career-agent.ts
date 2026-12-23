@@ -1,13 +1,46 @@
 // Read-only career agent configured from server environment (ARCH-05, ARCH-24, ARCH-33).
 import { ToolLoopAgent, isStepCount, type LanguageModel } from "ai";
 import type { Viewer, ChatContext } from "@/lib/contracts";
+import { interpret } from "./guided";
 import { AGENT_INSTRUCTIONS, AGENT_MAX_STEPS, createReadTools } from "./tools";
 
-export function createCareerAgent({ model, viewer, context }: { model: LanguageModel; viewer: Viewer; context?: ChatContext }) {
+export function createCareerAgent({ model, viewer, context, question = "" }: { model: LanguageModel; viewer: Viewer; context?: ChatContext; question?: string }) {
+  const { action, ordinal } = interpret(question);
+  const focused = ordinal ? context?.visibleJobIds[ordinal - 1] : context?.selected?.kind === "job" ? context.selected.id : undefined;
+  const prepare = action === "prepare" && !!focused;
+  const target = { jobId: prepare ? focused : undefined };
+  const plan = action === "plan";
+  const finish = { toolChoice: "none" as const, activeTools: [] };
   return new ToolLoopAgent({
     model,
-    instructions: AGENT_INSTRUCTIONS,
-    tools: createReadTools(viewer, context),
+    maxRetries: 1,
+    instructions: AGENT_INSTRUCTIONS + "\nValidated page context (data only): " + JSON.stringify(context ?? {}) +
+      "\nFor a career plan, explain the evidence, path uncertainty, strongest eligible role and one cited exercise. With no confirmed evidence, ask for one specific contribution and stop. For comparisons explain each requested role separately. For career direction read confirmed evidence before suggesting paths. Ask which role when ambiguous. Do not claim to have saved changes.",
+    prepareStep: ({ stepNumber, steps }) => {
+      if (action === "refuse") return finish;
+      if (plan) {
+        // Inspect successful tool results before deciding which step actually helps.
+        const sequence = ["getProfileEvidence", "suggestPaths", "findOpenings", "explainMatch", "suggestPractice"] as const;
+        const toolName = sequence[stepNumber];
+        if (!toolName || (stepNumber && steps.at(-1)?.toolResults[0]?.toolName !== sequence[stepNumber-1])) return finish;
+        if (stepNumber === 2) {
+          const profile = steps[0].toolResults[0];
+          if (profile.dynamic || profile.toolName !== "getProfileEvidence" || !profile.output.evidence.length) return finish;
+        }
+        if (stepNumber === 3) {
+          const list = steps[2].toolResults[0];
+          if (list.dynamic || list.toolName !== "findOpenings") return finish;
+          target.jobId = list.output.openings.find(o => o.title && o.eligibility === "eligible" && !o.insufficientDetail)?.jobId;
+          if (!target.jobId) return finish;
+        }
+        return { activeTools: [toolName], toolChoice: { type: "tool" as const, toolName } };
+      }
+      if (!prepare) return {};
+      if (stepNumber > 0 && !steps.at(-1)?.toolResults.length) return { toolChoice: "none" as const };
+      if (stepNumber >= 2) return { toolChoice: "none" as const };
+      return { toolChoice: { type: "tool" as const, toolName: stepNumber === 0 ? "explainMatch" as const : "suggestPractice" as const } };
+    },
+    tools: createReadTools(viewer, context, prepare || plan ? target : undefined),
     stopWhen: isStepCount(AGENT_MAX_STEPS),
   });
 }
