@@ -9,7 +9,7 @@ const eslintConfig = defineConfig([
   {
     files: ["agent/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [{ regex: "(^|/)(sources|lib/supabase)(/|$)|^@supabase/", message: "The agent calls services/, never the database or a provider." }] }],
+      "no-restricted-imports": ["error", { patterns: [{ regex: "(^|/)(sources|lib/supabase|lib/env|lib/model)(/|$)|^@supabase/|^@ai-sdk/openai-compatible$", message: "The agent calls services/, never the database, a provider or the server settings (ARCH-18)." }] }],
     },
   },
   {

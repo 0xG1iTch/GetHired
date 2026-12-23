@@ -1,12 +1,11 @@
 // Owner: Mohamed. M3: project-to-skills verification, AI extraction, and manual entry (ARCH-34, ARCH-37).
 // Uses an in-memory copy of fixtures/demo.ts until Supabase tables are wired in A1/M3 DB pass.
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { Output, generateText } from "ai";
 import { z } from "zod";
 import { evidence as demoEvidence, projects as demoProjects } from "@/fixtures/demo";
 import rawPaths from "@/fixtures/paths.json";
 import { AppError, CareerPath, Evidence, type EvidenceService, type Viewer } from "@/lib/contracts";
-import { getServerEnv } from "@/lib/env";
+import { createModelFromEnv } from "@/lib/model";
 
 const canonicalPaths = z.array(CareerPath).min(1).parse(rawPaths);
 const canonicalSkills: ReadonlySet<string> = new Set(
@@ -85,19 +84,13 @@ export async function extractSkillsWithModel(input: {
   files: string[];
   excerpt: string;
 }): Promise<VerifyResult> {
-  const env = getServerEnv();
-  if (!env.MODEL_BASE_URL || !env.MODEL_NAME || !env.MODEL_API_KEY) {
+  const model = createModelFromEnv();
+  if (!model) {
     throw new AppError(
       "model-unavailable",
       "The assistant model isn't configured yet. Add skills by hand below.",
     );
   }
-
-  const model = createOpenAICompatible({
-    name: "gethired-model",
-    baseURL: env.MODEL_BASE_URL,
-    apiKey: env.MODEL_API_KEY,
-  }).chatModel(env.MODEL_NAME);
 
   const skillList = getAllowedSkillList().join(", ");
   const boundedExcerpt = input.excerpt.slice(0, 4000);
@@ -165,8 +158,7 @@ export const evidence: EvidenceService = {
 
     // Until real repo file lists arrive from A3/A4, check env so missing keys fail cleanly
     // while keeping any already-proposed fixture claims visible.
-    const env = getServerEnv();
-    if (!env.MODEL_BASE_URL || !env.MODEL_NAME || !env.MODEL_API_KEY) {
+    if (!createModelFromEnv()) {
       throw new AppError(
         "model-unavailable",
         "The AI model isn't configured yet. You can still review existing proposals or add skills by hand.",
