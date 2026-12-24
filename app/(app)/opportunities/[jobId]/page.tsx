@@ -8,6 +8,7 @@ import { PeopleToAsk } from "@/components/companies/ask-students";
 import { DemoMark } from "@/components/ui/marks";
 import { People1337 } from "@/components/companies/people";
 import { OfferStatus, RefuseOffer } from "@/components/offers/offer-status";
+import { StudyNote } from "@/components/opportunities/study-note";
 import { AskEmployer } from "@/components/opportunities/ask-employer";
 import { ApplyGuide } from "@/components/opportunities/apply-guide";
 import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
@@ -32,7 +33,7 @@ import { skillLabel } from "@/lib/skills";
 import { listed } from "@/components/paths/role-score";
 import { AskAgent } from "@/components/paths/ask-agent";
 import { byStudent, SHARED_SOURCE } from "@/lib/offers";
-import { formStoriesAt, interviewTopics, noDiploma } from "@/lib/survey";
+import { formStoriesAt, interviewTopics } from "@/lib/survey";
 import { readCareer } from "@/services/career";
 import { companyCards } from "@/services/companies";
 import { evidence } from "@/services/evidence";
@@ -121,7 +122,6 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {!rows.some((r) => r.status === "confirmed") && <Note title="Nothing is compared yet" href="/settings/projects" action="Check my skills">Confirm the skills your projects show, and this page tells you which ones this role asks for.</Note>}
       <details className="more"><summary>About this listing</summary>
         {unknown.length > 0 && <p>It doesn&apos;t give: {unknown.join(", ")}.</p>}
-        {job.educationText && <><p>Study level in the listing: “{job.educationText}”. It changes neither your score nor the order of your offers. {noDiploma}</p><AskEmployer title={job.title} /></>}
         <p className="text-sm text-muted-foreground">Source: {source}. Last checked {day(job.lastCheckedAt)}.</p></details>
     </section>
   </>;
@@ -178,6 +178,8 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     {offer && Object.hasOwn(offerMessages, offer) && <p role="status" className="mb-4">{offerMessages[offer]}</p>}
     {mine && <div className="mb-6"><OfferStatus jobId={jobId} submission={mine} /></div>}
     <dl className="role-facts">{known.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+    <StudyNote text={job.educationText}/>
+    {job.educationText && <AskEmployer title={job.title} text={job.educationText}/>}
     {!job.isFictional && <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2"><Button asChild className="h-11 px-5"><a href="#apply">Apply in 3 steps</a></Button><TrackButton jobId={jobId} tracked={!!entry} /></div>}
     {/* The same four parts on every offer, in the order they are needed (UX-77). */}
     <PageTabs label="This offer" tabs={[

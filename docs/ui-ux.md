@@ -13,6 +13,12 @@
 | Preparation | What should I do about it? | Practise a missing skill, tailor a draft or track an application. | Preserve edits and show pending saves. |
 | Return visit | What changed? | Prioritize an interview, follow-up, new evidence or another employer opportunity. | Keep closed applications out of fresh suggestions. |
 
+## First search
+
+Students can go directly from connections to the career guide. Collecting a past application or internship is optional. Start with a single contribution, then compare each direction against confirmed work and a next skill. Put the selected role and contract type before other options. Students can explicitly start with those settings or edit location, pay and dates before approval.
+
+Keep the original study condition visible above the application controls. Show an enrolment or equivalence question when the wording supports one. Missing details never establish that a diploma is unnecessary.
+
 ## Workspace layout
 
 Use the available height for the conversation. Keep the input reachable. Wide screens can show mission context alongside the thread. On narrow screens keep the action, reason and source in reading order and collapse secondary context. Use [Swiss visual rules](../DESIGN.md).
@@ -30,6 +36,10 @@ The role opens its source or detail. Follow-up controls need independent keyboar
 ## Supporting screens
 
 Exploration is available for students who want to compare the wider market. The 42 tab explains its separate authorization. Community stories add context only with consent. Settings holds profile and account controls. A CV starts from the selected role. Each supporting task should lead back to a decision.
+
+## Loading
+
+Show the GetHired wordmark, a route label and a single orange rule in the current theme. Keep the line still with reduced motion. Expose a reload action after eight seconds. Do not imply a measured completion percentage.
 
 ## Review before shipping
 

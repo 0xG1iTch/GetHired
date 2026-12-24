@@ -153,7 +153,7 @@ export function monthlyPay(text: string): string {
   return amounts.length ? String(Math.min(...amounts)) : "";
 }
 
-const study = /bac ?\+ ?\d|derni[èe]re ann[ée]e|final[- ]year|[ée]cole d['’]ing[ée]nieur|engineering (?:degree|school|student)|master['’]?s?\b(?! data)|dipl[ôo]m/i;
+const study = /bac\s*\+\s*\d|derni[èe]re ann[ée]e|final[- ]year|[ée]cole d['’]ing[ée]nieur|engineering (?:degree|school|student)|\b(?:bachelor|master)['’]?s?\b(?![- ](?:data|branch|key|class|of ceremonies))|\b(?:degree|ph\.?d|b\.?sc|m\.?sc)\b(?!s? (?:of|angle))|dipl[ôo]m|niveau licence|titulaire d.une licence/i;
 /** The sentence about a degree, word for word, or nothing. */
 export const studyCondition = (text: string) => text.split(/(?<=[.;!?])\s|\n+/).map(one).find((sentence) => sentence.length <= 300 && study.test(sentence)) ?? "";
 

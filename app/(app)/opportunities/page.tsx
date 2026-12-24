@@ -6,6 +6,7 @@ import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageContext } from "@/components/chat/page-context";
 import { PlacementLine } from "@/components/opportunities/placement-line";
+import { studyAdvice } from "@/lib/opportunity-advice";
 import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { ProofSummary } from "@/components/opportunities/proof-list";
 import { Note } from "@/components/shell/note";
@@ -112,6 +113,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         {name && name.id !== "software-engineer" && <p className="text-sm">In plain words: <b className="font-semibold">{name.mix.map((id) => roleById(id)!.title).join(" + ")}</b></p>}
         <p className="job-meta">{m.job.isFictional && <DemoMark />}{at?.name} · {m.job.sourceId === "intra-offers" ? ["42 Intra", m.job.city, m.job.country].filter(Boolean).join(" · ") : m.job.city??"Morocco, city not given"}</p>
         <p className="job-meta"><span className="capitalize">{m.job.engagement}</span>{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional ? "" : ` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}${!byStudent(m.job.sourceId) && old(m.job.postedOn) ? `, still listed on ${day(m.job.lastCheckedAt)}` : ""}`}</p>
+        {m.job.educationText && <p className="mt-2 border-l-2 border-[var(--hot)] pl-2 text-sm font-medium">{studyAdvice(m.job.educationText)?.label}</p>}
         {scope === "mine" && <p className="font-medium">{{ private: "Only you see it", waiting: "Waiting for a reviewer", refused: "Not shared", published: "Shared with 1337 students" }[submissions.get(m.job.id)?.status ?? "private"]}</p>}
         <ProofSummary {...roleProof(m.job, rows, [])} bonus={m.job.preferredSkills}/>
         {m.placement.visible && <PlacementLine match={m}/>}

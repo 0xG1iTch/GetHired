@@ -219,7 +219,7 @@ html[data-theme=night]{--paper:#191a18;--rule:#565652;color-scheme:dark;--hot:#f
 .open-agent[aria-expanded=true]{background:var(--foreground);color:var(--background)}
 .work-area{width:100%;min-width:0;flex:1;max-width:1120px;margin:0 auto;outline:none;padding:clamp(22px,3.4vw,64px);overflow-wrap:anywhere;container-type:inline-size}
 .page-heading{margin:12px 0 28px}
-.page-heading h1,.waiting-title{font-size:clamp(32px,5.7cqw,59px);font-weight:560;letter-spacing:-.056em;line-height:1.08}
+.page-heading h1{font-size:clamp(32px,5.7cqw,59px);font-weight:560;letter-spacing:-.056em;line-height:1.08}
 .work-area h2{letter-spacing:-.035em;font-weight:560;line-height:1.25}
 .work-area :where(article,section,li,form).border{background:var(--card);border-radius:5px}
 .work-area a:hover{text-decoration:underline;text-underline-offset:4px}
@@ -427,20 +427,19 @@ body:has(.tour[open]){overflow:hidden}
 .side-thread>.chat-prompts{padding-block:10px 0;background:var(--background)}
 .side-thread>.chat-composer{padding-block:14px 18px;border-top-color:var(--input);box-shadow:0 -8px 22px #0000001f}
 
-/* Loading: a star travels along the student's route. Hidden for the first moment, so quick pages never flash it. */
-.waiting{max-width:760px;margin-top:12px}
-.waiting-slow{animation:appear .3s .6s both}
-.wall{display:block;width:100%;height:auto;margin:28px 0 22px;cursor:pointer}
-.wall polygon{transform-box:fill-box;transform-origin:center}
-/* An eight-point star turned by 45 degrees looks the same, so every tile lands where it started. */
-.wall .tile{fill:var(--card);stroke:var(--border);stroke-width:2.5;animation:tile 3s calc(var(--d)*110ms) var(--ease) infinite}
-.wall .touch{fill:var(--hot);opacity:0;transition:opacity 1.6s ease-out}
-.wall g:is(:hover,:active) .touch{opacity:1;transition-duration:.05s}
-.waiting-tip{min-height:3.2em;max-width:56ch;font-size:1.1rem;animation:appear .5s both}
-@keyframes tile{0%{fill:var(--card);rotate:0deg;scale:1}14%{fill:var(--hot);scale:.82}34%{fill:var(--muted);rotate:45deg;scale:1}70%,100%{fill:var(--card);rotate:45deg}}
-@keyframes glow{0%,62%,100%{fill:var(--card)}22%{fill:var(--hot)}}
-/* The rule above stops every movement for people who ask for less. The wall still lives, in colour only. */
-@media(prefers-reduced-motion:reduce){.wall .tile{animation:glow 3.4s calc(var(--d)*130ms) ease-in-out infinite!important}.wall .touch{transition:opacity 1.6s ease-out!important}.wall g:is(:hover,:active) .touch{transition-duration:.05s!important}}
+/* An indeterminate rule keeps the route visible without guessing a percentage. */
+.route-loader{display:grid;place-items:center;min-height:clamp(12rem,66svh,52rem);color:var(--foreground)}
+.route-loader-body{width:min(100%,22rem);animation:appear .2s .12s both}
+.route-loader-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;color:var(--muted-foreground)}
+.route-loader-head .wordmark{color:var(--foreground);font-size:19px;gap:5px}
+.route-loader-head .wordmark svg:first-of-type{width:26px;height:26px}
+.route-loader-line{height:2px;background:var(--border);overflow:hidden;margin-block:16px 14px}
+.route-loader-line::after{content:"";display:block;height:100%;width:32%;background:var(--hot);animation:route-sweep 1.45s ease-in-out infinite alternate}
+.route-loader-line+p{font-size:clamp(25px,4cqw,34px);letter-spacing:-.05em;line-height:1.12;font-weight:550;overflow-wrap:anywhere}
+.route-loader-line+p>span:last-child{color:var(--hot)}
+@keyframes route-sweep{from{transform:translateX(0)}to{transform:translateX(212%)}}
+@media(prefers-reduced-motion:reduce){.route-loader-body,.route-loader-line::after{animation:none}}
+
 .findings{display:grid;gap:0;margin-top:14px;border-top:1px solid var(--border)}
 .findings li{display:grid;grid-template-columns:5.2rem 1fr;gap:14px;align-items:baseline;border-bottom:1px solid var(--border);padding:11px 0}
 .findings strong{font-size:18px;font-variant-numeric:tabular-nums}

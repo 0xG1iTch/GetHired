@@ -8,7 +8,9 @@ import { workspace } from "@/services/workspace";
 import type { Decision } from "@/lib/career";
 import type { Match } from "@/lib/contracts";
 import { Preparation } from "@/app/(app)/agent/preparation";
-import { opportunityAdvice } from "@/lib/opportunity-advice";
+import { studyCondition } from "@/lib/listing";
+import { StudyNote } from "@/components/opportunities/study-note";
+import { inquiry, opportunityAdvice } from "@/lib/opportunity-advice";
 import AgentPage from "@/app/(app)/agent/page";
 
 vi.mock("@/app/(app)/viewer", () => ({ requireViewer: async () => viewer }));
@@ -140,4 +142,38 @@ test("missing details, experience and uncertain terms do not trigger apply now",
   expect(html).toContain("Application draft en");
   expect(html).toContain("Application draft fr");
   expect(html).toContain("Nothing has been sent");
+});
+
+
+test("new students with confirmed evidence can launch a search from the direction comparison", async () => {
+  const state = snapshot();
+  state.choice.approved = false;
+  state.rows = state.rows.filter(r=>r.status==="confirmed");
+  vi.mocked(loadCareer).mockResolvedValueOnce(state);
+  const html = renderToStaticMarkup(<ConversationProvider>{await AgentPage()}</ConversationProvider>);
+  expect(html).toContain("Start my search");
+  expect(html).toContain("Edit location, dates or pay");
+  expect(html.indexOf("Start my search")).toBeLessThan(html.indexOf("Other directions"));
+  expect(html).toContain("On the job");
+  expect(html).toContain("Your closest");
+  expect(html).toContain("You show");
+});
+
+test.each([
+  ["Bachelor’s degree or equivalent practical experience.", "equivalent experience"],
+  ["Bac+5 ou expérience équivalente.", "equivalent experience"],
+  ["Étudiant en dernière année.", "enrolment"],
+  ["Currently enrolled in a degree program.", "enrolment"],
+  ["Bac + 5 obligatoire.", "alternative"],
+])("keeps the exact requirement visible and gives a tailored question for %s", (text, keyword) => {
+  const educationText = studyCondition("Build APIs. " + text);
+  expect(educationText).toBe(text);
+  const match = {...matches[0], job:{...matches[0].job, educationText}};
+  expect(opportunityAdvice(match).kind).toBe("investigate");
+  expect(inquiry(match)).toContain(keyword);
+  expect(renderToStaticMarkup(<StudyNote text={text}/>)).toContain(text);
+});
+test("missing wording and technical phrases do not imply a degree", () => {
+  expect(studyCondition("Master data management. A high degree of autonomy.")).toBe("");
+  expect(renderToStaticMarkup(<StudyNote text={null}/>)).toContain("Check the original listing");
 });
