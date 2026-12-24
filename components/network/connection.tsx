@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { pendingSave } from "@/lib/delivery";
 import { Outbox, type Result } from "./outbox";
-import { delay, protectedFetch } from "./transport";
+import { anySignal, delay, protectedFetch } from "./transport";
 
 let current: {owner:string;queue:Outbox} | undefined;
 export async function queueChoice(form:FormData):Promise<Result> {
@@ -25,7 +25,7 @@ export function Connection({owner}:{owner:string}) {
     const raw=window.fetch;
     const send:typeof fetch=(input,init)=>raw.call(window,input,init);
     let probe:Promise<boolean>|undefined;
-    const reachable=()=>probe ??= send("/api/health",{cache:"no-store",signal:AbortSignal.any([signal,AbortSignal.timeout(5000)])})
+    const reachable=()=>probe ??= send("/api/health",{cache:"no-store",signal:anySignal([signal,AbortSignal.timeout(5000)])})
       .then(async response => response.ok && (await response.json()).status === "ok").catch(()=>false)
       .finally(()=>{probe=undefined;});
     const update=()=>setOffline(!navigator.onLine);
@@ -42,7 +42,7 @@ export function Connection({owner}:{owner:string}) {
         if (!navigator.onLine && !await reachable()) throw new TypeError("Offline");
         return send("/api/career/sync",{method:"POST",cache:"no-store",redirect:"error",
           headers:{"Content-Type":"application/json"},body:JSON.stringify(item),
-          signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
+          signal:anySignal([signal,AbortSignal.timeout(20000)])});
       },
       changed:()=>{window.dispatchEvent(new Event("career-change"));router.refresh();},
     });

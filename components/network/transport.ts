@@ -16,6 +16,17 @@ export function delay(ms:number, signal:AbortSignal) {
   });
 }
 
+// AbortSignal.any is missing before Safari 17.4, Chrome 116 and Firefox 124. Without this, every save and chat message fails there.
+export function anySignal(signals:AbortSignal[]):AbortSignal {
+  if (typeof AbortSignal.any === "function") return AbortSignal.any(signals);
+  const both = new AbortController();
+  for (const s of signals) {
+    if (s.aborted) { both.abort(s.reason); break; }
+    s.addEventListener("abort",()=>both.abort(s.reason),{once:true,signal:both.signal});
+  }
+  return both.signal;
+}
+
 type Options = {
   online: () => boolean;
   reachable: (signal: AbortSignal) => Promise<boolean>;
@@ -75,7 +86,7 @@ export function protectedFetch(owner:string, raw:typeof fetch, lifetime:AbortSig
       headers.set("x-gethired-owner",owner);
     }
     const request = new Request(input,{...init,headers});
-    const signal = AbortSignal.any([request.signal,lifetime,AbortSignal.timeout(30*60*1000)]);
+    const signal = anySignal([request.signal,lifetime,AbortSignal.timeout(30*60*1000)]);
     return deliver(new Request(request,{signal}),raw,options);
   };
 }
