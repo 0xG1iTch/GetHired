@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import {usePathname, useRouter} from "next/navigation";
+import { useState } from "react";
 import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Settings,ShieldCheck,MessagesSquare,CircleUser,CalendarDays,Plug,LockKeyhole,SlidersHorizontal} from "lucide-react";
 import { SheetClose } from "@/components/ui/sheet";
 
@@ -35,6 +36,14 @@ export function findPages(query: string, reviewer: boolean) {
   ].filter(([,label,,keywords]) => (label + " " + (keywords ?? "")).toLowerCase().includes(term));
 }
 
+// Pages the browser may keep for 30 seconds: they load when you point at the link, so the click opens them at once.
+const quick = new Set<string>(["/roadmap","/applications","/opportunities","/companies","/events",...settingsSections.map(([url]) => url)]);
+function QuickLink({ href, ...props }: React.ComponentProps<typeof Link> & { href: string }) {
+  const [soon, setSoon] = useState(false);
+  const load = () => setSoon(quick.has(href)), forget = () => setSoon(false);
+  return <Link {...props} href={href} prefetch={soon ? true : null} onPointerEnter={load} onPointerDown={load} onFocus={load} onPointerLeave={forget} onBlur={forget} />;
+}
+
 export function SettingsNavigation() {
   const path = usePathname();
   const router = useRouter();
@@ -44,9 +53,9 @@ export function SettingsNavigation() {
     <select aria-label="Settings section" value={current?.[0] ?? "/settings"} onChange={e => router.push(e.currentTarget.value)}>
       {settingsSections.map(([url,label]) => <option key={url} value={url}>{label}</option>)}
     </select>
-    {settingsSections.map(([url,label,Icon]) => <Link key={url} href={url} aria-current={url === current?.[0] ? "page" : undefined}>
+    {settingsSections.map(([url,label,Icon]) => <QuickLink key={url} href={url} aria-current={url === current?.[0] ? "page" : undefined}>
       <Icon size={16} aria-hidden="true"/>{label}
-    </Link>)}
+    </QuickLink>)}
   </nav>;
 }
 
@@ -55,7 +64,7 @@ export function Navigation({mobile,reviewer,waiting}:{mobile?:boolean;reviewer:b
   const path=usePathname();
   return <nav aria-label="Sections" className="rail-nav flex flex-1 flex-col">{sections.map(([url,label,Icon])=>{
     if(url==="/review"&&!reviewer)return null;
-    const link=<Link href={url} aria-current={path===url||path.startsWith(url+"/")?"page":undefined}><Icon size={17}/>{label}{url==="/review"&&waiting>0&&<span className="nav-count">{waiting}<span className="sr-only"> waiting</span></span>}</Link>;
+    const link=<QuickLink href={url} aria-current={path===url||path.startsWith(url+"/")?"page":undefined}><Icon size={17}/>{label}{url==="/review"&&waiting>0&&<span className="nav-count">{waiting}<span className="sr-only"> waiting</span></span>}</QuickLink>;
     return <div key={url} className={url==="/settings"?"mt-auto pt-8":undefined}>{groups[url]&&<div className="micro">{groups[url]}</div>}
       {mobile?<SheetClose asChild>{link}</SheetClose>:link}</div>;
   })}</nav>;

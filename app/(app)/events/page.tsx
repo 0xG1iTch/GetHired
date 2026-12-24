@@ -12,6 +12,8 @@ import { requireViewer } from "../viewer";
 import { removeEventAction, reviewEventAction, saveInterestsAction } from "./actions";
 
 export const metadata: Metadata = { title: "Events" };
+// Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
+export const unstable_dynamicStaleTime = 30;
 
 const messages: Record<string, string> = { sent: "Sent to a reviewer. Only you see it for now.", published: "Published. Every student can find it now.", interests: "Saved. The events that suit you come first.", removed: "Removed.", gone: "That one changed in the meantime, so nothing was done." };
 

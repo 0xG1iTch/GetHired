@@ -7,6 +7,8 @@ import { identity } from "@/services/identity";
 import { requireViewer } from "../viewer";
 
 export const metadata = { title: "General settings" };
+// Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
+export const unstable_dynamicStaleTime = 30;
 
 export default async function SettingsPage() {
   const viewer = await requireViewer();

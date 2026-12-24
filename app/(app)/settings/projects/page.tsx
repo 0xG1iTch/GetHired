@@ -9,6 +9,8 @@ import type { ProjectCard } from "@/services/project-skills";
 import { requireViewer } from "@/app/(app)/viewer";
 
 export const metadata: Metadata = { title: "Projects & skills" };
+// Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
+export const unstable_dynamicStaleTime = 30;
 
 const SHOWN = 6;
 

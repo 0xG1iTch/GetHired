@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { CompanyLogo } from "@/components/companies/logo";
+import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageContext } from "@/components/chat/page-context";
 import { PlacementLine } from "@/components/opportunities/placement-line";
@@ -24,6 +25,8 @@ import { lastCheck } from "@/services/offer-check";
 import { Button } from "@/components/ui/button";
 import { requireViewer } from "../viewer";
 export const metadata: Metadata = { title: "Live offers" };
+// Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
+export const unstable_dynamicStaleTime = 30;
 
 // Real offers and demo listings are two lists, never one (SRC-34).
 const lists = {
@@ -57,17 +60,16 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <Button asChild className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button>}>{text.about}</PageHeader>
     <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} label={`${matches.length} ${matches.length === 1 ? "offer" : "offers"} on this page`} />
     <nav aria-label="Lists" className="tabs">{(["live", "mine", "demo", "42"] as const).map(key =>
-      <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}>{lists[key].label}</Link>)}</nav>
+      <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}>{lists[key].label}<Pending /></Link>)}</nav>
     {params.offer === "deleted" && <p role="status" className="mt-4">Offer deleted.</p>}{params.offer === "gone" && <p role="alert" className="mt-4">That offer changed in the meantime, so nothing was done.</p>}
-    <form className="offer-search">
+    <FilterForm action="/opportunities" values={{ q, sort }} className="offer-search">
       <input type="hidden" name="scope" value={scope} />
-      <label className="offer-query"><span className="sr-only">Search</span><Search size={17} aria-hidden="true" /><input name="q" type="search" key={q} defaultValue={q} placeholder="Role, company, skill, city" /></label>
-      <label><span className="sr-only">Order</span><select key={sort} name="sort" defaultValue={sort}><option value="history">Best fit, then where 1337 students worked</option><option value="fit">Best fit only</option></select></label>
-      <button className="solid">Show</button>
-    </form>
+      <label className="offer-query"><span className="sr-only">Search</span><Search size={17} aria-hidden="true" /><input name="q" type="search" defaultValue={q} placeholder="Role, company, skill, city" /></label>
+      <label><span className="sr-only">Order</span><select name="sort" defaultValue={sort}><option value="history">Best fit, then where 1337 students worked</option><option value="fit">Best fit only</option></select></label>
+    </FilterForm>
     <p className="offer-status">{!q && matches.length > 0 && <>{matches.length} {matches.length === 1 ? "offer" : "offers"}, ranked for your <Link href="/settings/career">career preferences</Link>. </>}
       {check && <>We check {check.boards} employers&apos; own job pages 4 times a day. Last check {day(check.finished_at)} at {clock(check.finished_at)}: {check.added} new, {check.closed} closed.</>}</p>
-    {q && <p role="status" className="mt-4">{matches.length} of {listed.length} {listed.length === 1 ? "offer matches" : "offers match"} “{q}”. <Link href={`/opportunities?scope=${scope}&sort=${sort}`} className="text-primary underline">Clear the search</Link></p>}
+    {q && <p role="status" className="mt-4">{matches.length} of {listed.length} {listed.length === 1 ? "offer matches" : "offers match"} “{q}”. <Link href={`/opportunities?scope=${scope}&sort=${sort}`} className="text-primary underline">Clear the search<Pending /></Link></p>}
     {!matches.length && !q && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ "42": "/opportunities", mine: "/opportunities/new", live: "/settings/career", demo: "/settings/career" }[scope]} action={{ "42": "See the live offers", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
     {matches.length > 0 && !confirmed && <section className="tip">
       <h2>Start with your skills</h2>

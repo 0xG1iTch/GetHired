@@ -1,6 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { sections, settingsSections } from "@/components/shell/nav";
 import { starPoints } from "@/components/shell/star";
 import { findings } from "@/lib/survey";
 
@@ -27,7 +28,7 @@ const tips = [
 const across = 9, down = 4;
 const tiles = Array.from({ length: across * down }, (_, i) => ({ x: i % across, y: Math.floor(i / across) }));
 
-/** A zellige wall. The wave starts from the tile you tap. Fast pages never show it: it fades in after a moment. */
+/** A zellige wall. The wave starts from the tile you tap. The page's name shows at once, so a tap always answers; the wall fades in only when the page is slow. */
 export default function Loading() {
   const path = usePathname();
   const [wave, setWave] = useState({ from: 0, count: 0 }), [slow, setSlow] = useState(false);
@@ -37,12 +38,15 @@ export default function Loading() {
     return () => clearTimeout(t);
   }, [wave]);
   const [, title, doing] = pages.find(([address]) => path.startsWith(address)) ?? ["", "Getting your page ready", "The menu still works while you wait."];
+  const name = [...sections, ...settingsSections].find(([address]) => address === path)?.[1] ?? title;
   const start = tiles[wave.from];
   const next = (from: number) => setWave(({ count }) => ({ from, count: count + 1 }));
   return (
     <div className="waiting">
-      <p role="status" className="waiting-title">{title}</p>
-      <p className="mt-1 text-muted-foreground">{doing}</p>
+      <p role="status" className="sr-only">{title}</p>
+      <p className="waiting-title" aria-hidden="true">{name}</p>
+      <p className="mt-2 text-muted-foreground">{doing}</p>
+      <div className="waiting-slow">
       <svg key={wave.from} viewBox={`0 0 ${across * 100} ${down * 100}`} className="wall" aria-hidden="true">
         {tiles.map(({ x, y }, i) => (
           <g key={i} transform={`translate(${x * 100} ${y * 100})`} onClick={() => next(i)}>
@@ -54,6 +58,7 @@ export default function Loading() {
       <p key={`tip-${wave.count}`} className="waiting-tip">{tips[wave.count % tips.length]}</p>
       <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => next((wave.from * 7 + 13) % tiles.length)}>Tell me something else</button>
       {slow && <p className="mt-6">This is taking longer than usual. <button type="button" className="min-h-11 text-primary underline" onClick={() => location.reload()}>Reload the page</button> or open another one from the menu.</p>}
+      </div>
     </div>
   );
 }

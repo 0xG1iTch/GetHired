@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { deleteAccountAction } from "../../connections/actions";
 
 export const metadata = { title: "Privacy & data" };
+// Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
+export const unstable_dynamicStaleTime = 30;
 
 export default function PrivacySettings() {
   return (

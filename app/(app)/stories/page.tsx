@@ -4,6 +4,7 @@ import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import { RefreshOnReturn } from "@/components/shell/refresh-on-return";
 import { ReportableStory } from "@/components/stories/reportable-story";
+import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { FormStoryCard } from "@/components/stories/form-story";
 import { StoryText } from "@/components/stories/story-text";
 import { Button } from "@/components/ui/button";
@@ -56,11 +57,11 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
       <p className="mt-3 text-sm text-muted-foreground">From our student form, {day(surveyDay)}.</p>
     </section>
     <h2 className="mt-12 text-2xl font-semibold">Their stories</h2>
-    <form className="sorting">
-      <label>Field<select key={field} name="field" defaultValue={field ?? ""} className={select}><option value="">All fields</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      <label>About<select key={kind} name="kind" defaultValue={kind ?? ""} className={select}><option value="">Everything</option><option value="application">Applying and interviews</option><option value="work">Working there</option></select></label>
-      <button className="rounded bg-primary px-4 py-2 text-primary-foreground">Show</button>
-    </form>
+    <FilterForm action="/stories" values={{ field: field ?? "", kind: kind ?? "" }} className="sorting">
+      <label>Field<select name="field" defaultValue={field ?? ""} className={select}><option value="">All fields</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      <label>About<select name="kind" defaultValue={kind ?? ""} className={select}><option value="">Everything</option><option value="application">Applying and interviews</option><option value="work">Working there</option></select></label>
+      {(field || kind) && <Link href="/stories" scroll={false} className="inline-flex min-h-11 items-center text-primary underline">Clear<Pending /></Link>}
+    </FilterForm>
     {!stories.length && !told.length && <Note title="No story matches these filters" href="/stories" action="Show all stories" />}
     {stories.length > 0 && <RefreshOnReturn />}
     <ul className="mt-6 grid gap-5 empty:hidden">{stories.map((s) => <li key={s.id} id={`story-${s.id}`} className="scroll-mt-5 rounded-lg border p-5">

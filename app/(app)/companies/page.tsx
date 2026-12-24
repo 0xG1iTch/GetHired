@@ -11,12 +11,15 @@ import { companyCards, listCompanies, myCompanies, type CompanyCard, type MyComp
 import { matching } from "@/services/matching";
 import { companiesWithStories } from "@/services/community";
 import { liveOffers } from "@/services/jobs";
+import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { formStoriesAt } from "@/lib/survey";
 import { companiesForViewer } from "@/services/recommendations";
 import { requireViewer } from "../viewer";
 import { removeCompanyAction } from "./actions";
 
 export const metadata: Metadata = { title: "Companies" };
+// Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
+export const unstable_dynamicStaleTime = 30;
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const href = (id: string) => `/companies/${encodeURIComponent(id)}`;
@@ -69,7 +72,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const stories = (id: string) => formStoriesAt(id).length + told.filter((c) => c.id === id).length;
   const to = (change: Record<string, string>) => { const next = new URLSearchParams(Object.entries({ q, sector, city, ...change }).filter(([, value]) => value)); return `/companies${next.size ? `?${next}` : ""}`; };
   const bySector = [...Map.groupBy(cards.filter((c) => c.sector), (c) => c.sector!)].map(([name, list]) => [name, list.length] as const).toSorted((a, b) => b[1] - a[1]);
-  const chip = ([name, n]: readonly [string, number]) => <Link key={name} href={to({ sector: sector === name ? "" : name })} aria-current={sector === name ? "page" : undefined} scroll={false}>{name}<small>{n}</small></Link>;
+  const chip = ([name, n]: readonly [string, number]) => <Link key={name} href={to({ sector: sector === name ? "" : name })} aria-current={sector === name ? "page" : undefined} scroll={false}>{name}<small>{n}</small><Pending /></Link>;
   // We know the names of many more employers than we have checked facts for.
   const nameOnly = q ? names.filter((c) => !c.isFictional && !cards.some((card) => card.id === c.id) && plain([c.name, ...c.aliases].join(" ")).includes(plain(q))) : [];
   const options = (values: (string | null)[]) => [...new Set(values)].filter((value) => value !== null).toSorted((a, b) => a.localeCompare(b));
@@ -79,12 +82,12 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         What each one does, what it asks for lately, and what 1337 students say about getting in. These are facts, not a rating.
       </PageHeader>
       {params.added && Object.hasOwn(added, params.added) && <p role="status" className="mb-4">{added[params.added]}</p>}
-      <form className="flex flex-wrap items-end gap-4">
+      <FilterForm action="/companies" values={{ q, city }} className="flex flex-wrap items-end gap-4">
         {sector && <input type="hidden" name="sector" value={sector} />}
-        <label className="grid min-w-0 flex-1 basis-64 gap-1">Search<input name="q" type="search" key={q} defaultValue={q} placeholder="Name, field or city" className={field} /></label>
-        <label className="grid gap-1">City<select name="city" key={city} defaultValue={city} className={field}><option value="">All cities</option>{options(cards.flatMap((c) => c.cities)).map((c) => <option key={c}>{c}</option>)}</select></label>
-        <Button type="submit" className="h-11 px-5">Search</Button>{filtering && <Link href="/companies" className="inline-flex min-h-11 items-center text-primary underline">Clear</Link>}
-      </form>
+        <label className="grid min-w-0 flex-1 basis-64 gap-1">Search<input name="q" type="search" defaultValue={q} placeholder="Name, field or city" className={field} /></label>
+        <label className="grid gap-1">City<select name="city" defaultValue={city} className={field}><option value="">All cities</option>{options(cards.flatMap((c) => c.cities)).map((c) => <option key={c}>{c}</option>)}</select></label>
+        {filtering && <Link href="/companies" scroll={false} className="inline-flex min-h-11 items-center text-primary underline">Clear<Pending /></Link>}
+      </FilterForm>
       <nav aria-label="Kinds of company" className="filters mt-4">{bySector.slice(0, 7).map(chip)}
         {bySector.length > 7 && <details className="w-full" open={bySector.slice(7).some(([name]) => name === sector) || undefined}><summary className="flex min-h-11 w-fit cursor-pointer items-center underline">More kinds</summary><div className="filters pt-2">{bySector.slice(7).map(chip)}</div></details>}</nav>
       <p className="mt-4">Can&apos;t find one? <Link href={addHref} className="text-primary underline underline-offset-4">Add a company</Link></p>

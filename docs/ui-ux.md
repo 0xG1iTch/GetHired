@@ -208,6 +208,7 @@ Enforcement rules:
 | UX-56 | Every external link (offer, source, evidence) MUST pass the shared `HttpUrl` validation before rendering. Non-http(s) schemes MUST be rejected. |
 | UX-57 | Components MUST NOT call services directly for agent artifacts; they receive an `Artifact` and emit named events (see contracts). |
 | UX-58 | Playwright tests MUST cover the core journey and the key empty/error states (no story, model down, narrow screen, keyboard-only path). |
+| UX-63 | Search and filters MUST update the list in place, without a button or a page reload, and a tapped link or filter MUST answer at once. Only pages without another student's story MAY stay in the browser's memory (30 seconds, cleared by any save), so a withdrawn story never reopens from it (ARCH-60). |
 | UX-59 | Automated accessibility checks MUST run in CI on the main screens; manual keyboard and screen-reader checks remain required for the release gate (PLAN rules). |
 
 ---
