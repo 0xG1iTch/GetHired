@@ -29,6 +29,21 @@ GetHired opens, you sign in with GitHub, and you press **Allow**. Works with any
 
 Checked on 24 Dec 2026: Claude's [custom connectors](https://claude.com/docs/connectors/custom/add-unlisted) and [phone apps](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities), [Claude Code](https://code.claude.com/docs/en/mcp), [Supabase](https://supabase.com/docs/guides/auth/oauth-server/getting-started).
 
+## Check that it works
+
+Do these in order. The first one that fails tells you where the problem is.
+
+| Step | You should see | If not |
+|---|---|---|
+| Open the "Is it on?" address above | A page with `registration_endpoint` | The Supabase switch is still off |
+| Connect the assistant and sign in with GitHub | Our page with an **Allow** button | "Only reviewers": your account isn't in the `reviewers` table |
+| Ask: "GetHired overview" | The number of live offers, events and companies | Remove the connector and add it again |
+| Paste a job and add: "preview only, don't save" | The title, company, logo and skills students will see | Correct it in plain words, then ask for the preview again |
+| Say "save it", then open Live offers on the site | The offer, with its logo | Ask "GetHired history" to see what was saved |
+| Say "undo the last change" | The offer is gone from Live offers | Close it on the Review page |
+
+In Claude Code, `claude mcp list` must show `gethired` as connected.
+
 ## What to ask
 
 - "Add this offer to GetHired" with a screenshot or the job description. A screenshot rarely shows the link: send it too, or the shared email address.

@@ -95,9 +95,14 @@ function hiredFor(text: string): string {
   return "";
 }
 const titleLike = (line: string) => line.length >= 5 && line.length <= 100 && line.split(" ").length <= 14 && !/[.;,:]$/.test(line) && work.test(line) && !/recrut|hiring|\b(?:nous|vous|we|you)\b/i.test(line);
+/** "Stage PFE Backend chez Acme, Rabat": the role and the company in one line. */
+function roleAt(lines: readonly string[]) {
+  const said = new RegExp(`^([^.!?;:]{5,90}?)\\s+(?:[Cc]hez|[Aa]t|@)\\s+(${name})(?=\\s*(?:[,(|–—]|- |$))`, "u");
+  return lines.slice(0, 4).map((line) => said.exec(line)).find((m) => m && titleLike(m[1]) && !notName.test(m[2])) ?? null;
+}
 function titleIn(lines: readonly string[], text: string, company: string): string {
   const top = header(lines)?.title ?? labelled(lines, "job title|intitul[ée](?: du poste)?|poste|titre(?: du poste)?|position|role|objet")[0] ?? lines.slice(0, 4).find((line) => /^offre d['’ ]?(?:emploi|stage)\s*[|:–—-]/i.test(line));
-  return cleanTitle(top ?? (hiredFor(text) || (lines.slice(0, 12).find(titleLike) ?? "")), company);
+  return cleanTitle(top ?? roleAt(lines)?.[1] ?? (hiredFor(text) || (lines.slice(0, 12).find(titleLike) ?? "")), company);
 }
 
 const name = "[\\p{Lu}\\p{N}][\\p{L}\\p{N}&.'’+-]*(?: (?:[\\p{Lu}\\p{N}&][\\p{L}\\p{N}&.'’+-]*|of|de|du|et|and)){0,4}";
@@ -107,7 +112,7 @@ function companyOf(lines: readonly string[], text: string): string {
   const beside = lines.slice(0, 4).map((line) => /^(.{2,60}?)\s+[–—-]\s+(.{2,60})$/.exec(line)).find((m) => m && cityIn(m[2]) && !work.test(m[1]) && !eventWord.test(m[1]))?.[1];
   const mail = emailIn(text)?.split("@")[1].split(".")[0] ?? "";
   const found = header(lines)?.company ?? labelled(lines, "entreprise|soci[ée]t[ée]|company(?: name)?|employeur|employer|organisation")[0]
-    ?? first(`^[^\\p{L}\\p{N}]*(${name}) (?:[Rr]ecrute|RECRUTE|is hiring|IS HIRING)(?![\\p{L}])`) ?? first(`^(?:[ÀAà] propos d(?:e |['’])|About )(${name})\\s*:?$`) ?? beside
+    ?? first(`^[^\\p{L}\\p{N}]*(${name}) (?:[Rr]ecrute|RECRUTE|is hiring|IS HIRING)(?![\\p{L}])`) ?? first(`^(?:[ÀAà] propos d(?:e |['’])|About )(${name})\\s*:?$`) ?? beside ?? roleAt(lines)?.[2]
     ?? first(`(?:^|\\s)At (${name}), an? ${name} company`) ?? first(`(?:^|\\s)(?:At|Chez) (${name})\\s?,`) ?? first(`^(${name}) (?:is|est) (?:the|an?|one|une?|le|la|l['’])`)
     ?? (mail.length > 3 && !/^(?:gmail|hotmail|outlook|yahoo|live|icloud)$/.test(mail) ? text.match(/[\p{L}\p{N}&.-]+/gu)?.find((w) => key(w) === key(mail)) : undefined);
   return one(found ?? "").replace(/[.,:]+$/, "").slice(0, 100);

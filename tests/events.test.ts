@@ -77,3 +77,10 @@ test("a likely copy needs the student's word, and wrong facts are refused", asyn
   for (const wrong of [{ url: "http://new.example" }, { url: "https://lnkd.in/x" }, { url: "javascript:alert(1)" }, { startsOn: "2020-01-01" }, { endsOn: "2027-04-01" }, { place: "abroad", country: "" }, { kind: "party" }, { topics: ["cooking"] }, { published: true }, { logo: "https://x.example/logo.png" }])
     expect(EventInput.safeParse({ ...input, ...wrong }).success, JSON.stringify(wrong)).toBe(false);
 });
+
+test("one line with two dates keeps the event's day apart from the last day to register", () => {
+  const today = "2026-12-24";
+  expect(readEvent("Hackathon IA à Casablanca le 20 février 2027, inscription avant le 10 février 2027. https://example.org/h", today)).toMatchObject({ title: "Hackathon IA à Casablanca", startsOn: "2027-02-20", endsOn: "", registerBy: "2027-02-10" });
+  expect(readEvent("Example Hackathon\nApply before 10 February 2027; finals on 20 February 2027 in Rabat", today)).toMatchObject({ startsOn: "2027-02-20", registerBy: "2027-02-10" });
+  expect(readEvent("Example Hackathon, 5 March 2027\nRegistration deadline extended from 1 to 12 February 2027", today)).toMatchObject({ startsOn: "2027-03-05", registerBy: "2027-02-12" });
+});
