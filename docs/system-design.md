@@ -295,7 +295,7 @@ Three AI features run outside the chat, and all follow one pattern: **the model 
 
 - **42 offers:** whether our app can read `/v2/offers`, and whether showing them is allowed. The docs need a 42 login. Until then listings are labelled fictional.
 - **42 profile:** that `/v2/me` returns the project list. Expected, not tested.
-- **Vercel:** we use a Pro trial team, because the free plan blocks commits by others on a private repo. Whether Mohamed must be a member for his commits to deploy is not tested.
+- **Vercel:** we use a Pro trial team, because the free plan blocks commits by others on a private repo. Tested on 24 Dec: the author of the last commit must be able to deploy in the team, a Viewer can't. Until Mohamed has that role, their own merges stop at the release (`TEAM_ACCESS_REQUIRED`), and a merge commit by Aymane puts everything on `main` live. Don't squash: it keeps the pull request's author.
 - **Event:** submission format. The judging focus is in [TASKS.md](../TASKS.md#what-we-are-judged-on).
 
 ## From demo to startup
