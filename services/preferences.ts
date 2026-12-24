@@ -1,6 +1,5 @@
 // M4, ARCH-20/34/44: saved choices always belong to the verified session.
-import { MAX_CITIES } from "@/lib/cities";
-import { Draft, Mission, Qualification } from "@/lib/mission";
+import { Cities, Draft, Mission, Qualification } from "@/lib/mission";
 import { z } from "zod";
 import { AppError, Preferences, type Viewer } from "@/lib/contracts";
 import { careerPaths, suggestPaths } from "./paths";
@@ -11,7 +10,7 @@ export const PathPreferences = z.object({
   qualification: Qualification.optional(),
   approved: z.boolean().optional(),
   draft: Draft.optional(),
-  preferences: Preferences.extend({ cities: z.array(z.string().trim().min(1).max(80)).max(MAX_CITIES) }).strict(),
+  preferences: Preferences.extend({ cities: Cities }).strict(),
 }).strict();
 export type PathPreferences = z.infer<typeof PathPreferences>;
 export async function getPreferences(viewer: Viewer): Promise<PathPreferences> {

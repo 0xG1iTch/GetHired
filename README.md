@@ -39,7 +39,7 @@ flowchart LR
 ```
 
 - **Ranking is code, not AI.** The same profile always gives the same order, and community history only breaks near ties. A fit score is not a chance of being hired.
-- **The assistant uses the same services as the pages.** It has seven read-only tools.
+- **The assistant uses the same services as the pages.** It has nine read-only tools.
 - **The database enforces privacy.** Row level security keeps students apart, and small groups are hidden there too.
 - **The app works without AI.** If the model is down or a daily limit is reached, guided steps answer instead.
 

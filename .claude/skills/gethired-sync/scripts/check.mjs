@@ -28,12 +28,12 @@ const letter = { Mohamed: "M", Aymane: "Y", All: "T" };
 const tasks = new Map();
 // The owner is on the task line (S tasks) or in the "### Name: lane" heading above it. Codes don't show the owner.
 let lane = "All";
-for (const [, head, id, owner] of md.matchAll(/^### (\w+)|^- \[[ x]\] \*\*([SAMYT]\d)(?: · (\w+))?\*\*/gm)) {
+for (const [, head, id, owner] of md.matchAll(/^### (\w+)|^- \[[ x]\] \*\*([SAMYT]\d+)(?: · (\w+))?\*\*/gm)) {
   if (head) lane = head;
   else tasks.set(id, letter[owner ?? lane] ?? "T");
 }
-const map = new Map([...html.matchAll(/^\['([YMAT])',\d,'(\w\d)'/gm)].map((m) => [m[2], m[1]]));
-const order = new Set((md.split("## Order of work")[1] ?? "").split("| Feature |")[0].match(/\b[SAMYT]\d\b/g));
+const map = new Map([...html.matchAll(/^\['([YMAT])',\d,'(\w\d+)'/gm)].map((m) => [m[2], m[1]]));
+const order = new Set((md.split("## Order of work")[1] ?? "").split("| Feature |")[0].match(/\b[SAMYT]\d+\b/g));
 
 const problems = [];
 if (!tasks.size) problems.push("no tasks found in TASKS.md, its format changed");
@@ -44,5 +44,5 @@ for (const id of new Set([...tasks.keys(), ...map.keys(), ...order])) {
   if (tasks.has(id) && map.has(id) && tasks.get(id) !== map.get(id)) problems.push(`${id}: owner differs between TASKS.md and the map`);
 }
 console.log(`\nPlan copies (${tasks.size} tasks)\n${problems.join("\n") || "TASKS.md and the map agree"}`);
-console.log(`\nFinished: ${[...md.matchAll(/^- \[x\] \*\*(\w\d)/gm)].map((m) => m[1]).join(", ") || "none"}\nTrello is not checked here: compare the board by task ID.`);
+console.log(`\nFinished: ${[...md.matchAll(/^- \[x\] \*\*(\w\d+)/gm)].map((m) => m[1]).join(", ") || "none"}\nTrello is not checked here: compare the board by task ID.`);
 process.exitCode = problems.length ? 1 : 0;

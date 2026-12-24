@@ -1,6 +1,6 @@
 # GetHired in 23 drawings
 
-One idea per page, in 7 chapters, from the idea to the judges. Checked against the code and the live site on 2026-12-23.
+One idea per page, in 7 chapters, from the idea to the judges. Checked against the code and the live site on 2026-12-24.
 
 **How to study it:** read one page, cover the answer, say it out loud, then check. Short on time? Pages 1, 3, 4, 16 and 23.
 

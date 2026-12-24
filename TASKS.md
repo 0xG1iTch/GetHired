@@ -61,7 +61,7 @@ You own a folder: you decide inside it and you review PRs that touch it.
 |---|---|---|
 | `lib/contracts.ts` | both | Frozen at checkpoint 0. A change needs the other to approve |
 | `supabase/migrations/` | Aymane | One new file per change, never edit an old one. Mohamed reviews; if Mohamed needs a table, Mohamed adds a file and Aymane reviews |
-| `fixtures/paths.json` (skill list) | Mohamed | The only skill names allowed anywhere |
+| `fixtures/paths.json` (roles), `lib/skills.ts` (skill names) | both | The skills we know. A skill a student types is kept apart, and a reviewer sees that it is new |
 | `fixtures/*.json` (demo data) | Aymane | Fictional and labelled as such |
 | `components/ui/` (shadcn) | Aymane | Add components freely, don't restyle them |
 | Role page | Mohamed | Aymane supplies the "Others encountered" and practice blocks as components |
@@ -105,7 +105,7 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 | Wed 01:00 | M1, A1, M2 on fixtures | S2 first, Y1, A2 | stubs |
 | Wed 14:00 | A3, A5, M3 | Y2, Y3, A7 | |
 | Wed 21:00 | A6, M4, M2 on real data, M5 | Y4, Y6, Y5 | |
-| Thu 01:00 | A4, M6 | A8, Y9, Y7 | T1 |
+| Thu 01:00 | A4, M6, M7, Y9 | A8, Y10, Y11, Y12, Y7 | T1 |
 | Thu 10:00 | help with T2 | Y8 | T2 |
 | Thu 12:00 | | | T3 |
 
@@ -115,10 +115,10 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 |---|---|
 | Sign in and connect | A1, A3, A4, Y1 |
 | Prove skills | M3 |
-| Choose a path | A6, M4 |
-| Find a role | A2, A5, A7, M2 |
+| Choose a path | A6, M4, Y12 |
+| Find a role | A2, A5, A7, M2, Y10, Y11 |
 | Learn from students | Y2, Y3, Y4, Y5, Y7 |
-| Prepare with the agent | M1, M5, M6, Y6 |
+| Prepare with the agent | M1, M5, M6, M7, Y6 |
 | Foundation and delivery | S1 to S4, A8, Y8, Y9, T1 to T3 |
 
 ## A task is finished when
@@ -131,6 +131,8 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 6. The other one reviewed the PR, and the box here is ticked in that same PR.
 
 ## Tasks
+
+Trello **Done** means merged and live. A box here also needs its "Done when" checked, signed in, on the live site. That check is T1, so many finished tasks are still open here.
 
 ### Setup, until Tue 20:00
 
@@ -150,8 +152,10 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 - [ ] **M2** · Opportunities list and role page on fixtures, then real data. *Needs S4, later A7.* **Done when** the three sections (employer asks, you can show, others encountered) show their sources, and going back keeps the list position.
 - [x] **M3** · Project to skills: proposals with a source, then confirm or reject on the profile screen. *Needs A3 or its stub.* **Done when** invented files and unknown skills are dropped by code, and adding by hand works with the model off.
 - [ ] **M4** · Paths and preferences screens. *Needs A6.* **Done when** the student can override the suggestion and the shortlist updates.
-- [ ] **M5** · All seven tools, the context chip, the step and time limits, stop and retry. *Needs A7, and Y6 or its stub.* **Done when** "prepare me for the second role" uses the list on screen and links a real source.
+- [ ] **M5** · All read-only tools (nine today), the context chip, the step and time limits, stop and retry. *Needs A7, and Y6 or its stub.* **Done when** "prepare me for the second role" uses the list on screen and links a real source.
 - [ ] **M6** · Agent checks: 20 prompts with expected tools, including 3 with instructions hidden in a job or story. *Needs M5.* **Done when** at least 18 pass and all 3 hidden instructions are ignored.
+- [ ] **M7** · Added 23 Dec: the agent home with the student's mission, applications, action plan and the landing page (PR 30, 31, 33). **Done when** a returning student opens on one next action, and the landing page works on phone and laptop.
+- [ ] **Y9 · Mohamed** · Full UI and UX design pass over the real screens, moved from Aymane on 23 Dec. The look from Y1 is version 1. *Needs Y5, M2, M4.* **Done when** the demo path looks like one product on laptop and phone, with no sideways scrolling and no accessibility errors.
 
 ### Aymane: ranking, community, its AI, and delivery
 
@@ -166,7 +170,9 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 - [ ] **Y6** · AI practice suggestion with sources. *Needs Y4, `explainMatch`.* **Done when** every suggestion links an approved story or the listing, a withdrawn story is never cited, and the template appears with the model off.
 - [ ] **Y7** · AI story assistant: free text into fields, names flagged for removal. *Needs Y4.* **Done when** a quote missing from the original is refused by code and nothing is saved without the contributor's click.
 - [ ] **Y8** · Demo data, reset script, three-minute script, backup video. *Needs checkpoint 3.* **Done when** reset then demo works twice in a row and touches fictional records only.
-- [ ] **Y9** · Full UI and UX design pass over the real screens. The look from Y1 is version 1. Mohamed reviews changes to their own screens. *Needs Y5, M2, M4.* **Done when** the demo path looks like one product on laptop and phone, with no sideways scrolling and no accessibility errors.
+- [ ] **Y10** · Added 23 Dec: live offers and real companies in two sections, skills suggested from projects, 42 and GitHub duplicates joined, story search by meaning (PR 32). **Done when** a new account gets its skills suggested without typing, and every live offer opens the employer's page.
+- [ ] **Y11** · Added 23 Dec: add an offer from its text, review of offers, student stories, My profile (PR 34). **Done when** the real AI reads a pasted offer, and a second account sees it only after a reviewer approves it.
+- [ ] **Y12** · Added 24 Dec: career map with 17 scored roles, add a company, own skills, city picker (PR 35). **Done when** the agent explains a role with the real AI, and a company one account adds is published by the other.
 
 ### Together, from Wed night
 
@@ -198,10 +204,12 @@ Never cut: RLS, consent and withdrawal, the tie-break, sources on every answer, 
 | 22 Dec | Model through an OpenAI-compatible endpoint | Abderrahmane |
 | | One plan from two (table above) | S4, both |
 | 22 Dec | Two people from now on: tasks split again (above), nothing cut. Proposed by Aymane, final when Mohamed approves this pull request | both |
-| | Live 42 offers: yes or no | S3 |
-| | Model and provider | S3 |
+| 23 Dec | Live 42 offers stay off: their permission isn't confirmed yet ([career mission](docs/agent-workflows.md)). Linking a 42 account works | Mohamed |
+| 23 Dec | OpenAI `gpt-5.6-luna`, with a daily limit per student and for the whole app | both |
 | 22 Dec | Judging focus: idea, real problem, AI, startup-grade system (section above) | Aymane |
 | 23 Dec | Job list says why a role fits and what to do next; companies are sorted for the student, no rating. Preferred skills, languages, length, contact requests and connects stay out. Details: [docs/scoring-and-network.md](docs/scoring-and-network.md) | proposed by Aymane, final when Mohamed approves |
+| 23 Dec | The AI may read the facts of real offers, never their text or the quoted study condition. A text a student pastes is sent to it once and never stored | Aymane |
+| 24 Dec | No score reaches 100: offers and roles stop at 95 and say what would raise them | Aymane |
 | | Submission format, and whether judges read the repository | ? |
 
 ## Local implementation checkpoint — Mohamed, 23 Dec

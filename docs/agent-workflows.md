@@ -30,7 +30,7 @@ Evaluate in order on entry, refresh and after a confirmed change. Keep other due
 | Due follow-up for an active application | Review response or reschedule | Private stage and date. No automatic outreach |
 | Insufficient evidence or direction | Confirm one contribution or review suggested paths | Why the suggestion is tentative. Allow manual selection and browsing |
 | Mission awaits approval | Review search | Existing settings and proposed changes side by side |
-| Eligible, detailed roles without a prior decision | Investigate the first of up to three | Match reasons, education wording, missing skills, source date and any visible hiring history |
+| Eligible, detailed roles without a prior decision | Investigate the closest one. The home lists every offer with its score | Match reasons, education wording, missing skills, source date and any visible hiring history |
 | Only unresolved education conditions | Clarify a requirement | Exact permitted wording, unknowns and a question to ask |
 | No suitable unseen role | Resume a saved role, practise a recurring gap or edit preferences | Never relax a constraint silently. Show source outage separately |
 
@@ -40,7 +40,7 @@ Exclude completed, rejected, dismissed and withdrawn roles from active prompts. 
 
 | Student request | Service work | Interactive result |
 |---|---|---|
-| “What fits me?” | Read confirmed evidence, suggest directions, identify uncertainty | Up to three path choices and an editable mission preview |
+| “What fits me?” | Read confirmed evidence, suggest directions, identify uncertainty | The closest roles with a score, their proof and the next skill, and an editable mission preview |
 | “Which is worth my time?” | Recheck visible IDs, compare fit, education conditions and permitted history | Side-by-side cards with one reason to prioritize or clarify |
 | “Prepare me for the second one” | Resolve displayed ID, recheck access, read role and approved stories, retrieve practice | One exercise with sources and a link to that role |
 | “Focus on Rabat” | Preview changed preferences and their effect | Confirm or cancel. Save through the authenticated form only |
@@ -54,6 +54,6 @@ Open the Career agent on a detail page and choose **Help me get hired**. The age
 
 Use **Compare first two** or **Prepare for role 2** after a shortlist. The chip identifies the active list. When both lists exist, switch to page order to refer to that ranking. Stale IDs are rejected. Asking for a fresh shortlist drops outdated context. Opening a role makes it the target of **Prepare for this role**.
 
-The seven model tools are read-only. Guided mode runs supported questions through the same services without inference. It is available automatically with no model configured and can be selected during a provider outage. It does not handle arbitrary conversation. A new request checks approved stories again. Old chat text is not proactively removed from already open tabs. No chat history is saved across reloads.
+The nine model tools are read-only. Guided mode runs supported questions through the same services without inference. It is available automatically with no model configured and can be selected during a provider outage. It does not handle arbitrary conversation. A new request checks approved stories again. Old chat text is not proactively removed from already open tabs. No chat history is saved across reloads.
 
 Local verification uses fictional records, route streams and a simulated AI SDK model. The opt-in live check is `pnpm test:agent:live`. The 20-prompt threshold and three hidden-instruction cases require a configured inference provider. Live 42 offers remain disabled pending source permission.

@@ -24,6 +24,9 @@ export function cityKey(name: string): string {
   const key = name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]/g, "");
   return spellings[key] ?? key;
 }
+/** "Morocco" is no city: choosing it means anywhere, the same as choosing nothing. */
+export const isAnywhere = (name: string): boolean => ["morocco", "maroc", "anywhere", "anywhereinmorocco"].includes(cityKey(name));
+export const onlyCities = (names: readonly string[]): string[] => (names.some(isAnywhere) ? [] : [...names]);
 const byKey = new Map(cities.map((city) => [cityKey(city), city]));
 export const findCity = (name: string): string | undefined => byKey.get(cityKey(name));
 

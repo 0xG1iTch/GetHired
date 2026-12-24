@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { cities, cityIn, cityKey, findCity, mainCities, MAX_CITIES, placesText, regions } from "@/lib/cities";
+import { cities, cityIn, cityKey, findCity, mainCities, MAX_CITIES, onlyCities, placesText, regions } from "@/lib/cities";
+import { Cities } from "@/lib/mission";
 import { scorePreferences } from "@/services/ranking";
 import { matches } from "@/fixtures/demo";
 
@@ -25,4 +26,10 @@ test("a pasted offer names its city, and a long choice stays readable", () => {
   expect(placesText([])).toBe("Anywhere in Morocco");
   expect(placesText(regions[1][1])).toBe("Rabat-Salé-Kénitra region");
   expect(placesText(["Rabat", "Salé", "Fès", "Oujda"])).toBe("Rabat, Salé and 2 more");
+});
+
+test("Morocco is no city: it means anywhere, so it never costs a student points", () => {
+  expect(onlyCities(["Rabat"])).toEqual(["Rabat"]);
+  for (const saved of [["Morocco"], ["Rabat", "maroc"], ["Anywhere in Morocco"]]) expect(Cities.parse(saved)).toEqual([]);
+  expect(placesText(Cities.parse(["Morocco"]))).toBe("Anywhere in Morocco");
 });
