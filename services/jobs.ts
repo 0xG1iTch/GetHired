@@ -5,6 +5,8 @@ import { requireIdentitySession, databaseFailure } from "./identity/session";
 import { canStoreJob, isExpired, isMoroccoEligible } from "@/sources/policy";
 import { importClient } from "./identity/admin";
 import { emailRoute } from "@/lib/apply";
+import { permitsIntra } from "@/sources/offer-access";
+import { getServerEnv } from "@/lib/env";
 import { OWN_SOURCE } from "@/lib/offers";
 const SourceRow = z.object({ id: z.string(), name: z.string(), scope: z.string(),
   allow_retrieve: z.boolean(), allow_display: z.boolean(), allow_store: z.boolean(), allow_rank: z.boolean(), allow_send_to_model: z.boolean(),
@@ -38,6 +40,9 @@ export function canReadJob(job: Job, policy: SourcePolicy | undefined, has42: bo
   if (policy.retentionDays !== null && Date.parse(`${today}T00:00:00Z`) - Date.parse(job.lastCheckedAt) > policy.retentionDays * 86_400_000) return false;
   return true;
 }
+export function intraEnabled(policies: SourcePolicy[]) {
+  return policies.some(permitsIntra) && getServerEnv().FORTYTWO_OFFERS_ENABLED === "true";
+}
 export async function listJobs(viewer: Viewer, scope?: "42" | "morocco") {
   const { client, user } = await requireIdentitySession(viewer);
   const [policies, rows, intra] = await Promise.all([
@@ -46,8 +51,10 @@ export async function listJobs(viewer: Viewer, scope?: "42" | "morocco") {
   ]);
   databaseFailure(rows.error); databaseFailure(intra.error);
   const byId = new Map(policies.map(s => [s.id, s]));
+  const enabled = intraEnabled(policies);
   return (rows.data ?? []).map(parseJobRow).filter(job => {
     const policy = byId.get(job.sourceId);
+    if (policy?.scope === "42" && (!enabled || !permitsIntra(policy))) return false;
     return (!scope || policy?.scope === scope) && canReadJob(job, policy, !!intra.data);
   });
 }
@@ -66,17 +73,23 @@ export async function importJobCatalogue(viewer: Viewer, rawJobs: unknown[]) {
   const accepted: Job[] = []; const rejected: { jobId: string | null; reason: string }[] = [];
   for (const raw of rawJobs) {
     const decision = canStoreJob(raw, policies);
-    if (decision.ok) accepted.push(decision.job); else rejected.push({ jobId: decision.jobId, reason: decision.reason });
+    if (!decision.ok) rejected.push({ jobId: decision.jobId, reason: decision.reason });
+    else if (decision.policy.scope === "42" && (!permitsIntra(decision.policy) || !/^[1-9]\d*$/.test(decision.job.id)))
+      rejected.push({ jobId: decision.job.id, reason: "A reviewed Intra policy and numeric 42 offer ID are required." });
+    else accepted.push(decision.job);
   }
   const unique = [...new Map(accepted.map(job => [`${job.sourceId}:${job.id}`, job])).values()];
   if (unique.length) {
-    const rows = unique.map(job => {
-      const row: Record<string, unknown> = { ...job, external_id: job.id }; delete row.id;
-      for (const [key, column] of Object.entries(columnMap)) { row[column] = row[key]; delete row[key]; }
-      return row;
-    });
+    const rows = unique.map(jobRow);
     const { error } = await importClient().from("jobs").upsert(rows, { onConflict: "source_id,external_id" });
     databaseFailure(error);
   }
   return { imported: unique.length, rejected };
+}
+
+export function jobRow(job: Job) {
+  const row: Record<string, unknown> = { ...job, external_id: job.id };
+  delete row.id;
+  for (const [key, column] of Object.entries(columnMap)) { row[column] = row[key]; delete row[key]; }
+  return row;
 }

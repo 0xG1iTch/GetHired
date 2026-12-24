@@ -296,3 +296,12 @@ For partners without an API, request a feed or export first. An approved careers
 `csv-parse`, `fast-xml-parser`, `undici`, [Vitest](https://vitest.dev), [Playwright](https://playwright.dev), [pg_cron](https://github.com/citusdata/pg_cron), [Graphile Worker](https://github.com/graphile/worker), [Zod](https://zod.dev).
 
 Project documents: [Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [UI and UX](ui-ux.md) · [Build plan](implementation-plan.md)
+
+### 42 Intra activation (S3, SRC-04, SRC-05)
+
+Application OAuth and a read of the offers endpoint returned HTTP 200 during the 24 Dec connectivity check. That test did not verify a student's visibility or reuse rights. No application-wide token is used by the feed.
+
+1. Confirm student-specific entitlement, scope, redisplay, storage, ranking and retention with 42. Record the approval reference, review date, attribution and finite retention on the real `intra-offers` source with scope `42`. Keep model access off unless separately allowed. Configure removal of expired data within the agreed retention window before enabling.
+2. Apply the `intra_employers` migration. Map verified numeric 42 employer IDs to real reviewed GetHired companies in this service-only table. A reviewer can also provide a normalized job through the catalogue endpoint with the numeric offer ID as its external ID. Do not publish raw descriptions, contacts or addresses.
+3. Enable `FORTYTWO_OFFERS_ENABLED=true` on the server. From Live offers → 42 Intra, connect or refresh. The callback uses the student's temporary token to check up to 500 recent IDs. Only recognized active roles from mapped employers are imported automatically. Existing catalogue entries are preserved. A verified offer ID grants that student up to 15 minutes of access. Disconnecting clears access. A new check replaces the previous grant.
+4. Verify with two student accounts that a restricted role is absent from the other account, including detail pages and chat. Verify that restricted model results have only ID and fit. External jobs remain Morocco-only. With the flag off, the direct 42 Companies link remains available.
