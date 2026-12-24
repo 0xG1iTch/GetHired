@@ -59,3 +59,9 @@ export function periodText({ startedOn: from, endedOn: to, currentlyWorking, yea
   if (!to) return currentlyWorking ? `${monthYear(from)} to now` : monthYear(from);
   return from === to ? monthYear(from) : `${monthYear(from, from.slice(0, 4) !== to.slice(0, 4))} to ${monthYear(to)}`;
 }
+
+/** The rows of public.work_history: the number of students, then the years and types at least 3 of them share (UX-98). */
+export function historyOf(data: unknown) {
+  const rows = (data ?? []) as { part: string; what: string; people: number | null }[], of = (part: string) => rows.filter((row) => row.part === part);
+  return { people: of("all")[0]?.people ?? null, years: of("year").map((row) => row.what), types: of("type").map((row) => row.what) };
+}

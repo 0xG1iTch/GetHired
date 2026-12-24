@@ -57,6 +57,12 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 - "Close the ALTEN Java offer, it's gone."
 - "Add GITEX Africa, 26 to 28 April in Marrakech", with its link.
 - "Show a notice: demo at 14:00."
+- "Daily."
+- "What do students use most? What should we improve?"
+- "Read the new feedback."
+- "Find stories about SQLI."
+- "My friend interned at ALTEN and agreed to share it: ..."
+- "Turn the demo off."
 - "Turn the AI off."
 - "Undo the last change."
 
@@ -66,18 +72,22 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 |---|---|
 | `overview` | What is new in the tools and rules, counts, what waits, the last automatic check, switches, AI use today |
 | `insights` | Numbers for charts (offers by type, field, city, company and week, skills asked), what is closing, old or incomplete, and next steps. Nothing about students |
+| `usage` | What students open, search, press and prefer, where at least 3 of them worked, with signals for what to improve. Counts, never who |
+| `feedback`, `answer_feedback` | What students wrote about the app and what they reported, without who. Then an answer its author reads |
 | `cleanup` | Offers and events that may be out of date, and pairs that look the same, each with its link. The assistant opens the link, then closes or corrects |
 | `incomplete_companies` | Listed companies and what each one is missing, the ones with live offers first |
-| `check_company` | Says if we have a company: known, known under another name, the same website or LinkedIn page, close names, refused earlier, or new. With what is missing and the next step |
+| `story_gaps` | Companies that are hiring and have no story students can read |
+| `check_company` | Says if we have a company: known, known under another name, the same website or LinkedIn page, close names, refused earlier, or new. With what is missing, how many stories it has and the next step |
 | `find`, `get` | Finds offers, events and companies, and reads every fact of one |
 | `read_text` | Reads a pasted post with our own rules: what it is, its facts, what is missing |
 | `add_offer`, `add_event`, `add_company` | Publishes one. A new company is added with its offer, by name only. One that looks like a company we have is refused until you say it is another one |
+| `add_story` | Publishes a story the team collected, with its origin. See "Collected stories" |
 | `change` | Changes the facts of one, also the company of an offer, and the logo, the LinkedIn page and the other names of a company |
 | `close`, `reopen` | Hides an offer or an event, or all offers of a company, and shows them again |
 | `review_queue`, `review` | What students sent, with what each item lacks and may double, then publish or refuse with a reason |
 | `skip_openings` | Takes openings off the "found automatically, not sure" list, and out of later checks |
 | `check_offers_now` | Runs the automatic check at once |
-| `set_switch` | Turns the AI or the automatic check on or off, and sets a line of text every student sees |
+| `set_switch` | Turns the AI or the automatic check on or off, and sets a line of text every student sees. `demo` hides or shows everything marked Demo: the made-up companies, offers, students, stories and questions |
 | `history`, `undo` | The log of changes, and puts back what was there |
 
 ## Add a pasted job
@@ -103,6 +113,58 @@ The check compares names and addresses only. It opens no page and uses no AI, so
 
 **Hiring contacts:** only the company's own channels: careers page, shared hiring address, LinkedIn page. A recruiter's name, profile or address is never saved, and the server refuses a personal address or profile link. The assistant may give you a LinkedIn search link in the chat.
 
+## Every day
+
+Say "daily". The assistant checks employers' sites, reads the review queue, looks for old posts, and takes three incomplete companies and three without a story. You get one table and give one yes.
+
+| When | Say |
+|---|---|
+| Each morning | "Daily" |
+| You want new jobs now | "Check for new jobs" |
+| Somebody names a company | "Research SQLI" |
+| A page is empty | "Find stories about SQLI" |
+| A friend told you how it went | "Add a friend's story: ..." |
+| Once a week | "What do students do and want?", then "Clean up" |
+
+When something is missing, the assistant says it and goes on:
+
+| Case | What it does |
+|---|---|
+| We don't have the company | Searches its official pages, then adds the company before the offer or the story |
+| No official page opens | Adds only what it could confirm, or the name alone with its offer |
+| Two companies share the name | Shows both, and you choose |
+| A fact is on no page | Asks you once, then leaves it empty |
+| No story found online | Says so and adds nothing |
+| An employer's site doesn't answer | Tells you, and closes no offer because of it |
+
+## What students do and say
+
+**Usage.** The app adds 1 to a counter when a page opens, a search runs, or one of nine buttons is used. No account, address or device is saved, so nobody can find out who did it.
+
+- Reviewers' own visits are left out. To see the counters move, use an account that isn't a reviewer.
+- A person who comes on 3 days counts 3 times.
+- Companies, offers, searches and filters show only from 3 people.
+- A search is saved as the skills, roles, cities and companies we know. Everything else is "other", because it may hold a name.
+- `signals` are rules, each with its number: a skill people search that few offers ask for, an opened company without a story, a page nobody opens. They say what happened, and predict nothing.
+- A browser that asks sites not to track it sends nothing.
+
+**Feedback.** Students write under **Send feedback**, up to 5 a day. `feedback` shows the text without its author, and `answer_feedback` says planned, done or declined with a short answer they read on the same page.
+
+**Reports.** `feedback` also lists which stories, questions and answers were reported and why. They are hidden from students already. Read and decide them on the Review page: students' own words don't come through the connector.
+
+## Collected stories
+
+Students see a **Team story** label on them, on Student stories, on the company page and on its offers. They are in no count, no ranking and no AI answer.
+
+| Origin | Needs | Students read |
+|---|---|---|
+| `friend` | The person said yes to showing it without their name (`agreed: true`). The day is saved, never who it is | "A friend told our team, and agreed to share it" |
+| `online` | The link of a page its author published, open to anyone | "Its author published it online", with the link |
+
+The server refuses a chat or group link, a person's profile, an email address, a phone number, a page we already have, and a story that says nothing. It can't recognise a name in a sentence: read the preview. To take one down, `close` it: every student stops seeing it at once.
+
+A student can also tell their own story, or a friend's, on the site. A reviewer reads that one first, on the Review page.
+
 ## Review what's waiting
 
 Ask: "Review what is waiting." The assistant changes nothing before you say yes to its table.
@@ -126,6 +188,12 @@ Some assistants show these as a menu. In Claude Code they are commands, such as 
 
 | Name | Does |
 |---|---|
+| `daily` | The round of the day, as one table |
+| `students` | What students do and say as charts, then the three best improvements with the number behind each |
+| `check-jobs` | Employers' sites now, then new jobs on the web |
+| `research-company` | What we have about one company, what is missing, and what the web says, with a link next to each fact |
+| `find-stories` | Stories people published about companies that are hiring and have none |
+| `add-story` | A friend's story: asks for their yes first, then for what is missing |
 | `add-job` | A pasted job: its company first, then the offer |
 | `review` | Everything in the review queue, as one table with a proposal for each item |
 | `clean-up` | Old offers, finished events and look-alikes: keep, correct or close |

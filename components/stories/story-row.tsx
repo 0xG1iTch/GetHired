@@ -5,7 +5,7 @@ import { logoOf } from "@/lib/logos";
 import "./stories.css";
 
 /** One story on one row: who, what for, and the one fact that helps someone choose. The story itself opens in place. */
-export function StoryRow({ id, company, companyId, about, fact, children }: { id: string; company: string; companyId: string | null; about: string; fact?: [label: string, text: string]; children: React.ReactNode }) {
+export function StoryRow({ id, company, companyId, about, fact, children }: { id: string; company: string; companyId: string | null; about: React.ReactNode; fact?: [label: string, text: string]; children: React.ReactNode }) {
   return <li><details id={id} className="story-row">
     <summary><CompanyLogo name={company} logo={companyId && logoOf(companyId)} />
       <span><h3>{company}</h3><span>{about}</span>{fact && <span className="story-fact"><small>{fact[0]}</small> {fact[1]}</span>}</span></summary>

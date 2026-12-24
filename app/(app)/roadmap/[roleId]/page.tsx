@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { PageTabs } from "@/components/shell/page-tabs";
 import { BackLink } from "@/components/shell/trail";
 import { Button } from "@/components/ui/button";
+import { DemoMark } from "@/components/ui/marks";
 import { whyNext } from "@/lib/career";
 import { fitText } from "@/lib/fit";
 import { jobNames } from "@/lib/job-names";
@@ -52,7 +53,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
     {aliases.length > 0 && <p className="mb-5">Offers also hide it behind {aliases.map((one, i) => <span key={one.id}>{i > 0 && (i === aliases.length - 1 ? " and " : ", ")}<Link href={`/roadmap?name=${one.id}#names`} className={`inline-block min-h-6 ${link}`}>{one.name}</Link></span>)}.</p>}
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
       {mine ? <p className="font-semibold">This is your career path.</p>
-        : <form action={choosePathAction}><input type="hidden" name="pathId" value={role.id} /><Button type="submit" className="h-11 px-5">Make this my path</Button></form>}
+        : <form action={choosePathAction} data-use="path"><input type="hidden" name="pathId" value={role.id} /><Button type="submit" className="h-11 px-5">Make this my path</Button></form>}
       <AskAgent className="min-h-11 underline underline-offset-4" question={askAbout(role.title)}>Ask the agent about it</AskAgent>
     </div>
     <PageTabs label={role.title} tabs={[
@@ -94,7 +95,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
         {!offers ? <p className="mt-3">We could not load the offers. <Link href="/opportunities" className={link}>Open Live offers</Link></p>
           : !offers.length ? <Note title={`No ${choice.preferences.engagement} for it right now`} href="/opportunities" action="See all live offers">We add an offer when the employer publishes one we can check. You can also add one you found.</Note>
           : <ul className="mt-3 grid gap-4">{offers.slice(0, 6).map((match) => <li key={match.job.id}><Link href={`/opportunities/${encodeURIComponent(match.job.id)}`} className={`text-lg ${link}`}>{match.job.title}</Link>
-            <p className="text-sm text-muted-foreground">{match.job.isFictional && "Fictional demo · "}{match.job.city ?? "Morocco"} · {fitText(match)}</p></li>)}</ul>}
+            <p className="text-sm text-muted-foreground">{match.job.isFictional && <DemoMark />}{match.job.city ?? "Morocco"} · {fitText(match)}</p></li>)}</ul>}
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="market">
         <h2 id="market" className="text-2xl font-semibold">What employers ask for now</h2>

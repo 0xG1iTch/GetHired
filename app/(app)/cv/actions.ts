@@ -19,6 +19,6 @@ export const saveCvAction = async (input: unknown) => change((viewer) => saveCv(
 /** A new file: its text, then its jobs. Correcting a line later never brings back a job the student removed. */
 export const addCvAction = async (input: unknown) => change(async (viewer) => { await saveCv(viewer, input); await addCvJobs(viewer); });
 export const addCvJobAction = async (_: unknown, form: FormData) => change((viewer) => addCvJobs(viewer, Number(form.get("at")), Field.safeParse(form.get("field")).data ?? null));
-/** One tap for all of them, and still its own choice: it shares no name and no story (PROD-02, UX-24). */
-export const countCvJobsAction = async (_: unknown, form: FormData) => change(async (viewer) => { for (const experienceId of form.getAll("experienceId")) await changeCareer(viewer, { action: "consent", experienceId, enabled: true, what: "count" }); revalidatePath("/companies", "layout"); revalidatePath("/opportunities", "layout"); });
+/** One tap for all of them, on or off, and still its own choice: it shares no name and no story (PROD-02, UX-24, UX-98). */
+export const countCvJobsAction = async (_: unknown, form: FormData) => change(async (viewer) => { for (const experienceId of form.getAll("experienceId")) await changeCareer(viewer, { action: "consent", experienceId, enabled: form.get("enabled") !== "false", what: "all" }); revalidatePath("/companies", "layout"); revalidatePath("/opportunities", "layout"); });
 export const deleteCvAction = async () => change(deleteCv);

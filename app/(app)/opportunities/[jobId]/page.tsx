@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { PageContext } from "@/components/chat/page-context";
 import { CompanyLogo } from "@/components/companies/logo";
 import { PeopleToAsk } from "@/components/companies/ask-students";
+import { DemoMark } from "@/components/ui/marks";
 import { People1337 } from "@/components/companies/people";
 import { OfferStatus, RefuseOffer } from "@/components/offers/offer-status";
 import { AskEmployer } from "@/components/opportunities/ask-employer";
@@ -18,6 +19,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { PageTabs } from "@/components/shell/page-tabs";
 import { BackLink } from "@/components/shell/trail";
 import { storyAuthors } from "@/services/stories";
+import { collectedStories } from "@/services/collected";
 import { OthersEncountered } from "@/components/stories/others-encountered";
 import { AppError, type Job } from "@/lib/contracts";
 import { day } from "@/lib/day";
@@ -42,6 +44,7 @@ import { getPreferences } from "@/services/preferences";
 import { prepareRole } from "@/services/preparation";
 import { careerPaths } from "@/services/paths";
 import { improvements, roleProof } from "@/services/ranking";
+import { demoAt } from "@/services/demo";
 import { companyPeople } from "@/services/questions";
 import { requireViewer } from "../../viewer";
 
@@ -71,8 +74,10 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   let match;
   try { match = await matching.explainMatch(viewer, jobId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
   const { job } = match;
-  const [rows, projects, policies, [company], { stories, practice, unavailable }, career, choice, submissions, people] = await Promise.all([evidence.listEvidence(viewer), identity.listProjects(viewer),
-    sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer), job.isFictional ? [] : companyPeople(viewer, job.companyId).catch(() => [])]);
+  const [rows, projects, policies, [company], { stories: published, practice, unavailable }, career, choice, submissions, realPeople, demo] = await Promise.all([evidence.listEvidence(viewer), identity.listProjects(viewer),
+    sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer), job.isFictional ? [] : companyPeople(viewer, job.companyId).catch(() => []), job.isFictional ? demoAt(viewer, job.companyId) : null]);
+  const collected = await collectedStories(viewer, job.companyId).catch(() => []);
+  const stories = [...published, ...(demo?.stories ?? [])], people = demo?.people ?? realPeople;
   const mine = submissions.get(jobId), path = roleById(choice.pathId);
   const entry = career.applications.find((a) => a.jobId === jobId);
   const source = policies.find((p) => p.id === job.sourceId)?.attribution ?? job.sourceId;
@@ -88,7 +93,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   const means = titleMeans(job.title);
   const companyHref = `/companies/${encodeURIComponent(job.companyId)}`;
   const link = "text-primary underline underline-offset-4", email = emailRoute(job.applyUrl), told = job.isFictional ? 0 : formStoriesAt(job.companyId).length;
-  const authors = await storyAuthors(viewer, stories.map((s) => s.id));
+  const authors = new Map([...await storyAuthors(viewer, published.map((s) => s.id)), ...(demo?.authors ?? [])]);
 
   const fit = <>
     <section className="rounded-lg border p-5" aria-labelledby="fit">
@@ -129,7 +134,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {email ? <ApplyGuide educationText={job.educationText} to={email.address} subject={email.subject} title={job.title} company={company?.name ?? null} internship={job.engagement === "internship"}
         proof={[...proof.skills, ...proof.tasks].flatMap((p) => p.projects ? [{ skills: skillLabel(p.skill), projects: p.projects.slice(0, 2).join(", ") }] : []).slice(0, 4)} />
         : <><p className="mb-4 text-muted-foreground">Then write to someone who works there. A message is ready for you.</p>
-          <div className="flex flex-wrap gap-3"><Button asChild className="h-11 px-5"><a href={job.applyUrl} rel="noreferrer" target="_blank">Open original offer <ExternalLink size={16} aria-hidden="true" /></a></Button>
+          <div className="flex flex-wrap gap-3"><Button asChild className="h-11 px-5"><a href={job.applyUrl} rel="noreferrer" target="_blank" data-use="apply">Open original offer <ExternalLink size={16} aria-hidden="true" /></a></Button>
             <Button asChild variant="outline" className="h-11 px-5"><Link href={`${companyHref}#write`}>Write to {company?.name ?? "the company"}</Link></Button></div></>}</div></li>
     <li id="application"><b aria-hidden="true">3</b><div><h2>Track it</h2>{tracking}</div></li>
   </ol>;
@@ -147,7 +152,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <AskAgent className="min-h-11 underline underline-offset-4" question={role ? askAbout(role.title) : "What should I do next?"}>Ask the agent</AskAgent></div>
       {role && <p className="mt-2 text-muted-foreground">This is {aRole(role.title)} role. {role.about} <Link href={`/roadmap/${role.id}`} className={link}>See how close you are to it</Link></p>}
     </section>
-    <OthersEncountered companyId={job.companyId} stories={unavailable ? null : stories} authors={authors} isFictional={job.isFictional} />
+    <OthersEncountered companyId={job.companyId} stories={unavailable ? null : stories} collected={collected} authors={authors} isFictional={job.isFictional} />
   </>;
   const about = company && <>
     {!job.isFictional && <section className="boxed rounded-lg border p-5">
@@ -157,10 +162,10 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       <Link href={companyHref} className={`mt-3 inline-block min-h-6 ${link}`}>Open its page</Link>
     </section>}
     <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" writeHref={`${companyHref}#write`} tellHref={`/stories/new?company=${encodeURIComponent(job.companyId)}`} linkedin={company.linkedin} role={path && { title: path.title, names: path.names }} />
-    {!job.isFictional && <section className="rounded-lg border p-5" aria-labelledby="ask">
-      <h2 id="ask" className="text-xl font-semibold">Ask a student who worked here</h2>
+    {(!job.isFictional || demo) && <section className="rounded-lg border p-5" aria-labelledby="ask">
+      <h2 id="ask" className="text-xl font-semibold">Ask a student who worked here {demo && <DemoMark />}</h2>
       {people.length > 0 && <PeopleToAsk people={people} company={company.name} />}
-      <Link href={`${companyHref}#questions`} className={`mt-2 inline-flex min-h-11 items-center ${link}`}>{people.length ? "Or read" : "Read"} and ask questions on its page</Link>
+      <Link href={`${companyHref}#questions`} className={`mt-2 inline-flex min-h-11 items-center ${link}`}>{people.length ? "Or read" : "Read"} {demo ? "the questions" : "and ask questions"} on its page</Link>
     </section>}
   </>;
 
@@ -168,7 +173,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     <BackLink href={backHref} label={backHref === "/agent" ? "Career agent" : "Live offers"} />
     <PageContext selected={{ kind: "job", id: jobId }} visibleJobIds={[]} label={`${job.title}${company ? ` at ${company.name}` : ""}`} />
     {company && <p className="mt-3 flex items-center gap-3"><CompanyLogo name={company.name} logo={company.logo} /><Link href={companyHref} className={`inline-block min-h-6 ${link}`}>{company.name}</Link></p>}
-    <PageHeader title={job.title}>{job.isFictional ? "A fictional demo listing. There is nothing to apply to." : undefined}</PageHeader>
+    <PageHeader title={job.title}>{job.isFictional ? <><DemoMark />This offer and its company are made up. There is nothing to apply to.</> : undefined}</PageHeader>
     {means.name && <p className="title-means"><b>In plain words: {means.roles.map((one) => one.title).join(" + ")}.</b> {means.name.says} <Link href={`/roadmap?name=${means.name.id}#names`} className={link}>See what to learn for it</Link></p>}
     {offer && Object.hasOwn(offerMessages, offer) && <p role="status" className="mb-4">{offerMessages[offer]}</p>}
     {mine && <div className="mb-6"><OfferStatus jobId={jobId} submission={mine} /></div>}

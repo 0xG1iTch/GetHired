@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {usePathname, useRouter} from "next/navigation";
 import { useState } from "react";
-import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Settings,ShieldCheck,MessagesSquare,CircleUser,CalendarDays,FileText,Plug,LockKeyhole,SlidersHorizontal} from "lucide-react";
+import {Terminal,BriefcaseBusiness,Building2, ChartNoAxesColumn,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Settings,ShieldCheck,MessagesSquare,CircleUser,CalendarDays,FileText,Plug,LockKeyhole,SlidersHorizontal,MessageSquareHeart} from "lucide-react";
 import { SheetClose } from "@/components/ui/sheet";
 
 export const sections = [
@@ -11,10 +11,12 @@ export const sections = [
   ["/applications","Applications",PanelsTopLeft],
   ["/cv","My CV",FileText],
   ["/opportunities","Live offers",BriefcaseBusiness],
+  ["/market","Job market",ChartNoAxesColumn],
   ["/companies","Companies",Building2],
   ["/stories","Student stories",MessagesSquare],
   ["/events","Events",CalendarDays],
   ["/review","Review",ShieldCheck],
+  ["/feedback","Send feedback",MessageSquareHeart],
   ["/settings","Settings",Settings],
 ] as const;
 
@@ -32,13 +34,13 @@ export function findPages(query: string, reviewer: boolean) {
   const term = query.toLowerCase().trim();
   return [
     ...sections.filter(([url]) => url !== "/settings" && (reviewer || url !== "/review"))
-      .map(([url,label,Icon]) => [url, label, Icon, url === "/roadmap" ? "career paths map action plan roles goal practise skills next" : url === "/cv" ? "resume ats score tailor messages outreach" : undefined] as const),
+      .map(([url,label,Icon]) => [url, label, Icon, url === "/roadmap" ? "career paths map action plan roles goal practise skills next" : url === "/cv" ? "resume ats score tailor messages outreach" : url === "/feedback" ? "idea problem bug report contact help" : undefined] as const),
     ...settingsSections.map(([url,label,Icon,keywords]) => [url, url === "/settings" ? "Settings · General" : label, Icon, keywords] as const),
   ].filter(([,label,,keywords]) => (label + " " + (keywords ?? "")).toLowerCase().includes(term));
 }
 
 // Pages the browser may keep for 30 seconds: they load when you point at the link, so the click opens them at once.
-const quick = new Set<string>(["/roadmap","/applications","/opportunities","/companies","/events",...settingsSections.map(([url]) => url)]);
+const quick = new Set<string>(["/roadmap","/applications","/opportunities","/market","/companies","/events",...settingsSections.map(([url]) => url)]);
 function QuickLink({ href, ...props }: React.ComponentProps<typeof Link> & { href: string }) {
   const [soon, setSoon] = useState(false);
   const load = () => setSoon(quick.has(href)), forget = () => setSoon(false);
@@ -66,7 +68,7 @@ export function Navigation({mobile,reviewer,waiting}:{mobile?:boolean;reviewer:b
   return <nav aria-label="Sections" className="rail-nav flex flex-1 flex-col">{sections.map(([url,label,Icon])=>{
     if(url==="/review"&&!reviewer)return null;
     const link=<QuickLink href={url} aria-current={path===url||path.startsWith(url+"/")?"page":undefined}><Icon size={17}/>{label}{url==="/review"&&waiting>0&&<span className="nav-count">{waiting}<span className="sr-only"> waiting</span></span>}</QuickLink>;
-    return <div key={url} className={url==="/settings"?"mt-auto pt-8":undefined}>{groups[url]&&<div className="micro">{groups[url]}</div>}
+    return <div key={url} className={url==="/feedback"?"mt-auto pt-8":undefined}>{groups[url]&&<div className="micro">{groups[url]}</div>}
       {mobile?<SheetClose asChild>{link}</SheetClose>:link}</div>;
   })}</nav>;
 }

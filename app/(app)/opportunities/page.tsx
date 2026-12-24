@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, Search } from "lucide-react";
+import { ExternalLink, Search, MapPin } from "lucide-react";
 import { CompanyLogo } from "@/components/companies/logo";
 import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { PageHeader } from "@/components/shell/page-header";
@@ -26,7 +26,9 @@ import { provisional } from "@/lib/fit";
 import { emailRoute } from "@/lib/apply";
 import { byStudent, OWN_SOURCE } from "@/lib/offers";
 import { lastCheck } from "@/services/offer-check";
+import { readSettings } from "@/services/settings";
 import { Button } from "@/components/ui/button";
+import { DemoMark } from "@/components/ui/marks";
 import { requireViewer } from "../viewer";
 export const metadata: Metadata = { title: "Live offers" };
 // Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
@@ -49,7 +51,8 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour:
 
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<{ sort?: string; scope?: string; offer?: string; q?: string | string[]; show?: string }> }) {
   const viewer = await requireViewer(); const params = await searchParams;
-  const scope = params.scope === "42" || params.scope === "demo" || params.scope === "mine" ? params.scope : "live";
+  const settings = await readSettings(viewer), asked = params.scope === "demo" && !settings.demo ? "live" : params.scope; // an old link to the demo list, switched off
+  const scope = asked === "42" || asked === "demo" || asked === "mine" ? asked : "live";
   const sort = params.sort === "fit" ? "fit" : "history";
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const [check, rows, all, sources, submissions] = await Promise.all([scope === "live" ? lastCheck(viewer).catch(() => null) : null, evidence.listEvidence(viewer), matching.findOpenings(viewer, { scope: scope === "42" ? "42" : "morocco", sortByFitOnly: sort === "fit" }), sourcePolicies(viewer), mySubmissions(viewer)]);
@@ -61,9 +64,9 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const returnTo = `/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), ...(visible > PAGE && { show: String(visible) }) })}`;
   const text = lists[scope], kind = scope === "live" ? preferences.engagement : "offer";
   const confirmed = rows.some(r => r.status === "confirmed");
-  return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <Button asChild variant="outline" className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button>}>{text.about}</PageHeader>
+  return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <div className="flex flex-wrap gap-2">{scope === "live" && <Button asChild className="h-11 px-5"><Link href="/opportunities/map"><MapPin size={17} aria-hidden="true" />See the map</Link></Button>}<Button asChild variant="outline" className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button></div>}>{text.about}</PageHeader>
     <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} label={`${matches.length} ${matches.length === 1 ? "offer" : "offers"} on this page`} />
-    <nav aria-label="Lists" className="tabs">{(["live", "mine", "demo", "42"] as const).map(key =>
+    <nav aria-label="Lists" className="tabs">{(["live", "mine", "demo", "42"] as const).filter(key => key !== "demo" || settings.demo).map(key =>
       <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}>{lists[key].label}<Pending /></Link>)}</nav>
     {params.offer === "deleted" && <p role="status" className="mt-4">Offer deleted.</p>}{params.offer === "gone" && <p role="alert" className="mt-4">That offer changed in the meantime, so nothing was done.</p>}
     <FilterForm action="/opportunities" values={{ q, sort }} className="offer-search">
@@ -91,8 +94,8 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <div className="job-main">
         <h2><Link className="underline decoration-1 underline-offset-4" href={`/opportunities/${encodeURIComponent(m.job.id)}?back=${encodeURIComponent(`${returnTo}#${m.job.id}`)}`}>{m.job.title}</Link></h2>
         {name && name.id !== "software-engineer" && <p className="text-sm">In plain words: <b className="font-semibold">{name.mix.map((id) => roleById(id)!.title).join(" + ")}</b></p>}
-        <p className="job-meta">{at?.name} · {m.job.city??"Morocco, city not given"}</p>
-        <p className="job-meta"><span className="capitalize">{m.job.engagement}</span>{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}${!byStudent(m.job.sourceId) && old(m.job.postedOn) ? `, still listed on ${day(m.job.lastCheckedAt)}` : ""}`}</p>
+        <p className="job-meta">{m.job.isFictional && <DemoMark />}{at?.name} · {m.job.city??"Morocco, city not given"}</p>
+        <p className="job-meta"><span className="capitalize">{m.job.engagement}</span>{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional ? "" : ` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}${!byStudent(m.job.sourceId) && old(m.job.postedOn) ? `, still listed on ${day(m.job.lastCheckedAt)}` : ""}`}</p>
         {scope === "mine" && <p className="font-medium">{{ private: "Only you see it", waiting: "Waiting for a reviewer", refused: "Not shared", published: "Shared with 1337 students" }[submissions.get(m.job.id)?.status ?? "private"]}</p>}
         <ProofSummary {...roleProof(m.job, rows, [])} bonus={m.job.preferredSkills}/>
         {m.placement.visible && <PlacementLine match={m}/>}
@@ -100,7 +103,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <div className="job-fit">{confirmed && <small>No. {i+1}</small>}{confirmed ? <FitNumber match={m}/> : <small>Not compared yet</small>}</div>
       <div className="job-actions">
         {!m.job.isFictional && (emailRoute(m.job.applyUrl) ? <Link href={`/opportunities/${encodeURIComponent(m.job.id)}#apply`}>Apply by email</Link>
-          : <a href={m.job.applyUrl} target="_blank" rel="noreferrer">Open original offer <ExternalLink size={14} className="ml-1 inline" aria-hidden="true" /></a>)}
+          : <a href={m.job.applyUrl} target="_blank" rel="noreferrer" data-use="apply">Open original offer <ExternalLink size={14} className="ml-1 inline" aria-hidden="true" /></a>)}
         <details><summary>What makes this score</summary><FitBreakdown match={m}/>
           {!m.placement.visible && <><PlacementLine match={m}/><p className="text-muted-foreground">We show how many 1337 students worked somewhere only from 3 students.</p></>}
           <p className="text-muted-foreground">{sources.find(s=>s.id===m.job.sourceId)?.attribution??m.job.sourceId} · Last checked {day(m.job.lastCheckedAt)}</p>

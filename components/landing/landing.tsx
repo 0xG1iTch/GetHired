@@ -10,6 +10,7 @@ import {Intro} from "./intro";
 
 import {people,type Person} from "./people";
 import {SearchStory} from "./search-story";
+import {Night} from "./night";
 import {Tour} from "./tour";
 import "./story.css";
 
@@ -22,7 +23,7 @@ const questions=[
   ["Who can see my experience?","Only you, until you decide. You can be counted without your name, or share a story after a review. You can take back either choice."],
 ];
 const parts=[
-  ["Live offers","Internships and jobs from employers' own sites, with the day we last checked them."],
+  ["Live offers and job market","Internships and jobs from employers' own sites, as a list or on a map, and the skills they ask for most."],
   ["Career roadmap","What to learn next, with projects that show it and coding tests to practise."],
   ["My CV","Checked section by section, then adapted to a role, an offer or a company."],
   ["Companies and stories","Who hires, what they ask, and what 1337 people lived there."],
@@ -78,17 +79,18 @@ export function Landing(){
         <div className="hero-foot micro"><a href="#how"><ArrowDown size={16}/> Find your story</a><span>Fig. 01 <i/> From campus to career</span></div>
       </section>
       <SearchStory who={person} choose={choose}/>
+      <Night/>
       <section id="agent" className="block-section"><div className="wrap">
-        <div className="micro section-id">02 / Career agent</div><h2>Not sure?<br/>Ask it<span>.</span></h2>
+        <div className="micro section-id">03 / Career agent</div><h2>Not sure?<br/>Ask it<span>.</span></h2>
         <p className="demo-note">The agent knows the offer and the skills you confirmed. Try a question.</p><Example person={person}/>
       </div></section>
       <section id="inside" className="block-section"><div className="wrap">
-        <div className="micro section-id">03 / What&apos;s inside</div><h2>All in one place</h2>
+        <div className="micro section-id">04 / What&apos;s inside</div><h2>All in one place</h2>
         <dl className="parts">{parts.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl>
         <p className="promise"><strong>Private until you say so.</strong> Your CV, goals and applications are yours. You can download or delete them at any time.</p>
       </div></section>
       <section id="faq" className="block-section"><div className="wrap faq-flex">
-        <div><div className="micro section-id">04 / FAQ</div><h2>Common questions</h2></div>
+        <div><div className="micro section-id">05 / FAQ</div><h2>Common questions</h2></div>
         <div>{questions.map(([title,answer])=><details key={title}><summary>{title}<Plus size={20}/></summary><p>{answer}</p></details>)}</div>
       </div></section>
     </main>

@@ -30,9 +30,9 @@ export function MessageMaker({ facts, offers = [], written = [], to = "", first 
     <label>Message<textarea value={text.body} rows={Math.min(18, text.body.split("\n").length + 3)} maxLength={3000} onChange={(e) => { setEdited({ ...text, body: e.target.value }); setCopied(""); }} /></label>
     <p role="status" data-ready={!blanks.length || undefined}>{blanks.length ? <>Only you know this, fill it in: <b>{blanks.join(", ")}</b></> : <><Check size={16} aria-hidden="true" />Nothing left to fill in. Read it once, then send it.</>}</p>
     <div className="flex flex-wrap gap-3">
-      <Button type="button" className="h-11 px-5" onClick={() => navigator.clipboard.writeText(chosen.to === "company" ? `${text.subject}\n\n${text.body}` : text.body).then(() => setCopied("yes"), () => setCopied("no"))}>{copied === "yes" ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}{copied === "yes" ? "Copied" : "Copy"}</Button>
-      {chosen.to === "company" && <><Button asChild variant="outline" className="h-11 px-5"><a href={apps.gmail} target="_blank" rel="noreferrer"><Mail size={17} aria-hidden="true" />Gmail</a></Button>
-        <Button asChild variant="outline" className="h-11 px-5"><a href={apps.outlook} target="_blank" rel="noreferrer">Outlook</a></Button></>}
+      <Button type="button" data-use="message" className="h-11 px-5" onClick={() => navigator.clipboard.writeText(chosen.to === "company" ? `${text.subject}\n\n${text.body}` : text.body).then(() => setCopied("yes"), () => setCopied("no"))}>{copied === "yes" ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}{copied === "yes" ? "Copied" : "Copy"}</Button>
+      {chosen.to === "company" && <><Button asChild variant="outline" className="h-11 px-5"><a data-use="message" href={apps.gmail} target="_blank" rel="noreferrer"><Mail size={17} aria-hidden="true" />Gmail</a></Button>
+        <Button asChild variant="outline" className="h-11 px-5"><a data-use="message" href={apps.outlook} target="_blank" rel="noreferrer">Outlook</a></Button></>}
     </div>
     {copied === "no" && <p role="alert">Your browser blocked the copy. Select the message and copy it yourself.</p>}
   </div>;

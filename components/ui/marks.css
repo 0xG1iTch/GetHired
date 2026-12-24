@@ -1,0 +1,5 @@
+.mark{display:inline-flex;align-items:center;gap:4px;margin-inline-end:6px;padding:1px 8px 1px 6px;border-radius:999px;font-family:var(--font-body);font-size:12px;font-weight:570;line-height:1.6;letter-spacing:0;text-transform:none;white-space:nowrap;vertical-align:middle}
+.demo-mark{background:#e9e6fa;color:#4b3da6}
+.team-mark{background:#dcefe9;color:#1b5e4e}
+html[data-theme=night] .demo-mark{background:#2f2b4a;color:#c9c1ff}
+html[data-theme=night] .team-mark{background:#1d3a33;color:#a5e0ce}

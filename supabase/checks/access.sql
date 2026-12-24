@@ -215,6 +215,47 @@ end $$;
 reset role;
 delete from public.projects where name = 'Check' and source = 'manual';
 
+-- UX-98: how many worked there, when and as what. The number is "Count me"; when and what type is its own yes, in names only.
+create function pg_temp.worked() returns text[] language sql as $$ select array_agg(part || ':' || coalesce(what, people::text) order by part, what) from public.work_history('check-count') $$;
+do $$
+declare this_year text := extract(year from current_date);
+begin
+  update public.experiences set aggregate_consent = true, told_by = 'me', started_work = true, outcome = 'started', field = 'backend', year = this_year::int where company_id = 'check-count';
+  assert (select bool_and(not history_consent) from public.experiences), 'nobody is moved to the new yes';
+  assert pg_temp.worked() = array['all:3'], 'the number alone, A''s two contracts once';
+  update public.experiences set history_consent = true where company_id = 'check-count' and user_id <> '00000000-0000-4000-8000-00000000000c';
+  assert pg_temp.worked() = array['all:3'], '2 people show no year and no type';
+  update public.experiences set history_consent = true where company_id = 'check-count';
+  assert pg_temp.worked() = array['all:3', 'type:job', 'year:' || this_year], '3 share the year and the job, only 1 was an intern';
+  update public.experiences set field = 'frontend' where company_id = 'check-count' and user_id = '00000000-0000-4000-8000-00000000000c';
+  assert 'all:3' = any(pg_temp.worked()), 'no field shows, so nothing can be subtracted';
+  insert into public.experiences (user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome, aggregate_consent)
+    values ('00000000-0000-4000-8000-00000000000c', 'check-count', 'backend', 'job', 'Second', this_year::int, 'work', true, 'started', true);
+  assert 'all:3' = any(pg_temp.worked()), 'someone in two fields counts once and leaves no rest';
+  delete from public.experiences where company_id = 'check-count' and role_title = 'Second';
+  insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000d7', 'check-d7@example.com');
+  insert into public.provider_identities (user_id, provider, provider_user_id, login, status) values ('00000000-0000-4000-8000-0000000000d7', '42', 'check-d7', 'student-d7', 'connected');
+  insert into public.experiences (user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome, aggregate_consent)
+    values ('00000000-0000-4000-8000-0000000000d7', 'check-count', 'backend', 'job', 'Fourth', this_year::int, 'work', true, 'started', true);
+  assert pg_temp.shown() = 3 and not coalesce('all:4' = any(pg_temp.worked()), false), '4 in all minus 3 in backend would point at one person, so the total stays hidden';
+  delete from auth.users where id = '00000000-0000-4000-8000-0000000000d7';
+  update public.experiences set field = 'backend' where company_id = 'check-count';
+  update public.companies set is_fictional = true where id = 'check-count';
+  assert pg_temp.worked() is null, 'a fictional company shows none';
+  update public.companies set is_fictional = false where id = 'check-count';
+end $$;
+set local role authenticated;
+do $$ begin
+  assert 'all:3' = any(pg_temp.worked()), 'a student reads the number';
+  update public.experiences set aggregate_consent = false, history_consent = false where company_id = 'check-count';
+  assert pg_temp.worked() is null, 'one person leaves and all of it is gone';
+  begin
+    update public.experiences set history_consent = true, told_by = 'heard', started_work = false, outcome = 'pending' where company_id = 'check-count';
+    raise exception 'a second-hand story has no history';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+
 -- Y4: the whole life of a story (ARCH-57 to 62). A writes, B reads, C reviews.
 insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
   values ('00000000-0000-4000-8000-0000000000e4', '00000000-0000-4000-8000-00000000000c', 'check', 'backend', 'job', 'Check', 2026, 'application', false, 'pending');
@@ -887,6 +928,81 @@ do $$ begin
 end $$;
 reset role;
 
+-- UX-93: the demo switch hides every demo company, offer and story, and nothing real. A student keeps the name of a demo company in their own record.
+insert into public.companies (id, name, is_fictional, reviewed) values ('check-demo', 'Check Demo', true, true);
+insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
+  values ('00000000-0000-4000-8000-0000000002f7', '00000000-0000-4000-8000-000000000004', 'check-demo', 'backend', 'job', 'Check', 2026, 'application', false, 'pending');
+insert into public.stories (id, user_id, experience_id) values ('00000000-0000-4000-8000-0000000002f8', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-0000000002f7');
+insert into public.story_versions (story_id, revision, status, company_id, field, engagement, year, kind) values ('00000000-0000-4000-8000-0000000002f8', 1, 'approved', 'check-demo', 'backend', 'job', 2026, 'application');
+create function pg_temp.demo_seen(who text) returns text language plpgsql as $$ begin
+  perform pg_temp.act_as(who);
+  return concat_ws(',', (select 'company' from public.companies where id = 'check-demo'), (select 'offers' where exists (select from public.jobs where is_fictional)),
+    (select 'story' from public.story_versions where company_id = 'check-demo'), (select 'real' where exists (select from public.companies where not is_fictional) and exists (select from public.jobs where not is_fictional)));
+end $$;
+set local role authenticated;
+do $$ begin assert pg_temp.demo_seen('5') = 'company,offers,story,real', 'on by default'; end $$;
+reset role;
+insert into public.settings (name, value) values ('demo', 'off') on conflict (name) do update set value = 'off';
+set local role authenticated;
+do $$ begin
+  assert pg_temp.demo_seen('5') = 'real', 'off: only what is real';
+  assert pg_temp.demo_seen('4') = 'company,real', 'off: the author keeps the name of the company they wrote about, for their own list';
+  perform pg_temp.refused($q$update public.settings set value = 'on' where name = 'demo'$q$);
+end $$;
+reset role;
+update public.settings set value = 'on' where name = 'demo';
+set local role authenticated;
+do $$ begin assert pg_temp.demo_seen('5') = 'company,offers,story,real', 'on again: all of it is back'; end $$;
+reset role;
+
+-- UX-94: students read a published team story and never a hidden one, and nobody writes one from the app.
+insert into public.collected_stories (id, company_id, title, kind, source, url, agreed_on, advice, published) values
+  ('00000000-0000-4000-8000-0000000003a1', 'check-demo', 'Shown', 'work', 'online', 'https://example.com/shown', null, 'Text', true),
+  ('00000000-0000-4000-8000-0000000003a2', 'check-demo', 'Hidden', 'work', 'friend', null, '2026-12-24', 'Text', false);
+set local role authenticated;
+do $$ begin
+  assert (select array_agg(title) from public.collected_stories where company_id = 'check-demo') = '{Shown}', 'a hidden team story can be read';
+  begin update public.collected_stories set published = true; assert false, 'a student changed a team story'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+  begin insert into public.collected_stories (company_id, title, kind, source, advice) values ('check-demo', 'No yes', 'work', 'friend', 'Text'); assert false, 'a friend''s story without their yes was saved'; exception when check_violation then null; end;
+  begin insert into public.collected_stories (company_id, title, kind, source, advice) values ('check-demo', 'No link', 'work', 'online', 'Text'); assert false, 'an online story without its link was saved'; exception when check_violation then null; end;
+end $$;
+
+-- UX-95, UX-96: nobody reads or changes the counts from the app. A student sends feedback as themselves only, can't answer it, and reads only their own.
+insert into public.feedback (user_id, kind, body, status) values ('00000000-0000-4000-8000-000000000004', 'idea', 'Another student''s idea', 'planned');
+select public.count_use('[{"kind":"page","what":"check","first":true}]'), public.count_use('[{"kind":"page","what":"check","first":false}]');
+do $$ begin assert (select (times, people) = (2::bigint, 1::bigint) from public.usage_between(current_date - 1, current_date + 1) where what = 'check'), 'two uses by one browser'; end $$;
+insert into public.usage_counts (day, kind, what, times, people) select current_date - n, 'company', 'check-days', 1, 1 from generate_series(0, 2) n;
+do $$ begin
+  assert (select (people, most) = (3::bigint, 1::bigint) from public.usage_between(current_date - 2, current_date) where what = 'check-days'), 'one student on 3 days is one person at most';
+  assert (select students from public.students_using() where feature = 'cvs') = (select count(distinct user_id) from public.cvs), 'students per feature';
+  perform public.save_market_day('2020-01-01', '[{"kind":"skill","what":"old","offers":2}]'); perform public.save_market_day('2020-01-01', '[{"kind":"skill","what":"new","offers":3}]');
+  begin perform public.save_market_day('2020-01-01', '[{"kind":"made-up","what":"x","offers":1}]'); assert false, 'a kind we do not know was saved'; exception when check_violation then null; end;
+  assert (select array_agg(what) = '{new}' from public.market_days where day = '2020-01-01'), 'a save replaces the day, and a failed one keeps it';
+end $$;
+set local role authenticated;
+do $$ begin
+  perform pg_temp.act_as('5');
+  insert into public.feedback (kind, body) values ('problem', 'My own problem');
+  assert (select array_agg(body) from public.feedback) = array['My own problem'], 'a student reads only their own feedback';
+  perform pg_temp.refused($q$insert into public.feedback (kind, body, status) values ('idea', 'Answered by me', 'done')$q$);
+  perform pg_temp.refused($q$insert into public.feedback (user_id, kind, body) values ('00000000-0000-4000-8000-000000000004', 'idea', 'As somebody else')$q$);
+  perform pg_temp.refused($q$update public.feedback set status = 'done'$q$);
+  perform pg_temp.refused($q$select * from public.usage_counts$q$);
+  perform 1 from public.market_days; -- UX-99: every student reads it, only the daily check writes it
+  perform pg_temp.refused($q$insert into public.market_days values (current_date, 'skill', 'made-up', 9)$q$);
+  perform pg_temp.refused($q$delete from public.market_days$q$);
+  perform pg_temp.refused($q$select public.save_market_day(current_date, '[]')$q$);
+  perform pg_temp.refused($q$select * from public.students_using()$q$);
+  perform pg_temp.refused($q$select public.count_use('[]')$q$);
+  perform pg_temp.refused($q$select * from public.usage_between(current_date, current_date)$q$);
+  insert into public.feedback (kind, body) select 'idea', 'Number ' || n from generate_series(2, 5) n;
+  begin insert into public.feedback (kind, body) values ('idea', 'One too many'); assert false, 'a sixth feedback in a day was saved'; exception when sqlstate 'RL001' then null; end;
+end $$;
+reset role;
+
 -- Deleting an account takes everything with it.
 delete from auth.users where id = '00000000-0000-4000-8000-00000000000a';
 do $$ begin assert not exists (select from public.company_questions where user_id = '00000000-0000-4000-8000-00000000000a') and not exists (select from public.company_people('check-ask')), 'account deleted: no text, not listed'; end $$;
@@ -897,7 +1013,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
-    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings', 'company_questions', 'question_reports']) t;
+    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings', 'company_questions', 'question_reports', 'collected_stories', 'feedback', 'usage_counts', 'market_days']) t;
 select pg_temp.refused('select ' || call) from unnest(array[$q$public.company_people('check-ask')$q$, $q$public.company_board('check-ask')$q$, $q$public.missed_skills('check-ask')$q$, 'public.questions_to_review()',
   $q$public.send_question('check-ask', 'A signed-out question')$q$, $q$public.withdraw_question(gen_random_uuid())$q$, $q$public.report_question(gen_random_uuid(), 'x')$q$, 'public.review_question(gen_random_uuid(), true)']) call;
 select pg_temp.refused($q$select * from public.events_to_review()$q$);
@@ -908,6 +1024,7 @@ select pg_temp.refused($q$select public.review_offer('00000000-0000-4000-8000-00
 select pg_temp.refused($q$select public.take_ai_turn('question')$q$);
 select pg_temp.refused($q$select * from public.career_placements(array['check-count'], 'backend')$q$);
 select pg_temp.refused($q$select * from public.hired_skills('check-count')$q$);
+select pg_temp.refused($q$select * from public.work_history('check-count')$q$);
 select pg_temp.refused($q$select public.submit_story('00000000-0000-4000-8000-0000000000e2', '{}')$q$);
 select pg_temp.refused($q$select public.review_story('00000000-0000-4000-8000-0000000000f1', true)$q$);
 select pg_temp.refused($q$select * from public.companies_to_review()$q$);

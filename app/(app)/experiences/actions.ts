@@ -17,6 +17,6 @@ export async function deleteExperienceAction(form: FormData) {
 export async function setCountedAction(form: FormData) {
   const viewer = await identity.getViewer();
   if (!viewer) redirect("/sign-in");
-  await changeCareer(viewer, { action: "consent", experienceId: form.get("experienceId"), enabled: form.get("enabled") === "true", what: form.get("what") === "skills" ? "skills" : "count" });
+  await changeCareer(viewer, { action: "consent", experienceId: form.get("experienceId"), enabled: form.get("enabled") === "true", what: form.get("what") ?? "count" });
   revalidatePath("/settings/experiences"); revalidatePath("/companies"); revalidatePath("/opportunities", "layout");
 }

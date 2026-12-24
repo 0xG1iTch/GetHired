@@ -6,6 +6,7 @@ import { requireIdentitySession, databaseFailure } from "./identity/session";
 import { personalPractice } from "./practice";
 import { AppError, type CommunityService } from "@/lib/contracts";
 import type { ToldBy } from "@/lib/story";
+import { historyOf } from "@/lib/experience";
 
 // The published text of a story. Never add an owner or reviewer column (CON-05).
 export const storyColumns = "id,revision,company_id,field,engagement,year,kind,application_route,stages,themes,assessment_format,advice";
@@ -79,6 +80,14 @@ export const community: CommunityService = {
   },
   suggestPractice: async (viewer, jobId) => (await personalPractice(viewer, jobId)).practice,
 };
+
+/** How many 1337 students worked here, the years and types at least 3 of them share. Postgres hides every smaller group (ARCH-52, UX-98). */
+export async function workHistory(viewer: Viewer, companyId: string): Promise<ReturnType<typeof historyOf>> {
+  const { client } = await requireIdentitySession(viewer);
+  const { data, error } = await client.rpc("work_history", { company: companyId });
+  databaseFailure(error);
+  return historyOf(data);
+}
 
 /** Skills at least 3 consenting students hired here share, from the last 3 years. Postgres returns names only: no numbers, no people (ARCH-52, UX-75). */
 export async function hiredSkills(viewer: Viewer, companyId: string): Promise<string[]> {

@@ -22,7 +22,7 @@ Students can resume a draft and approve a mission. A degree in a listing never h
 
 ## What is real and what is a demo
 
-Sign-in, the 42 and GitHub connections, ranking, counting, stories and the AI are real. The offers in **Live offers** are real: an [automatic check](docs/job-sourcing.md#41-automatic-check-normative) reads employers' own job boards, and students can add more, each checked by a reviewer. One can still close without us knowing. Company facts come from the companies' own sites. We have no partnership with any of them, and their logos belong to them. **Everything in Demo listings is fictional**, and so are Atlas Labs, Cedar Tech and North Stack. The app labels them and never mixes them with live offers. Real companies show no numbers until students share.
+Sign-in, the 42 and GitHub connections, ranking, counting, stories and the AI are real. The offers in **Live offers** are real: an [automatic check](docs/job-sourcing.md#41-automatic-check-normative) reads employers' own job boards, and students can add more, each checked by a reviewer. One can still close without us knowing. Company facts come from the companies' own sites. We have no partnership with any of them, and their logos belong to them. **Everything with a "Demo" mark is fictional**, including the example companies, students, stories and questions,, and so are Atlas Labs, Cedar Tech and North Stack. The app labels them and never mixes them with live offers. Real companies show no numbers until students share.
 
 ## How it works
 

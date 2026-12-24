@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BookOpen, ExternalLink, Mail, Milestone, Sparkles } from "lucide-react";
+import { DemoMark } from "@/components/ui/marks";
 import { Identicon } from "@/components/ui/identicon";
 import paths from "@/fixtures/paths.json";
 import { placesText } from "@/lib/cities";
@@ -7,14 +8,14 @@ import type { StudentProfile } from "@/lib/public-profile";
 import { skillLabel } from "@/lib/skills";
 
 /** A student as other students see them. The preview in Settings and the page others open are this same card. */
-export function StudentCard({ profile: p, level: Title = "h1" }: { profile: StudentProfile; level?: "h1" | "h3" }) {
+export function StudentCard({ profile: p, level: Title = "h1", demo = false }: { profile: StudentProfile; demo?: boolean; level?: "h1" | "h3" }) {
   const links = [p.intra && ["42 profile", `https://profile.intra.42.fr/users/${p.login}`], p.linkedin && ["LinkedIn", p.linkedin], p.github && ["GitHub", `https://github.com/${p.github}`],
     p.website && [new URL(p.website).hostname.replace(/^www\./, ""), p.website]].filter((l): l is [string, string] => !!l);
   const path = paths.find((one) => one.id === p.path?.id)?.title;
   return <article className="student-card">
-    <header><Identicon name={p.login} className="size-14 shrink-0 rounded-md border bg-white" /><div className="min-w-0"><Title>{p.login}</Title><p>{p.about ?? "1337 student"}</p></div></header>
+    <header><Identicon name={p.login} className="size-14 shrink-0 rounded-md border bg-white" /><div className="min-w-0"><Title>{p.login}</Title><p>{demo && <DemoMark />}{p.about ?? "1337 student"}</p></div></header>
     <section><h2><Mail size={17} aria-hidden="true" />Contact</h2>
-      {links.length ? <ul className="student-links">{links.map(([name, href]) => <li key={href}><a href={href} target="_blank" rel="noreferrer">{name}<ExternalLink size={14} aria-hidden="true" /></a></li>)}</ul> : <p>This student shows no link.</p>}</section>
+      {links.length ? <ul className="student-links">{links.map(([name, href]) => <li key={href}><a href={href} target="_blank" rel="noreferrer">{name}<ExternalLink size={14} aria-hidden="true" /></a></li>)}</ul> : <p>{demo ? "This student is made up. Real ones show the links they chose here." : "This student shows no link."}</p>}</section>
     {p.path && <section><h2><Milestone size={17} aria-hidden="true" />Looking for</h2>
       <p><b>{p.path.engagement === "internship" ? "Internship" : "Job"}{path ? `, ${path}` : ""}</b></p><p>{placesText(p.path.cities)}{p.path.remote ? ", or remote" : ""}</p></section>}
     {p.skills && <section><h2><Sparkles size={17} aria-hidden="true" />Skills they confirmed</h2>{p.skills.length ? <p className="tags">{p.skills.map((s) => <span key={s}>{skillLabel(s)}</span>)}</p> : <p>None yet.</p>}</section>}

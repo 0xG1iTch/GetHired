@@ -37,6 +37,9 @@ try {
   const question = await add("company_questions", { user_id: a.id, company_id: "atlas-labs", body: "Private question, waiting" });
   await add("question_reports", { post_id: question.id, reporter_id: a.id, reason: "Private reason" });
   const event = await add("events", { title: "Private event", kind: "hackathon", url: `https://example.com/${run}`, place: "online" });
+  const collected = await add("collected_stories", { company_id: "atlas-labs", title: "Hidden team story", kind: "work", source: "online", url: `https://example.com/${run}`, advice: "Hidden" });
+  await add("feedback", { user_id: a.id, kind: "idea", body: "Private feedback" });
+  await add("usage_counts", { day: "2026-01-01", kind: "page", what: `test ${run}` });
   const day = new Date().toISOString().slice(0, 10);
   const own = { user_id: a.id };
   const records = { // table: [how to find A's row, a change B might try]
@@ -53,7 +56,7 @@ try {
     story_vectors: [{ version_id: version.id }, { model: "changed" }],
     company_questions: [{ id: question.id }, { status: "approved" }], question_reports: [{ post_id: question.id }, { reason: "changed" }],
     job_submissions: [own, { status: "published" }], company_submissions: [own, { status: "published" }],
-    events: [{ id: event.id }, { published: true }], event_submissions: [own, { status: "published" }], admin_changes: [own, { label: "changed" }],
+    events: [{ id: event.id }, { published: true }], collected_stories: [{ id: collected.id }, { published: true }], feedback: [own, { status: "done" }], usage_counts: [{ what: `test ${run}` }, { times: 9 }], event_submissions: [own, { status: "published" }], admin_changes: [own, { label: "changed" }],
     ai_usage: [own, { used: 0 }], intra_offer_access: [own, { valid_until: "2030-01-01" }],
   };
   await must(admin.from("profiles").upsert(own));
@@ -66,7 +69,7 @@ try {
   const spec = await (await fetch(`${url}/rest/v1/`, { headers: { apikey: secret } })).json();
   const tables = Object.keys(spec.definitions ?? {});
   check(tables.length > 0, "could not list the tables");
-  const shared = ["companies", "company_aliases", "sources", "ai_days", "offer_checks", "settings"]; // the catalogue, and what everyone may read but nobody may write: checked below
+  const shared = ["companies", "company_aliases", "sources", "ai_days", "offer_checks", "settings", "market_days"]; // the catalogue, and what everyone may read but nobody may write: checked below
   for (const table of tables) check(table in records || shared.includes(table), `${table} is not covered by this test`);
 
   // The tests below prove nothing if A's rows aren't there, or if A can't read their own.
@@ -103,6 +106,7 @@ try {
     for (const name of ["company_people", "company_board", "missed_skills"]) { const { data, error } = await db.rpc(name, { company: "atlas-labs" }); check(who === "signed out" ? error : !error && !data.length, `${who}: unexpected answer from ${name}`); }
     if (who === "signed out") check(Boolean((await db.rpc("career_placements", { company_ids: ["atlas-labs"], requested_field: "backend" })).error), "signed out reached the counts");
     if (who === "signed out") check(Boolean((await db.rpc("hired_skills", { company: "atlas-labs" })).error), "signed out reached the skills of hired students");
+    if (who === "signed out") check(Boolean((await db.rpc("work_history", { company: "atlas-labs" })).error), "signed out reached the work history");
   }
   for (const [table, [where]] of Object.entries(records)) // no change, no delete, and no copy written into A's account
     check(JSON.stringify(await must(admin.from(table).select().match(where))) === before[table], `${table}: A's record was changed`);
@@ -115,6 +119,8 @@ try {
   console.log(failures.length ? `FAILED\n- ${failures.join("\n- ")}` : `Passed: ${Object.keys(records).length} private tables, as the wrong student and signed out. ${tables.length} tables in the API, all covered.`);
 } finally {
   for (const id of users) await admin.auth.admin.deleteUser(id);
+  await admin.from("usage_counts").delete().eq("what", `test ${run}`);
+  await admin.from("collected_stories").delete().eq("url", `https://example.com/${run}`);
   await admin.from("events").delete().eq("url", `https://example.com/${run}`);
   await admin.from("jobs").delete().eq("source_id", source);
   await admin.from("sources").delete().eq("id", source);

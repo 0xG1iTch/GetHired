@@ -11,6 +11,7 @@ import addedByHand from "@/sources/employer-careers.json";
 import { boards, get, readBoard, readText, type Board, type Get, type Opening } from "@/sources/boards";
 import { canStoreJob } from "@/sources/policy";
 import { importClient } from "./identity/admin";
+import { saveMarketDay } from "./market";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
 import { columnMap, parsePolicies } from "./jobs";
 
@@ -169,6 +170,7 @@ export async function checkOffers(now = new Date()): Promise<OfferCheck | null> 
   }), { onConflict: "source_id,external_id", ignoreDuplicates: true })).error);
   const check = { boards: known.length, found: reads.reduce((sum, r) => sum + r.openings.length, 0), added: add.length, closed: plan.close.length, failed };
   databaseFailure((await admin.from("offer_checks").update({ ...check, unsure: plan.unsure, finished_at: new Date().toISOString() }).eq("slot", started.data)).error);
+  await saveMarketDay(admin, today).catch((error) => console.error("market day not saved", error instanceof Error ? error.message : "unknown")); // the check itself is done
   return check;
 }
 /** Takes openings off the last check's list, once somebody decided about them. */

@@ -48,7 +48,7 @@ export function StoryForm({ login, hasProfile, draftKey, toProfile, start, sent 
 
   return (
     // onSubmit instead of action: React clears a form after its action, and a refused story must keep its text.
-    <form ref={form} className="grid max-w-2xl gap-6" onSubmit={(e) => {
+    <form ref={form} data-use="story" className="grid max-w-2xl gap-6" onSubmit={(e) => {
       e.preventDefault();
       const data = new FormData(e.currentTarget);
       forgetAnswers(draftKey);
