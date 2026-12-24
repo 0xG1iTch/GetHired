@@ -1,5 +1,5 @@
 /* What 1337 already knows about a company. The strongest part of the page, so it comes first. */
-.people{border:1px solid var(--border);border-left:4px solid var(--hot);border-radius:5px;background:var(--card);padding:20px 22px}
+.people{border:1px solid var(--hot);border-radius:5px;background:var(--card);padding:20px 22px}
 .people-facts{display:grid;gap:14px 30px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));margin-top:14px}
 .people-facts strong{display:block;font-size:34px;font-weight:570;line-height:1.15;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .people-facts strong[data-none]{font-size:19px;letter-spacing:-.02em;padding:9px 0 3px}

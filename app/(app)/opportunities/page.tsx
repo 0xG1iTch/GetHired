@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { CompanyLogo } from "@/components/companies/logo";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageContext } from "@/components/chat/page-context";
@@ -53,50 +54,52 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const returnTo = `/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), ...(visible > PAGE && { show: String(visible) }) })}`;
   const text = lists[scope];
   const confirmed = rows.some(r => r.status === "confirmed");
-  return <><PageHeader title={text.label}>{text.about}</PageHeader>
+  return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <Button asChild className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button>}>{text.about}</PageHeader>
     <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} label={`${matches.length} ${matches.length === 1 ? "offer" : "offers"} on this page`} />
-    <nav aria-label="Lists" className="flex flex-wrap gap-2">{(["live", "mine", "demo", "42"] as const).map(key =>
-      <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}
-        className="inline-flex min-h-11 items-center rounded-md border px-4 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground">{lists[key].label}</Link>)}</nav>
-    {(scope === "live" || scope === "mine") && <p className="mt-4"><Button asChild variant={scope === "mine" ? "default" : "outline"} className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button></p>}
+    <nav aria-label="Lists" className="tabs">{(["live", "mine", "demo", "42"] as const).map(key =>
+      <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}>{lists[key].label}</Link>)}</nav>
     {params.offer === "deleted" && <p role="status" className="mt-4">Offer deleted.</p>}{params.offer === "gone" && <p role="alert" className="mt-4">That offer changed in the meantime, so nothing was done.</p>}
-    {check && <p className="mt-4 text-sm text-muted-foreground">We check {check.boards} employers&apos; own job pages 4 times a day. Last check {day(check.finished_at)} at {clock(check.finished_at)}: {check.added} new, {check.closed} closed.</p>}
-    <form className="sorting">
+    <form className="offer-search">
       <input type="hidden" name="scope" value={scope} />
-      <label>Search<input name="q" type="search" key={q} defaultValue={q} placeholder="Role, skill, company or city" className="ml-2 rounded border bg-card p-2" /></label>
-      <label>Order<select key={sort} name="sort" defaultValue={sort} className="ml-2 rounded border p-2"><option value="history">Best fit, then where 1337 students worked</option><option value="fit">Best fit only</option></select></label>
-      <button className="rounded bg-primary px-4 py-2 text-primary-foreground">Show</button>
-      <Link className="text-primary underline" href="/settings/career">Career preferences</Link>
+      <label className="offer-query"><span className="sr-only">Search</span><Search size={17} aria-hidden="true" /><input name="q" type="search" key={q} defaultValue={q} placeholder="Role, company, skill, city" /></label>
+      <label><span className="sr-only">Order</span><select key={sort} name="sort" defaultValue={sort}><option value="history">Best fit, then where 1337 students worked</option><option value="fit">Best fit only</option></select></label>
+      <button className="solid">Show</button>
     </form>
+    <p className="offer-status">{!q && matches.length > 0 && <>{matches.length} {matches.length === 1 ? "offer" : "offers"}, ranked for your <Link href="/settings/career">career preferences</Link>. </>}
+      {check && <>We check {check.boards} employers&apos; own job pages 4 times a day. Last check {day(check.finished_at)} at {clock(check.finished_at)}: {check.added} new, {check.closed} closed.</>}</p>
     {q && <p role="status" className="mt-4">{matches.length} of {listed.length} {listed.length === 1 ? "offer matches" : "offers match"} “{q}”. <Link href={`/opportunities?scope=${scope}&sort=${sort}`} className="text-primary underline">Clear the search</Link></p>}
     {!matches.length && !q && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ "42": "/opportunities", mine: "/opportunities/new", live: "/settings/career", demo: "/settings/career" }[scope]} action={{ "42": "See the live offers", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
-    {matches.length > 0 && !confirmed && <section className="briefing">
-      <h2 className="text-xl font-semibold">Start with your skills</h2>
+    {matches.length > 0 && !confirmed && <section className="tip">
+      <h2>Start with your skills</h2>
       <p className="mt-1">Nothing is compared yet. Confirm the skills your projects show, and this list is ranked for you. <Link className="text-primary underline" href="/settings/projects">Check my skills</Link></p>
     </section>}
-    {confirmed && matches.some(provisional) && <section className="briefing">
-      <h2 className="text-xl font-semibold">Your scores are provisional</h2>
+    {confirmed && matches.some(provisional) && <section className="tip">
+      <h2>Your scores are provisional</h2>
       <p>They compare your skills with each listing, but you haven&apos;t chosen a career path yet. Choosing one ranks this list for the work you want. <Link href="/roadmap" className="text-primary underline">Choose a career path</Link></p>
     </section>}
-    {confirmed && next.length>0 && !matches.some(provisional) && <section className="briefing">
-      <h2 className="text-xl font-semibold">{skillLabel(next[0].skill)} would help you most</h2>
+    {confirmed && next.length>0 && !matches.some(provisional) && <section className="tip">
+      <h2>{skillLabel(next[0].skill)} would help you most</h2>
       <p>{next[0].jobIds.length===1?"One role here asks":`${next[0].jobIds.length} roles here ask`} for it, and none of your projects shows it yet. <Link href="/roadmap#next" className="text-primary underline">See how to practise it</Link></p>
     </section>}
     <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id}>
-      <div className="micro">{String(i+1).padStart(2,"0")} / {m.job.engagement}{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}`}</div>
-      {scope === "mine" && <p className="font-medium">{{ private: "Only you see it", waiting: "Waiting for a reviewer", refused: "Not shared", published: "Shared with 1337 students" }[submissions.get(m.job.id)?.status ?? "private"]}</p>}
-      <h2><Link href={`/opportunities/${encodeURIComponent(m.job.id)}?back=${encodeURIComponent(`${returnTo}#${m.job.id}`)}`}>{m.job.title} ↗</Link></h2>
-      <p className="flex items-center gap-3 text-muted-foreground"><CompanyLogo name={at?.name ?? "?"} logo={at?.logo} />{at?.name} · {m.job.city??"Morocco, city not given"}</p>
-      <FitMeter match={m}/>
-      <ProofSummary {...roleProof(m.job, rows, [])}/>
-      <FitNumber match={m}/>
-      <PlacementLine match={m}/>
-      <details><summary>What makes this score</summary><FitBreakdown match={m}/>
-        {!m.placement.visible && <p className="text-muted-foreground">We show how many 1337 students worked somewhere only from 3 students.</p>}
-        <p className="text-muted-foreground">{sources.find(s=>s.id===m.job.sourceId)?.attribution??m.job.sourceId} · Last checked {day(m.job.lastCheckedAt)}</p>
-      </details>
-      {!m.job.isFictional && (emailRoute(m.job.applyUrl) ? <Link href={`/opportunities/${encodeURIComponent(m.job.id)}#apply`} className="inline-flex min-h-11 items-center text-primary underline">Apply by email</Link>
-        : <a href={m.job.applyUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Open original offer</a>)}
+      <CompanyLogo name={at?.name ?? "?"} logo={at?.logo} />
+      <div className="job-main">
+        <h2><Link href={`/opportunities/${encodeURIComponent(m.job.id)}?back=${encodeURIComponent(`${returnTo}#${m.job.id}`)}`}>{m.job.title}</Link></h2>
+        <p className="job-meta">{at?.name} · {m.job.city??"Morocco, city not given"}</p>
+        <p className="job-meta"><span className="capitalize">{m.job.engagement}</span>{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}`}</p>
+        {scope === "mine" && <p className="font-medium">{{ private: "Only you see it", waiting: "Waiting for a reviewer", refused: "Not shared", published: "Shared with 1337 students" }[submissions.get(m.job.id)?.status ?? "private"]}</p>}
+        <ProofSummary {...roleProof(m.job, rows, [])}/>
+        {m.placement.visible && <PlacementLine match={m}/>}
+      </div>
+      <div className="job-fit">{confirmed && <small>No. {i+1}</small>}{confirmed ? <><FitNumber match={m}/><FitMeter match={m}/></> : <small>Not compared yet</small>}</div>
+      <div className="job-actions">
+        {!m.job.isFictional && (emailRoute(m.job.applyUrl) ? <Link href={`/opportunities/${encodeURIComponent(m.job.id)}#apply`}>Apply by email</Link>
+          : <a href={m.job.applyUrl} target="_blank" rel="noreferrer">Open original offer</a>)}
+        <details><summary>What makes this score</summary><FitBreakdown match={m}/>
+          {!m.placement.visible && <><PlacementLine match={m}/><p className="text-muted-foreground">We show how many 1337 students worked somewhere only from 3 students.</p></>}
+          <p className="text-muted-foreground">{sources.find(s=>s.id===m.job.sourceId)?.attribution??m.job.sourceId} · Last checked {day(m.job.lastCheckedAt)}</p>
+        </details>
+      </div>
     </li>; })}</ol>
     {matches.length > visible && <p className="mt-6"><Button asChild variant="outline" className="h-11 px-5"><Link scroll={false} href={`/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), show: String(visible + PAGE * 2) })}`}>Show more, {matches.length - visible} left</Link></Button></p>}
   </>;
