@@ -47,3 +47,7 @@ export function companyIn(text: string, companies: Company[]): Company | undefin
   return companies.flatMap((c) => { const at = c.name.length > 3 ? plain.indexOf(` ${normalize(c.name)} `) : -1; return at < 0 ? [] : [[c, at] as const]; })
     .sort((a, b) => a[1] - b[1] || b[0].name.length - a[0].name.length)[0]?.[0];
 }
+
+/** Work experience in years, for listings that ask for some: an internship counts half a year, a job at least one. */
+export const yearsOfWork = (rows: readonly Pick<Experience, "engagement" | "startedWork" | "currentlyWorking" | "year">[], thisYear = new Date().getFullYear()): number =>
+  rows.filter((e) => e.startedWork).reduce((sum, e) => sum + (e.engagement === "internship" ? 0.5 : e.currentlyWorking ? Math.max(1, thisYear - e.year) : 1), 0);

@@ -13,7 +13,7 @@ import { RoleResult } from "@/components/paths/role-result";
 
 const openings = z.object({ openings: z.array(z.object({
   jobId: z.string(), title: z.string().optional(), companyName: z.string().optional(),
-  engagement: z.string().optional(), eligibility: z.string().optional(),
+  engagement: z.string().optional(),
   city: z.string().nullish(), metSkills: z.array(z.string()).optional(), missingSkills: z.array(z.string()).optional(),
   fit: z.number().nullable(), attribution: z.string().optional(), lastCheckedAt: z.string().optional(),
   isFictional: z.boolean().optional(),
@@ -80,7 +80,6 @@ function JobCard({item, rank, label, sharedSource}: {
       {skills.length > 4 && <span>+{skills.length - 4}</span>}
     </span>}
     {!!missing?.length && <span className="chat-job-note">To build · {missing.slice(0,2).join(", ")}{missing.length > 2 && ` +${missing.length - 2}`}</span>}
-    {item.eligibility === "needs-confirmation" && <span className="chat-job-note">Check eligibility</span>}
     {label && <span className="chat-job-note">{label.detail}</span>}
     {!sharedSource && sourceLine(item) && <small>{sourceLine(item)}</small>}
   </Link>;
@@ -119,10 +118,12 @@ export function ToolResult({ name, output }: { name: string; output: unknown }) 
   if (name === "careerRoles") return <RoleResult output={output}/>;
   if (name === "getProfileEvidence") return <Link className="text-sm underline" href="/profile">Open Projects & skills</Link>;
   if (name === "searchStories") {
+    const form = z.object({ formStories: z.array(z.object({ id: z.string(), where: z.string() })) }).safeParse(output).data?.formStories ?? [];
     const search = z.object({ stories: z.array(z.object({ id: z.string(), companyId: z.string(), companyName: z.string(), year: z.number(), isFictional: z.boolean() })) }).safeParse(output);
-    if (!search.success || !search.data.stories.length) return null;
+    if (!search.success || !(search.data.stories.length + form.length)) return null;
     return <div><p className="text-xs">Stories read for this answer:</p><ul className="grid gap-1">{search.data.stories.map(story =>
-      <li key={story.id}><Link className="underline" href={`/companies/${encodeURIComponent(story.companyId)}`}>{story.companyName}, {story.year}</Link>{story.isFictional && " · Fictional"}</li>)}</ul></div>;
+      <li key={story.id}><Link className="underline" href={`/companies/${encodeURIComponent(story.companyId)}`}>{story.companyName}, {story.year}</Link>{story.isFictional && " · Fictional"}</li>)}
+      {form.map(story => <li key={story.id}><Link className="underline" href={`/stories#${story.id}`}>{story.where}</Link> · From our student form</li>)}</ul></div>;
   }
   if (name === "explainMatch") {
     const role = z.object({ jobId: z.string(), fit: z.number().nullable() }).strict().safeParse(output); // exactly what a restricted role holds

@@ -8,7 +8,7 @@ vi.mock("@/services/identity/admin", () => ({ importClient: admin }));
 import { CompanyInput, companyFields, reviewCompany, submitCompany } from "@/services/companies";
 
 const rows = { companies: [{ id: "ocp", name: "OCP Group", is_fictional: false, company_aliases: [{ alias: "ocp" }] }, { id: "acme", name: "Acme", is_fictional: false, company_aliases: [] }],
-  cards: [{ id: "acme", name: "Acme", website: "https://acme.example", careers_url: null, sector: "IT services", about: "Builds things.", cities: [], logo: null, facts_checked_on: "2026-12-23" }] };
+  cards: [{ id: "acme", name: "Acme", website: "https://acme.example", careers_url: null, sector: "IT services", about: "Builds things.", cities: [], logo: null, hires: ["morocco"], country: null, apply_email: null, facts_checked_on: "2026-12-23" }] };
 let today = 0, failing = false;
 const rpc = vi.fn<(name: string, input: unknown) => Promise<{ error: { code: string } | null }>>(async () => ({ error: null }));
 /** A tiny stand-in for the query builder: every filter returns itself, and awaiting it gives the rows. */
@@ -24,12 +24,12 @@ beforeEach(() => {
   admin.mockReturnValue({ from: (table: string) => ({ insert: async (row: unknown) => { calls.push(["insert", table, row]); return { error: failing && table === "company_submissions" ? { code: "XX" } : null }; },
     delete: () => { calls.push(["delete", table, null]); return query(null); } }) });
 });
-const facts = { name: "New Startup", website: "https://new.example", careersUrl: "", sector: "Software and startups", about: "Builds an app for farmers.", cities: ["Rabat", "Rabat"] };
+const facts = { name: "New Startup", website: "https://new.example", careersUrl: "", sector: "Software and startups", about: "Builds an app for farmers.", cities: ["Rabat", "Rabat"], logo: "", hires: ["morocco", "remote", "remote"], country: "", applyEmail: "" };
 
 test("a new company is saved unconfirmed, with its owner, and repeats of a city go", async () => {
   const { companyId, known } = await submitCompany(viewer, facts);
   expect(known).toBe(false);
-  expect(calls).toEqual([["insert", "companies", expect.objectContaining({ id: companyId, name: "New Startup", reviewed: false, careers_url: null, cities: ["Rabat"] })],
+  expect(calls).toEqual([["insert", "companies", expect.objectContaining({ id: companyId, name: "New Startup", reviewed: false, careers_url: null, cities: ["Rabat"], hires: ["morocco", "remote"], logo: null, country: null, apply_email: null })],
     ["insert", "company_submissions", { company_id: companyId, user_id: viewer.userId }]]);
 });
 
@@ -40,7 +40,7 @@ test("a company we know in detail opens instead of being copied, and a name we k
 });
 
 test("bad links, a sixth company in a day and a half-saved one are all refused cleanly", async () => {
-  for (const wrong of [{ website: "http://new.example" }, { website: "javascript:alert(1)" }, { careersUrl: "https://me:secret@new.example" }, { name: "x" }, { about: "abc" }, { reviewed: true }])
+  for (const wrong of [{ website: "http://new.example" }, { website: "javascript:alert(1)" }, { careersUrl: "https://me:secret@new.example" }, { name: "x" }, { about: "abc" }, { reviewed: true }, { hires: ["morocco", "abroad"] }, { applyEmail: "firstname.lastname@new.example" }, { logo: "https://new.example/logo.png" }, { logo: "data:image/png;base64,PHN2Zz4=" }])
     expect(CompanyInput.safeParse({ ...facts, ...wrong }).success, JSON.stringify(wrong)).toBe(false);
   today = 5;
   await expect(submitCompany(viewer, facts)).rejects.toMatchObject({ code: "invalid" });

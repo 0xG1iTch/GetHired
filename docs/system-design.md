@@ -21,7 +21,7 @@ The workspace reads existing services in an authenticated request. The [workflow
 flowchart TD
     H[Open home or refresh] --> V[Verify viewer and scope]
     V --> C[Read career and preferences]
-    C --> E[Check access and education]
+    C --> E[Check access]
     E --> R[Rank eligible roles and read permitted history]
     R --> B[Choose next action and render cards]
     B --> Q[Ask a follow-up or investigate]
@@ -32,26 +32,49 @@ flowchart TD
     W --> H
 ```
 
-- **Mission state.** Reuse `profiles.active_path_id` and preference fields. Keep `career_goals` for the learning target and `career_decisions` for role stages. A saved path alone does not prove mission approval. Propose a private confirmation timestamp and optional self-reported qualifications with owner-only policies. Existing accounts review prefilled choices once. Save the approved values together. Changes outside that form invalidate approval until reviewed. Never infer a degree from 1337 attendance.
-- **Read model.** Extend `readCareer` and `careerSummary` in `services/career.ts` to select one primary action, its reason, source references, ordered matching IDs and separate clarification items. Reuse the matches already loaded there. Resolve eligibility inside the matching pipeline before ordering. Keep application history and qualifications out of model prompts. No second scoring formula or mandatory inference on page load.
+- **Mission state.** Reuse `profiles.active_path_id` and preference fields. Keep `career_goals` for the learning target and `career_decisions` for role stages. A saved path alone does not prove mission approval. Propose a private confirmation timestamp with owner-only policies. Existing accounts review prefilled choices once. Save the approved values together. Changes outside that form invalidate approval until reviewed. Never infer a degree from 1337 attendance.
+- **Read model.** Extend `readCareer` and `careerSummary` in `services/career.ts` to select one primary action, its reason, source references, and ordered matching IDs. Reuse the matches already loaded there. Keep application history and study conditions out of model prompts. No second scoring formula or mandatory inference on page load.
 - **Freshness.** Rebuild on entry, manual refresh and successful actions. Distinguish the time of calculation from each listing’s last source check. Unseen means no recorded decision. Only claim “since your last visit” after implementing a per-viewer baseline with comparable scope and mission. Never report hidden records or suppressed totals.
 - **Interaction.** Keep `/api/chat` read-only and use `/api/career` or existing authenticated actions for student decisions. Give the agent the ordered IDs actually displayed, then recheck access. Use server-rendered cards even when model use is prohibited. Recheck stories on every new read. Never persist copied story excerpts in a briefing.
 - **Later monitoring.** A scheduled worker can react to permitted catalogue changes for active missions. Deduplicate by viewer, mission revision and listing revision. Store references, recheck access on display and stop on pause. Notifications require opt-in. A page refresh alone is never described as background monitoring.
 
-### Education decisions before ranking
+### Study conditions and experience
 
-`services/matching.ts` uses `lib/education.ts` to check French and English wording against the optional qualification before ordering roles. Ambiguous conditions require confirmation. Education is separate from the technical score.
+Decided on 24 December 2026, after students told us "Bac+5" lines stop them from even trying.
 
-| Employer wording | Decision for the default shortlist |
+**A degree or a study year** never hides an offer, never moves it and never lowers its score. The role page quotes the sentence word for word, with a question the student can send to the employer.
+
+**Years of experience** do count, because the student can't change them by learning a skill. We add up the student's own started work: half a year for an internship, at least one year for a job. When the listing asks for more, the score stops at a ceiling, and the page says why:
+
+| Missing | The score stops at |
 |---|---|
-| Explicitly accepts candidates without a degree | Rank if other checks pass |
-| No degree stated | Rank with “No degree stated”. No guarantee of acceptance |
-| Degree preferred, e.g. “Bac+5 souhaité” | Rank with a visible preference note |
-| Degree or equivalent experience | Rank if the student meets the explicit degree route. Otherwise clarify unless the alternative is demonstrably satisfied |
-| Mandatory degree, e.g. “Bac+5 obligatoire” | Rank if met, clarify unknowns, exclude a confirmed mismatch |
-| Ambiguous or conflicting text | Keep outside ranked results and quote the permitted condition |
+| Nothing, or the listing asks for none | 95, like every offer |
+| Up to 1 year | 80 |
+| Up to 2 years | 60 |
+| More | 40 |
 
-Use the existing eligible, needs-confirmation and excluded outcomes. Reasons are a proposed addition to the presentation data. A confirmed conflict can be explained to its owner using authorized wording without returning excluded jobs in the ranked list. Prior hiring never overrides a condition. Retain the five-point band, three-person suppression threshold, Morocco-only external pool and entitled 42 access.
+The total is worked out on the server from the student's private experiences, and is never sent to the AI. Prior hiring at a company never overrides a condition.
+
+### Offers, events and companies stay current
+
+```mermaid
+flowchart LR
+    T[Timer, 4 times a day] --> C[Automatic check]
+    B[Employers' public job boards] --> C
+    C -->|clear| L[Live offers]
+    C -->|not sure| R[Review page]
+    S[Student adds an offer, event or company] --> R
+    M[Reviewer's assistant, admin MCP] --> L
+    R --> L
+    L --> F[Company page: what it asks for lately]
+    L --> P[Career paths: what employers ask for now]
+    X[Student stories and form answers] --> F
+```
+
+- The rules are in [job sourcing](job-sourcing.md): the [automatic check](job-sourcing.md#41-automatic-check-normative), [events](job-sourcing.md#42-events-normative) and [company facts](job-sourcing.md#43-company-facts-normative).
+- **No fixed profile for a company.** What a company looks for is counted from its offers seen in the last 30 days, closed ones included, so consulting firms and agencies show what they hire for now. Career paths use the same count over every offer.
+- **Duplicates** are caught by link, then by company, title, city and date, before anything is saved: `lib/duplicates.ts`.
+- **A reviewer can work from an assistant:** [admin MCP](admin-mcp.md).
 
 ## Architecture
 
@@ -206,13 +229,13 @@ The one structural rule: **screens and agent tools call the same functions in `s
 
 | Part | Weight | Score |
 |---|---|---|
-| Path | 30 | 1 same field, 0.5 related field, 0 otherwise |
+| Path | 30 | 1 same role, 0.5 another role of the same field or a related field, 0 otherwise |
 | Required skills | 35 | confirmed required skills / required skills |
 | Project evidence | 25 | job tasks covered by confirmed projects / job tasks |
 | Preferences | 10 | met soft preferences / soft preferences that are set |
 
 3. **Sort** by band (`floor(fit / 5)`), then visible same-field placement history (yes or no, never the count), then exact fit, then newest. "Sort by fit only" skips the placement step.
-4. A hard condition the listing leaves unclear (for example education) gives `needs-confirmation`, quotes the listing, and stays out of the ranked list.
+4. A study condition changes nothing here. Years of experience cap the score ([rule](#study-conditions-and-experience)).
 5. No required skills: `insufficientDetail` is true. The role gets no score, comes last, and the card says so, even when it names tasks. Two matching tasks alone used to give 100.
 
 The weights are prototype guesses. A fit score is never shown as a chance of being hired.

@@ -32,3 +32,17 @@ export function fitText(match: Scored): string {
   if (match.insufficientDetail) return "Not scored";
   return `Fit ${match.fit % 1 ? match.fit.toFixed(1) : match.fit}/100${provisional(match) ? ", provisional" : ""}`;
 }
+
+/** A listing that asks for more experience than the student has can't score high, whatever skills they share. */
+export function experienceLimit(asked: number, have: number): number {
+  const gap = asked - have;
+  return gap <= 0 ? MAX_FIT : gap <= 1 ? 80 : gap <= 2 ? 60 : 40;
+}
+const years = (n: number) => n === 1 ? "1 year" : `${n} years`;
+/** Why experience holds a score back, or that it doesn't. */
+export function experienceText({ experience }: Pick<Match, "experience">): string | null {
+  if (!experience) return null;
+  const { asked, have, limit } = experience;
+  return limit === MAX_FIT ? `It asks for ${years(asked)} of experience, and yours covers it.`
+    : `It asks for ${years(asked)} of experience and we count ${have === 0 ? "none" : years(have)} for you, so this score stops at ${limit}.`;
+}

@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import type { Evidence, Project } from "@/lib/contracts";
 import type { PathPreferences } from "@/services/preferences";
-import { degreeLabels, type Mission } from "@/lib/mission";
+import type { Mission } from "@/lib/mission";
 import { rounded, shownText, stepText } from "@/components/paths/role-score";
 import { CityPicker } from "@/components/profile/city-picker";
 import { ByHand, SkillCard } from "@/components/profile/skill-cards";
@@ -86,15 +86,13 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
       save("review",{...mission, engagement:data.get("engagement") as Mission["engagement"],
         cities:String(data.get("cities")).split(",").map(s => s.trim()).filter(Boolean),
         remoteOk:data.has("remote"), startFrom:String(data.get("start")) || null,
-        minMonthlyMad:Number(data.get("pay")) || null, qualification:data.get("degree") as Mission["qualification"]});
+        minMonthlyMad:Number(data.get("pay")) || null});
     }}>
-      <p>I’ll flag unclear requirements. A degree is optional here, and your answer stays private.</p>
+      <p>These only rank your offers. You can change them at any time, and nobody else sees them.</p>
       <div className="mission-fields">
         <label>Looking for<select name="engagement" defaultValue={mission.engagement}><option value="internship">Internship</option><option value="job">Job</option></select></label>
         <label>Start date<input type="date" name="start" defaultValue={mission.startFrom ?? ""}/></label>
         <label>Monthly pay preference (MAD)<input name="pay" type="number" min={1} defaultValue={mission.minMonthlyMad ?? ""}/></label>
-        <label>Highest completed degree<select name="degree" defaultValue={mission.qualification}>{Object.entries(degreeLabels).map(([id,label]) =>
-          <option key={id} value={id}>{label}</option>)}</select></label>
         <div className="wide"><CityPicker initial={mission.cities}/></div>
         <label><input name="remote" type="checkbox" defaultChecked={mission.remoteOk}/> Open to remote work</label>
       </div>
@@ -107,9 +105,9 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
       <dl>{[
         ["Direction",title(mission.pathId)],["Evidence",chosen?.shown.length ? shownText(chosen.shown,6) : "No confirmed skill for it yet"],
         ["Available",mission.startFrom ?? "Flexible"],["Pay",mission.minMonthlyMad ? mission.minMonthlyMad+" MAD/month" : "Flexible"],
-        ["Education",degreeLabels[mission.qualification]],["Search", "Morocco and authorized 42 offers"],
+        ["Search", "Morocco and authorized 42 offers"],
       ].map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-      <p>Only a clear degree mismatch rules a role out. I’ll keep uncertain cases separate for you to check.</p>
+      <p>A degree in a listing never hides a role from you or lowers its score. The offer’s page quotes it, so you can ask the employer.</p>
       <div className="controls"><button className="solid" disabled={busy} onClick={() => save("approve")}>{choice.approved ? "Confirm changes" : "Start my search"} <ArrowRight size={16}/></button>
         <button disabled={busy} onClick={() => save("preferences")}>Edit answers</button></div>
     </>}

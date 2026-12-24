@@ -32,6 +32,7 @@ export function skillLabel(slug: string): string {
 
 // Other ways people write a skill, in English and French.
 const also: Record<string, string[]> = {
+  "api-endpoints": ["api", "apis", "api development", "developpement d'api"], "database-queries": ["databases", "bases de donnees", "base de donnees"],
   c: ["langage c", "c language", "c/c++", "c, c++", "c et c++", "c and c++", "programming in c"], cpp: ["c++"], dotnet: ["c#", ".net", "asp.net", ".net core", "csharp"], javascript: ["js"], typescript: ["ts"], go: ["golang"],
   java: ["java ee", "jee", "j2ee"], bash: ["bash", "shell", "shell script", "scripts shell"], r: ["langage r", "r language", "rstudio"], html: ["html5"], css: ["css3", "sass", "scss"], tailwind: ["tailwind", "tailwindcss"],
   react: ["reactjs", "react.js"], vue: ["vue.js", "vuejs", "nuxt"], angular: ["angularjs"], nodejs: ["node", "node.js"], nestjs: ["nest.js"], express: ["express.js", "expressjs"], spring: ["spring boot", "spring framework"], "ui-design": ["figma", "ux", "ui/ux", "ux/ui", "ux design"],
@@ -39,11 +40,11 @@ const also: Record<string, string[]> = {
   sql: ["mysql", "postgresql", "postgres", "mariadb", "sqlite", "sql server", "pl/sql", "oracle database"], mongodb: ["mongo", "nosql"], elasticsearch: ["elastic", "elk"], "data-modeling": ["data model", "modelisation de donnees"],
   "mobile-apps": ["mobile development", "developpement mobile", "applications mobiles"], android: ["android studio", "jetpack compose"], ios: ["swiftui"], flutter: ["dart"], "game-engines": ["unity", "unity 3d", "unity3d", "unreal engine", "godot"], "computer-graphics": ["opengl", "webgl", "three.js", "raytracing", "3d graphics"],
   "data-analysis": ["pandas", "numpy", "analyse de donnees", "data analytics"], "data-visualization": ["dataviz", "data visualisation", "dashboards", "tableaux de bord", "looker"], "power-bi": ["powerbi"], excel: ["microsoft excel", "ms excel"], statistics: ["statistiques", "stats"],
-  "data-pipelines": ["etl", "elt", "data pipeline"], spark: ["apache spark", "pyspark"], airflow: ["apache airflow"], "machine-learning": ["ml", "apprentissage automatique", "scikit-learn", "sklearn"], "deep-learning": ["pytorch", "tensorflow", "keras"],
+  "data-pipelines": ["etl", "elt", "data pipeline", "big data"], spark: ["apache spark", "pyspark"], airflow: ["apache airflow"], "machine-learning": ["ml", "apprentissage automatique", "scikit-learn", "sklearn"], "deep-learning": ["pytorch", "tensorflow", "keras"],
   "computer-vision": ["opencv", "vision par ordinateur"], nlp: ["nlp", "natural language processing", "traitement du langage"], "ai-agents": ["llm", "llms", "ai agents", "langchain", "generative ai", "genai", "ia generative", "rag", "prompt engineering"], "vector-search": ["embeddings", "pgvector", "vector database"],
-  concurrency: ["multithreading", "threads", "parallelism"], embedded: ["embedded", "embedded c", "systemes embarques", "logiciel embarque", "stm32", "arduino", "microcontrollers", "microcontroleurs", "autosar", "firmware"], electronics: ["electronique"], rtos: ["rtos", "freertos", "temps reel"], iot: ["iot", "internet of things", "internet des objets"],
+  concurrency: ["multithreading", "threads", "parallelism"], embedded: ["embedded", "embedded c", "systemes embarques", "logiciel embarque", "stm32", "arduino", "microcontrollers", "microcontroleurs", "autosar", "firmware"], electronics: ["electronique"], rtos: ["rtos", "freertos", "systeme temps reel", "systemes temps reel", "linux temps reel"], iot: ["iot", "internet of things", "internet des objets"],
   linux: ["unix", "ubuntu", "debian", "red hat"], networking: ["networks", "reseau", "reseaux", "tcp/ip"], containers: ["containerization", "conteneurs", "conteneurisation"], kubernetes: ["k8s"], cloud: ["cloud", "cloud computing"], aws: ["amazon web services"], azure: ["microsoft azure"], gcp: ["gcp", "google cloud platform"],
-  terraform: ["infrastructure as code"], "ci-cd": ["github actions", "gitlab ci", "jenkins", "integration continue", "continuous integration"], deployment: ["deploiement"], monitoring: ["grafana", "prometheus", "supervision", "observability"], automation: ["automatisation"],
+  terraform: ["infrastructure as code"], "ci-cd": ["github actions", "gitlab ci", "jenkins", "integration continue", "continuous integration"], deployment: ["deploiement"], monitoring: ["grafana", "prometheus", "zabbix", "nagios", "supervision des systemes", "outils de supervision", "observability"], automation: ["automatisation"],
   "web-security": ["owasp", "pentest", "pentesting", "penetration testing", "cybersecurity", "cybersecurite"], cryptography: ["encryption", "cryptographie", "chiffrement"],
   testing: ["unit tests", "unit testing", "tests unitaires", "jest", "vitest", "junit", "pytest"], "test-automation": ["selenium", "cypress", "playwright", "tests automatises", "automated tests"], agile: ["scrum", "kanban", "methode agile", "methodes agiles"], erp: ["erp", "crm"], salesforce: ["apex"], sap: ["abap"],
 };
@@ -81,7 +82,8 @@ const everyday = new Set(["c", "r", "go", "rust", "spring", "swift", "excel", "e
 const proper = ["go", "rust", "spring", "swift", "excel", "express", "ruby", "embedded", "cloud"];
 
 /** The skills a text names, in the order it names them. Plain rules, no AI, so it also runs in the browser. */
-export function skillsIn(text: string): string[] {
+export function skillsIn(raw: string): string[] {
+  const text = raw.replace(/https?:\/\/\S+/gi, " ").replace(/\bllama\.cpp\b/gi, "LLM"); // a link is no proof of HTTP, nor llama.cpp of C++
   const plain = words(text), found = new Map<string, number>();
   for (const [skill, all] of namesOf) {
     const at = all.filter((name) => !everyday.has(name)).map((name) => plain.indexOf(name)).filter((i) => i >= 0);

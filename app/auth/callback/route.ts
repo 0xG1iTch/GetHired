@@ -1,5 +1,6 @@
 import { syncGithubProjects } from "@/services/projects";
 import type { NextRequest } from "next/server";
+import { CONSENT_COOKIE, CONSENT_ID } from "@/lib/consent";
 import { appOrigin, authResponse, unavailable } from "../response";
 
 export async function GET(request: NextRequest) {
@@ -45,6 +46,9 @@ export async function GET(request: NextRequest) {
         .eq("user_id", clean.user.id).maybeSingle();
       if (profile?.active_path_id || profile?.mission_draft) destination = "/agent";
     }
+    // An assistant asked to connect before this sign-in: go back to that question. The path is fixed and the code is checked again there.
+    const asked = request.cookies.get(CONSENT_COOKIE)?.value;
+    if (asked && CONSENT_ID.test(asked)) { destination = `/oauth/consent?authorization_id=${asked}`; response.cookies.set(CONSENT_COOKIE, "", { path: "/", maxAge: 0 }); }
     response.headers.set("Location", origin + destination);
     return response;
   } catch { return unavailable(); }

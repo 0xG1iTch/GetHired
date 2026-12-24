@@ -4,20 +4,24 @@
 // pass only jobs it allowed. This file applies the rest of ARCH-38: active state, then the student's hard constraints.
 import { AppError, type CareerPath, type Evidence, type Job, type Match, type PlacementSummary, type Preferences, type Project } from "@/lib/contracts";
 import { cityKey } from "@/lib/cities";
-import { MAX_FIT, WEIGHTS } from "@/lib/fit";
+import { experienceLimit, MAX_FIT, WEIGHTS } from "@/lib/fit";
+import { roleById, roleOfOffer } from "@/lib/roles";
 import { skillsShownBy } from "@/lib/skills";
 
 // The weights are prototype guesses, kept in one place (lib/fit.ts) so they can be tuned (§7.2).
 export const BAND_WIDTH = 5; // Match.band is floor(fit / 5) in lib/contracts.ts
 
 export type Parts = Match["parts"];
-export type Student = { path: CareerPath | null; evidence: Evidence[]; preferences: Preferences };
+/** `years`: work experience so far. Left out, a listing that asks for some is not held back. */
+export type Student = { path: CareerPath | null; evidence: Evidence[]; preferences: Preferences; years?: number };
 
-/** Active state and hard constraints. `null` = excluded: never returned, not even as "needs confirmation". */
+/**
+ * Active state and hard constraints. `null` = excluded: never returned.
+ * A study condition is quoted on the offer's page and changes nothing here: not the list, the score or the order (PROD-14).
+ */
 export function eligibility(job: Job, engagement: Job["engagement"], today: string): Match["eligibility"] | null {
   if (job.expiresOn !== null && job.expiresOn < today) return null; // ISO dates compare as text; open on its last day
   if (job.engagement !== engagement) return null;
-  if (job.educationText !== null) return "needs-confirmation"; // a condition we can't check: quote it, keep it out of the ranking
   return "eligible";
 }
 
@@ -49,12 +53,19 @@ export function scorePreferences(job: Job, prefs: Preferences): number | null {
   return met.length === 0 ? null : met.filter(Boolean).length / met.length;
 }
 
+/** 1 for the student's own role, half for a close one. The backend field also holds SAP work, so an offer's field alone isn't enough. */
+function pathPart(job: Job, path: CareerPath): number {
+  if (job.field !== path.field) return path.relatedFields.includes(job.field) ? 0.5 : 0;
+  const role = roleOfOffer(job);
+  return !role || role.field !== path.field || role.id === path.id ? 1 : 0.5;
+}
+
 /** Each part from 0 to 1, or null when the category is empty (left out and rescaled). */
 export function scoreParts(job: Job, student: Student): Parts {
   const shown = confirmedBySkill(student.evidence);
   const { path } = student;
   return {
-    path: path === null ? null : job.field === path.field ? 1 : path.relatedFields.includes(job.field) ? 0.5 : 0,
+    path: path && pathPart(job, path),
     skills: ratio(job.requiredSkills.filter((s) => shown.has(s)).length, job.requiredSkills.length),
     // A task is covered when a confirmed project shows the same slug (TASKS.md: jobs list task slugs, no free text).
     evidence: ratio(job.tasks.filter((t) => shown.has(t)).length, job.tasks.length),
@@ -75,6 +86,9 @@ export function fitScore(parts: Parts, weights: Record<keyof Parts, number> = WE
   return total === 0 ? 0 : Math.round((points / total) * 1000) / 10;
 }
 
+/** The most this student can reach here: the general maximum, or less when the listing asks for more experience than they have. */
+export const highest = (job: Pick<Job, "minYears">, { years }: Pick<Student, "years">): number => job.minYears && years !== undefined ? experienceLimit(job.minYears, years) : MAX_FIT;
+
 /** One job for one student. `placement` is the company's summary for the job's own field, from the community service. */
 export function matchJob(job: Job, student: Student, placement: PlacementSummary, today: string): Match | null {
   const status = eligibility(job, student.preferences.engagement, today);
@@ -87,7 +101,7 @@ export function matchJob(job: Job, student: Student, placement: PlacementSummary
   const parts = scoreParts(job, student);
   // Tasks alone gave 100 to a listing that asks for no skill. Without required skills there is no honest number (UX-23).
   const insufficientDetail = job.requiredSkills.length === 0;
-  const fit = insufficientDetail ? 0 : Math.min(MAX_FIT, fitScore(parts));
+  const limit = highest(job, student), fit = insufficientDetail ? 0 : Math.min(limit, fitScore(parts));
   return {
     job,
     eligibility: status,
@@ -98,15 +112,16 @@ export function matchJob(job: Job, student: Student, placement: PlacementSummary
     missing: job.requiredSkills.filter((s) => !shown.has(s)), // stays visible even on a high score (§7.2)
     insufficientDetail,
     placement,
+    ...(job.minYears && student.years !== undefined && { experience: { asked: job.minYears, have: student.years, limit } }),
   };
 }
 
 /**
  * Default order (ARCH-41): band, then visible same-field history (yes or no, never the count), then exact fit, then newest.
- * Fit only drops the history step. "Needs confirmation" and "insufficient detail" go after the ranked list.
+ * Fit only drops the history step. "Insufficient detail" goes after the ranked list.
  */
 export function rankMatches(matches: Match[], opts: { fitOnly?: boolean } = {}): Match[] {
-  const outside = (m: Match) => (m.insufficientDetail ? 2 : m.eligibility !== "eligible" ? 1 : 0);
+  const outside = (m: Match) => Number(m.insufficientDetail);
   const history = (m: Match) => (!opts.fitOnly && m.placement.visible ? 1 : 0);
   return matches.toSorted(
     (a, b) =>
@@ -130,14 +145,14 @@ export type NextSkill = { skill: string; jobIds: string[] };
 /**
  * The skills or tasks that would lift this student's five best openings most, each with the listings that ask for it.
  * It scores the same jobs again with one more confirmed skill, so the advice can never disagree with the ranking.
+ * Skills of the chosen role come first: one offer that asks only for Excel must not decide what a backend student learns.
  */
 export function nextSkills(matches: Match[], student: Student, limit = 3): NextSkill[] {
-  const detailed = matches.filter((m) => !m.insufficientDetail && m.parts.path !== 0);
-  const eligible = detailed.filter((m) => m.eligibility === "eligible");
-  const usable = eligible.length ? eligible : detailed; // a skill is worth learning even while the employer's condition is unclear
+  const usable = matches.filter((m) => !m.insufficientDetail && m.parts.path !== 0);
   const best = usable.toSorted((a, b) => b.fit - a.fit || a.job.id.localeCompare(b.job.id)).slice(0, 5);
   const shown = confirmedBySkill(student.evidence);
   const asks = (job: Job) => [...job.requiredSkills, ...job.tasks];
+  const { path } = student, own = new Set([...(path?.coreSkills ?? []), ...(path?.tasks ?? []), ...(roleById(path?.id)?.further ?? [])]);
   const candidates = [...new Set(best.flatMap((m) => asks(m.job)))].filter((skill) => !shown.has(skill));
   return candidates
     .map((skill) => {
@@ -146,10 +161,10 @@ export function nextSkills(matches: Match[], student: Student, limit = 3): NextS
       return {
         skill,
         jobIds: usable.filter((m) => asks(m.job).includes(skill)).map((m) => m.job.id),
-        gain: best.reduce((sum, m) => sum + fitScore(scoreParts(m.job, richer)) - m.fit, 0),
+        gain: best.reduce((sum, m) => sum + Math.min(highest(m.job, student), fitScore(scoreParts(m.job, richer))) - m.fit, 0),
       };
     })
-    .toSorted((a, b) => b.gain - a.gain || b.jobIds.length - a.jobIds.length || a.skill.localeCompare(b.skill))
+    .toSorted((a, b) => Number(own.has(b.skill)) - Number(own.has(a.skill)) || b.gain - a.gain || b.jobIds.length - a.jobIds.length || a.skill.localeCompare(b.skill))
     .slice(0, limit)
     .map(({ skill, jobIds }) => ({ skill, jobIds }));
 }
@@ -160,7 +175,7 @@ export function improvements(match: Match, student: Student): { skill: string; f
   const shown = confirmedBySkill(student.evidence);
   return [...new Set([...match.job.requiredSkills, ...match.job.tasks])].filter((skill) => !shown.has(skill)).map((skill) => {
     const extra: Evidence = { id: "next", projectId: "next", skill, claim: "", sourceRef: "", status: "confirmed" };
-    return { skill, fit: Math.min(MAX_FIT, fitScore(scoreParts(match.job, { ...student, evidence: [...student.evidence, extra] }))) };
+    return { skill, fit: Math.min(match.experience?.limit ?? MAX_FIT, fitScore(scoreParts(match.job, { ...student, evidence: [...student.evidence, extra] }))) };
   }).filter((step) => step.fit > match.fit).toSorted((a, b) => b.fit - a.fit);
 }
 

@@ -40,6 +40,14 @@ test("advice names only listings that ask for the skill, and never one already c
   }
 });
 
+test("an SAP offer is close to the backend path, not the same, and SAP is never the first thing to learn", () => {
+  const s = student("backend", ["http", "docker"]), base = jobs.find((j) => j.field === "backend" && j.engagement === "internship")!;
+  const sap = [1, 2, 3].map((n) => ({ ...base, id: `sap-${n}`, title: "Consultant SAP fonctionnel", requiredSkills: ["sap"], tasks: [] }));
+  const matches = [...sap, base].flatMap((job) => matchJob(job, s, { visible: false, companyId: job.companyId, field: job.field }, today) ?? []);
+  expect(matches.map((m) => m.parts.path)).toEqual([0.5, 0.5, 0.5, 1]);
+  expect(nextSkills(rankMatches(matches), s)[0].skill).not.toBe("sap");
+});
+
 test("confirming the advice really raises the best fit", () => {
   const before = student("backend", ["http", "docker"]);
   const after = student("backend", ["http", "docker", nextSkills(rank(before), before)[0].skill]);

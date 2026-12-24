@@ -11,7 +11,7 @@ vi.mock("@/app/(app)/profile/import-actions", () => ({ importRepositoriesAction:
 vi.mock("@/services/experiences", () => ({ listMyExperiences: vi.fn() }));
 vi.mock("@/services/identity", () => ({ identity: { listConnections: async () => [
   { provider: "github", status: "connected", login: "demo" }, { provider: "42", status: "not-connected" },
-] } }));
+], listProjects: async () => [{ id: "p", source: "github", name: "webserv", url: null }] } }));
 
 const page = async () => renderToStaticMarkup(await ConnectionsPage({ searchParams: Promise.resolve({}) }));
 
@@ -20,6 +20,7 @@ test("Y2 the page loads, and Continue asks new students about their experience f
   const html = await page();
   expect(html).toMatch(/href="\/experiences\/new"[^>]*>Continue</);
   expect(html).toContain('href="/profile/import"');
+  expect(html).toContain("<strong>1</strong> project in your profile"); // and nothing about 42, which isn't connected
   vi.mocked(listMyExperiences).mockResolvedValueOnce([{ id: "one" }] as never);
   expect(await page()).toMatch(/href="\/profile"[^>]*>Continue to my profile</);
 });

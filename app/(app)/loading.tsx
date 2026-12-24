@@ -1,33 +1,58 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Star } from "@/components/shell/star";
+import { starPoints } from "@/components/shell/star";
+import { findings } from "@/lib/survey";
 
-// The student's route through the app. Tapping a stop explains it, so a slow page still teaches something true.
-const stops = [
-  ["Connect", "You choose which GitHub repositories come in. 42 adds your finished projects."],
-  ["Prove", "Your projects suggest skills. Only the ones you confirm count in your fit score."],
-  ["Choose", "Your career path is 30 of the 100 points in a fit score, so pick it early."],
-  ["Find", "When two offers fit you about the same, the one where 1337 students worked comes first."],
-  ["Share", "Your story helps the next student. Readers never see your name."],
-] as const;
+// What each page is really doing while you wait. The first match wins, so the longer address comes first.
+const pages: [string, string, string][] = [
+  ["/opportunities/new", "Opening the offer form", "Paste a job description and most fields fill themselves in."],
+  ["/opportunities/", "Opening this offer", "Comparing what it asks for with the skills you confirmed."],
+  ["/opportunities", "Opening the offers", "Comparing each offer with the skills you confirmed."],
+  ["/companies/", "Opening this company", "Collecting its facts, its offers and what students shared."],
+  ["/companies", "Opening the companies", "Putting the ones that hire now first."],
+  ["/stories", "Opening student stories", "Reading what other 1337 students shared."],
+  ["/paths/", "Opening this role", "Measuring how close you are to it."],
+  ["/paths", "Opening career paths", "Scoring every role from your confirmed skills."],
+  ["/profile", "Opening your projects", "Matching each project with the skills it shows."],
+  ["/agent", "Preparing your next move", "Reading your skills, offers and applications."],
+  ["/applications", "Opening your applications", "Checking which follow-ups are due."],
+  ["/plan", "Opening your action plan", "Picking the skills that would help you most."],
+];
+const tips = [
+  ...findings.map(({ said: [some, all], text }) => `From our student form: ${some} of ${all} ${text}`),
+  "Only skills you confirm count in your fit score.",
+  "When two offers fit you about the same, the one where 1337 students worked comes first.",
+];
+const across = 9, down = 4;
+const tiles = Array.from({ length: across * down }, (_, i) => ({ x: i % across, y: Math.floor(i / across) }));
 
-/** Fast pages never show this: it fades in after a moment. The menu around it keeps working. */
+/** A zellige wall. The wave starts from the tile you tap. Fast pages never show it: it fades in after a moment. */
 export default function Loading() {
-  const [at, setAt] = useState(0), [touched, setTouched] = useState(false), [slow, setSlow] = useState(false);
+  const path = usePathname();
+  const [wave, setWave] = useState({ from: 0, count: 0 }), [slow, setSlow] = useState(false);
   useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t); }, []);
   useEffect(() => {
-    if (touched) return;
-    const t = setInterval(() => setAt((n) => (n + 1) % stops.length), 2600);
-    return () => clearInterval(t);
-  }, [touched]);
+    const t = setTimeout(() => setWave((w) => ({ ...w, count: w.count + 1 })), 5000);
+    return () => clearTimeout(t);
+  }, [wave]);
+  const [, title, doing] = pages.find(([address]) => path.startsWith(address)) ?? ["", "Getting your page ready", "The menu still works while you wait."];
+  const start = tiles[wave.from];
+  const next = (from: number) => setWave(({ count }) => ({ from, count: count + 1 }));
   return (
     <div className="waiting">
-      <p role="status" className="waiting-title">Getting your page ready</p>
-      <div className="waiting-line" style={{ "--at": at } as React.CSSProperties}>
-        <Star className="waiting-star" />
-        <ol>{stops.map(([name], i) => <li key={name}><button type="button" aria-pressed={i === at} onClick={() => { setAt(i); setTouched(true); }}>{name}</button></li>)}</ol>
-      </div>
-      <p className="waiting-tip">{stops[at][1]}</p>
+      <p role="status" className="waiting-title">{title}</p>
+      <p className="mt-1 text-muted-foreground">{doing}</p>
+      <svg key={wave.from} viewBox={`0 0 ${across * 100} ${down * 100}`} className="wall" aria-hidden="true">
+        {tiles.map(({ x, y }, i) => (
+          <g key={i} transform={`translate(${x * 100} ${y * 100})`} onClick={() => next(i)}>
+            <polygon className="tile" points={starPoints} style={{ "--d": Math.hypot(x - start.x, y - start.y) } as React.CSSProperties} />
+            <polygon className="touch" points={starPoints} />
+          </g>
+        ))}
+      </svg>
+      <p key={wave.count} className="waiting-tip">{tips[wave.count % tips.length]}</p>
+      <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => next((wave.from * 7 + 13) % tiles.length)}>Tell me something else</button>
       {slow && <p className="mt-6">This is taking longer than usual. <button type="button" className="min-h-11 text-primary underline" onClick={() => location.reload()}>Reload the page</button> or open another one from the menu.</p>}
     </div>
   );

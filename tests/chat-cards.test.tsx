@@ -8,7 +8,7 @@ vi.mock("@/app/(app)/paths/confirm",()=>({confirmPath:vi.fn()}));
 const role = {
   jobId:"example", title:"Software intern", companyName:"Example Co", city:"Rabat",
   fit:69.6, isFictional:true, metSkills:["cpp","git"], missingSkills:["embedded"],
-  lastCheckedAt:"2026-12-23T09:00:00Z", attribution:"Example source", eligibility:"needs-confirmation",
+  lastCheckedAt:"2026-12-23T09:00:00Z", attribution:"Example source",
   applyUrl:"https://example.org/external",
 };
 const render=(openings:unknown[])=>renderToStaticMarkup(<ToolResult name="findOpenings" output={{openings}}/>);
@@ -20,7 +20,7 @@ test("shortlist cards link internally and keep the complete ranking for follow-u
   expect(html.match(/href="\/opportunities\/job%2F/g)).toHaveLength(3);
   expect(html).toContain("Show 13 more roles");
   expect(html.match(/Example source/g)).toHaveLength(1);
-  for(const value of ["Software intern","Example Co · Rabat","69.6","Fictional","C++","Embedded systems","Check eligibility","2026-12-23"]) expect(html).toContain(value);
+  for(const value of ["Software intern","Example Co · Rabat","69.6","Fictional","C++","Embedded systems","2026-12-23"]) expect(html).toContain(value);
   expect(html).not.toContain(role.applyUrl);
 });
 

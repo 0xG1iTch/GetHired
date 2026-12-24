@@ -12,14 +12,14 @@ export const metadata = { title: "Settings" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ intra?: string }> }) {
   const viewer = await requireViewer();
-  const connections = await identity.listConnections(viewer);
+  const [connections, projects] = await Promise.all([identity.listConnections(viewer), identity.listProjects(viewer)]);
   const { intra } = await searchParams;
   return (
     <>
       <PageHeader title="Settings" />
       <section id="connections" aria-labelledby="accounts-title">
         <h2 id="accounts-title" className="micro mb-3">Connected accounts</h2>
-        <ConnectedAccounts connections={connections} intra={intra} settings />
+        <ConnectedAccounts connections={connections} projects={projects} intra={intra} settings />
       </section>
       <section className="flex flex-wrap items-center justify-between gap-4 border-b py-6">
         <div>

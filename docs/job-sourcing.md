@@ -43,7 +43,7 @@ The source policy is the permission record for one source. It is defined as `Sou
 | SRC-07 | Permissions MUST be evaluated separately for retrieve, display, store, rank and `sendToModel`. Permission for one capability MUST NOT imply another. |
 | SRC-08 | Only the backend `policy.check` service MAY apply these decisions. The agent, UI and connectors MUST NOT override or skip a policy decision. |
 | SRC-09 | A missing, expired or ambiguous policy MUST fail closed: no store, no display, no ranking, no model access. The gap MUST be recorded for review. |
-| SRC-10 | If matching is allowed but external model processing is not resolved, matching MUST use permitted structured fields locally. Raw or full text MUST NOT be sent to a model. For `employer-careers` the team decided on 23 December 2026 that a model may see the structured facts (title, company, city, field, skills, tasks, dates, link). Listing text is never stored, and the quoted education condition is never sent. Same day, for offers a student adds: the student may ask the AI to read the text they paste. It is sent once, never stored or logged, and only the facts the student confirms are saved. |
+| SRC-10 | If matching is allowed but external model processing is not resolved, matching MUST use permitted structured fields locally. Raw or full text MUST NOT be sent to a model. For `employer-careers` the team decided on 23 December 2026 that a model may see the structured facts (title, company, city, field, skills, tasks, dates, link). Listing text is never stored, and the quoted education condition is never sent. Same day, for offers a student adds: the student may ask the AI to read the text they paste. It is sent once, never stored or logged, and only the facts the student confirms are saved. Email addresses and phone numbers are removed first. |
 | SRC-11 | If only display is allowed, records MUST stay in a transient partner-search view. They MUST NOT enter the shared catalogue, logs, public snippets, summaries, caches, another student's chat or any model prompt. |
 | SRC-12 | Restricted listings MUST NOT leak through company summaries, explanations, error messages, logs or dedupe groups. |
 | SRC-13 | Policy changes MUST increment `version`, keep an audit record and trigger recomputation of affected jobs, matches and caches (`source.policy_changed`). |
@@ -58,7 +58,7 @@ The source policy is the permission record for one source. It is defined as `Sou
 | Source | Intended use | Activation gate |
 |---|---|---|
 | [42 Offers API](https://api.intra.42.fr/apidoc/2.0/offers.html) | Primary integration using `GET /v2/offers` and `GET /v2/offers/:id` | Test real app access, fields, pagination and country coverage. Confirm display, retention and processing against the 42 agreement. |
-| Employers' own careers pages (`employer-careers`) | Facts and a link for single offers, added by hand | No written permission yet, so: public facts only, no listing text, the employer's page as the destination, a visible check date, removed 30 days after the last check or when an employer asks. |
+| Employers' own careers pages (`employer-careers`) | Facts and a link for single offers, added by hand or by the [automatic check](#41-automatic-check-normative) | No written permission yet, so: public facts only, no listing text, the employer's page as the destination, a visible check date, removed 30 days after the last check or when an employer asks. |
 | Offers a student adds (`my-offers`) | The student's own list: facts they confirm, and a link | Visible to that student alone. No review needed, because nobody else sees it. Deleted with the submission or the account. |
 | Shared student offers (`added-by-students`) | The same facts, for every signed-in student | A reviewer opened the link, confirmed the company and published it. Same limits as `employer-careers`: facts only, the original page as the destination, hidden 30 days after the last check. The same link is never published twice. Readers never learn who added it. |
 | Moroccan employers or career staff | Small permitted catalogue via CSV, JSON or a posting form | Record permission, agreed fields, application destination and takedown contact. A manual import is enough first. |
@@ -110,9 +110,47 @@ Each source has one connector in `sources/<sourceId>/` that returns normalized c
 | SRC-21 | Connector fetches MUST validate URLs, allow only `http` or `https`, limit redirects and response size, apply a timeout, and parse content as data. Fetched content MUST NOT be executed (ARCH-72). |
 | SRC-22 | Foreign text (descriptions, titles, HTML) MUST be stored as bounded plain text, never rendered as HTML from the source unchanged. |
 | SRC-23 | Connector outputs MUST be deterministic for a fixed saved response, so tests can run on stored fixtures without network access. |
-| SRC-24 | The application destination belongs to the source record. The UI MUST say **Open original offer** or **Apply on source** rather than promising a direct employer link everywhere. |
+| SRC-24 | The application destination belongs to the source record. The UI MUST say **Open original offer** or **Apply on source** rather than promising a direct employer link everywhere. When the employer takes applications by email only, the destination is that shared mailbox, and the page explains how to write. |
 | SRC-25 | Manual imports MUST be labeled as manual and carry the reviewer and import date. |
 | SRC-26 | Each fetch MUST record `lastCheckedAt` and an outcome (success, partial, failed). Failed fetches MUST NOT fabricate data or a fresh timestamp. |
+
+### 4.1 Automatic check (normative)
+
+Four times a day, `.github/workflows/offers.yml` calls `POST /api/jobs/sync`, and `services/offer-check.ts` reads the public job boards listed in `sources/boards.ts`. These are the boards the employers publish through SmartRecruiters, Greenhouse and Teamtailor.
+
+Decided by Aymane on 24 December 2026: a clear offer publishes itself. Before that, a person approved each one.
+
+| ID | Requirement |
+|---|---|
+| SRC-40 | Fixed rules MUST decide, never the AI. An offer publishes itself only when all of this is clear: the work is in Morocco, the title is a tech role, it names technical skills that fit that role, and it asks for less than 3 years or is an internship. |
+| SRC-41 | An offer that may fit but isn't clear MUST wait on the Review page with the reason. It MUST NOT be shown or dropped silently. |
+| SRC-42 | An offer missing from its board on two checks in a row MUST close. A board that doesn't answer MUST NOT close or change anything. |
+| SRC-43 | One check per six hours, whoever asks: the database hands out each slot once. The route takes no input. |
+| SRC-44 | Only facts are stored: title, city, type, skills, years, the study sentence, dates and the link. Listing text, names, emails and phone numbers MUST NOT be stored. |
+| SRC-45 | Facts a reviewer corrected, and offers a reviewer closed, MUST NOT be changed by a later check. |
+| SRC-46 | A run where nothing was found, or where more than a third of the boards failed, MUST fail visibly. GitHub then emails the person who last changed the timer. |
+
+**Left out on purpose:** copies of raw listings, paid job feeds, and boards whose terms forbid reuse (SRC-16). Himalayas and Jobicy were tested: almost all of their offers are worldwide, which SRC-02 keeps out.
+
+To add an employer, add one line to `sources/boards.ts`, with a company we already list.
+
+### 4.2 Events (normative)
+
+| ID | Requirement |
+|---|---|
+| SRC-47 | An event holds only facts from the organizer's own page: name, kind, topics, dates, place, last day to register and the link. A date that isn't announced MUST stay empty. |
+| SRC-48 | An event a student adds is theirs alone until a reviewer opens its link and publishes it. An event that is over MUST leave the page. |
+| SRC-49 | Events are sorted by the interests the student chose. The interests stay private and MUST NOT be sent to a model. |
+
+### 4.3 Company facts (normative)
+
+| ID | Requirement |
+|---|---|
+| SRC-50 | What a company does, its cities and its links come from its own site or a public reference page, with the day they were checked. An unknown fact MUST stay empty. |
+| SRC-51 | A mailbox is shown only when the company publishes it and a team shares it, such as `recrutement@`. One person's address MUST NOT be published, by anyone. |
+| SRC-52 | Logos belong to their owners. They identify the company, and go away when it asks. No page may suggest a partnership. |
+| SRC-53 | "What it asks for lately" MUST be counted from the company's own offers seen in the last 30 days, and say how many offers that is. |
+| SRC-54 | Answers from the student form MUST be labelled as form answers, only for people who agreed to be quoted, without year, city or campus. They MUST NOT count as placements. |
 
 ---
 
@@ -178,7 +216,7 @@ Enforcement rules:
 
 ## 8. Scaling path (informative)
 
-The first release can run with one scheduled import job and a small employer-approved Moroccan catalogue. To scale:
+The first release runs one scheduled check over a short list of employers' boards. To scale:
 
 1. Add a connector folder and a policy record per new source. No app, matching or agent change is needed.
 2. Keep the normalized `Job` schema and the single geography and policy check.

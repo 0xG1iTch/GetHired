@@ -396,7 +396,8 @@ export const Job = z.object({                        // normalized, policy-check
   locations: z.array(Location).max(8),
   remote: z.object({ scope: RemoteScope, restriction: RemoteRestriction }),
   employmentType: z.enum(["internship", "full_time", "part_time", "other", "unknown"]),
-  educationWording: z.string().max(400).nullable(),
+  educationWording: z.string().max(400).nullable(),  // quoted on the role page, never used to filter or score
+  minYears: z.number().int().min(0).max(20).nullable(), // years of experience the listing asks for; null = it doesn't say
   compensation: Compensation.nullable(),
   requiredSkillIds: z.array(SkillId).max(25),
   preferredSkillIds: z.array(SkillId).max(25),
@@ -450,6 +451,7 @@ export const Match = z.object({
   eligibility: z.enum(["eligible", "needs_confirmation", "excluded"]),
   exclusionReasons: z.array(MatchReasonCode).max(8),
   explanation: MatchExplanation.nullable(),          // null when excluded
+  experience: z.object({ asked: z.number(), have: z.number(), limit: z.number() }).nullable(), // years; the score never passes `limit`
 });
 
 export const PracticeSuggestion = z.object({

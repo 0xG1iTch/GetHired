@@ -130,6 +130,7 @@ export const Job = z.object({
   tasks: z.array(Slug),
   educationText: z.string().nullable(),
   monthlyMad: z.number().int().positive().nullable(),
+  minYears: z.number().int().min(0).max(20).nullish(), // fewest years of experience asked for, null = it doesn't say
   startsOn: Day.nullable(),
   postedOn: Day,
   expiresOn: Day.nullable(),
@@ -148,6 +149,7 @@ export const Match = z.object({
   missing: z.array(Slug),
   insufficientDetail: z.boolean(),
   placement: PlacementSummary,
+  experience: z.object({ asked: z.number(), have: z.number(), limit: z.number() }).nullish(), // only when the listing asks for years: the fit never passes `limit`
 });
 export const Practice = z.object({
   action: z.string(),

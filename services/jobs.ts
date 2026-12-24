@@ -4,6 +4,7 @@ import { AppError, Job, SourcePolicy, type Viewer } from "@/lib/contracts";
 import { requireIdentitySession, databaseFailure } from "./identity/session";
 import { canStoreJob, isExpired, isMoroccoEligible } from "@/sources/policy";
 import { importClient } from "./identity/admin";
+import { emailRoute } from "@/lib/apply";
 import { OWN_SOURCE } from "@/lib/offers";
 const SourceRow = z.object({ id: z.string(), name: z.string(), scope: z.string(),
   allow_retrieve: z.boolean(), allow_display: z.boolean(), allow_store: z.boolean(), allow_rank: z.boolean(), allow_send_to_model: z.boolean(),
@@ -12,8 +13,8 @@ const SourceRow = z.object({ id: z.string(), name: z.string(), scope: z.string()
   allow: { retrieve: s.allow_retrieve, display: s.allow_display, store: s.allow_store, rank: s.allow_rank, sendToModel: s.allow_send_to_model },
   permissionRef: s.permission_ref, attribution: s.attribution, reviewedOn: s.reviewed_on, retentionDays: s.retention_days, isFictional: s.is_fictional,
 }));
-const columnMap = { sourceId: "source_id", companyId: "company_id", requiredSkills: "required_skills", preferredSkills: "preferred_skills",
-  educationText: "education_text", monthlyMad: "monthly_mad", startsOn: "starts_on", postedOn: "posted_on", expiresOn: "expires_on",
+export const columnMap = { sourceId: "source_id", companyId: "company_id", requiredSkills: "required_skills", preferredSkills: "preferred_skills",
+  educationText: "education_text", monthlyMad: "monthly_mad", minYears: "min_years", startsOn: "starts_on", postedOn: "posted_on", expiresOn: "expires_on",
   lastCheckedAt: "last_checked_at", applyUrl: "apply_url", isFictional: "is_fictional" };
 export function parseJobRow(row: Record<string, unknown>): Job {
   const mapped = { ...row };
@@ -22,14 +23,15 @@ export function parseJobRow(row: Record<string, unknown>): Job {
   mapped.lastCheckedAt = new Date(z.iso.datetime({ offset: true }).parse(mapped.lastCheckedAt)).toISOString();
   return Job.parse(mapped);
 }
+export const parsePolicies = (rows: unknown[]): SourcePolicy[] => z.array(SourceRow).parse(rows);
 export async function sourcePolicies(viewer: Viewer): Promise<SourcePolicy[]> {
   const { client } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("sources").select("*");
   databaseFailure(error);
-  return z.array(SourceRow).parse(data ?? []);
+  return parsePolicies(data ?? []);
 }
 export function canReadJob(job: Job, policy: SourcePolicy | undefined, has42: boolean, today = new Date().toISOString().slice(0, 10)) {
-  if (!["https:", "http:"].includes(new URL(job.applyUrl).protocol)) return false;
+  if (!["https:", "http:"].includes(new URL(job.applyUrl).protocol) && !emailRoute(job.applyUrl)) return false;
   if (!policy?.allow.display || !policy.allow.rank || !policy.allow.store || !policy.allow.retrieve || isExpired(job, today)) return false;
   if (policy.scope === "42" && !has42) return false;
   if (policy.scope === "morocco" && !isMoroccoEligible(job).ok) return false;

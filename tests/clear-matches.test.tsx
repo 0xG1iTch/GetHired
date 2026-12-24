@@ -7,6 +7,7 @@ import { interpret } from "@/agent/guided";
 import { Prose } from "@/components/chat/prose";
 import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { OthersEncountered } from "@/components/stories/others-encountered";
+import { People1337 } from "@/components/companies/people";
 import { evidence, matches, viewer } from "@/fixtures/demo";
 import type { Match } from "@/lib/contracts";
 import { fitParts, fitText, provisional } from "@/lib/fit";
@@ -25,7 +26,7 @@ test("a listing that names no required skill gets no score, even when every task
   expect(thin).toMatchObject({ insufficientDetail: true, fit: 0, band: 0 });
   expect(fitText(thin)).toBe("Not scored");
   expect(renderToStaticMarkup(<><FitNumber match={thin} /><FitBreakdown match={thin} /></>)).not.toMatch(/100|width/);
-  const weak = { ...score({ requiredSkills: ["kotlin"], tasks: [] }, "weak"), eligibility: "needs-confirmation" as const };
+  const weak = score({ requiredSkills: ["kotlin"], tasks: [] }, "weak");
   expect(rankMatches([thin, weak, score({ requiredSkills: ["sql"], tasks: [] }, "ok")]).map((m) => m.job.id)).toEqual(["ok", "weak", "thin"]);
 });
 
@@ -56,11 +57,11 @@ test("next steps follow what the student really has, most blocking first", () =>
   expect(nextSteps({ ...base, matches: [], learn: [] })).toEqual([]);
 });
 
-test("a role with a study condition is a question first, its wording stays out, and an unscored one is never suggested", () => {
+test("PROD-14 a role with a study condition is suggested like any other, its wording stays out, and an unscored one is never suggested", () => {
   const live = (change: Partial<Match>) => ({ ...matches[0], ...change, job: { ...matches[0].job, isFictional: false, educationText: "Bac+5 in telecom" } });
-  const [step] = nextSteps({ ...base, matches: [live({ eligibility: "needs-confirmation" })], learn: [] });
-  expect(step.why).toContain("ask the employer first");
-  expect(step.why).not.toContain("Bac+5");
+  const [step] = nextSteps({ ...base, matches: [live({})], learn: [] });
+  expect(step.label).toBe("See why it fits");
+  expect(step.why).not.toMatch(/Bac|study|employer/);
   expect(nextSteps({ ...base, matches: [live({ insufficientDetail: true })], learn: [] })).toEqual([]);
 });
 
@@ -92,8 +93,8 @@ test("answers read as paragraphs and lists, and HTML stays text", () => {
 
 test("missing history is explained and never reads as a negative claim", () => {
   const hidden = [{ visible: false as const, companyId: "a", field: "backend" as const }];
-  const html = renderToStaticMarkup(<OthersEncountered stories={[]} placements={hidden} isFictional={false} />);
+  const html = renderToStaticMarkup(<><People1337 company="Test" isFictional={false} placements={hidden} stories={0} href="#stories" /><OthersEncountered companyId="test-company" stories={[]} isFictional={false} /></>);
   expect(html).toContain("Limited shared history");
-  expect(html).not.toMatch(/\b0\b|no 1337|nobody/i);
-  expect(renderToStaticMarkup(<OthersEncountered stories={null} placements={hidden} isFictional={false} />)).toContain("didn&#x27;t load");
+  expect(html.replace(/<[^>]+>/g, " ")).not.toMatch(/\b0\b|no 1337|nobody/i);
+  expect(renderToStaticMarkup(<OthersEncountered companyId="test-company" stories={null} isFictional={false} />)).toContain("didn&#x27;t load");
 });
