@@ -10,12 +10,16 @@ const consents = (what: "count" | "skills" | "history" | "all", on: boolean) => 
 });
 
 // Explicit user actions only. No agent tool imports this module.
-export async function changeCareer(viewer: Viewer, input: unknown) {
+export async function changeCareer(viewer: Viewer, input: unknown, operationId?: string) {
   const parsed = CareerChange.safeParse(input);
   if (!parsed.success) throw new AppError("invalid","Invalid career change.");
   const change = parsed.data;
   const { client, user } = await requireIdentitySession(viewer);
   const user_id = user.id;
+  const once = async () => {
+    const result = await client.rpc("save_career_once", {operation_id:operationId,change_data:change});
+    databaseFailure(result.error);
+  };
   if (change.action === "consent") {
     const result = await client.from("experiences").update(consents(change.what, change.enabled))
       .eq("user_id",user_id).eq("id",change.experienceId).select("id").maybeSingle();
@@ -25,6 +29,7 @@ export async function changeCareer(viewer: Viewer, input: unknown) {
   }
   if (change.action === "goal") {
     if (change.goal && !allowedSkills.has(change.goal.skill)) throw new AppError("invalid","Unknown skill.");
+    if (operationId) return once();
     const table = client.from("career_goals");
     const result = change.goal ? await table.upsert({ user_id, skill: change.goal.skill, target_day: change.goal.targetDay })
       : await table.delete().eq("user_id",user_id);
@@ -42,6 +47,7 @@ export async function changeCareer(viewer: Viewer, input: unknown) {
     return databaseFailure((await table.upsert([...new Set(ids)].map(job_id => ({ user_id, job_id, stage:"seen" })),
       { onConflict:"user_id,job_id", ignoreDuplicates:true })).error);
   }
+  if (operationId) return once();
   const { jobId, stage, followUp } = change.decision;
   databaseFailure((await table.upsert({ user_id, job_id:jobId, stage, follow_up:followUp, dismissal_reason:null },
     { onConflict:"user_id,job_id" })).error);

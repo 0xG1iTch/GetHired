@@ -1,5 +1,10 @@
 -- Two students and a signed-out visitor try to reach what isn't theirs. Fictional data, rolled back at the end.
 begin;
+do $$ begin
+  assert not has_table_privilege('authenticated','public.delivery_receipts','SELECT,INSERT,UPDATE,DELETE');
+  assert not has_table_privilege('anon','public.delivery_receipts','SELECT,INSERT,UPDATE,DELETE');
+  assert not has_function_privilege('anon','public.claim_delivery(text,uuid)','EXECUTE');
+end $$;
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b'),
   ('00000000-0000-4000-8000-00000000000c');

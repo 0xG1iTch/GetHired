@@ -9,6 +9,7 @@ import { myCv } from "./cv";
 import { skillBoard } from "./evidence";
 import { sourcePolicies } from "./jobs";
 import { careerPaths, suggestPathsFromEvidence } from "./paths";
+import { opportunityAdvice, labels, priority } from "@/lib/opportunity-advice";
 import { liveFirst, nextSkills } from "./ranking";
 import { roleStandings, type RoleStanding } from "./roles";
 
@@ -49,12 +50,13 @@ export function nextSteps(s: Standing): NextStep[] {
     steps.push({ title: "Choose a career path", href: "/roadmap", label: "Compare paths",
       why: `${s.points ? `Your work with ${names(s.points.skills)} points to ${s.points.title}. ` : ""}Until you choose, your scores are provisional.` });
   }
-  const [role, ...others] = liveFirst(s.matches).filter((m) => !m.insufficientDetail && m.parts.path !== 0 && m.met.length);
+  const [role, ...others] = liveFirst(s.matches).filter((m) => !m.insufficientDetail && m.parts.path !== 0 && m.met.length)
+    .sort((a,b) => priority[opportunityAdvice(a).kind] - priority[opportunityAdvice(b).kind]);
   if (role) {
     steps.push({ title: `${role.job.isFictional ? "Demo listing: " : ""}${role.job.title} at ${s.company(role.job.companyId)}`,
       href: `/opportunities/${encodeURIComponent(role.job.id)}`, label: "See why it fits", companyId: role.job.companyId,
       also: others.slice(0, 3).map(({ job, fit }) => ({ title: `${job.isFictional ? "Demo listing: " : ""}${job.title}`, company: s.company(job.companyId), companyId: job.companyId, href: `/opportunities/${encodeURIComponent(job.id)}`, fit: Math.round(fit) })),
-      why: `The closest ${role.job.engagement} you haven't saved or skipped yet, a ${Math.round(role.fit)}% fit. You show ${names(role.met.map((m) => m.skill))}${role.missing.length ? `, and it also asks for ${names(role.missing)}` : ""}.` });
+      why: `${labels[opportunityAdvice(role).kind]} · ${Math.round(role.fit)}% fit. You show ${names(role.met.map((m) => m.skill))}${role.missing.length ? `, and it also asks for ${names(role.missing)}` : ""}.` });
   }
   const [skill] = s.confirmed.length ? s.learn : [];
   const grow = s.confirmed.length ? s.role?.next.find((step) => step.skill === skill?.skill) ?? (skill ? undefined : s.role?.next[0]) : undefined;

@@ -172,6 +172,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
       <div
         ref={log}
         data-chat-scroll=""
+        aria-busy={isBusy}
         role="log"
         aria-live="polite"
         aria-relevant="additions text"
@@ -186,7 +187,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
                 : !steps.length ? <p className="mt-2 text-sm text-muted-foreground">Nothing is waiting for you right now. Ask me about a role or a company.</p>
                 : <ol className="chat-steps">{steps.map((step) => <li key={step.href + step.title}>
                     <Link href={step.href}>{step.companyId && <CompanyLogo name={step.title} logo={logoOf(step.companyId)} size="sm" />}{step.title}</Link><p>{step.why}</p>
-                    {!!step.also?.length && <><h4>Apply to these too</h4><ul className="chat-also">{step.also.map((offer) => <li key={offer.href} className="boxed"><Link href={offer.href}><CompanyLogo name={offer.company} logo={logoOf(offer.companyId)} size="sm" /><span>{offer.title}<small>{offer.company}</small></span><b>{offer.fit}%</b></Link></li>)}</ul></>}</li>)}</ol>}
+                    {!!step.also?.length && <><h4>Other roles to review</h4><ul className="chat-also">{step.also.map((offer) => <li key={offer.href} className="boxed"><Link href={offer.href}><CompanyLogo name={offer.company} logo={logoOf(offer.companyId)} size="sm" /><span>{offer.title}<small>{offer.company}</small></span><b>{offer.fit}%</b></Link></li>)}</ul></>}</li>)}</ol>}
             </div>
             {!guided && <div>
               <h3 className="text-sm font-semibold">Or ask me</h3>
