@@ -1,6 +1,13 @@
-# Manage GetHired from Claude or ChatGPT
+# Reviewing the evidence behind a recommendation
 
-A reviewer can add, change or close anything students see by asking their own assistant, also from a phone. The assistant talks to GetHired through an MCP server, the standard way to give an assistant tools.
+Students rely on the original requirements when deciding whether to spend time applying. Reviewers maintain shared information through MCP. This is a separate role from the student-facing career agent.
+
+- Check the original source and location before publishing an opening. Preserve qualification wording and keep unresolved claims visible.
+- Treat a prior placement as context. A single report cannot establish a company-wide hiring policy.
+- Review interview stories for identifying information and consent. Keep personal evidence, pending saves and private Intra results out of public records.
+- Close an expired listing and check the effect on the student's next action.
+
+## Reviewer setup
 
 **Address:** `https://gethired-psi.vercel.app/mcp`
 

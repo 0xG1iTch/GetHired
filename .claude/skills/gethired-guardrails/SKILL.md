@@ -4,6 +4,9 @@ description: GetHired's trust rules (privacy, consent, source permissions, geogr
 ---
 # GetHired guardrails
 
+Keep confirmed contributions, reported placements and actual employer eligibility separate throughout the recommendation.
+
+
 Source of truth: `docs/system-design.md`, `docs/architecture.md`, `docs/job-sourcing.md`, `docs/ui-ux.md`. If this file disagrees, the docs win.
 
 ## Never break

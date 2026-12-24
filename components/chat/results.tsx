@@ -2,6 +2,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { z } from "zod";
+import { labels as actionLabels } from "@/lib/opportunity-advice";
 import { PathSuggestion } from "@/lib/contracts";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import "./job-cards.css";
@@ -13,6 +14,7 @@ import { RoleResult } from "@/components/paths/role-result";
 
 const openings = z.object({ intra: z.boolean().optional(), openings: z.array(z.object({
   jobId: z.string(), title: z.string().optional(), companyName: z.string().optional(),
+  advice: z.object({ kind: z.enum(["apply","investigate","prepare","skip"]), reason:z.string() }).optional(),
   engagement: z.string().optional(),
   city: z.string().nullish(), metSkills: z.array(z.string()).optional(), missingSkills: z.array(z.string()).optional(),
   fit: z.number().nullable(), attribution: z.string().optional(), lastCheckedAt: z.string().optional(),
@@ -72,6 +74,7 @@ function JobCard({item, rank, label, sharedSource}: {
       <span>{rank && `#${rank} · `}{item.isFictional && "Fictional · "}{item.engagement || "Role"}</span>
       <span>{item.fit === null ? "Not scored" : <>Fit <strong>{Math.round(item.fit)}%</strong></>}</span>
     </span>
+    {item.advice && <span className="chat-job-note"><b>{actionLabels[item.advice.kind]}</b> · {item.advice.reason}</span>}
     <strong className="chat-job-title">{title}<ArrowUpRight size={18} aria-hidden="true"/></strong>
     {company && <span className="chat-job-company">{company}</span>}
     {!!skills.length && <span className="chat-job-skills">

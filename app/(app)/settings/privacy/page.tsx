@@ -23,7 +23,7 @@ export default function PrivacySettings() {
         <h2 className="text-xl">Account deletion</h2>
         <details className="mt-5 border-t pt-5">
           <summary className="w-fit cursor-pointer py-2 underline">Delete my account</summary>
-          <form action={deleteAccountAction} className="flex flex-col items-start gap-3 pt-2">
+          <form data-online-only action={deleteAccountAction} className="flex flex-col items-start gap-3 pt-2">
             <p>This deletes your profile, projects, experiences, stories and connections, and removes you from every count. You can&apos;t undo it.</p>
             <label className="flex items-start gap-3 [&_input]:mt-1"><input type="checkbox" name="understood" required /> I understand that everything is deleted for good.</label>
             <Button type="submit" variant="outline" className="h-11 px-4">Delete my account for good</Button>

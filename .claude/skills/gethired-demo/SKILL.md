@@ -4,6 +4,9 @@ description: Verify GetHired and prepare the hackathon demo and pitch. Use at a 
 ---
 # Demo and pitch
 
+Show how a student with no professional experience uses a project to choose a direction and challenge an uncertain degree requirement.
+
+
 ## Verify
 Run acceptance tests T01 to T16 in `docs/implementation-plan.md` on the deployed build, with two accounts (use the playwright tools).
 Report each as pass, fail or not tested. Also: no stories, no offers, unknown geography, expired job, provider down, model down, phone width.

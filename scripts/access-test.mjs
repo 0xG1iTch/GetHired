@@ -70,7 +70,16 @@ try {
   const tables = Object.keys(spec.definitions ?? {});
   check(tables.length > 0, "could not list the tables");
   const shared = ["companies", "company_aliases", "sources", "ai_days", "offer_checks", "settings", "market_days"]; // the catalogue, and what everyone may read but nobody may write: checked below
-  for (const table of tables) check(table in records || shared.includes(table), `${table} is not covered by this test`);
+  for (const table of tables) check(table === "delivery_receipts" || table in records || shared.includes(table), `${table} is not covered by this test`);
+
+  // Delivery is RPC-only. Even the owner must not edit or read receipts directly.
+  const operation = randomUUID();
+  check(await must(a.db.rpc("claim_delivery",{channel_name:"request",operation_id:operation})) === true, "could not reserve a delivery");
+  for (const db of [a.db,b.db,signedOut]) {
+    check(!!(await db.from("delivery_receipts").select()).error,"direct receipt read allowed");
+    check(!!(await db.from("delivery_receipts").delete().eq("operation",operation)).error,"direct receipt removal allowed");
+  }
+  check(await must(a.db.rpc("claim_delivery",{channel_name:"request",operation_id:operation})) === false,"delivery was reset");
 
   // The tests below prove nothing if A's rows aren't there, or if A can't read their own.
   const before = {};

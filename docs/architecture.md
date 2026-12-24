@@ -1,11 +1,22 @@
-# GetHired architecture specification (normative)
+# Architecture for evidence-based career advice
 
-> **Hackathon scope:** what we build by 24 Dec, who builds it and what waits is in [TASKS.md](../TASKS.md). Where this document asks for more, or differs, TASKS.md wins until the submission.
+## Current implementation
 
-[Product overview](../README.md) · [Contracts](contracts.md) · [UI and UX](ui-ux.md) · [Job sourcing](job-sourcing.md) · [Build plan](implementation-plan.md)
+The central object is a decision the student can verify. Keep its inputs separate so an encouraging signal cannot conceal a barrier.
 
-**Status** — proposed direction. The repository is not yet a running application. Resolve provider credentials and pin compatible dependency versions during setup.
-**Conventions** — [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) keywords apply. Requirement IDs use the prefix `ARCH`. Shared shapes live in [contracts](contracts.md).
+| Student need | System boundary | Invariant |
+|---|---|---|
+| Find a direction | Identity, project evidence, preferences | Resolve the viewer on the server. Count only confirmed work. |
+| Explain a contribution | Agent reads and UI actions | Preserve project provenance and the student's ability to correct it. |
+| Avoid wasted applications | Source policy, matching and advice | No inferred degree equivalence. Keep live 42 offers private. |
+| Close a gap | Practice, tracker and workspace | Re-evaluate after a change. Preserve pending actions through supported outages. |
+
+Follow [the system walkthrough](system-design.md) for deployed components, [current types](../lib/contracts.ts) for runtime shapes and [source rules](job-sourcing.md) for live access. [Delivery receipts](connectivity.md) add account-scoped retry protection. A catalogue update and a personal briefing refresh are distinct operations.
+
+## Engineering reference
+
+The numbered ARCH requirements below preserve design constraints and edge cases. They include longer-term targets. A proposed module or scaling option is not a claim about what currently runs. Verify delivery against [tasks](../TASKS.md) and [acceptance checks](implementation-plan.md).
+
 **Stack constraint** — every tool, library and framework required to build, test or run the app MUST be open source under an OSI-approved license. Hosted services MAY run the app and agent inference, but MUST NOT require a proprietary SDK or be a hard dependency for core flows (ARCH-03 to ARCH-05).
 
 ---
@@ -18,10 +29,6 @@
 | ARCH-02 | Shapes, field names and module interfaces MUST match [contracts](contracts.md). A change to a shared shape MUST update that document and its fixtures in the same change. |
 
 ---
-
-### Current delivery choice
-
-For the hackathon, use the [mission and briefing design](system-design.md#mission-and-briefing-design-for-the-next-release). The primary screen composes existing career reads and guided actions on demand. Background jobs, saved chat transcripts and a separate orchestration service are unnecessary for this slice. The [implementation plan](implementation-plan.md) distinguishes existing modules from proposed data changes.
 
 ## 2. System overview (informative)
 

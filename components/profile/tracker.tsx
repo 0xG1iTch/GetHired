@@ -1,15 +1,19 @@
 "use client";
 import {useActionState,useState} from "react";
 import Link from "next/link";
-import {recordChoice} from "@/app/(app)/career-actions";
+import {queueChoice} from "@/components/network/connection";
 import {trackOffer} from "@/app/(app)/applications/actions";
 import type {Decision,Goal} from "@/lib/career";
 import {skillLabel} from "@/lib/skills";
 
 /** Saves, then the side panel reads the next steps again: they change with every offer and goal. */
-const choose:typeof recordChoice=async(last,form)=>{const message=await recordChoice(last,form);window.dispatchEvent(new Event("career-change"));return message;};
-
-const track:typeof trackOffer=async(last,form)=>{const result=await trackOffer(last,form);window.dispatchEvent(new Event("career-change"));return result;};
+const choose=async(_last:string,form:FormData)=>(await queueChoice(form)).message;
+const track:typeof trackOffer=async(last,form)=>{
+  if (form.get("operation")!=="remove") return queueChoice(form);
+  const result=await trackOffer(last,form);
+  window.dispatchEvent(new Event("career-change"));
+  return result;
+};
 
 /** `tell`: this application has a result and no story yet, as the page knew it. After a save, the save's own answer counts (UX-88). */
 export function Tracker({jobId,entry,tell}:{jobId:string;entry?:Decision;tell?:boolean}){

@@ -1,58 +1,39 @@
-# The career mission
+# How the agent helps a student decide
 
-[Delivery plan](implementation-plan.md) · [Screen requirements](ui-ux.md) · [Data flow](system-design.md)
+A student can ask “What should I apply for?” before they know a job title. Begin with their work. Return a small decision they can check and act on.
 
-## Current workspace · Mohamed
+## First session
 
-`/agent` opens on signed-in home visits and after successful GitHub sign-in with a saved path. New students and failed repository imports still go to Connections. The page uses the existing preferences, confirmed evidence, tracked stages and eligible listings. Its numbered roles set the initial chat order. Refresh recomputes the briefing. Opening a role keeps the in-memory conversation in the authenticated layout.
+1. Gather projects, individual contributions, optional experience and preferences. A language detected in a repository is a suggestion. Ask the student to confirm it.
+2. Compare directions. Explain which contribution supports each one. If there is little evidence, ask about one piece of work the student can explain. Leave the direction editable.
+3. Read eligible catalogue matches for the signed-in account. Keep live 42 results inside the private Intra view.
+4. Turn each match into [advice](scoring-and-network.md). Put at most three priorities in the brief. An interview or overdue follow-up can take precedence.
+5. Attach actions to the decision. A student should be able to inspect the source, prepare a question or practise a gap without starting another search.
 
-Students can confirm contributions, resume a mission draft and approve changes inline. The briefing uses the approved search. Students can compare roles, read what an employer asks for, dismiss a role with a reason or restore it. Chat history lasts across in-app navigation and clears on a full reload.
+## Example conversation
 
-## What the student experiences next
+> **Student** I have never worked in a company. Does my project count?
+>
+> **Agent** You described fixing a timeout and writing a regression test. That gives you a debugging example for a backend interview. What did you personally change?
+>
+> **Student** I wrote the test. My teammate fixed the bug.
+>
+> **Agent** Then lead with reproducing the failure and proving the fix. Leave implementation credit with your teammate.
 
-The mission is a search the student has approved. The agent uses it to choose the next useful action each time the workspace opens. The student can inspect the reasons, correct the inputs or go straight to any page.
+This example illustrates the expected distinction. A conversation alone should never silently confirm a skill.
 
-**Example using fictional roles.** A student confirms that they wrote the HTTP parser in Webserv and picks backend internships in Rabat. Their first briefing could read like this.
+## Follow-up rules
 
-> Start with the API internship. Your HTTP parser gives you a concrete example for the interview. The employer also asks for SQL, which you haven't confirmed. Adding it would bring your fit to 76.
-
-**Investigate** opens the employer wording, the exact contribution and any approved applicant reports in separate sections. **Prepare** turns the gap into a sourced exercise. When a listing names a degree, its page quotes the sentence and gives a question to copy. **Skip** dismisses the role after an explicit click. None of these actions sends a message to an employer.
-
-After Mohamed applies externally he marks the role applied and chooses a follow-up date. When he returns on that date, the briefing asks whether there was a reply. Recording an interview brings preparation forward. Recording acceptance ends reminders for that role. Only an independently confirmed start of work and separate consent can affect placement totals.
-
-## How the home chooses one action
-
-Evaluate in order on entry, refresh and after a confirmed change. Keep other due items visible. Use the earliest follow-up date then stable role ID to resolve ties within a stage.
-
-| First applicable state | Primary action | What the student can check |
+| Student asks | Relevant context | Response |
 |---|---|---|
-| Interview with accessible listing | Prepare for interview | Confirmed project, missing skill and approved practice sources |
-| Due follow-up for an active application | Review response or reschedule | Private stage and date. No automatic outreach |
-| Insufficient evidence or direction | Confirm one contribution or review suggested paths | Why the suggestion is tentative. Allow manual selection and browsing |
-| Mission awaits approval | Review search | Existing settings and proposed changes side by side |
-| Eligible, detailed roles without a prior decision | Investigate the closest one. The home lists every offer with its score | Match reasons, missing skills, years of experience asked, source date and any visible hiring history |
-| No suitable unseen role | Resume a saved role, practise a recurring gap or edit preferences | Never relax a constraint silently. Show source outage separately |
+| Why the second one? | Prior ordered cards, selected role and confirmed evidence | Explain that card. If the reference is lost, ask which role. Avoid listing all matches again. |
+| Will they accept 1337? | Original qualification wording and permitted placement aggregate | Quote the condition, explain uncertainty and offer an editable question. |
+| What would change this? | Missing skill and affected opportunities | Suggest an exercise with an observable result. Recheck after confirmation. |
+| I was rejected | Recorded application outcome | Respect the closed state. Suggest an alternative without guessing the reason. |
+| Can you send it? | Student-reviewed draft | Leave sending to the student. |
 
-Exclude completed, rejected, dismissed and withdrawn roles from active prompts. A missing listing can retain a private reminder without revealing stale employer information. Recompute after a correction. Do not claim the ranking changed unless the before and after results differ.
+## Returning to the workspace
 
-## What the agent does on a request
+The catalogue can change while the student is away. The workspace refreshes when idle and on return. It reads current evidence and application state. An active employer without another priority opening can become a monitoring suggestion. A refresh must preserve the conversation and unfinished work.
 
-| Student request | Service work | Interactive result |
-|---|---|---|
-| “What fits me?” | Read confirmed evidence, suggest directions, identify uncertainty | The closest roles with a score, their proof and the next skill, and an editable mission preview |
-| “Which is worth my time?” | Recheck visible IDs, compare fit, experience asked and permitted history | Side-by-side cards with one reason to prioritize |
-| “Prepare me for the second one” | Resolve displayed ID, recheck access, read role and approved stories, retrieve practice | One exercise with sources and a link to that role |
-| “Focus on Rabat” | Preview changed preferences and their effect | Confirm or cancel. Save through the authenticated form only |
-| “I applied” | Resolve the role, ask for stage and optional follow-up | Review and save the decision, then refresh the briefing |
-
-Render trusted application components from validated data. Never render model-provided HTML or execute commands in job or repository text. Students can reach the same actions without conversation. When the visible list is stale, ask which role they meant.
-
-## What already works in the current interface
-
-Open the Career agent on a detail page and choose **Help me get hired**. The agent reads confirmed contributions and suggests paths. Without confirmed work it asks for one concrete contribution. With evidence it fetches the ranked shortlist, explains the first detailed eligible role permitted for model use and cites a practice exercise. Ranking still uses saved preferences. Review a suggested path, then confirm or cancel. Confirmation rechecks the current suggestions and changes only the authenticated student's path.
-
-Use **Compare first two** or **Prepare for role 2** after a shortlist. The chip identifies the active list. When both lists exist, switch to page order to refer to that ranking. Stale IDs are rejected. Asking for a fresh shortlist drops outdated context. Opening a role makes it the target of **Prepare for this role**.
-
-The nine model tools are read-only. Guided mode runs supported questions through the same services without inference. It is available automatically with no model configured and can be selected during a provider outage. It does not handle arbitrary conversation. A new request checks approved stories again. Old chat text is not proactively removed from already open tabs. No chat history is saved across reloads.
-
-Local verification uses fictional records, route streams and a simulated AI SDK model. The opt-in live check is `pnpm test:agent:live`. The 20-prompt threshold and three hidden-instruction cases require a configured inference provider. Live 42 offers remain disabled pending source permission.
+If a source, model or network fails, keep the distinction between “could not check” and “nothing suitable”. Use the guided path when available. See [recovery limits](connectivity.md).

@@ -7,6 +7,8 @@ import { careerPaths } from "@/services/paths";
 import { workspace } from "@/services/workspace";
 import type { Decision } from "@/lib/career";
 import type { Match } from "@/lib/contracts";
+import { Preparation } from "@/app/(app)/agent/preparation";
+import { opportunityAdvice } from "@/lib/opportunity-advice";
 import AgentPage from "@/app/(app)/agent/page";
 
 vi.mock("@/app/(app)/viewer", () => ({ requireViewer: async () => viewer }));
@@ -70,7 +72,9 @@ test("the authenticated home renders a briefing and passes only the numbered rol
   vi.mocked(loadCareer).mockResolvedValueOnce(state);
   const html = renderToStaticMarkup(<ConversationProvider>{await AgentPage()}</ConversationProvider>);
   expect(loadCareer).toHaveBeenCalledWith(viewer, undefined, true);
-  expect(html).toContain("Apply to these <em>2 first.</em>"); // several roles, never only one
+  expect(html).not.toContain("Apply to these");
+  expect(html).toContain("2 to consider");
+  expect(html).toContain("Decisions (2)");
   expect(html.match(/>See why</g)?.length).toBeGreaterThanOrEqual(2);
   expect(html).toContain("Fictional");
   expect(html).toContain("<output>" + matches.slice(1).map(m => m.job.id).join(",") + "</output>");
@@ -84,4 +88,56 @@ test("with live offers that all name a degree, they are recommended, the plan he
   const result = workspace(state);
   expect(result.shortlist.map(s => s.match.job.id)).toEqual(live.map(m => m.job.id));
   expect(state.summary.plan.length).toBeGreaterThan(0);
+});
+
+test("action order, education review and tracking use the same roles without hiding a listing", () => {
+  const sample = matches[0];
+  const base = { ...sample, fit:85, insufficientDetail:false, eligibility:"eligible" as const, experience:null,
+    met:[{skill:"python", evidenceIds:["p"]}], missing:[], parts:{...sample.parts, path:1, preferences:1},
+    job:{...sample.job, educationText:null, minYears:null, requiredSkills:["python"]} };
+  const ready = { ...base, job:{...base.job, id:"ready"} };
+  const ask = { ...base, job:{...base.job, id:"ask", educationText:"Bac+5"} };
+  const prepare = { ...base, job:{...base.job,id:"prep", requiredSkills:["python","docker"]}, missing:["docker"] };
+  const skip = {...prepare, met:[], missing:["python","docker"], job:{...prepare.job,id:"skip"}};
+  const result = workspace(snapshot([], [skip,prepare,ask,ready]));
+  expect(result.shortlist.map(s=>s.advice.kind)).toEqual(["apply","investigate","prepare","skip"]);
+  expect(result.summaryStats.counts).toEqual({apply:1, investigate:1, prepare:1, skip:1});
+  expect(result.shortlist[1].match.fit).toBe(85);
+  const rejected = workspace(snapshot([{jobId:"ready",stage:"rejected",followUp:null}], [ready,ask]));
+  expect(rejected.summaryStats.rejected).toBe(true);
+  expect(rejected.shortlist.map(s=>s.role.jobId)).toEqual(["ask"]);
+});
+
+test("monitor only accessible active employers without another priority role", () => {
+  const tracked = [entry(0,"applied")];
+  const result = workspace(snapshot(tracked,[matches[0]]));
+  expect(result.summaryStats.monitoring.map(c=>c.id)).toEqual([matches[0].job.companyId]);
+  expect(workspace(snapshot(tracked,[])).summaryStats.monitoring).toEqual([]);
+  expect(workspace(snapshot([entry(0,"withdrawn")])).summaryStats.monitoring).toEqual([]);
+});
+
+test("a study requirement prompts a question, never automatic disqualification or an application", () => {
+  const m = matches[0];
+  const match = {...m, job:{...m.job, educationText:"Bac+5 required"}};
+  const advice = opportunityAdvice(match);
+  expect(advice.kind).toBe("investigate");
+  const html = renderToStaticMarkup(<Preparation offer={{match,advice,shown:[],gain:null}}/>);
+  expect(html).toContain("Bac+5 required");
+  expect(html).toContain("Editable employer question");
+  expect(html).not.toContain("Application draft en");
+});
+test("missing details, experience and uncertain terms do not trigger apply now", () => {
+  const m = matches[0];
+  const complete = {...m, fit:80, eligibility:"eligible" as const, missing:[],
+    parts:{...m.parts, preferences:1, path:1},job:{...m.job,educationText:null,minYears:null},experience:null};
+  const advice = opportunityAdvice(complete);
+  expect(advice.kind).toBe("apply");
+  for (const change of [{insufficientDetail:true},{experience:{asked:3,have:1,limit:40}},
+    {parts:{...complete.parts,preferences:0.5}},{eligibility:"needs-confirmation" as const}]) {
+    expect(opportunityAdvice({...complete,...change}).kind).toBe("investigate");
+  }
+  const html = renderToStaticMarkup(<Preparation offer={{match:complete,advice,shown:[],gain:null}}/>);
+  expect(html).toContain("Application draft en");
+  expect(html).toContain("Application draft fr");
+  expect(html).toContain("Nothing has been sent");
 });

@@ -1,4 +1,5 @@
 // M5, ARCH-20/23/28/30: shared read guards; tools cannot elevate permissions.
+import { opportunityAdvice } from "@/lib/opportunity-advice";
 import { skillLabel } from "@/lib/skills";
 import { asks, rolesAsked } from "@/lib/market";
 import { recentOffers } from "./market";
@@ -52,7 +53,7 @@ export async function modelMatch(viewer: Viewer, raw: Match, policies?: SourcePo
     jobId: match.job.id, title: match.job.title, companyId: match.job.companyId, companyName,
     field: match.job.field, engagement: match.job.engagement, city: match.job.city,
     // Said, never quoted or judged: the student reads the wording on the offer's page (PROD-14).
-    namesStudyLevel: match.job.educationText !== null, fit: scored(match), band: match.band, provisional: provisional(match),
+    advice: opportunityAdvice(match), namesStudyLevel: match.job.educationText !== null, fit: scored(match), band: match.band, provisional: provisional(match),
     requiredSkills: match.job.requiredSkills, tasks: match.job.tasks, evidence: match.met, attribution: policy.attribution,
     metSkills: match.met.map(m => m.skill), missingSkills: match.missing,
     insufficientDetail: match.insufficientDetail, placement: match.placement,
