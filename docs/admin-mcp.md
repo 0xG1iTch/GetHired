@@ -49,6 +49,8 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 - "Add this offer to GetHired" with a screenshot or the job description. A screenshot rarely shows the link: send it too, or the shared email address.
 - "This offer is at ALTEN, not Theodo."
 - "What is waiting for review?"
+- "What is out of date? Open each link and tell me what to close." Nothing is deleted: `close` hides it and `reopen` shows it again.
+- "Which companies are missing facts? Search the web for the first five and show me a table before you save."
 - "Show me GetHired as charts, and tell me what to do next." Claude draws them from `insights`; the tool itself sends only numbers.
 - "Close the ALTEN Java offer, it's gone."
 - "Add GITEX Africa, 26 to 28 April in Marrakech", with its link.
@@ -62,6 +64,8 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 |---|---|
 | `overview` | Counts, what waits, the last automatic check, switches, AI use today |
 | `insights` | Numbers for charts (offers by type, field, city, company and week, skills asked), what is closing, old or incomplete, and next steps. Nothing about students |
+| `cleanup` | Offers and events that may be out of date, each with its link. The assistant opens the link, then closes or corrects |
+| `incomplete_companies` | Listed companies and what each one is missing, the ones with live offers first |
 | `find`, `get` | Finds offers, events and companies, and reads every fact of one |
 | `read_text` | Reads a pasted post with our own rules: what it is, its facts, what is missing |
 | `add_offer`, `add_event`, `add_company` | Publishes one. A new company is added with its offer, by name only |
@@ -81,6 +85,11 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 
 ## What keeps it safe
 
+- **No silent overwrite.** Filling an empty fact is saved at once. Replacing one is refused unless the assistant sends back the old value it saw. If somebody changed it in between, nothing is saved.
+- **No doubles.** The same offer link, a company with a close name or the same website, and a name another company has are refused, or need the person's word.
+- **The assistant searches, GetHired checks.** The assistant uses its own web tools. The instructions ask for the company's own site first, a link next to each fact, and nothing it couldn't confirm. The server can't check that a fact is true: look at the links.
+- **Logos.** `auto` takes the icon of the company's own website through Google's icon service, which only gets that website's name. Look at it before you say yes.
+- **Stack.** It is counted from the company's live offers. Nobody can type one.
 - **Every call is checked again.** The token goes to Supabase, then the `reviewers` table is read. Remove someone from that table and their next call is refused.
 - **Same rules as the site.** Offers go through the functions behind the form: tech only, Morocco or remote from Morocco, no private email address, no short link, no duplicate. An offer in a city outside Morocco is refused.
 - **A preview first.** Adding, changing and closing take `dry_run`, and the assistant is told to show it to you before it saves.

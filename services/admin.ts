@@ -11,7 +11,7 @@ import { logoOf } from "@/lib/logos";
 import { asks, type Offer, rising } from "@/lib/market";
 import { OWN_SOURCE } from "@/lib/offers";
 import { knownSkills, toSkill } from "@/lib/skills";
-import { CompanyInput, listCompanies, listCompaniesToReview, reviewCompany, submitCompany } from "./companies";
+import { CompanyInput, isLogo, listCompanies, listCompaniesToReview, reviewCompany, submitCompany } from "./companies";
 import { addEvent, EventFacts, EventInput, listEvents, listEventsToReview, reviewEvent } from "./events";
 import { importClient } from "./identity/admin";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
@@ -70,7 +70,47 @@ export async function find(viewer: Viewer, kind: Kind, text: string, limit: numb
 }
 export async function get(viewer: Viewer, kind: Kind, id: string) {
   const { db } = await reviewer(viewer), row = await one(db, kind, id);
-  return { ...light(row), state: state(kind, row) };
+  if (kind !== "company") return { ...light(row), state: state(kind, row) };
+  const live = (await rows(db, "offer")).filter((o) => o.company_id === id && state("offer", o) === "live");
+  return { ...light(row), state: state(kind, row), missing: missingOf(row), live_offers: live.length, stack_from_live_offers: asks(live.map(asOffer)) };
+}
+const asOffer = (o: Row) => ({ title: o.title, field: o.field, engagement: o.engagement, requiredSkills: o.required_skills ?? [], tasks: o.tasks ?? [], postedOn: o.posted_on ?? "" }) as Offer;
+const empty = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
+const missingOf = (c: Row) => ["website", "careers_url", "sector", "about", "cities", "hires", "logo"].filter((fact) => empty(c[fact]) && !(fact === "logo" && logoOf(c.id)));
+/** Listed companies with something missing, the ones students can apply to now first. */
+export async function incomplete(viewer: Viewer, limit: number, skip: number) {
+  const { db } = await reviewer(viewer), [companies, offers] = await Promise.all([rows(db, "company"), rows(db, "offer")]);
+  const live = Map.groupBy(offers.filter((o) => state("offer", o) === "live"), (o) => o.company_id);
+  const list = companies.map((c) => ({ id: c.id, name: name(c), website: c.website ?? null, live_offers: live.get(c.id)?.length ?? 0, missing: missingOf(c) })).filter((c) => c.missing.length > 0).toSorted((a, b) => b.live_offers - a.live_offers || a.name.localeCompare(b.name));
+  return { total: list.length, companies: list.slice(skip, skip + limit) };
+}
+/** What may be out of date. The site already leaves out events that are over and offers past their closing day; the rest needs somebody to open the link. */
+export async function cleanup(viewer: Viewer) {
+  const { db } = await reviewer(viewer), [offers, events] = await Promise.all([rows(db, "offer"), rows(db, "event")]), now = today();
+  const some = (list: Row[], by: string, fields: string[]) => ({ count: list.length, first: list.toSorted((a, b) => String(a[by] ?? "").localeCompare(String(b[by] ?? ""))).slice(0, 15).map((row) => ({ id: row.id, name: name(row), ...Object.fromEntries(fields.map((f) => [f, row[f] ?? null])) })) });
+  const live = offers.filter((o) => state("offer", o) === "live"), shownEvents = events.filter((e) => e.published), over = (e: Row) => !!e.starts_on && String(e.ends_on ?? e.starts_on) < now;
+  const old = (o: Row) => String(o.last_checked_at ?? "").slice(0, 10) < inDays(-14);
+  return { today: now,
+    offers_nobody_checked_for_14_days: some(live.filter(old), "last_checked_at", ["apply_url", "posted_on", "last_checked_at"]),
+    offers_posted_over_60_days_ago_but_still_on_the_employers_site: some(live.filter((o) => !old(o) && String(o.posted_on ?? now) < inDays(-60)), "posted_on", ["apply_url", "posted_on", "last_checked_at"]),
+    offers_past_their_closing_day: { ...some(offers.filter((o) => state("offer", o) === "expired"), "expires_on", ["expires_on"]), students_see_them: false },
+    events_over: { ...some(shownEvents.filter(over), "starts_on", ["starts_on", "ends_on"]), students_see_them: false },
+    events_with_registration_closed: some(shownEvents.filter((e) => !over(e) && e.register_by && String(e.register_by) < now), "register_by", ["url", "register_by", "starts_on"]),
+    events_without_a_date: some(shownEvents.filter((e) => !e.starts_on), "title", ["url"]) };
+}
+/** The site a company has to itself, or "": a LinkedIn page belongs to LinkedIn. */
+function ownSite(url: unknown): string {
+  const host = URL.canParse(String(url)) ? new URL(String(url)).hostname.replace(/^www\./, "") : "";
+  return /(^|\.)(linkedin|facebook|instagram|google|github|indeed|rekrute|emploi|welcometothejungle|glassdoor)\./.test(host) ? "" : host;
+}
+const iconOf = (host: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
+/** The icon of the company's own site. A fixed service fetches it and answers with a PNG, so this server never opens an address somebody typed. */
+async function siteLogo(website: unknown): Promise<string> {
+  const host = ownSite(website);
+  if (!host) throw new AppError("invalid", "logo auto needs the company's own website, not a LinkedIn or a job board page.");
+  const answer = await fetch(iconOf(host), { signal: AbortSignal.timeout(5000) }).catch(() => null), png = answer?.ok ? Buffer.from(await answer.arrayBuffer()) : null, logo = png ? `data:image/png;base64,${png.toString("base64")}` : "";
+  if (!png || logo.length > 40_000 || !isLogo(logo) || png.readUInt32BE(16) < 48) throw new AppError("invalid", `${host} gives no clear logo. Send their real one as a small PNG, or leave it out.`);
+  return logo;
 }
 
 // ---- Adding: the site's own path, then its own review ----
@@ -145,11 +185,13 @@ export async function createEvent(viewer: Viewer, input: Record<string, unknown>
 }
 export async function createCompany(viewer: Viewer, { is_new_company, ...input }: Record<string, unknown>, dryRun: boolean) {
   const { db } = await reviewer(viewer);
-  const raw = { name: "", website: "", careersUrl: "", sector: "", about: "", cities: [], logo: "", hires: [], country: "", applyEmail: "", ...input }, parsed = CompanyInput.extend({ logo: Logo }).safeParse(raw);
+  const auto = input.logo === "auto", raw = { name: "", website: "", careersUrl: "", sector: "", about: "", cities: [], logo: "", hires: [], country: "", applyEmail: "", ...input, ...(auto && { logo: await siteLogo(input.website) }) }, parsed = CompanyInput.extend({ logo: Logo }).safeParse(raw);
   if (!parsed.success) throw problem(parsed.error);
   const companies = await listCompanies(viewer), known = findCompany(parsed.data.name, companies);
   if (!known) settleCompany(parsed.data.name, companies, is_new_company === true);
-  if (dryRun) return { would_publish: light(parsed.data), already_known: known?.id ?? null };
+  const host = ownSite(parsed.data.website), neighbour = host && !known && is_new_company !== true && (await rows(db, "company")).find((c) => ownSite(c.website) === host);
+  if (neighbour) throw new AppError("invalid", `${name(neighbour)} (${neighbour.id}) already has the website ${host}. Is it the same company? If not, ask the person, then send is_new_company: true.`);
+  if (dryRun) return { would_publish: light(parsed.data), already_known: known?.id ?? null, ...(auto && { look_at_the_logo: iconOf(host) }) };
   const { companyId, known: full } = await submitCompany(viewer, raw);
   if (full) return { already_listed: companyId, tip: "Use change to correct its facts." };
   await reviewCompany(viewer, companyId, parsed.data.name, raw);
@@ -183,13 +225,14 @@ async function save(db: Db, kind: Kind, id: string, values: object) {
   if (error?.code === "23514" || error?.code === "23505") throw new AppError("invalid", "The database refused this value: a length, a link or a date is wrong, or another item already has it.");
   databaseFailure(error);
 }
-export async function change(viewer: Viewer, kind: Kind, id: string, changes: Record<string, unknown>, dryRun: boolean) {
-  const { db } = await reviewer(viewer), row = await one(db, kind, id), before: Record<string, unknown> = {}, after: Record<string, unknown> = {};
+export async function change(viewer: Viewer, kind: Kind, id: string, changes: Record<string, unknown>, dryRun: boolean, replaces: Record<string, unknown> = {}) {
+  const { db } = await reviewer(viewer), row = await one(db, kind, id), auto = kind === "company" && changes.logo === "auto", before: Record<string, unknown> = {}, after: Record<string, unknown> = {};
   if (kind === "offer" && "company" in changes) {
     const to = findCompany(String(changes.company), await listCompanies(viewer));
     if (!to) throw new AppError("not-found", `No company is called ${String(changes.company).slice(0, 100)}. Use find to get its exact name, or add_company first.`);
     changes = { ...changes, company: (await one(db, "company", to.id)).id };
   }
+  if (auto) changes = { ...changes, logo: await siteLogo(changes.website ?? row.website) };
   for (const [field, value] of Object.entries(changes)) {
     const rule = editable[kind][field];
     if (!rule) throw new AppError("invalid", `${field} can't be changed on ${kind === "offer" ? "an offer" : kind === "event" ? "an event" : "a company"}. You can change: ${editableFields(kind).join(", ")}.`);
@@ -203,7 +246,13 @@ export async function change(viewer: Viewer, kind: Kind, id: string, changes: Re
   const refusal = kind === "offer" && ["title", "field", "required_skills", "tasks", "apply_url"].some((c) => c in after) && cantPublish({ title: next.title, field: next.field, requiredSkills: next.required_skills, tasks: next.tasks, applyUrl: next.apply_url } as Parameters<typeof cantPublish>[0]);
   if (refusal) throw new AppError("invalid", refusal);
   if (kind === "offer" && ("city" in after || "remote" in after)) { const city = inMorocco(String(next.city ?? ""), next.remote === "morocco-only") || null; if ("city" in after) after.city = city; }
-  if (dryRun) return { would_change: name(row), before: light(before), after: light(after) };
+  const twin = kind === "company" && "name" in after && findCompany(String(after.name), (await listCompanies(viewer)).filter((c) => c.id !== id));
+  if (twin) throw new AppError("invalid", `Another company is already called ${twin.name} (${twin.id}). Two companies can't share a name.`);
+  const lost = Object.fromEntries(Object.entries(light(before)).filter(([, value]) => !empty(value)));
+  if (dryRun) return { would_change: name(row), before: light(before), after: light(after), ...(auto && { look_at_the_logo: iconOf(ownSite(next.website)) }), ...(Object.keys(lost).length > 0 && { replaces: lost }) };
+  const notSeen = Object.keys(lost).filter((column) => !same(lost[column], replaces[column]));
+  if (notSeen.length) throw new AppError("invalid", `Nothing was saved: this would replace ${notSeen.map((column) => `${column} (now ${JSON.stringify(lost[column]).slice(0, 120)})`).join(", ")}. Show the person both values. If they choose the new one, send the change again with replaces: the replaces of a fresh preview.`);
+  if (kind === "company" && Object.keys(after).some((column) => column !== "logo" && column !== "name")) { before.facts_checked_on = row.facts_checked_on ?? null; after.facts_checked_on = today(); }
   await save(db, kind, id, after);
   return { changed: name(row), before: light(before), after: light(after), change_id: await log(viewer, "change", kind, id, name(row), before, after) };
 }
@@ -301,7 +350,7 @@ export async function insights(viewer: Viewer) {
   const { db } = await reviewer(viewer);
   const [offers, events, companies, queue, check] = await Promise.all([rows(db, "offer"), rows(db, "event"), rows(db, "company"), waiting(viewer), lastCheck(viewer)]);
   const live = offers.filter((o) => state("offer", o) === "live"), company = new Map(companies.map((c) => [c.id, c])), now = today();
-  const read = live.map((o) => ({ title: o.title, field: o.field, engagement: o.engagement, requiredSkills: o.required_skills ?? [], tasks: o.tasks ?? [], postedOn: o.posted_on ?? "" }) as Offer);
+  const read = live.map(asOffer);
   const top = (list: Row[], by: (row: Row) => unknown, limit = 8) => [...Map.groupBy(list, (row) => String(by(row) || "not said"))].map(([label, all]) => ({ label, offers: all.length })).toSorted((a, b) => b.offers - a.offers || a.label.localeCompare(b.label)).slice(0, limit);
   const some = (list: Row[]) => ({ count: list.length, first: list.slice(0, 8).map((row) => ({ id: row.id, name: name(row) })) });
   const hiring = [...new Set(live.map((o) => String(o.company_id)))].flatMap((id) => company.get(id) ?? []);
@@ -312,11 +361,11 @@ export async function insights(viewer: Viewer) {
   const next = [
     waits > 0 && { do: `Review ${waits} waiting`, why: "Students sent these and nobody else sees them yet", tool: "review_queue" },
     check && check.failed.length > 0 && { do: `Look at ${check.failed.length} job sites that didn't answer`, why: `The last check got nothing from ${check.failed.slice(0, 5).join(", ")}`, tool: "check_offers_now" },
-    old.length > 0 && { do: `Check ${old.length} offers again`, why: "Nobody confirmed for 14 days that they are still open", tool: "check_offers_now, then close" },
+    old.length > 0 && { do: `Check ${old.length} offers again`, why: "Nobody confirmed for 14 days that they are still open", tool: "check_offers_now, then cleanup" },
     closing.length > 0 && { do: `Tell students about ${closing.length} offers closing within 7 days`, why: "After that day they leave the list", tool: "set_switch (notice)" },
     noSkills.length > 0 && { do: `Add skills to ${noSkills.length} offers`, why: "Without skills an offer can't be matched well to a student", tool: "change" },
-    noFacts.length > 0 && { do: `Add facts to ${noFacts.length} companies that are hiring`, why: "Their page says little about them", tool: "change" },
-    noLogo.length > 0 && { do: `Add a logo to ${noLogo.length} companies that are hiring`, why: "Students see a drawn pattern", tool: "change" },
+    noFacts.length > 0 && { do: `Add facts to ${noFacts.length} companies that are hiring`, why: "Their page says little about them", tool: "incomplete_companies, then change" },
+    noLogo.length > 0 && { do: `Add a logo to ${noLogo.length} companies that are hiring`, why: "Students see a drawn pattern", tool: "change with logo: auto" },
     coming.length < 3 && { do: "Add events", why: `Only ${coming.length} coming up`, tool: "add_event" },
   ].filter((step) => !!step);
   return { today: now, live_offers: live.length, by_type: top(live, (o) => o.engagement), by_field: top(live, (o) => o.field), by_city: top(live, (o) => o.city || (o.remote !== "no" && "remote")), by_company: top(live, (o) => company.get(String(o.company_id))?.name),
