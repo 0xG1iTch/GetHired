@@ -4,7 +4,7 @@ import { ExperienceForm } from "@/components/experiences/experience-form";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { listCompanies } from "@/services/companies";
-import { requireViewer } from "../../viewer";
+import { requireViewer } from "@/app/(app)/viewer";
 
 export const metadata: Metadata = { title: "Add an experience" };
 
@@ -19,7 +19,7 @@ export default async function NewExperiencePage({ searchParams }: { searchParams
       <PageHeader title="Share your story">
         Step 1 of 2: say where it happened. Step 2: write what the next student should know. Readers see the company, field and year, never your name.
       </PageHeader>
-      <p className="mb-8">Already added this place? <Link href="/experiences" className="text-primary underline">Pick it in My experiences</Link></p>
+      <p className="mb-8">Already added this place? <Link href="/settings/experiences" className="text-primary underline">Pick it in My experiences</Link></p>
       <ExperienceForm {...form} forStory />
     </>
   );
@@ -30,8 +30,8 @@ export default async function NewExperiencePage({ searchParams }: { searchParams
       </PageHeader>
       {/* Above the form: skipping is as easy to find as answering (PROD-01). */}
       <div className="mb-8 flex flex-wrap gap-3">
-        <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/profile">I have no experience yet</Link></Button>
-        <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/profile">Skip for now</Link></Button>
+        <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/settings/projects">I have no experience yet</Link></Button>
+        <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/settings/projects">Skip for now</Link></Button>
       </div>
       <ExperienceForm {...form} />
     </>

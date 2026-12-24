@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
   if (!viewer) return NextResponse.redirect(new URL("/sign-in", appOrigin()));
   const env = getServerEnv();
   const settings = request.nextUrl.searchParams.get("from") === "settings";
-  if (!env.FORTYTWO_CLIENT_ID || !env.FORTYTWO_CLIENT_SECRET) return NextResponse.redirect(new URL(settings ? "/settings?intra=unavailable" : "/connections?intra=unavailable", appOrigin()));
+  if (!env.FORTYTWO_CLIENT_ID || !env.FORTYTWO_CLIENT_SECRET) return NextResponse.redirect(new URL(settings ? "/settings/connections?intra=unavailable" : "/connections?intra=unavailable", appOrigin()));
   const state = createOAuthState(); const pkce = createPkcePair();
   const url = new URL("https://api.intra.42.fr/oauth/authorize");
   url.search = new URLSearchParams({ client_id: env.FORTYTWO_CLIENT_ID, response_type: "code", scope: "public",

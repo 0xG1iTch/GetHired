@@ -13,7 +13,7 @@ async function change(work: (viewer: Viewer) => Promise<string>): Promise<Action
   if (!viewer) return { ok: false, message: "Sign in to update your skills." };
   try {
     const message = await work(viewer);
-    for (const path of ["/profile", "/paths", "/agent", "/opportunities"]) revalidatePath(path);
+    for (const path of ["/settings/projects", "/settings/career", "/agent", "/opportunities"]) revalidatePath(path);
     return { ok: true, message };
   } catch (error) {
     return { ok: false, message: error instanceof AppError ? error.message : "Could not save your skills. Try again." };

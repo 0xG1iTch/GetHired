@@ -3,6 +3,13 @@ import type { NextConfig } from "next";
 // cacheComponents stays off: almost every page is private to the signed-in student.
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // Preserve bookmarks, including repository imports, role details and story links.
+  redirects: async () => [
+    { source: "/me", destination: "/settings/profile", permanent: false },
+    { source: "/profile/:path*", destination: "/settings/projects/:path*", permanent: false },
+    { source: "/paths/:path*", destination: "/settings/career/:path*", permanent: false },
+    { source: "/experiences/:path*", destination: "/settings/experiences/:path*", permanent: false },
+  ],
   output: "standalone", // small self-contained server for the Docker image; Vercel ignores it
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
   // Nobody can load the app inside their own page and trick a student into a click.

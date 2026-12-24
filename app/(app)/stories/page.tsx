@@ -27,7 +27,7 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
     <section className="briefing">
       <h2 className="text-xl font-semibold">Worked or interviewed somewhere?</h2>
       <p className="mt-1">Say where, then write what the next student should know. A reviewer reads it before anyone else, your name is never shown, and you can withdraw it any time.</p>
-      <Button asChild className="mt-3 h-11 px-5"><Link href="/experiences/new?for=story">Share my story</Link></Button>
+      <Button asChild className="mt-3 h-11 px-5"><Link href="/settings/experiences/new?for=story">Share my story</Link></Button>
     </section>
     <form className="sorting">
       <label>Field<select key={field} name="field" defaultValue={field ?? ""} className={select}><option value="">All fields</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { skillLabel } from "@/lib/skills";
 import { skillBoard } from "@/services/evidence";
 import type { ProjectCard } from "@/services/project-skills";
-import { requireViewer } from "../viewer";
+import { requireViewer } from "@/app/(app)/viewer";
 
 export const metadata: Metadata = { title: "Projects & skills" };
 
@@ -43,13 +43,13 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <PageHeader title="Projects & skills">
         We suggest the skills your projects show. You confirm the ones you really used, and only those count in your job matches.
       </PageHeader>
-      {saved === "experience" && <p role="status" className="mb-4">Experience saved. Only you can see it, under <Link href="/experiences" className="text-primary underline">My experiences</Link>. If you worked there, you can choose to be counted.</p>}
+      {saved === "experience" && <p role="status" className="mb-4">Experience saved. Only you can see it, under <Link href="/settings/experiences" className="text-primary underline">My experiences</Link>. If you worked there, you can choose to be counted.</p>}
       {added && <p role="status" className="mb-4">Your projects are added. Check their skills below.
         {ai === "off" && " The AI wasn't available, so these come from your files only."}
         {unread && " We couldn't read some repositories. Tick their skills yourself, or try again later."}</p>}
       <div className="flex flex-wrap gap-3">
-        <Button asChild size="lg" variant={count ? "outline" : "default"} className="h-11 px-5"><Link href="/profile/import">Add GitHub projects</Link></Button>
-        <Button asChild size="lg" variant="outline" className="h-11 px-5"><Link href="/settings#connections">{viewer.has42 ? "Connected accounts" : "Connect 42"}</Link></Button>
+        <Button asChild size="lg" variant={count ? "outline" : "default"} className="h-11 px-5"><Link href="/settings/projects/import">Add GitHub projects</Link></Button>
+        <Button asChild size="lg" variant="outline" className="h-11 px-5"><Link href="/settings/connections">{viewer.has42 ? "Connected accounts" : "Connect 42"}</Link></Button>
       </div>
       {confirmed.length > 0 && <p className="mt-6"><strong>Your confirmed skills:</strong> {confirmed.map(skillLabel).toSorted((a, b) => a.localeCompare(b)).join(", ")}</p>}
       {confirmed.length > 0 && <Link className="solid mt-4" href="/agent">Continue with my career agent ↗</Link>}

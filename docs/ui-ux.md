@@ -10,7 +10,9 @@
 
 ## 1. Application structure and navigation (normative)
 
-**Agent home** is the first signed-in destination after setup. Job matches, Career paths, Projects & skills, Settings, Companies, My experiences, Applications and Action plan remain directly accessible. Settings groups connected accounts, appearance, privacy and sharing links, sign-out and confirmed account deletion. Keep /connections for onboarding (Y2, UX-41) and the toolbar theme shortcut.
+**Agent home** is the first signed-in destination after setup. Workspace contains Career agent, Applications and Action plan. Explore contains Live offers, Companies, Student stories and Events. Review remains reviewer-only.
+
+**Settings** has seven deep-linked sections. General (`/settings`) includes appearance and sign-out. My profile, Projects & skills, Career preferences, My experiences, Connected accounts and Privacy & data use `/settings/profile`, `/settings/projects`, `/settings/career`, `/settings/experiences`, `/settings/connections` and `/settings/privacy`. The page finder searches them individually. Keep /connections for onboarding (Y2, UX-41) and the toolbar theme shortcut. Career map responses include an interactive map and direct role links. The optional degree is private and has no ranking effect (PROD-14).
 
 | ID | Requirement |
 |---|---|
