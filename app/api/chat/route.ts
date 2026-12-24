@@ -108,7 +108,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const freshList = intent.action === "plan" || (intent.action === "find" && !intent.ordinal);
+    const freshList = ["plan", "paths", "role"].includes(intent.action ?? "") || (intent.action === "find" && !intent.ordinal);
     const context = await validatedContext(viewer, !freshList && parsed.data.context
       ? parsed.data.context : { selected: null, visibleJobIds: [] });
     if (!model || parsed.data.guided) return guidedResponse(viewer, context, question, req.signal);

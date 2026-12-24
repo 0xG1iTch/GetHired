@@ -2,6 +2,8 @@
 import type { Match } from "./contracts";
 
 export const WEIGHTS = { path: 30, skills: 35, evidence: 25, preferences: 10 } as const;
+/** The highest fit a role can show. A listing never says everything the work needs, so there is always something to add. */
+export const MAX_FIT = 95;
 
 export type FitPart = { key: keyof typeof WEIGHTS; label: string; level: number | null; text: string };
 type Scored = Pick<Match, "fit" | "parts" | "insufficientDetail">;

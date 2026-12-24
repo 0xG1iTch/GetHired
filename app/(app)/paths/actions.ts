@@ -1,8 +1,17 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
 import { AppError } from "@/lib/contracts";
 import { identity } from "@/services/identity";
-import { savePreferences } from "@/services/preferences";
+import { choosePath, savePreferences } from "@/services/preferences";
+export async function choosePathAction(form: FormData) {
+  const viewer = await identity.getViewer();
+  if (!viewer) redirect("/sign-in");
+  const pathId = String(form.get("pathId"));
+  await choosePath(viewer, pathId);
+  revalidatePath("/", "layout");
+  redirect(`/paths/${encodeURIComponent(pathId)}?chosen=1`, RedirectType.replace);
+}
 export async function savePathAction(_previous: { ok: boolean; message: string } | null, form: FormData) {
   const viewer = await identity.getViewer();
   if (!viewer) return { ok: false, message: "Sign in to save your preferences." };

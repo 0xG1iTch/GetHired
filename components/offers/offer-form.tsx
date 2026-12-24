@@ -1,51 +1,48 @@
 "use client";
 import { startTransition, useActionState, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { addOfferAction, readListingAction } from "@/app/(app)/opportunities/actions";
+import { SkillChips, SkillFields, SkillPicker } from "@/components/profile/skill-picker";
 import { Button } from "@/components/ui/button";
 import type { Company } from "@/lib/contracts";
-import { fieldLabels, findCompany } from "@/lib/experience";
-import { skillLabel } from "@/lib/skills";
+import { cities } from "@/lib/cities";
+import { companyIn, fieldLabels, findCompany, similarCompanies } from "@/lib/experience";
+import { roleById, roles } from "@/lib/roles";
+import { knownSkills, skillsIn } from "@/lib/skills";
 import type { OfferDraft } from "@/services/read-listing";
 
 const input = "mt-1 block w-full rounded-md border bg-background p-3";
 const check = "flex items-start gap-3 sm:col-span-2 [&_input]:mt-1";
-const empty: OfferDraft = { title: "", company: "", engagement: "", field: "", city: "", remote: false, requiredSkills: [], tasks: [], educationText: "", monthlyMad: "", startsOn: "", expiresOn: "" };
+const empty: OfferDraft = { title: "", company: "", engagement: "", field: "", role: "", city: "", remote: false, requiredSkills: [], otherSkills: [], tasks: [], educationText: "", monthlyMad: "", startsOn: "", expiresOn: "" };
 
-function Skills({ name, label, hint, skills, start }: { name: string; label: string; hint: string; skills: string[]; start: string[] }) {
-  const [picked, setPicked] = useState(start), [typed, setTyped] = useState("");
-  const find = (text: string) => skills.find((s) => !picked.includes(s) && [s, skillLabel(s).toLowerCase()].includes(text.trim().toLowerCase()));
-  const add = (text: string) => { const found = find(text); if (found) { setPicked([...picked, found]); setTyped(""); } return Boolean(found); };
+/** Ticked skills, then ideas from the text and the role, then the full picker. */
+function Skills({ name, own, label, hint, start, ideas }: { name: string; own?: string; label: string; hint: string; start: string[]; ideas: { title: string; skills: string[] }[] }) {
+  const [on, setOn] = useState(() => new Set(start));
+  const toggle = (skill: string, value: boolean) => setOn((now) => { const next = new Set(now); if (!value) next.delete(skill); else if (own || knownSkills.has(skill)) next.add(skill); return next; });
   return (
-    <fieldset className="min-w-0 sm:col-span-2">
-      <legend>{label}</legend>
+    <fieldset className="grid min-w-0 gap-3 rounded-lg border p-4 sm:col-span-2">
+      <legend className="px-1 font-medium">{label}</legend>
       <p className="text-sm text-muted-foreground">{hint}</p>
-      <ul className="mt-2 flex flex-wrap gap-2 empty:hidden">{picked.map((s) => <li key={s}>
-        <input type="hidden" name={name} value={s} />
-        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-md border px-3" aria-label={`Remove ${skillLabel(s)}`} onClick={() => setPicked(picked.filter((p) => p !== s))}>{skillLabel(s)}<X size={14} aria-hidden="true" /></button>
-      </li>)}</ul>
-      <div className="mt-2 flex gap-2">
-        <input aria-label={`Add to: ${label}`} list="known-skills" value={typed} autoComplete="off" placeholder="Type a skill, for example Docker" className="w-full min-w-0 rounded-md border bg-background p-3"
-          onChange={(e) => { if (!add(e.target.value) || e.target.value.length < 3) setTyped(e.target.value); }}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(typed); } }} />
-        <Button type="button" variant="outline" className="h-auto min-h-11 px-4" disabled={!find(typed)} onClick={() => add(typed)}>Add</Button>
-      </div>
-      {typed.trim().length > 2 && !skills.some((s) => skillLabel(s).toLowerCase().includes(typed.trim().toLowerCase())) && <p role="status" className="mt-1 text-sm">We don&apos;t compare “{typed.trim()}” yet, so leave it out. The original offer still has it.</p>}
+      <SkillFields on={on} known={name} custom={own ?? name} />
+      {on.size > 0 && <SkillChips skills={[...on]} on={on} toggle={toggle} />}
+      {ideas.map(({ title, skills }) => { const left = skills.filter((skill) => !on.has(skill)); return left.length > 0 && <div key={title} className="grid gap-2"><p className="text-sm">{title}</p><SkillChips skills={left} on={on} toggle={toggle} /></div>; })}
+      <SkillPicker label="Add a skill" on={on} toggle={toggle} own={Boolean(own)} />
     </fieldset>
   );
 }
 
-export function OfferForm({ companies, skills, reviewer }: { companies: Company[]; skills: string[]; reviewer: boolean }) {
+export function OfferForm({ companies, reviewer }: { companies: Company[]; reviewer: boolean }) {
   const [state, save, saving] = useActionState(addOfferAction, null);
   const [link, setLink] = useState(""), [text, setText] = useState("");
   const [draft, setDraft] = useState<OfferDraft | null>(null), [round, setRound] = useState(0);
   const [note, setNote] = useState<string | null>(null), [reading, setReading] = useState(false);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(""), [roleId, setRoleId] = useState(""), [title, setTitle] = useState(""), [field, setField] = useState<string>("");
   const heading = useRef<HTMLHeadingElement>(null);
-  const company = findCompany(name, companies), typed = name.trim();
+  const company = findCompany(name, companies), typed = name.trim(), close = similarCompanies(name, companies), role = roleById(roleId);
+  const inText = text.trim() ? skillsIn(text) : [];
 
   function open(next: OfferDraft, message: string | null) {
-    setDraft(next); setName(next.company); setNote(message); setRound((r) => r + 1);
+    const named = findCompany(next.company, companies) ?? (next.company ? undefined : companyIn(text, companies));
+    setDraft(next); setName(named?.name ?? next.company); setRoleId(next.role); setTitle(next.title); setField(next.field); setNote(message); setRound((r) => r + 1);
     requestAnimationFrame(() => { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: "start" }); });
   }
   async function read() {
@@ -78,28 +75,35 @@ export function OfferForm({ companies, skills, reviewer }: { companies: Company[
         <h2 id="check" ref={heading} tabIndex={-1} className="scroll-mt-5 text-xl font-semibold">2. Check the details</h2>
         {note && <p role="status" className="mt-1">{note}</p>}
         <datalist id="known-companies">{companies.map((c) => <option key={c.id} value={c.name} />)}</datalist>
-        <datalist id="known-skills">{skills.map((s) => <option key={s} value={skillLabel(s)} />)}</datalist>
+        <datalist id="known-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
         {/* onSubmit instead of action: React clears a form after its action, and a refused save must keep the answers. */}
         <form key={round} className="mt-4 grid gap-5 rounded-lg border p-5 sm:grid-cols-2" onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
           startTransition(() => save(data));
         }}>
-          <label>Job title<input name="title" required minLength={3} maxLength={140} defaultValue={draft.title} className={input} /></label>
-          <label>Company<input name="companyName" list="known-companies" required minLength={2} maxLength={100} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={input} /></label>
+          <label className="sm:col-span-2">Role <span className="text-muted-foreground">(fills in the field and suggests its usual skills)</span>
+            <select value={roleId} onChange={(e) => { const next = roleById(e.target.value); setRoleId(e.target.value); if (next) { setField(next.field); if (!title.trim()) setTitle(next.title); } }} className={input}>
+              <option value="">Not in this list</option>{roles.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>
+            {role && <span className="mt-1 block text-sm text-muted-foreground">{role.about}</span>}
+          </label>
+          <label>Job title on the offer<input name="title" required minLength={3} maxLength={140} value={title} onChange={(e) => setTitle(e.target.value)} className={input} /></label>
+          <div><label>Company<input name="companyName" list="known-companies" required minLength={2} maxLength={100} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={input} /></label>
+            {close.length > 0 && <p className="mt-2 flex flex-wrap items-center gap-x-3 text-sm" role="status">Do you mean {close.map((c) => <button key={c.id} type="button" className="min-h-11 underline" onClick={() => setName(c.name)}>{c.name}</button>)}</p>}</div>
           <label>Internship or job
             <select name="engagement" required defaultValue={draft.engagement} className={input}><option value="" disabled>Choose one</option><option value="internship">Internship or PFE</option><option value="job">Job</option></select>
           </label>
           <label>Field
-            <select name="field" required defaultValue={draft.field} className={input}><option value="" disabled>Choose a field</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+            <select name="field" required value={field} onChange={(e) => setField(e.target.value)} className={input}><option value="" disabled>Choose a field</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
           </label>
           <label className="sm:col-span-2">Link to the offer<input name="applyUrl" type="url" required maxLength={500} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={input} /></label>
-          <label>City <span className="text-muted-foreground">(optional)</span><input name="city" maxLength={80} defaultValue={draft.city} className={input} /></label>
+          <label>City <span className="text-muted-foreground">(optional)</span><input name="city" list="known-cities" maxLength={80} defaultValue={draft.city} autoComplete="off" className={input} /></label>
           <label>Monthly pay in dirhams <span className="text-muted-foreground">(optional)</span><input name="monthlyMad" type="number" min={1} max={500000} defaultValue={draft.monthlyMad} className={input} /></label>
           <label>Starts <span className="text-muted-foreground">(optional)</span><input name="startsOn" type="date" defaultValue={draft.startsOn} className={input} /></label>
           <label>Closes <span className="text-muted-foreground">(optional)</span><input name="expiresOn" type="date" defaultValue={draft.expiresOn} className={input} /></label>
-          <Skills name="requiredSkills" label="Skills it requires" hint="Your fit score compares these with your profile." skills={skills} start={draft.requiredSkills} />
-          <Skills name="tasks" label="Work it describes" hint="What the person will do or use day to day." skills={skills} start={draft.tasks} />
+          <Skills name="requiredSkills" own="otherSkills" label="Skills it requires" hint="Tick only what the offer names. Your fit score compares these with your profile." start={[...draft.requiredSkills, ...draft.otherSkills]}
+            ideas={[{ title: "Also named in the text you pasted:", skills: inText }, ...(role ? [{ title: `Often asked for ${role.title.toLowerCase()} roles. Tick one only if the offer says it:`, skills: role.coreSkills }] : [])]} />
+          <Skills name="tasks" label="Work it describes" hint="What the person will do or use day to day." start={draft.tasks} ideas={role ? [{ title: "Usual work in this role:", skills: role.tasks }] : []} />
           <label className="sm:col-span-2">Study condition <span className="text-muted-foreground">(optional)</span>
             <textarea name="educationText" rows={2} maxLength={300} defaultValue={draft.educationText} placeholder="Copy the sentence about a degree or year of study, if there is one." className={input} />
           </label>

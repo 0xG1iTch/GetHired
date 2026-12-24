@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/shell/page-header";
 import { StoryText } from "@/components/stories/story-text";
 import { Button } from "@/components/ui/button";
+import { CompanyFacts } from "@/components/companies/company-form";
 import { RefuseOffer } from "@/components/offers/offer-status";
 import { day } from "@/lib/day";
 import { fieldLabels } from "@/lib/experience";
-import { skillLabel } from "@/lib/skills";
+import { companyRefusals } from "@/lib/offers";
+import { knownSkills, skillLabel } from "@/lib/skills";
 import { refusalReasons } from "@/lib/story";
 import { listCompanies, listCompaniesToReview } from "@/services/companies";
 import { listOffersToReview } from "@/services/offers";
@@ -27,8 +29,8 @@ const results: Record<string, string> = {
   "offer-invalid": "Not published. Confirm its company first, and check that we don't already have an offer with the same link.",
   "company-first": "Your offer is saved. Confirm its company below, then publish it.",
   "company-approved": "Company confirmed. Its records can be counted, and its stories published.",
-  "company-refused": "Not a company. It stays visible only to the student who typed it.",
-  "company-invalid": "That name can't be used here. Check its length, or refuse it if the student already has the same record there.",
+  "company-refused": "Not published. The student reads your reason, and only they still see it.",
+  "company-invalid": "Nothing was saved. Check the name's length and the links, or refuse it if the student already has the same record there.",
 };
 
 // Owner: Aymane. Y4. Reviewers never see who wrote a story or who reported it.
@@ -45,19 +47,26 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       {result && results[result] && <p role="status" className="mb-4">{results[result]}</p>}
       <h2 className="mb-3 text-2xl font-semibold">New companies ({companies.length})</h2>
       {!companies.length && <p className="rounded-lg border p-6">No new company.</p>}
-      {companies.length > 0 && <p className="mb-2">Fix the name if needed. To join a company we already have, pick its name.</p>}
+      {companies.length > 0 && <p className="mb-2">Open the website first and correct what is wrong: what you confirm is what everyone reads. To join a company we already have, pick its name. We keep the facts we have already checked.</p>}
       <datalist id="known-companies">{known.filter((c) => !c.isFictional).map((c) => <option key={c.id} value={c.name} />)}</datalist>
       <ul className="divide-y border-y empty:hidden">
         {companies.map((c) => (
           <li key={c.id} className="py-5">
-            <form action={reviewCompanyAction} className="flex flex-wrap items-end gap-3">
+            <form action={reviewCompanyAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="companyId" value={c.id} />
-              <label className="grow">Company name
+              <label className="sm:col-span-2">Company name{c.is_mine && " (added by you)"}
                 <input name="name" list="known-companies" required minLength={2} maxLength={100} defaultValue={c.name} autoComplete="off"
                   className="mt-1 block w-full rounded-md border bg-background p-3" />
               </label>
-              <Button type="submit" name="decision" value="approve" className="h-11 px-4">Confirm</Button>
-              <Button type="submit" name="decision" value="refuse" variant="outline" formNoValidate className="h-11 px-4">Not a company</Button>
+              {c.website && <p className="sm:col-span-2"><a href={c.website} target="_blank" rel="noreferrer" className="break-all text-primary underline">Open {c.website}</a></p>}
+              <CompanyFacts facts={c} />
+              <div className="sm:col-span-2"><Button type="submit" name="decision" value="approve" className="h-11 px-4">Confirm</Button></div>
+            </form>
+            <form action={reviewCompanyAction} className="mt-4 flex flex-wrap items-end gap-3">
+              <input type="hidden" name="companyId" value={c.id} />
+              <label>Reason the student reads
+                <select name="reason" required defaultValue="" className="mt-1 block max-w-full rounded-md border bg-background p-3"><option value="" disabled>Choose a reason</option>{companyRefusals.map((r) => <option key={r}>{r}</option>)}</select></label>
+              <Button type="submit" name="decision" value="refuse" variant="outline" className="h-11 px-4">Don&apos;t publish</Button>
             </form>
           </li>
         ))}
@@ -71,7 +80,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
             <h3 className="text-xl font-semibold break-words">{o.title}</h3>
             <p className="text-muted-foreground">{o.company_name} · {o.engagement} · {fieldLabels[o.field]} · {o.city ?? "city not given"}{o.remote === "morocco-only" && " · remote from Morocco"}{o.is_mine && " · added by you"}</p>
             <p className="mt-2"><a href={o.apply_url} target="_blank" rel="noreferrer" className="break-all text-primary underline">{o.apply_url}</a></p>
-            <p className="mt-2">Requires: {o.required_skills.map(skillLabel).join(", ") || "no skill named"}. Work: {o.tasks.map(skillLabel).join(", ") || "not described"}.</p>
+            <p className="mt-2">Requires: {o.required_skills.map((s) => skillLabel(s) + (knownSkills.has(s) ? "" : " (new skill, check its spelling)")).join(", ") || "no skill named"}. Work: {o.tasks.map(skillLabel).join(", ") || "not described"}.</p>
             {o.education_text && <p>Study condition: “{o.education_text}”</p>}
             <p className="text-sm text-muted-foreground">{[o.monthly_mad && `${o.monthly_mad.toLocaleString("en-GB")} MAD a month`, o.starts_on && `Starts ${day(o.starts_on)}`, o.expires_on ? `Closes ${day(o.expires_on)}` : "No closing date"].filter(Boolean).join(" · ")}</p>
             <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">

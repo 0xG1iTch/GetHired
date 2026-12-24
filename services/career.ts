@@ -9,6 +9,7 @@ import { evidence } from "./evidence";
 import { exercise } from "./exercises";
 import { liveFirst, nextSkills } from "./ranking";
 import { careerPaths } from "./paths";
+import { skillLabel, skillsShownBy } from "@/lib/skills";
 import { identity } from "./identity";
 import { prepareRole } from "./preparation";
 
@@ -18,7 +19,7 @@ const advice = {
   interview: "Rehearse one concrete project example and a trade-off.",
   offer: "Review the terms and confirm the decision deadline.",
 };
-function role(m: Match) {
+export function role(m: Match) {
   return { jobId: m.job.id, title: m.job.title, companyId: m.job.companyId, fit: m.fit,
     isFictional: m.job.isFictional, href: "/opportunities/" + encodeURIComponent(m.job.id) };
 }
@@ -31,7 +32,7 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
     !["dismissed","rejected","withdrawn","accepted"].includes(history.get(m.job.id) ?? ""));
   // Most real internships ask for a final-year student. When every role needs that confirmation, still learn from them, but never recommend one.
   const active = open.some(m => m.eligibility === "eligible") ? open.filter(m => m.eligibility === "eligible") : open;
-  const confirmed = new Set(student.evidence.filter(e => e.status === "confirmed").map(e => e.skill));
+  const confirmed = new Set(student.evidence.filter(e => e.status === "confirmed").flatMap(e => skillsShownBy(e.skill)));
   const goalMet = !!goal && confirmed.has(goal.skill);
   const targets = active.filter(m => ["saved","interview","applied"].includes(history.get(m.job.id) ?? ""));
   const skills = [...nextSkills(targets, student), ...nextSkills(active, student)];
@@ -54,8 +55,8 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
   }).sort((a,b) => (a.followUp ?? "9999").localeCompare(b.followUp ?? "9999"));
   const recommendations = active.filter(m => m.eligibility === "eligible" && !history.has(m.job.id) && m.parts.path !== 0 &&
     (m.met.length || m.parts.path || (goal && m.job.requiredSkills.includes(goal.skill))))
-    .slice(0,5).map(m => ({ ...role(m), matched: m.met.map(e => e.skill), missing: m.missing,
-      reason: m.met.length ? "Confirmed skills match " + m.met.map(e => e.skill).join(", ") :
+    .map(m => ({ ...role(m), matched: m.met.map(e => e.skill), missing: m.missing,
+      reason: m.met.length ? "You show " + m.met.map(e => skillLabel(e.skill)).join(", ") :
         m.parts.path ? "Matches your selected path" : "Asks for your target skill" }));
   return { goal, goalMet, path: student.path?.title ?? null, preferences: student.preferences, plan,
     recommendations, applications, dismissed: decisions.filter(d => d.stage === "dismissed").map(d => d.jobId),

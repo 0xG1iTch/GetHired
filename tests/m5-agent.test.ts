@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 test("M5 exposes exactly eight read tools, and invalid arguments never reach services", async () => {
   const tools = createReadTools(viewer, context);
-  expect(Object.keys(tools).sort()).toEqual(["explainMatch", "findOpenings", "getCompany", "getExperiences", "getProfileEvidence", "searchStories", "suggestPaths", "suggestPractice"]);
+  expect(Object.keys(tools).sort()).toEqual(["careerRoles", "explainMatch", "findOpenings", "getCompany", "getExperiences", "getProfileEvidence", "searchStories", "suggestPaths", "suggestPractice"]);
   await expect(tools.findOpenings.execute!({ scope: "mars" } as never, { toolCallId: "t", messages: [], context: {} })).rejects.toThrow();
   expect(matching.findOpenings).not.toHaveBeenCalled();
 });

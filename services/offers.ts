@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AppError, Engagement, Field, Slug, type Viewer } from "@/lib/contracts";
 import { findCompany } from "@/lib/experience";
 import { offerRefusals, OWN_SOURCE, type Submission } from "@/lib/offers";
-import { knownSkills } from "@/lib/skills";
+import { knownSkills, ownSkills } from "@/lib/skills";
 import { changeCareer } from "./career-actions";
 import { listCompanies } from "./companies";
 import { importClient } from "./identity/admin";
@@ -22,6 +22,8 @@ export const OfferInput = z.object({
   city: z.string().trim().max(80).transform((c) => c || null), remote: z.boolean(),
   inMorocco: z.literal(true, "Only offers in Morocco, or remote from Morocco, can be added."),
   requiredSkills: Skills(15), tasks: Skills(15),
+  // Skills the listing names and our list doesn't have. A reviewer sees them marked as new (SRC-33).
+  otherSkills: z.array(z.string()).max(8).default([]).refine((s) => ownSkills(s), "Write each new skill in 2 to 40 letters.").transform((s) => ownSkills(s)!),
   educationText: z.string().trim().max(300).transform((t) => t || null),
   monthlyMad: z.number().int().positive().max(500_000).nullable(),
   startsOn: z.iso.date().nullable(),
@@ -33,13 +35,14 @@ export const OfferInput = z.object({
 const sameLink = (a: string, b: string) => a.replace(/\/+$/, "").toLowerCase() === b.replace(/\/+$/, "").toLowerCase();
 
 /** Saves the offer for this student, tracks it, and returns the page to open. An offer we already have is tracked, never copied. */
-export async function addOffer(viewer: Viewer, raw: unknown): Promise<{ jobId: string; known: boolean }> {
+export async function addOffer(viewer: Viewer, raw: unknown): Promise<{ jobId: string; known: boolean; newCompanyId?: string }> {
   const parsed = OfferInput.safeParse(raw);
   if (!parsed.success) throw new AppError("invalid", parsed.error.issues[0]?.code === "invalid_type" || !parsed.error.issues[0]?.message ? "Check the form, then save again." : parsed.error.issues[0].message);
   const o = parsed.data;
   const { client, user } = await requireIdentitySession(viewer);
   const track = (jobId: string) => changeCareer(viewer, { action: "track", decision: { jobId, stage: "saved", followUp: null } });
 
+  const requiredSkills = [...new Set([...o.requiredSkills, ...o.otherSkills])];
   const twin = (await listJobs(viewer)).find((job) => sameLink(job.applyUrl, o.applyUrl));
   if (twin) {
     const { data } = await client.from("career_decisions").select("job_id").eq("job_id", twin.id).maybeSingle();
@@ -56,7 +59,7 @@ export async function addOffer(viewer: Viewer, raw: unknown): Promise<{ jobId: s
   const companyId = company?.id ?? `suggested-${randomUUID()}`, jobId = randomUUID(), admin = importClient();
   if (!company) databaseFailure((await admin.from("companies").insert({ id: companyId, name: o.companyName, reviewed: false })).error);
   const job = await admin.from("jobs").insert({ id: jobId, source_id: OWN_SOURCE, external_id: jobId, company_id: companyId, title: o.title, field: o.field, engagement: o.engagement,
-    country: "MA", city: o.city, remote: o.remote ? "morocco-only" : "no", required_skills: o.requiredSkills, tasks: o.tasks.filter((t) => !o.requiredSkills.includes(t)),
+    country: "MA", city: o.city, remote: o.remote ? "morocco-only" : "no", required_skills: requiredSkills, tasks: o.tasks.filter((t) => !requiredSkills.includes(t)),
     education_text: o.educationText, monthly_mad: o.monthlyMad, starts_on: o.startsOn, posted_on: today(), expires_on: o.expiresOn, last_checked_at: new Date().toISOString(), apply_url: o.applyUrl });
   const owner = job.error ? job : await admin.from("job_submissions").insert({ job_id: jobId, user_id: user.id, status: o.share ? "waiting" : "private" });
   if (owner.error) { // leave nothing behind that nobody owns
@@ -65,7 +68,7 @@ export async function addOffer(viewer: Viewer, raw: unknown): Promise<{ jobId: s
     databaseFailure(owner.error);
   }
   await track(jobId);
-  return { jobId, known: false };
+  return { jobId, known: false, ...(!company && { newCompanyId: companyId }) };
 }
 
 export async function mySubmissions(viewer: Viewer): Promise<Map<string, Submission>> {

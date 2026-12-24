@@ -151,6 +151,7 @@ The agent accompanies a usable platform. Students can browse, filter, edit and c
 |---|---|---|
 | `getProfileEvidence` | Confirmed and unresolved contributions | Profile |
 | `suggestPaths` | Path IDs, supporting evidence and uncertainty | Career cards |
+| `careerRoles` | Every role with its score, the projects that show it, what to add next and the roles close to it | Role list |
 | `findOpenings` | Eligible ranked IDs, exclusions and source details | Shortlist |
 | `explainMatch` | Requirement-to-evidence links and company tie-break | Role details |
 | `getCompany` | Visible field summaries and current openings | Company |
@@ -185,21 +186,22 @@ Execution loop:
 
 ### 7.1 From projects to career paths
 
-A small editable catalogue maps fields to core skills and typical tasks. A project name suggests what to inspect; it never awards a skill by itself.
+`fixtures/paths.json` is a small editable catalogue of 17 roles. Each one has a plain description, its core skills, typical tasks and six skills that widen it. `lib/roles.ts` links the roles that share skills. A project name suggests what to inspect; it never awards a skill by itself.
 
-| Path | Evidence to look for |
+| Field | Roles |
 |---|---|
-| Backend engineering | Request handling, APIs, persistence and testing |
-| Systems programming | C or C++, processes, memory and concurrency |
-| DevOps and infrastructure | Containers, service configuration, networking and automation |
-| Frontend engineering | Components, browser state, accessibility and client testing |
-| Full-stack engineering | Evidence spanning a client, API and data layer |
+| Backend engineering | Backend developer, business software consultant |
+| Systems programming | Systems programmer, embedded engineer, game developer |
+| DevOps and infrastructure | DevOps engineer, cloud engineer, systems and network administrator, security engineer |
+| Frontend engineering | Frontend developer, mobile developer |
+| Full-stack engineering | Full-stack developer, QA and test engineer |
+| Data and AI | Data analyst, data engineer, machine learning engineer, AI engineer |
 
 | ID | Requirement |
 |---|---|
 | ARCH-34 | A skill claim MUST reference the project, source, evidence location, confirmed personal contribution and confirmation state. Unconfirmed claims MUST NOT support a path or a match. |
-| ARCH-35 | Career paths MUST be ranked by fraction of core skills supported by confirmed contributions, then by expressed interest, then by number of distinct relevant projects. Raw fractions MUST stay internal. |
-| ARCH-36 | At least two supported core skills are REQUIRED to call a path a strong suggestion. With less evidence, the result MUST be labeled tentative and MUST include a clarifying question. Up to three options MUST be shown, each with a plain reason and one uncertainty. The student chooses the active path. |
+| ARCH-35 | Every role MUST be ranked by one deterministic score (`services/roles.ts`): core skills 60 points, tasks 20, wider skills 15. A skill shown in one project counts three quarters, in two or more it counts in full. Ties go to the expressed interest, then to the number of distinct relevant projects. The score stops at 95, because the job itself teaches the rest, and it MUST name the skills and projects behind it. |
+| ARCH-36 | At least two supported core skills are REQUIRED to call a path a strong suggestion. With less evidence, the result MUST be labeled tentative and MUST include a clarifying question. `suggestPaths` returns up to three options, each with a plain reason and one uncertainty. **Career paths** and the agent home MUST show every role with its score, its proof, the next skill and the score that skill brings. The student chooses the active path. |
 | ARCH-37 | Grades, repository activity, popularity or seniority guesses MUST NOT be used as evidence. |
 
 ### 7.2 From a selected path to a shortlist
@@ -211,7 +213,7 @@ A small editable catalogue maps fields to core skills and typical tasks. A proje
 | Project evidence | 25 | Listed responsibilities with a confirmed project example divided by responsibilities listed |
 | Soft preferences | 10 | Matched preferences divided by preferences expressed |
 
-If there are no stated requirements or responsibilities, the role MUST appear as **Insufficient detail** outside the scored list. Empty categories are omitted and the remaining weights are rescaled to 100. Missing mandatory skills MUST stay visible, even for a high-scoring role. Weights and the band width MUST be configurable.
+If there are no stated requirements or responsibilities, the role MUST appear as **Insufficient detail** outside the scored list. Empty categories are omitted and the remaining weights are rescaled to 100. The fit used for ranking and display stops at 95 (`MAX_FIT`), because no listing states everything the work needs. The role page MUST say what would raise it. Missing mandatory skills MUST stay visible, even for a high-scoring role. Weights and the band width MUST be configurable.
 
 | ID | Requirement |
 |---|---|

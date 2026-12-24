@@ -20,8 +20,8 @@ async function change(work: (viewer: Viewer) => Promise<string>): Promise<Action
   }
 }
 
-export async function saveSkillsAction(projectId: string, skills: string[]): Promise<ActionState> {
-  return change(async (viewer) => { await saveProjectSkills(viewer, projectId, skills); return "Saved."; });
+export async function saveSkillsAction(projectId: string, skills: string[], custom: string[]): Promise<ActionState> {
+  return change(async (viewer) => { await saveProjectSkills(viewer, projectId, skills, custom); return "Saved."; });
 }
 
 export async function removeProjectAction(projectId: string): Promise<ActionState> {
@@ -34,7 +34,7 @@ export async function confirmAllAction(): Promise<ActionState> {
 
 export async function addByHandAction(_previous: ActionState, form: FormData): Promise<ActionState> {
   return change(async (viewer) => {
-    await addSkillsByHand(viewer, String(form.get("name") ?? "").trim() || null, form.getAll("skill").map(String));
+    await addSkillsByHand(viewer, String(form.get("name") ?? "").trim() || null, form.getAll("skill").map(String), form.getAll("customSkill").map(String));
     return "Added and confirmed.";
   });
 }

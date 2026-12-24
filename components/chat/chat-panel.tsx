@@ -23,7 +23,7 @@ const STARTER_PROMPTS = [
 const ROLE_PROMPTS = ["Why does this role fit me?", "What is missing for this role?", "Prepare me for this role"];
 
 const TOOL_NAMES: Record<string, string> = {
-  getProfileEvidence: "your confirmed skills", suggestPaths: "career paths", explainMatch: "this role",
+  getProfileEvidence: "your confirmed skills", suggestPaths: "career paths", careerRoles: "the career map", explainMatch: "this role",
   getCompany: "the company", getExperiences: "student stories", searchStories: "student stories", suggestPractice: "a practice task",
 };
 

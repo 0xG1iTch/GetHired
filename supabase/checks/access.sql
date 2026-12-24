@@ -472,13 +472,56 @@ do $$ begin
   assert not exists (select from public.career_decisions where job_id = '00000000-0000-4000-8000-0000000000b1'), 'and its tracked application';
 end $$;
 
+-- A company a student adds: theirs alone until a reviewer confirms it. Only the facts the reviewer checked go public.
+insert into public.companies (id, name, reviewed, about) values ('check-sent', 'Check Sent', false, 'Written by a student.');
+insert into public.company_submissions (company_id, user_id) values ('check-sent', '00000000-0000-4000-8000-00000000000a');
+set local role authenticated;
+do $$ begin
+  perform pg_temp.act_as('a');
+  assert exists (select from public.companies where id = 'check-sent') and exists (select from public.company_submissions), 'A sees the company they added';
+  perform pg_temp.refused($q$update public.company_submissions set status = 'published'$q$);
+  perform pg_temp.refused($q$insert into public.company_submissions (company_id, user_id) values ('check-count', '00000000-0000-4000-8000-00000000000a')$q$);
+  perform pg_temp.refused($q$select public.review_company('check-sent', 'Check Sent', '{}')$q$);
+  perform pg_temp.act_as('b');
+  assert not exists (select from public.companies where id = 'check-sent') and not exists (select from public.company_submissions), 'B sees neither';
+  perform pg_temp.act_as('c');
+  assert (select about = 'Written by a student.' and not is_mine from public.companies_to_review() where id = 'check-sent'), 'the reviewer reads the facts, not who sent them';
+  perform public.review_company('check-sent', null, null, 'We can''t find this company');
+  perform pg_temp.act_as('a');
+  assert (select status = 'refused' and reason = 'We can''t find this company' from public.company_submissions), 'the student reads why';
+  perform pg_temp.act_as('c');
+  perform public.review_company('check-sent', 'Check Sent');
+  perform pg_temp.act_as('b');
+  assert (select about is null and facts_checked_on is null from public.companies where id = 'check-sent'), 'confirming the name alone publishes nothing the student wrote';
+  assert not exists (select from public.company_submissions), 'and nobody learns who added it';
+end $$;
+reset role;
+-- The same company sent again joins the known one, fills in its missing facts once, and never replaces them.
+insert into public.companies (id, name, reviewed) values ('check-sent-2', 'Check sent', false), ('check-sent-3', 'CHECK SENT', false), ('check-gone', 'Check Gone', false);
+insert into public.company_submissions (company_id, user_id) select id, '00000000-0000-4000-8000-00000000000b' from unnest(array['check-sent-2', 'check-sent-3', 'check-gone']) id;
+set local role authenticated;
+do $$ begin
+  perform pg_temp.act_as('c');
+  perform public.review_company('check-sent-2', 'Check Sent', '{"website": "https://example.com", "sector": "IT services", "about": "Checked by us.", "cities": ["Rabat"]}');
+  perform public.review_company('check-sent-3', 'Check Sent', '{"website": "https://example.org", "about": "Something else."}');
+  assert (select about = 'Checked by us.' and website = 'https://example.com' and cities = '{Rabat}' and facts_checked_on = current_date from public.companies where id = 'check-sent'), 'checked facts are saved once';
+  perform pg_temp.act_as('b');
+  assert (select status = 'published' from public.company_submissions where company_id = 'check-sent'), 'B follows it to the known company';
+end $$;
+reset role;
+delete from public.company_submissions where company_id in ('check-sent', 'check-gone');
+do $$ begin
+  assert exists (select from public.companies where id = 'check-sent'), 'a confirmed company stays';
+  assert not exists (select from public.companies where id = 'check-gone'), 'an unconfirmed one that nobody uses goes with its submission';
+end $$;
+
 -- Signed out: nothing at all.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
-    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions']) t;
+    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions']) t;
 select pg_temp.refused($q$select * from public.offers_to_review()$q$);
 select pg_temp.refused($q$select public.review_offer('00000000-0000-4000-8000-0000000000b1', true)$q$);
 select pg_temp.refused($q$select public.take_ai_turn('question')$q$);

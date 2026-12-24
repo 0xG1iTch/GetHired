@@ -3,7 +3,9 @@
 // Source policy, entitlement and geography come first and live in one place, the policy service (A5, SRC-01 to SRC-12):
 // pass only jobs it allowed. This file applies the rest of ARCH-38: active state, then the student's hard constraints.
 import { AppError, type CareerPath, type Evidence, type Job, type Match, type PlacementSummary, type Preferences, type Project } from "@/lib/contracts";
-import { WEIGHTS } from "@/lib/fit";
+import { cityKey } from "@/lib/cities";
+import { MAX_FIT, WEIGHTS } from "@/lib/fit";
+import { skillsShownBy } from "@/lib/skills";
 
 // The weights are prototype guesses, kept in one place (lib/fit.ts) so they can be tuned (§7.2).
 export const BAND_WIDTH = 5; // Match.band is floor(fit / 5) in lib/contracts.ts
@@ -22,7 +24,7 @@ export function eligibility(job: Job, engagement: Job["engagement"], today: stri
 /** Skill -> IDs of the evidence that shows it. Only evidence the student confirmed counts (ARCH-34). */
 function confirmedBySkill(evidence: Evidence[]): Map<string, string[]> {
   const bySkill = new Map<string, string[]>();
-  for (const e of evidence) if (e.status === "confirmed") bySkill.set(e.skill, [...(bySkill.get(e.skill) ?? []), e.id]);
+  for (const e of evidence) if (e.status === "confirmed") for (const skill of skillsShownBy(e.skill)) bySkill.set(skill, [...(bySkill.get(skill) ?? []), e.id]);
   return bySkill;
 }
 
@@ -39,8 +41,8 @@ export function scorePreferences(job: Job, prefs: Preferences): number | null {
   const met: boolean[] = [];
   if (prefs.cities.length > 0) {
     const remote = prefs.remoteOk && (job.remote === "morocco-only" || job.remote === "wider");
-    const city = job.city?.trim().toLowerCase();
-    met.push(remote || prefs.cities.some((c) => c.trim().toLowerCase() === city));
+    const city = job.city && cityKey(job.city);
+    met.push(remote || prefs.cities.some((c) => cityKey(c) === city));
   }
   if (prefs.startFrom !== null) met.push(job.startsOn !== null && job.startsOn >= prefs.startFrom);
   if (prefs.minMonthlyMad !== null) met.push(job.monthlyMad !== null && job.monthlyMad >= prefs.minMonthlyMad);
@@ -85,7 +87,7 @@ export function matchJob(job: Job, student: Student, placement: PlacementSummary
   const parts = scoreParts(job, student);
   // Tasks alone gave 100 to a listing that asks for no skill. Without required skills there is no honest number (UX-23).
   const insufficientDetail = job.requiredSkills.length === 0;
-  const fit = insufficientDetail ? 0 : fitScore(parts);
+  const fit = insufficientDetail ? 0 : Math.min(MAX_FIT, fitScore(parts));
   return {
     job,
     eligibility: status,
@@ -152,16 +154,23 @@ export function nextSkills(matches: Match[], student: Student, limit = 3): NextS
     .map(({ skill, jobIds }) => ({ skill, jobIds }));
 }
 
+/** What each thing the listing names and the student doesn't show yet would do to this one score, best first. */
+export function improvements(match: Match, student: Student): { skill: string; fit: number }[] {
+  if (match.insufficientDetail) return [];
+  const shown = confirmedBySkill(student.evidence);
+  return [...new Set([...match.job.requiredSkills, ...match.job.tasks])].filter((skill) => !shown.has(skill)).map((skill) => {
+    const extra: Evidence = { id: "next", projectId: "next", skill, claim: "", sourceRef: "", status: "confirmed" };
+    return { skill, fit: Math.min(MAX_FIT, fitScore(scoreParts(match.job, { ...student, evidence: [...student.evidence, extra] }))) };
+  }).filter((step) => step.fit > match.fit).toSorted((a, b) => b.fit - a.fit);
+}
+
 /** One thing the listing names. `projects` is null when the student has not confirmed it. */
 export type Proof = { skill: string; projects: string[] | null };
 
 /** Everything the listing names, each with the student's own projects that show it. */
 export function roleProof(job: Pick<Job, "requiredSkills" | "tasks">, evidence: Evidence[], projects: Pick<Project, "id" | "name">[]): { skills: Proof[]; tasks: Proof[] } {
-  const names = new Map(projects.map((p) => [p.id, p.name]));
-  const shown = Map.groupBy(evidence.filter((e) => e.status === "confirmed"), (e) => e.skill);
-  const proof = (skill: string): Proof => {
-    const rows = shown.get(skill);
-    return { skill, projects: rows ? [...new Set(rows.flatMap((e) => names.get(e.projectId) ?? []))] : null };
-  };
+  const names = new Map(projects.map((p) => [p.id, p.name])), rows = new Map(evidence.map((e) => [e.id, e]));
+  const shown = confirmedBySkill(evidence);
+  const proof = (skill: string): Proof => ({ skill, projects: shown.get(skill) ? [...new Set(shown.get(skill)!.flatMap((id) => names.get(rows.get(id)!.projectId) ?? []))] : null });
   return { skills: job.requiredSkills.map(proof), tasks: job.tasks.filter((task) => !job.requiredSkills.includes(task)).map(proof) };
 }

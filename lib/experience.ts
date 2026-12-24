@@ -27,3 +27,23 @@ export function findCompany(name: string, companies: Company[]): Company | undef
   const typed = normalize(name);
   return companies.find((c) => [c.name, ...c.aliases].some((known) => normalize(known) === typed));
 }
+
+const filler = new Set(["maroc", "morocco", "group", "groupe", "sa", "sarl", "sas", "ltd", "inc", "the", "le", "la", "les", "de", "du", "et", "and", "company", "societe"]);
+const wordsOf = (name: string) => name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !filler.has(w));
+/** Known companies with a close name, to offer as "Do you mean…". The student picks one, so nothing is joined by a guess. */
+export function similarCompanies(name: string, companies: Company[], limit = 3): Company[] {
+  const typed = wordsOf(name), joined = typed.join("");
+  if (joined.length < 3 || findCompany(name, companies)) return [];
+  const score = (c: Company) => Math.max(...[c.name, ...c.aliases].map((known) => {
+    const own = wordsOf(known), text = own.join("");
+    if (text && (text.startsWith(joined) || (text.length > 3 && joined.startsWith(text)))) return 2;
+    return own.length > 0 && own.every((w) => w.length > 2 && typed.includes(w)) ? 1 : 0;
+  }));
+  return companies.map((c) => [c, score(c)] as const).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([c]) => c);
+}
+/** The first company a pasted offer names. Short names are skipped, they appear inside ordinary words. */
+export function companyIn(text: string, companies: Company[]): Company | undefined {
+  const plain = ` ${normalize(text).replace(/[^\p{L}\p{N}&+.'-]+/gu, " ").replace(/[.'](?=\s)/g, "")} `;
+  return companies.flatMap((c) => { const at = c.name.length > 3 ? plain.indexOf(` ${normalize(c.name)} `) : -1; return at < 0 ? [] : [[c, at] as const]; })
+    .sort((a, b) => a[1] - b[1] || b[0].name.length - a[0].name.length)[0]?.[0];
+}

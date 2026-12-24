@@ -8,6 +8,7 @@ import { skillBoard } from "./evidence";
 import { sourcePolicies } from "./jobs";
 import { careerPaths, suggestPathsFromEvidence } from "./paths";
 import { liveFirst, nextSkills, type NextSkill } from "./ranking";
+import { roleStandings, type RoleStanding } from "./roles";
 
 export type NextStep = { title: string; why: string; href: string; label: string };
 export type Standing = {
@@ -18,6 +19,7 @@ export type Standing = {
   points: { title: string; skills: string[] } | null; // the path their confirmed skills point to
   matches: Match[]; // ranked, without the roles they already tracked or skipped
   learn: NextSkill[];
+  role?: RoleStanding; // the role they chose, or else the closest one
   company: (id: string) => string;
 };
 
@@ -47,13 +49,17 @@ export function nextSteps(s: Standing): NextStep[] {
   if (role) {
     steps.push({ title: `${role.job.isFictional ? "Demo listing: " : ""}${role.job.title} at ${s.company(role.job.companyId)}`,
       href: `/opportunities/${encodeURIComponent(role.job.id)}`, label: "See why it fits",
-      why: `Your closest ${role.job.engagement} right now. You show ${names(role.met.map((m) => m.skill))}${role.missing.length ? `, and it also asks for ${names(role.missing)}` : ""}.${
+      why: `Your closest ${role.job.engagement} right now, fit ${role.fit} out of 100. You show ${names(role.met.map((m) => m.skill))}${role.missing.length ? `, and it also asks for ${names(role.missing)}` : ""}.${
         role.eligibility === "needs-confirmation" ? " It has a study condition, so ask the employer first." : ""}` });
   }
   const [skill] = s.confirmed.length ? s.learn : [];
+  const grow = s.confirmed.length ? s.role?.next.find((step) => step.skill === skill?.skill) ?? (skill ? undefined : s.role?.next[0]) : undefined;
+  const closer = grow && ` It takes your ${s.role!.title} score from ${Math.round(s.role!.score)} to ${Math.round(grow.score)}.`;
   if (skill) {
     steps.push({ title: `Practise ${skillLabel(skill.skill)}`, href: "/plan", label: "See the exercise",
-      why: `${skill.jobIds.length === 1 ? "One of your matches asks" : `${skill.jobIds.length} of your matches ask`} for it, and none of your projects shows it yet.` });
+      why: `${skill.jobIds.length === 1 ? "One of your matches asks" : `${skill.jobIds.length} of your matches ask`} for it, and none of your projects shows it yet.${closer ?? ""}` });
+  } else if (grow) {
+    steps.push({ title: `${grow.again ? "Use" : "Add"} ${skillLabel(grow.skill)}${grow.again ? " in a second project" : ""}`, href: `/paths/${s.role!.id}`, label: "See the role", why: closer!.trim() });
   }
   return steps.slice(0, 3);
 }
@@ -68,6 +74,7 @@ export async function standing(viewer: Viewer, forModel = false) {
   const matches = career.matches.filter((m) => !handled.has(m.job.id) && (!forModel || allowed.has(m.job.sourceId)));
   const byName = new Map(companies.map((c) => [c.id, c.name]));
   const confirmed = [...new Set(rows.filter((e) => e.status === "confirmed").map((e) => e.skill))];
+  const standings = roleStandings(rows, projects);
   const [top] = suggestPathsFromEvidence(rows);
   const topPath = careerPaths.find((p) => p.id === top?.pathId);
   const state: Standing = {
@@ -75,15 +82,16 @@ export async function standing(viewer: Viewer, forModel = false) {
     waiting: cards.filter((c) => c.waiting).map((c) => ({ name: c.name, skills: c.chips.filter((chip) => chip.state === "suggested").map((chip) => chip.skill) })),
     points: topPath && top.evidenceIds.length ? { title: topPath.title, skills: topPath.coreSkills.filter((skill) => confirmed.includes(skill)) } : null,
     matches, learn: nextSkills(liveFirst(matches), { path, evidence: rows, preferences: choice.preferences }),
+    role: standings.find((role) => role.id === choice.pathId) ?? standings[0],
     company: (id) => byName.get(id) ?? "this company",
   };
-  return { state, steps: nextSteps(state), rows, projects, preferences: choice.preferences };
+  return { state, steps: nextSteps(state), standings, rows, projects, preferences: choice.preferences };
 }
 
 export type StudentBrief = Awaited<ReturnType<typeof studentBrief>>;
 /** What the AI knows about the student before it answers. Never pay, dates, degree, goals, applications or private experiences. */
 export async function studentBrief(viewer: Viewer) {
-  const { state, steps, rows, projects, preferences } = await standing(viewer, true);
+  const { state, steps, standings, rows, projects, preferences } = await standing(viewer, true);
   const project = new Map(projects.map((p) => [p.id, p.name]));
   return {
     careerPath: state.path,
@@ -91,6 +99,7 @@ export async function studentBrief(viewer: Viewer) {
     confirmedSkills: Object.fromEntries(state.confirmed.map((skill) => [skillLabel(skill),
       [...new Set(rows.filter((e) => e.skill === skill && e.status === "confirmed").flatMap((e) => project.get(e.projectId) ?? []))].slice(0, 4)])),
     projectsWaitingForConfirmation: state.waiting.slice(0, 5).map((w) => ({ project: w.name, suggested: w.skills.slice(0, 6).map(skillLabel) })),
+    closestRoles: state.confirmed.length ? standings.slice(0, 3).map(({ title, score, next }) => ({ title, score: Math.round(score), addNext: next.slice(0, 2).map((step) => skillLabel(step.skill)) })) : [],
     nextSteps: steps.map(({ title, why, label }) => ({ title, why, button: label })),
   };
 }

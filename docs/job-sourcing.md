@@ -128,7 +128,7 @@ The record shape is `Job` in [contracts](contracts.md#35-source-policy-and-job-o
 | SRC-30 | Canonical URLs MAY be used for equivalence grouping after stripping tracking parameters, but MUST NOT replace the source's required application destination in `applicationUrl`. |
 | SRC-31 | Unknown fields MUST stay unknown (`null`), never filled from another source's record in the same group. |
 | SRC-32 | Company IDs MUST use the canonical company registry and approved aliases. An ambiguous employer name MUST be held out until reviewed (ARCH-E6). |
-| SRC-33 | Skill and field IDs MUST come from the shared vocabulary. A model-assisted extraction MUST return schema-valid values and MUST NOT bypass policy or expose restricted text. |
+| SRC-33 | Skill and field IDs MUST come from the shared vocabulary. A model-assisted extraction MUST return schema-valid values and MUST NOT bypass policy or expose restricted text. A student may add a skill the vocabulary doesn't have, by hand or when the pasted text names it. It is kept apart (`otherSkills`), shown to the reviewer as new, and matched by its exact name only. |
 | SRC-34 | Every stored job MUST carry `isDemo`. Demo records MUST NEVER enter live matches, statistics or company counts. |
 
 ---

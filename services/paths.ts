@@ -3,7 +3,8 @@ import { z } from "zod";
 import rawPaths from "@/fixtures/paths.json";
 import { CareerPath, PathSuggestion, type Evidence, type Field, type Viewer } from "@/lib/contracts";
 import { evidence as evidenceService } from "@/services/evidence";
-import { knownSkills } from "@/lib/skills";
+import { knownSkills, skillsShownBy } from "@/lib/skills";
+import { rankRoles, showsOf } from "./roles";
 
 export const MAX_PATH_SUGGESTIONS = 3;
 export const STRONG_MIN_CORE_SKILLS = 2;
@@ -20,74 +21,32 @@ function formatSkillList(skills: string[]): string {
   return `${skills.slice(0, -1).join(", ")}, or ${skills.at(-1)}`;
 }
 
-type RankedPath = {
-  path: CareerPath;
-  fraction: number;
-  interested: boolean;
-  distinctProjects: number;
-  suggestion: PathSuggestion;
-};
-
-// Pure deterministic ranking (ARCH-34 to ARCH-36):
-// 1. Only confirmed evidence counts (proposed and rejected are ignored).
-// 2. Strong requires at least 2 distinct supported core skills.
-// 3. Order: fraction of core skills -> expressed interest -> distinct projects -> path id.
-// 4. Raw fractions stay internal and are never returned.
+// Pure and deterministic (ARCH-34 to ARCH-36): only confirmed evidence counts, and "strong" needs two core skills.
+// The order comes from services/roles.ts, so a suggestion never disagrees with the career map.
 export function suggestPathsFromEvidence(
   evidenceRows: readonly Evidence[],
   opts?: { interestedFields?: readonly Field[] },
 ): PathSuggestion[] {
   const confirmed = evidenceRows.filter((row) => row.status === "confirmed");
-  const interested = new Set(opts?.interestedFields ?? []);
-
-  const ranked: RankedPath[] = careerPaths.map((path) => {
-    const coreSet = new Set(path.coreSkills);
-    const matchingEvidence = confirmed.filter((row) => coreSet.has(row.skill));
-    const supportedSkills = new Set(matchingEvidence.map((row) => row.skill));
-    const missingSkills = path.coreSkills.filter((skill) => !supportedSkills.has(skill));
-    const evidenceIds = [...new Set(matchingEvidence.map((row) => row.id))].sort();
-    const distinctProjects = new Set(matchingEvidence.map((row) => row.projectId)).size;
-    const isStrong = supportedSkills.size >= STRONG_MIN_CORE_SKILLS;
-
-    const missingPreview = formatSkillList(missingSkills.slice(0, 2));
-    const uncertainty =
-      supportedSkills.size === 0
-        ? `No confirmed ${path.title.toLowerCase()} evidence yet.`
-        : missingSkills.length > 0
-          ? `No confirmed ${missingPreview} work yet.`
-          : "All core skills are supported, though fit depends on your confirmed tasks and preferences.";
-
-    const clarifyingQuestion = isStrong
-      ? null
-      : supportedSkills.size === 0
-        ? `Have you built a project involving ${missingPreview} that you want to add?`
-        : `To strengthen ${path.title.toLowerCase()}, have you personally worked on ${missingPreview}?`;
-
-    const suggestion = PathSuggestion.parse({
+  return rankRoles(showsOf(evidenceRows), opts?.interestedFields).slice(0, MAX_PATH_SUGGESTIONS).map(({ role: path }) => {
+    const core = new Set(path.coreSkills);
+    const matching = confirmed.filter((row) => skillsShownBy(row.skill).some((skill) => core.has(skill)));
+    const supported = new Set(matching.flatMap((row) => skillsShownBy(row.skill)).filter((skill) => core.has(skill)));
+    const missing = path.coreSkills.filter((skill) => !supported.has(skill));
+    const isStrong = supported.size >= STRONG_MIN_CORE_SKILLS;
+    const missingPreview = formatSkillList(missing.slice(0, 2));
+    return PathSuggestion.parse({
       pathId: path.id,
       label: isStrong ? "strong" : "tentative",
-      evidenceIds,
-      uncertainty,
-      clarifyingQuestion,
+      evidenceIds: [...new Set(matching.map((row) => row.id))].sort(),
+      uncertainty: supported.size === 0 ? "Nothing confirmed for this path yet."
+        : missing.length > 0 ? `No confirmed ${missingPreview} work yet.`
+          : "All core skills are supported, though fit depends on your confirmed tasks and preferences.",
+      clarifyingQuestion: isStrong ? null
+        : supported.size === 0 ? `Have you built a project involving ${missingPreview} that you want to add?`
+          : `To strengthen this path, have you personally worked on ${missingPreview}?`,
     });
-
-    return {
-      path,
-      fraction: supportedSkills.size / path.coreSkills.length,
-      interested: interested.has(path.field),
-      distinctProjects,
-      suggestion,
-    };
   });
-
-  ranked.sort((a, b) => {
-    if (b.fraction !== a.fraction) return b.fraction - a.fraction;
-    if (b.interested !== a.interested) return Number(b.interested) - Number(a.interested);
-    if (b.distinctProjects !== a.distinctProjects) return b.distinctProjects - a.distinctProjects;
-    return a.path.id.localeCompare(b.path.id);
-  });
-
-  return ranked.slice(0, MAX_PATH_SUGGESTIONS).map((entry) => entry.suggestion);
 }
 
 export async function suggestPaths(viewer: Viewer): Promise<PathSuggestion[]> {

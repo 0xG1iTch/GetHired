@@ -1,7 +1,8 @@
-// M5: eight strictly validated read tools; shared services enforce visibility and source permissions.
+// M5: nine strictly validated read tools; shared services enforce visibility and source permissions.
 import { tool } from "ai";
 import { z } from "zod";
 import { Field, type Viewer, type ChatContext } from "@/lib/contracts";
+import { modelRoles } from "@/services/career-map";
 import { matching } from "@/services/matching";
 import { JobReference, modelOpenings, modelExplanation, modelCompany, modelExperiences, modelPractice, modelStorySearch, profileEvidence } from "@/services/agent-reads";
 export const AGENT_MAX_STEPS = 8;
@@ -23,14 +24,18 @@ export const AGENT_INSTRUCTIONS = [
   "For how many 1337 students worked at a company, call findOpenings and use only its placement value. Say you never know who they are.",
   "Answer first, in short paragraphs. Use '- ' lines when you list several things, and no headings, tables or bold. Write skills the way people do: REST API, not rest-api. Never mention tool names, IDs or field names.",
   "For what interviews ask, how students got in, or their advice, call searchStories with the student's question. Answer only from stories that fit it, name the company and year of each, and say so plainly when none fits.",
+  "For what a role is, how close they are to it, what to become, or how to move from one role to another, call careerRoles. Explain the role in plain words first, then their score, the projects that show it, and the one skill that raises it most. A role score says how close they are to that kind of work, a fit is about one offer: never mix them up.",
+  "Nobody reaches 100 on a role or an offer. There is always something to add, so never call the student finished or a match perfect.",
+  "Don't repeat the same few offers. When nothing new fits or every offer needs a check, say what blocks them, then name other roles close to their skills.",
   "Label fictional/demo records clearly. Never treat an application story as confirmed employment. Be concise.",
 ].join("\n");
 export const findOpeningsInputSchema = z.object({ scope: z.enum(["42", "morocco"]).optional(), sortByFitOnly: z.boolean().optional() }).strict();
 const empty = z.object({}).strict();
 const company = z.object({ companyId: z.string().min(1).max(200) }).strict();
+const roleQuestion = z.object({ role: z.string().trim().min(2).max(300).optional() }).strict();
 const storyQuestion = z.object({ question: z.string().trim().min(3).max(300) }).strict();
 const experiences = company.extend({ field: Field.optional() }).strict();
-export function createReadTools(viewer: Viewer, context: ChatContext = { selected: null, visibleJobIds: [] }, focus?: JobReference, asked?: { scope?: "42" | "morocco"; sortByFitOnly?: boolean }) {
+export function createReadTools(viewer: Viewer, context: ChatContext = { selected: null, visibleJobIds: [] }, focus?: JobReference, asked?: { scope?: "42" | "morocco"; sortByFitOnly?: boolean; about?: string }) {
   function reference(input: unknown) {
     const parsed = JobReference.parse(input);
     return focus ?? parsed;
@@ -40,6 +45,8 @@ export function createReadTools(viewer: Viewer, context: ChatContext = { selecte
       execute: async input => { empty.parse(input); return profileEvidence(viewer); } }),
     suggestPaths: tool({ description: "Suggest up to three paths supported by confirmed evidence, with uncertainties.", inputSchema: empty,
       execute: async input => { empty.parse(input); return matching.suggestPaths(viewer); } }),
+    careerRoles: tool({ description: "Every role on the career map with this student's score, the projects that show it and what to add next. Pass a role's name to read what the work is, its main skills and the roles close to it.", inputSchema: roleQuestion,
+      execute: async input => { const { role } = roleQuestion.parse(input); return modelRoles(viewer, asked?.about ?? role); } }),
     findOpenings: tool({ description: "Find eligible openings, companies in shortlist order and next skills with supporting job IDs. Source-restricted roles contain ID and fit only.", inputSchema: findOpeningsInputSchema,
       execute: async input => // The student's own words pick the source and order. A model guess of "42" returned an empty list.
       { const args = findOpeningsInputSchema.parse(input); return modelOpenings(viewer, asked ?? args); } }),
