@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { LiveOffer } from "@/sources/intra-live";
 
-export function LiveIntra({ connected, enabled, status }: {
-  connected: boolean; enabled: boolean; status?: string;
+export function LiveIntra({ connected, hasOAuth, status }: {
+  connected: boolean; hasOAuth: boolean; status?: string;
 }) {
   const [offers, setOffers] = useState<LiveOffer[]>();
   const [query, setQuery] = useState("");
   const [error, setError] = useState(status === "failed" || status === "unavailable"
     ? "Couldn’t authorize 42. Try again with your student account." : "");
-  const reading = enabled && connected && status === "read";
+  const reading = hasOAuth && connected && status === "read";
   const started = useRef(false);
   useEffect(() => {
     if (!reading || started.current) return;
@@ -30,12 +30,12 @@ export function LiveIntra({ connected, enabled, status }: {
   return <>
     <section className="tip">
       <h2>Live from 42</h2>
-      <p>{!enabled ? "Live access is disabled on this server." : !connected
+      <p>{!hasOAuth ? "42 sign-in is not configured. You can still browse offers on Intra." : !connected
         ? "Connect your student account to import your projects, then load your offers."
         : "Check up to 100 recent listings. Offers stay on this page and aren’t saved or ranked."}</p>
       {error && <p role="alert">{error}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-5">
-        {enabled && !loading && <a className="solid" href={connected ? "/api/connect/42?from=live42" : "/api/connect/42?from=offers"}>
+        {hasOAuth && !loading && <a className="solid" href={connected ? "/api/connect/42?from=live42" : "/api/connect/42?from=offers"}>
           {!connected ? "Connect 42" : offers ? "Refresh from 42" : "Load from 42"}</a>}
         {loading && <span role="status">Checking your Intra offers…</span>}
         <a href="https://companies.intra.42.fr/offers" target="_blank" rel="noreferrer">Browse on Intra <ArrowUpRight className="inline" size={16}/></a>

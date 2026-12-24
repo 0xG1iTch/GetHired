@@ -9,7 +9,7 @@ import { viewer } from "@/fixtures/demo";
 
 const origin = "https://gethired.test";
 vi.mock("@/lib/env", () => ({ getServerEnv: () => ({ APP_URL: "https://gethired.test",
-  FORTYTWO_CLIENT_ID: "client", FORTYTWO_CLIENT_SECRET: "secret", FORTYTWO_OFFERS_ENABLED: "true" }) }));
+  FORTYTWO_CLIENT_ID: "client", FORTYTWO_CLIENT_SECRET: "secret", FORTYTWO_OFFERS_ENABLED: process.env.FORTYTWO_OFFERS_ENABLED }) }));
 vi.mock("@/services/identity/session", async original => ({
   ...await original<typeof import("@/services/identity/session")>(), requireIdentitySession: vi.fn(),
 }));
@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.mocked(requireIdentitySession).mockResolvedValue({client:{from},user:{id:viewer.userId}} as never);
   vi.stubGlobal("fetch",api);
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 async function request() {
   const auth = await start(new NextRequest(origin + "/api/connect/42?from=live42"));
   const state = new URL(auth.headers.get("location")!).searchParams.get("state");
@@ -36,7 +36,8 @@ async function request() {
   post.cookies.set("intra-read",redirect.cookies.get("intra-read")!.value);
   return post;
 }
-test("OAuth to live cards only reads the identity, accepts unmapped offers and drops private data", async () => {
+test.each([undefined, "false"])("OAuth loads unmapped offers with legacy flag %s and drops private data", async flag => {
+  vi.stubEnv("FORTYTWO_OFFERS_ENABLED", flag);
   api.mockResolvedValueOnce(Response.json({access_token:"private"})).mockResolvedValueOnce(Response.json({id:42}))
     .mockResolvedValueOnce(Response.json([{id:3,company_id:999,title:"Engineer",contract_type:"stage",email:"private",big_description:"private"},
       {id:4,title:"Old",invalid_at:"2000-01-01"},{id:3,title:"Duplicate"}]));

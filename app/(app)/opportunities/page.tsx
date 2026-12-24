@@ -57,16 +57,18 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const settings = await readSettings(viewer), asked = params.scope === "demo" && !settings.demo ? "live" : params.scope; // an old link to the demo list, switched off
   const scope = asked === "morocco" || asked === "42" || asked === "demo" || asked === "mine" ? asked : "live";
   const sort = params.sort === "fit" ? "fit" : "history";
+  const env = getServerEnv();
+  const hasOAuth = Boolean(env.APP_URL && env.FORTYTWO_CLIENT_ID && env.FORTYTWO_CLIENT_SECRET);
   const tabs = (<nav aria-label="Lists" className="tabs">{(["live", "42", "morocco", "mine", "demo"] as const).filter(key => key !== "demo" || settings.demo).map(key =>
-      <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}>{lists[key].label}<Pending /></Link>)}</nav>);
+      key === "42" && scope !== "42" && viewer.has42 && hasOAuth
+        ? <a key={key} href="/api/connect/42?from=live42">{lists[key].label}</a>
+        : <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}>{lists[key].label}<Pending /></Link>)}</nav>);
   if (scope === "42") {
-    const env = getServerEnv();
     return <>
       <PageHeader title={lists["42"].label}>{lists["42"].about}</PageHeader>
       <PageContext selected={null} visibleJobIds={[]} label="Private 42 Intra view" />
       {tabs}
-      <LiveIntra connected={viewer.has42} status={params.intra}
-        enabled={!!(env.FORTYTWO_OFFERS_ENABLED === "true" && env.FORTYTWO_CLIENT_ID && env.FORTYTWO_CLIENT_SECRET)} />
+      <LiveIntra connected={viewer.has42} status={params.intra} hasOAuth={hasOAuth} />
     </>;
   }
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";

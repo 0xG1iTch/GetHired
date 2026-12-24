@@ -7,8 +7,7 @@ import { z } from "zod";
 
 export async function readStudentOffers(viewer: Viewer, code: string, verifier: string) {
   const env = getServerEnv();
-  if (!viewer.has42 || env.FORTYTWO_OFFERS_ENABLED !== "true" ||
-      !env.FORTYTWO_CLIENT_ID || !env.FORTYTWO_CLIENT_SECRET || !env.APP_URL) throw new IntraDenied();
+  if (!viewer.has42 || !env.FORTYTWO_CLIENT_ID || !env.FORTYTWO_CLIENT_SECRET || !env.APP_URL) throw new IntraDenied();
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("provider_identities").select("provider_user_id")
     .eq("user_id", user.id).eq("provider", "42").eq("status", "connected").maybeSingle();

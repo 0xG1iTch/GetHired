@@ -299,10 +299,10 @@ Project documents: [Product overview](../README.md) · [Architecture](architectu
 
 ### 42 Intra live view
 
-Enable `FORTYTWO_OFFERS_ENABLED=true` on the server for student-requested API retrieval and display under the applicable 42 terms. Set the 42 OAuth credentials and APP_URL, then restart or redeploy. This switch does not authorize catalogue reuse.
+The live tab uses the same 42 OAuth credentials and APP_URL as account linking. No offers flag or employer mapping is required. FORTYTWO_OFFERS_ENABLED controls only the separate stored catalogue.
 
 1. Open Live offers → 42 Intra. Connect 42 if needed. This normal connection imports projects only.
-2. Choose **Load from 42**. After state and PKCE checks, the callback hands the one-use authorization code to a same-origin POST via a 90-second HttpOnly cookie. The server checks the signed-in user and compares /v2/me with the linked 42 ID before requesting /v2/offers.
+2. Connected students start OAuth by clicking the 42 Intra tab. On a direct visit choose **Load from 42**. After state and PKCE checks, the callback hands the one-use authorization code to a same-origin POST via a 90-second HttpOnly cookie. The server checks the signed-in user and compares /v2/me with the linked 42 ID before requesting /v2/offers.
 3. The tab displays titles and contract types from up to 100 recent results, excluding expired and future-dated offers. Search runs locally. Each card opens the original on Intra.
 4. Refresh from 42 repeats OAuth. No access token or listing is persisted. The API response is private and non-cacheable. The live view does not use employer mappings, catalogue permissions, shared jobs, scoring, or model context. Saving or ranking 42 listings would require separate permissions.
 5. Verify with two linked accounts before deployment. A different 42 identity must fail before fetching any offers. A user without API access can still open Intra directly.
