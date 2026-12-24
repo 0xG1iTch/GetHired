@@ -7,6 +7,8 @@ import { ChatPanel } from "@/components/chat/chat-panel";
 import { PageContext } from "@/components/chat/page-context";
 import { FitMeter } from "@/components/opportunities/fit";
 import { fitText } from "@/lib/fit";
+import { day } from "@/lib/day";
+import { ProofList } from "@/components/opportunities/proof-list";
 import { PlacementLine } from "@/components/opportunities/placement-line";
 import { AskAgent } from "@/components/paths/ask-agent";
 import { RoleScore, shownText, stepText } from "@/components/paths/role-score";
@@ -36,7 +38,7 @@ function Signal() {
 export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sources,names}:Props) {
   const [action, ...others] = moves;
   const company = (id:string) => names[id] ?? "This company";
-  const { choice, projects, rows, standings } = guide;
+  const { choice, standings } = guide;
   const prefs = choice.preferences;
   const [proposal, propose] = useState<Partial<Mission>>();
   const [mode, setMode] = useState<Mode>(choice.draft ? "edit" : "brief");
@@ -45,6 +47,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
   const [busy, start] = useTransition();
   const [notice, tell] = useState("");
   const current = selected ? offers.find(o => o.match.job.id === selected) : offers[0];
+  const asked = (current?.match.job.requiredSkills ?? []).map(name => ({ skill: name, projects: current!.shown.find(s => s.skill === name)?.projects ?? null })).sort((a, b) => Number(!a.projects) - Number(!b.projects));
   const ids = offers.map(o => o.match.job.id);
   const editing = mode === "edit" || !choice.approved;
   function open(next:Mode, index = 0, focus?:string) {
@@ -118,11 +121,12 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
                   <span className="micro">{current.match.job.isFictional && "Demo · "}{company(current.match.job.companyId)}</span>
                   <h2>{current.match.job.title}</h2>
                   {mode === "investigate" && <>
-                    <p>Employer asks · {current.match.job.requiredSkills.map(skill).join(", ") || "See listing"}</p>
-                    {rows.filter(r => r.status === "confirmed" && current.match.met.some(m => m.evidenceIds.includes(r.id))).map(r =>
-                      <p key={r.id}><strong>{projects.find(p => p.id === r.projectId)?.name}</strong> · {r.claim}</p>)}
+                    <p>{fitText(current.match)}</p>
+                    <div className="max-w-sm"><FitMeter match={current.match}/></div>
+                    {asked.length > 0 ? <><h3 className="mt-5 font-semibold">Employer asks for {asked.length} {asked.length === 1 ? "skill" : "skills"}, you show {asked.filter(a => a.projects).length}</h3>
+                      <ProofList items={asked}/></> : <p>The listing names no required skill. Read the original offer.</p>}
                     <PlacementLine match={current.match}/>
-                    <small>{sources[current.match.job.sourceId]} · {current.match.job.lastCheckedAt.slice(0,10)}</small>
+                    <small>{sources[current.match.job.sourceId]} · Checked {day(current.match.job.lastCheckedAt)}</small>
                     <div className="controls"><Link className="solid" href={`/opportunities/${encodeURIComponent(current.match.job.id)}?back=/agent#practice`}>Prepare ↗</Link>
                       <button onClick={() => setMode("track")}>Track</button><button onClick={() => setMode("skip")}>Skip</button></div>
                   </>}
@@ -144,7 +148,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
           {prefs.remoteOk && <p>Open to remote work</p>}
           {prefs.startFrom && <p>From {prefs.startFrom}</p>}
           <Link href="/applications">{active.length} active · {due.length} due ↗</Link>
-          <Link href="/plan">{goal ? "Practise " + goal : "Action plan"} ↗</Link>
+          <Link href="/roadmap#next">{goal ? "Practise " + goal : "Career roadmap"} ↗</Link>
           <button onClick={() => open("skills")}>Review skills ↗</button>
           {!!feedback.length && <button onClick={() => open("restore")}>Skipped ({feedback.length}) ↗</button>}
           {due.map(a => <Link key={a.jobId} href={"/applications#entry-" + a.jobId}>{a.role?.isFictional && "Demo · "}{a.role?.title ?? "Listing unavailable"} · {a.followUp}</Link>)}
@@ -155,9 +159,9 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
             <small>Fit measures alignment with the role. It does not predict hiring.</small>
           </section>
           <section className="career-list">
-            <header><h2>Roles you could aim for</h2><Link href="/paths">All {standings.length} roles on the map ↗</Link></header>
+            <header><h2>Roles you could aim for</h2><Link href="/roadmap">All {standings.length} roles on the map ↗</Link></header>
             <ul className="role-list">{standings.slice(0,5).map(role => <li key={role.id}><div className="min-w-0">
-              <h3><Link href={`/paths/${role.id}`}>{role.title}</Link></h3><p>{role.about}</p>
+              <h3><Link href={`/roadmap/${role.id}`}>{role.title}</Link></h3><p>{role.about}</p>
               <p className="why"><b>You show</b> {role.shown.length ? shownText(role.shown,3) : "nothing confirmed for it yet"}</p>
               {role.next[0] && <p className="why"><b>Add next</b> {stepText(role.next[0])}</p>}
               <AskAgent className="min-h-11 text-sm underline underline-offset-4" question={askAbout(role.title)}>Ask me about it</AskAgent>

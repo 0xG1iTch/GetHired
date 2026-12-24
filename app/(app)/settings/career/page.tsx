@@ -1,0 +1,17 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PathPreferencesForm } from "@/components/profile/path-preferences";
+import { PageHeader } from "@/components/shell/page-header";
+import { careerPaths } from "@/services/paths";
+import { getPreferences } from "@/services/preferences";
+import { requireViewer } from "@/app/(app)/viewer";
+
+export const metadata: Metadata = { title: "Career preferences" };
+
+export default async function CareerPreferencesPage() {
+  const choice = await getPreferences(await requireViewer());
+  return <>
+    <PageHeader title="Career preferences">What you are looking for. We use it to choose and rank your offers. Not sure about the path? <Link href="/roadmap" className="text-primary underline underline-offset-4">Compare the roles on your roadmap</Link></PageHeader>
+    <PathPreferencesForm paths={careerPaths} value={choice} />
+  </>;
+}

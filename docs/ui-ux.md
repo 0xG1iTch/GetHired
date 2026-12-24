@@ -10,7 +10,11 @@
 
 ## 1. Application structure and navigation (normative)
 
-**Agent home** is the first signed-in destination after setup. Job matches, Career paths, Projects & skills, Settings, Companies, My experiences, Applications and Action plan remain directly accessible. Settings groups connected accounts, appearance, privacy and sharing links, sign-out and confirmed account deletion. Keep /connections for onboarding (Y2, UX-41) and the toolbar theme shortcut.
+**Agent home** is the first signed-in destination after setup. Workspace contains Career agent, Career roadmap and Applications. Explore contains Live offers, Companies, Student stories and Events. Review remains reviewer-only.
+
+**Career roadmap** (`/roadmap`) shows where the application takes a student: five steps from confirmed skills to a first job, each with its saved state and a link; the map of roles; the weekly practice steps; what the market asks for; and every role. A step is done only from data the student saved (UX-06). Old `/paths`, `/plan` and `/settings/career/<role>` links redirect there.
+
+**Settings** has seven deep-linked sections. General (`/settings`) includes appearance and sign-out. My profile, Projects & skills, Career preferences, My experiences, Connected accounts and Privacy & data use `/settings/profile`, `/settings/projects`, `/settings/career`, `/settings/experiences`, `/settings/connections` and `/settings/privacy`. The page finder searches them individually. Keep /connections for onboarding (Y2, UX-41) and the toolbar theme shortcut. Career map responses include an interactive map and direct role links. The optional degree is private and has no ranking effect (PROD-14).
 
 | ID | Requirement |
 |---|---|
@@ -33,12 +37,12 @@
 | Connections | Independent Intra and GitHub status, selected repositories, retry, continue | Retry or continue | Explain why an import needs clarification | Failed source keeps the other source; reconnect |
 | Early experience | Worked or interned, applied or interviewed, no experience, skip | Save quick record or continue | Help choose company and field | Skip leads to the same profile screen |
 | Profile review | Imported projects, possible skills, evidence locations, contribution confirmation | Confirm or remove each contribution | Ask focused questions about uncertain ownership | No public repositories → manual entry labeled student-reported |
-| Career paths | All 17 roles on a map and in a list: what the work is, a score, the projects that show it, the next skill, the roles close to it | Choose a role as the path, or ask the agent about it | Explain a role in plain words and how to move to a close one | No confirmed skill → every role still listed, with the first skill to add |
+| Career roadmap: map and roles | All 17 roles on a map and in a list: what the work is, a score, the projects that show it, the next skill, the roles close to it | Choose a role as the path, or ask the agent about it | Explain a role in plain words and how to move to a close one | No confirmed skill → every role still listed, with the first skill to add |
 | Search preferences | Role type, field, location, start period, compensation, acceptable unknowns | Save preferences | Turn natural language into a proposed editable search | Unknowns shown as filters, not hidden |
 | Mission review | Path, engagement, cities, remote preference, availability, pay and unknowns | Confirm mission or edit | Explain path evidence | Cancel keeps prior settings |
 | Agent home | Mission, freshness, one next action, the ranked offers with their score, composer | Investigate, prepare or follow up | Choose a first action from current state | Retry and guided controls |
 | Applications | Stage, next step and follow-up date | Record outcome | Suggest preparation or follow-up | Inaccessible listing retains private stage only |
-| Action plan | Priority skill and practice steps linked to roles | Confirm new evidence | Explain why this skill matters | Offer profile review |
+| Career roadmap: what to learn next | Priority skill and practice steps linked to roles | Confirm new evidence | Explain why this skill matters | Offer profile review |
 | Opportunities | Source filters **42 Network**, **Morocco**; source, location, freshness and explanation on cards | Open role | Search, filter and explain ordering | No matches → show which filters excluded roles and propose specific changes |
 | Role details | **Employer asks**, **You can show**, **Others encountered** | Open original offer; ask for preparation | Suggest one next action for this exact role | No story → listing-based advice, clearly labeled |
 | Company | What it does, **1337 at this company** first (count, stories, how to reach someone), what its latest offers ask for, current openings | Read a story, open a role or write to an alumni | Retrieve relevant accounts and cite them | Limited shared history; no current roles |

@@ -1,0 +1,32 @@
+.settings-layout {
+  display: grid;
+  grid-template-columns: 214px minmax(0,1fr);
+  gap: clamp(24px,4cqw,56px);
+}
+.settings-nav { align-self:start; position:sticky; top:98px }
+.settings-nav .micro { margin-bottom:20px; letter-spacing:.1em; color:var(--muted-foreground) }
+.settings-nav a {
+  display:flex; align-items:center; gap:10px; min-height:46px;
+  padding:10px 8px; font-size:14px; border-top:1px solid var(--border);
+}
+.settings-nav a:last-child { border-bottom:1px solid var(--border) }
+.settings-nav a[aria-current] { font-weight:600; background:var(--muted); box-shadow:inset 3px 0 var(--hot) }
+.settings-nav a[aria-current] svg { color:var(--hot) }
+.settings-nav select { display:none }
+.settings-content { min-width:0; container-type:inline-size }
+.settings-content .page-heading { margin-top:0 }
+.settings-content .page-heading h1 { font-size:clamp(32px,6cqw,48px) }
+.settings-content .profile-lines>div { grid-template-columns:140px 1fr auto }
+.settings-content .account-progress { height:4px; background:var(--border); margin:10px 0 24px }
+.settings-content .account-progress span { display:block; background:var(--hot); height:100% }
+@container(max-width:900px) {
+  .settings-layout { grid-template-columns:minmax(0,1fr); gap:26px }
+  .settings-nav { position:static; display:flex; align-items:center; gap:14px; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:16px }
+  .settings-nav .micro { margin:0 }
+  .settings-nav a { display:none }
+  .settings-nav select { display:block; height:44px; font-size:14px }
+}
+@container(max-width:660px) {
+  .settings-content .profile-lines>div { grid-template-columns:1fr }
+  .settings-content .profile-lines a { min-height:34px }
+}

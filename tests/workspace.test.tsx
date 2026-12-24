@@ -51,8 +51,8 @@ test("inaccessible listings keep private reminders without exposing the role", (
 
 test("no evidence, no path and empty searches receive distinct next steps", () => {
   const state = snapshot([], []);
-  expect(workspace({ ...state, hasEvidence: false }).action.href).toBe("/profile");
-  expect(workspace({ ...state, summary: { ...state.summary, path: null } }).action.href).toBe("/paths");
+  expect(workspace({ ...state, hasEvidence: false }).action.href).toBe("/settings/projects");
+  expect(workspace({ ...state, summary: { ...state.summary, path: null } }).action.href).toBe("/roadmap");
   expect(workspace(state).action.kind).toBe("search");
 });
 

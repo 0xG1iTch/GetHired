@@ -2,7 +2,7 @@ import { z } from "zod";
 import { MAX_CITIES, onlyCities } from "./cities";
 import { Preferences, Slug } from "./contracts";
 
-// No longer asked or used since a degree stopped affecting the search (PROD-14). Kept so saved missions still open.
+// Optional profile information. A degree never changes search eligibility or ranking (PROD-14).
 export const Qualification = z.enum(["unknown", "none", "bachelor", "master"]);
 export type Qualification = z.infer<typeof Qualification>;
 export const Cities = z.array(z.string().trim().min(1).max(80)).max(MAX_CITIES).transform(onlyCities);

@@ -35,7 +35,7 @@ const sections: { title: string; points: string[] }[] = [
       "When you add a GitHub repository, it also gets short extracts from up to 8 of its public files, to suggest your skills.",
       "If you press Read it with AI when adding an offer, it gets the text you pasted, once, after we take out the email addresses and phone numbers we find. Find skills in a text works on your device, so that text is never sent.",
       "Your goals, tracked applications, event interests, private experiences, dates and pay are never sent to it by the app. Leave personal details out of your questions.",
-      "Every section works without AI. In the career agent, tick Use guided steps without AI.",
+      "Every section works without AI. In the career agent, choose Guided steps under the question box.",
     ],
   },
   {

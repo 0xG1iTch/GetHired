@@ -1,25 +1,56 @@
 "use client";
 import Link from "next/link";
-import {usePathname} from "next/navigation";
-import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Settings,ShieldCheck,MessagesSquare,CircleUser,CalendarDays} from "lucide-react";
+import {usePathname, useRouter} from "next/navigation";
+import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Settings,ShieldCheck,MessagesSquare,CircleUser,CalendarDays,Plug,LockKeyhole,SlidersHorizontal} from "lucide-react";
 import { SheetClose } from "@/components/ui/sheet";
 
-export const sections=[
+export const sections = [
   ["/agent","Career agent",Terminal],
+  ["/roadmap","Career roadmap",Route],
+  ["/applications","Applications",PanelsTopLeft],
   ["/opportunities","Live offers",BriefcaseBusiness],
   ["/companies","Companies",Building2],
-  ["/events","Events",CalendarDays],
   ["/stories","Student stories",MessagesSquare],
-  ["/applications","Applications",PanelsTopLeft],
-  ["/plan","Action plan",Route],
-  ["/me","My profile",CircleUser],
-  ["/paths","Career paths",Milestone],
-  ["/profile","Projects & skills",FolderGit2],
-  ["/experiences","My experiences",BookOpen],
+  ["/events","Events",CalendarDays],
   ["/review","Review",ShieldCheck],
   ["/settings","Settings",Settings],
 ] as const;
-const groups:Record<string,string>={"/agent":"Job search","/me":"Me","/review":"Reviewer"};
+
+export const settingsSections = [
+  ["/settings","General",SlidersHorizontal,"settings appearance theme light dark sign out session"],
+  ["/settings/profile","My profile",CircleUser,"overview summary"],
+  ["/settings/projects","Projects & skills",FolderGit2,"evidence repositories import contributions"],
+  ["/settings/career","Career preferences",Milestone,"career path salary city location remote availability degree qualifications"],
+  ["/settings/experiences","My experiences",BookOpen,"work history interview stories"],
+  ["/settings/connections","Connected accounts",Plug,"connections github 42 intra sync"],
+  ["/settings/privacy","Privacy & data",LockKeyhole,"sharing consent delete account"],
+] as const;
+
+export function findPages(query: string, reviewer: boolean) {
+  const term = query.toLowerCase().trim();
+  return [
+    ...sections.filter(([url]) => url !== "/settings" && (reviewer || url !== "/review"))
+      .map(([url,label,Icon]) => [url, label, Icon, url === "/roadmap" ? "career paths map action plan roles goal practise skills next" : undefined] as const),
+    ...settingsSections.map(([url,label,Icon,keywords]) => [url, url === "/settings" ? "Settings · General" : label, Icon, keywords] as const),
+  ].filter(([,label,,keywords]) => (label + " " + (keywords ?? "")).toLowerCase().includes(term));
+}
+
+export function SettingsNavigation() {
+  const path = usePathname();
+  const router = useRouter();
+  const current = settingsSections.find(([url]) => url === path || (url !== "/settings" && path.startsWith(url + "/")));
+  return <nav className="settings-nav" aria-label="Settings">
+    <div className="micro">Settings</div>
+    <select aria-label="Settings section" value={current?.[0] ?? "/settings"} onChange={e => router.push(e.currentTarget.value)}>
+      {settingsSections.map(([url,label]) => <option key={url} value={url}>{label}</option>)}
+    </select>
+    {settingsSections.map(([url,label,Icon]) => <Link key={url} href={url} aria-current={url === current?.[0] ? "page" : undefined}>
+      <Icon size={16} aria-hidden="true"/>{label}
+    </Link>)}
+  </nav>;
+}
+
+const groups:Record<string,string>={"/agent":"Workspace","/opportunities":"Explore","/review":"Reviewer"};
 export function Navigation({mobile,reviewer,waiting}:{mobile?:boolean;reviewer:boolean;waiting:number}){
   const path=usePathname();
   return <nav aria-label="Sections" className="rail-nav flex flex-1 flex-col">{sections.map(([url,label,Icon])=>{

@@ -58,7 +58,7 @@ test("invalid updates, impersonation and automatic applications are refused", as
   expect((await POST(new Request("https://example.com"))).status).toBe(401);
 });
 
-test.each([["my action plan","learning"],["what do you remember","memory"],["new jobs","updates"],["my applications","tracking"]])("guided workflow for %s", (query,intent) => {
+test.each([["my action plan","learning"],["What should I learn next?","learning"],["what do you remember","memory"],["new jobs","updates"],["my applications","tracking"]])("guided workflow for %s", (query,intent) => {
   expect(interpret(query).action).toBe(intent);
 });
 

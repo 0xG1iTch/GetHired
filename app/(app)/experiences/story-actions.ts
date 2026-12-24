@@ -20,7 +20,7 @@ export async function shareStoryAction(_previous: unknown, form: FormData): Prom
     else await shareStory(viewer, { kind: text("kind"), companyName: text("companyName"), field: text("field"), engagement: text("engagement"),
       confirmedCompanyId: text("confirmedCompany") === "new" ? null : text("confirmedCompany"), year: Number(text("year")), outcome: text("outcome") }, story, shown === "login");
   } catch (e) { return { message: message(e) }; }
-  revalidatePath("/stories", "layout"); revalidatePath("/experiences");
+  revalidatePath("/stories", "layout"); revalidatePath("/settings/experiences");
   redirect("/stories?story=sent");
 }
 
@@ -36,7 +36,7 @@ export async function withdrawStoryAction(form: FormData) {
   const viewer = await identity.getViewer();
   if (!viewer) redirect("/sign-in");
   await withdrawStory(viewer, form.get("experienceId"));
-  revalidatePath("/stories", "layout"); revalidatePath("/experiences"); revalidatePath("/opportunities", "layout");
+  revalidatePath("/stories", "layout"); revalidatePath("/settings/experiences"); revalidatePath("/opportunities", "layout");
   redirect("/stories?story=withdrawn");
 }
 

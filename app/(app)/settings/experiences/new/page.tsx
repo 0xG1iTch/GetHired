@@ -4,7 +4,7 @@ import { ExperienceForm } from "@/components/experiences/experience-form";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { listCompanies } from "@/services/companies";
-import { requireViewer } from "../../viewer";
+import { requireViewer } from "@/app/(app)/viewer";
 
 export const metadata: Metadata = { title: "Add an experience" };
 
@@ -19,7 +19,7 @@ export default async function NewExperiencePage() {
       </PageHeader>
       {/* Above the form: skipping is as easy to find as answering (PROD-01). */}
       <div className="mb-8 flex flex-wrap gap-3">
-        <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/profile">Not yet, skip this</Link></Button>
+        <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/settings/projects">Not yet, skip this</Link></Button>
       </div>
       <ExperienceForm draftKey={`experience-${viewer.userId}`} companies={companies} thisYear={new Date().getFullYear()} />
     </>

@@ -5,8 +5,8 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { fieldLabels } from "@/lib/experience";
 import { listMyExperiences } from "@/services/experiences";
-import { requireViewer } from "../viewer";
-import { deleteExperienceAction, setCountedAction } from "./actions";
+import { requireViewer } from "@/app/(app)/viewer";
+import { deleteExperienceAction, setCountedAction } from "@/app/(app)/experiences/actions";
 
 export const metadata: Metadata = { title: "My experiences" };
 
@@ -24,7 +24,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
       <PageHeader title="My experiences">Places you worked: internships, jobs, freelance. Only you can see this page.</PageHeader>
       {result && storyMessages[result] && <p role="status" className="mb-4">{storyMessages[result]}</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
-        <Button asChild size="lg" className="h-11 px-5"><Link href="/experiences/new">Add an experience</Link></Button>
+        <Button asChild size="lg" className="h-11 px-5"><Link href="/settings/experiences/new">Add an experience</Link></Button>
       </div>
       {!experiences.length && <Note title="Nothing saved yet">Add a place you worked. It stays private. Only applied or interviewed somewhere? <Link href="/stories/new" className="text-primary underline">Share it as a story</Link>.</Note>}
       <ul className="divide-y border-y empty:hidden">
@@ -48,7 +48,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                   {e.companyFictional
                     ? "Demo company: this adds you to its fictional group, on your own screen only. It never enters a real count."
                     : `Adds 1 to "from 1337 worked here", never your name. It covers the last 3 years and stays hidden while the group is small. Turn it off any time.${e.companyReviewed ? "" : " Counting starts once the company is reviewed."}`}
-                  {!e.companyFictional && !viewer.has42 && <> Only 1337 students count, so <Link href="/settings#connections" className="underline">connect your 42 account</Link> first.</>}
+                  {!e.companyFictional && !viewer.has42 && <> Only 1337 students count, so <Link href="/settings/connections" className="underline">connect your 42 account</Link> first.</>}
                 </p>
               </form>
             )}

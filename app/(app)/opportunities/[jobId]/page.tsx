@@ -98,16 +98,16 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <div className="fit-head"><h2 id="fit" className="text-2xl font-semibold">How you fit</h2><FitNumber match={match} /></div>
         <FitBreakdown match={match} />
         {match.experience && <p className="mt-4 font-medium">{experienceText(match)}</p>}
-        {provisional(match) && <Note title="This score is provisional" href="/paths" action="Choose a career path">It only compares your skills with the listing. Your career path counts for almost a third of the score.</Note>}
+        {provisional(match) && <Note title="This score is provisional" href="/roadmap" action="Choose a career path">It only compares your skills with the listing. Your career path counts for almost a third of the score.</Note>}
         <p className="mt-4 text-sm text-muted-foreground">Fit compares your profile with the listing. It is not your chance of being hired. It stops at {MAX_FIT}, because no listing says everything the work needs.</p>
       </section>
 
       {(gains.length > 0 || role) && <section className="rounded-lg border p-5" aria-labelledby="stronger">
         <h2 id="stronger" className="text-2xl font-semibold">{gains.length ? "What would raise your score" : "What would make you stand out"}</h2>
         {gains.length > 0 && <ol className="steps">{gains.slice(0, 3).map((step) => <li key={step.skill}><strong>{skillLabel(step.skill)}</strong><span>Your fit goes from {match.fit} to {step.fit}.</span></li>)}</ol>}
-        {capped && <p className="mt-3">Skills alone can&apos;t raise this score above {match.experience!.limit}, because of the experience it asks for. Internships and jobs you add in <Link href="/experiences" className={link}>My experiences</Link> count.</p>}
+        {capped && <p className="mt-3">Skills alone can&apos;t raise this score above {match.experience!.limit}, because of the experience it asks for. Internships and jobs you add in <Link href="/settings/experiences" className={link}>My experiences</Link> count.</p>}
         {!gains.length && !capped && further.length > 0 && <p className="mt-3">{match.insufficientDetail ? "The listing names no skill" : "You show every skill the listing names"}. In this kind of role, {listed(further)} would also help you.</p>}
-        {role && <p className="mt-4">This is {aRole(role.title)} role. {role.about} <Link href={`/paths/${role.id}`} className={link}>See how close you are to it</Link></p>}
+        {role && <p className="mt-4">This is {aRole(role.title)} role. {role.about} <Link href={`/roadmap/${role.id}`} className={link}>See how close you are to it</Link></p>}
         <AskAgent className="mt-2 min-h-11 underline underline-offset-4" question={role ? askAbout(role.title) : "What should I do next?"}>Ask the agent</AskAgent>
       </section>}
 
@@ -117,7 +117,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         {job.preferredSkills.length > 0 && <><h3 className="mt-6 font-semibold">Nice to have, not in your score</h3><p className="mt-1">{job.preferredSkills.map(skillLabel).join(", ")}</p></>}
         {proof.tasks.length > 0 && <><h3 className="mt-6 font-semibold">{proof.skills.length ? "What you would work on" : "Work it describes"}</h3><ProofList items={proof.tasks} /></>}
         {!proof.skills.length && <Note title={named.length ? "The listing names no required skills" : "Insufficient detail"}>{named.length ? "We only recognised the work above. The original offer has the full description." : "The listing names no skills and no tasks we recognise. The original offer has the full description."}</Note>}
-        {!rows.some((r) => r.status === "confirmed") && <Note title="Nothing is compared yet" href="/profile" action="Check my skills">Confirm the skills your projects show, and this page tells you which ones this role asks for.</Note>}
+        {!rows.some((r) => r.status === "confirmed") && <Note title="Nothing is compared yet" href="/settings/projects" action="Check my skills">Confirm the skills your projects show, and this page tells you which ones this role asks for.</Note>}
         {job.educationText && <div className="mt-5 text-sm text-muted-foreground">
           <p>Study level in the listing: “{job.educationText}”. It changes neither your score nor the order of your offers. {noDiploma}</p>
           <AskEmployer title={job.title} />
