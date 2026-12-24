@@ -305,7 +305,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
       {!guided && (inline || messages.length > 0) && <div className="chat-prompts">
         {followUps.map(([name, prompt]) => <button key={name} type="button" disabled={isBusy} className="chat-chip" onClick={() => submit(prompt)}>{name}</button>)}
       </div>}
-      <form
+      <form data-use="ask"
         onSubmit={(event) => {
           event.preventDefault();
           submit(input);

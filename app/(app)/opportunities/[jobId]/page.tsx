@@ -134,7 +134,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {email ? <ApplyGuide educationText={job.educationText} to={email.address} subject={email.subject} title={job.title} company={company?.name ?? null} internship={job.engagement === "internship"}
         proof={[...proof.skills, ...proof.tasks].flatMap((p) => p.projects ? [{ skills: skillLabel(p.skill), projects: p.projects.slice(0, 2).join(", ") }] : []).slice(0, 4)} />
         : <><p className="mb-4 text-muted-foreground">Then write to someone who works there. A message is ready for you.</p>
-          <div className="flex flex-wrap gap-3"><Button asChild className="h-11 px-5"><a href={job.applyUrl} rel="noreferrer" target="_blank">Open original offer <ExternalLink size={16} aria-hidden="true" /></a></Button>
+          <div className="flex flex-wrap gap-3"><Button asChild className="h-11 px-5"><a href={job.applyUrl} rel="noreferrer" target="_blank" data-use="apply">Open original offer <ExternalLink size={16} aria-hidden="true" /></a></Button>
             <Button asChild variant="outline" className="h-11 px-5"><Link href={`${companyHref}#write`}>Write to {company?.name ?? "the company"}</Link></Button></div></>}</div></li>
     <li id="application"><b aria-hidden="true">3</b><div><h2>Track it</h2>{tracking}</div></li>
   </ol>;

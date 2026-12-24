@@ -36,7 +36,7 @@ function table(name: string) {
 }
 const { sessionOf } = vi.hoisted(() => ({ sessionOf: vi.fn() }));
 vi.mock("@/services/identity/client", async (original) => ({ ...(await original<typeof import("@/services/identity/client")>()), sessionOf }));
-vi.mock("@/services/identity/admin", () => ({ importClient: () => ({ from: table, rpc: async () => ({ data: "this-slot", error: null }) }) }));
+vi.mock("@/services/identity/admin", () => ({ importClient: () => ({ from: table, rpc: async (name: string) => ({ data: db[`rpc ${name}`] ?? "this-slot", error: null }) }) }));
 vi.mock("@/app/auth/response", () => ({ appOrigin: () => "https://gethired.example" }));
 vi.mock("@/lib/env", () => ({ getServerEnv: () => ({ APP_URL: "https://gethired.example", SUPABASE_URL: "https://project.supabase.example", SUPABASE_PUBLISHABLE_KEY: "x" }) }));
 import { GET as metadata } from "@/app/.well-known/oauth-protected-resource/[[...path]]/route";
@@ -72,8 +72,8 @@ test("a student with a good token is refused, also when they stop being a review
 });
 test("an assistant sees every tool, with reading and writing told apart", async () => {
   const { tools } = await result(await call({ method: "tools/list" })) as { tools: { name: string; annotations: { readOnlyHint: boolean }; inputSchema: { properties?: object } }[] };
-  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "add_story", "change", "check_company", "check_offers_now", "cleanup", "close", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "skip_openings", "story_gaps", "undo"]);
-  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["check_company", "cleanup", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "review_queue", "story_gaps"]);
+  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "add_story", "answer_feedback", "change", "check_company", "check_offers_now", "cleanup", "close", "feedback", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "skip_openings", "story_gaps", "undo", "usage"]);
+  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["check_company", "cleanup", "feedback", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "review_queue", "story_gaps", "usage"]);
   for (const t of tools.filter((x) => /^(add_|change|close|reopen)/.test(x.name))) expect(t.inputSchema.properties, t.name).toHaveProperty("dry_run");
 });
 test("a student's private offer and an unconfirmed company are never found", async () => {
@@ -276,7 +276,7 @@ test("a skipped opening leaves the list, and the automatic check brings it back 
 });
 test("the ready-made jobs are listed, and each one asks for a yes before it changes anything", async () => {
   const { prompts } = await result(await call({ method: "prompts/list" })) as { prompts: { name: string }[] };
-  expect(prompts.map((p) => p.name)).toEqual(["daily", "check-jobs", "research-company", "find-stories", "add-story", "add-job", "review", "clean-up", "complete-companies", "report"]);
+  expect(prompts.map((p) => p.name)).toEqual(["daily", "students", "check-jobs", "research-company", "find-stories", "add-story", "add-job", "review", "clean-up", "complete-companies", "report"]);
   for (const { name } of prompts.filter((p) => p.name !== "report")) expect((await result(await call({ method: "prompts/get", params: { name } }))).messages[0].content.text, name).toMatch(/my yes/);
 });
 test("switches take only on or off, and a notice can be undone", async () => {
@@ -327,4 +327,24 @@ test("UX-94: a hiring company without a story is listed and searched by default,
   await tool("add_story", { ...friend, agreed: true });
   expect(await tool("story_gaps")).toMatchObject({ total: 0 });
   expect((await tool("check_company", { name: "Acme" })).next).not.toMatch(/add_story/);
+});
+
+test("UX-95: usage shows counts with names, hides what fewer than 3 people did, and says what to improve with its number", async () => {
+  const many = Array.from({ length: 4 }, (_, i) => ({ user_id: `u${i}`, active_path_id: "backend", engagement: "internship", cities: ["Rabat"], interests: [] }));
+  Object.assign(db, { profiles: [...many, { user_id: "u9", active_path_id: "security", engagement: "job", cities: ["Oujda"], interests: [] }], cvs: many.slice(0, 2), projects: many,
+    "rpc usage_between": [{ kind: "visit", what: "any page", times: "90", people: "12" }, { kind: "page", what: "/opportunities/*", times: 40, people: 8 }, { kind: "action", what: "apply", times: 1, people: 1 }, { kind: "company", what: "acme", times: 9, people: 5 }, { kind: "offer", what: offer.id, times: 4, people: 2 }, { kind: "search", what: "skill: rust", times: 6, people: 4 }, { kind: "search", what: "city: Oujda", times: 2, people: 1 }] });
+  const seen = await tool("usage"), text = JSON.stringify(seen);
+  expect(seen).toMatchObject({ visits: { people_per_day_added_up: 12, pages_opened: 90 }, companies_opened: [{ name: "Acme", people: 5, stories: 0 }], offers_opened: [], searches: [{ search: "skill: rust", live_offers: 0 }], preferences: { looking_for: [{ label: "internship", students: 4 }], cities: [{ label: "Rabat", students: 4 }] } });
+  expect(seen.features_students_use).toEqual(expect.arrayContaining([{ feature: "Add a CV", students: "fewer than 3" }, { feature: "Bring in projects", students: 4 }]));
+  expect(seen.signals.map((s: { do: string }) => s.do)).toEqual(expect.arrayContaining(["Find a story about Acme", "Look at the offer page", "Look at Events", expect.stringMatching(/offers that ask for/)]));
+  expect(text).not.toMatch(/Oujda|"u\d"|user_id/);
+});
+test("UX-96: feedback is read without its author, answered after a preview, and the answer can be undone", async () => {
+  db.feedback = [{ id: "00000000-0000-4000-8000-0000000000f1", user_id: "secret-student", kind: "problem", body: "The CV page is slow", status: "new", answer: null, created_at: "2026-12-24T10:00:00Z" }];
+  const read = await tool("feedback"); expect(read).toMatchObject({ new: { problem: 1, idea: 0 }, items: [{ text: "The CV page is slow" }], reported: [] });
+  const id = read.items[0].id, answer = { id, status: "planned", answer: "Thank you, we look at it." };
+  expect(await tool("answer_feedback", { ...answer, dry_run: true })).toMatchObject({ student_reads: "We plan to do it. Thank you, we look at it." }); expect(writes).toEqual([]);
+  const { change_id } = await tool("answer_feedback", answer); expect(db.feedback[0]).toMatchObject({ status: "planned", answer: answer.answer });
+  await tool("undo", { change_id }); expect(db.feedback[0]).toMatchObject({ status: "new", answer: null });
+  expect((await tool("answer_feedback", { ...answer, id: "nope" })).error).toMatch(/No feedback/);
 });

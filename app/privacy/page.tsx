@@ -15,6 +15,8 @@ const sections: { title: string; points: string[] }[] = [
       "The experiences and stories you write, private or shared, the links and the one-line text of your public profile, and the offers, companies and events you add.",
       "The text of your CV, if you add one. Your browser reads the file, so we never receive the file itself. We save the jobs in that text to My experiences, with their dates, for you only. They are counted or shown to others only if you choose it.",
       "How many times you used the AI each day, to keep the daily limit. The questions themselves are not saved.",
+      "The feedback you send about the app, until you delete it.",
+      "How many times each page and a few buttons are used each day, and which skills, roles, cities and companies are searched. We save only these totals: no account, no address, no device, and no word you typed that isn't one of those. Your browser remembers what it did today, so we can count people without knowing them. If it asks sites not to track you, it sends nothing.",
     ],
   },
   {
@@ -32,6 +34,7 @@ const sections: { title: string; points: string[] }[] = [
       "An offer you add is private to you. If you share it, a reviewer checks it first, then signed-in students see the offer but not who added it.",
       "If you add a company we don't know, or an event, only you see it until a reviewer checks its facts. Nobody sees who added it.",
       "A reviewer can use their own AI assistant, such as Claude or ChatGPT, to manage the offers, events and companies sent for review. It never gets your stories, your profile, your private offers or who sent something.",
+      "Reviewers and their AI assistant read the feedback you send, the totals of use, and totals of preferences and features that at least 3 students share. They never see who.",
       "Answers from our student form are shown only for people who agreed to be quoted, without their name, year, city or campus.",
     ],
   },
@@ -61,7 +64,8 @@ const sections: { title: string; points: string[] }[] = [
       "In My experiences, stop being counted or delete an experience. In Student stories, hide your login or withdraw a story. Open an offer you added to delete it. In Companies and Events, remove one you added until a reviewer publishes it. What was already published stays, without your name; a reviewer can take it down. Withdrawn stories disappear at once, with the practice tips that used them.",
       "On a company page, under Ask students, withdraw a question or an answer you sent. Its text is erased at once.",
       "In My CV, open My CV text to delete it.",
-      "In Settings, you can disconnect 42 or delete your account. Deleting removes your profile, projects, experiences, stories, questions, answers and counts for good.",
+      "In Send feedback, delete what you sent. Its text is erased at once.",
+      "In Settings, you can disconnect 42 or delete your account. Deleting removes your profile, projects, experiences, stories, questions, answers, feedback and counts for good.",
     ],
   },
 ];

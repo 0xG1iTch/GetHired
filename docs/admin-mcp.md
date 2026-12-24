@@ -58,6 +58,8 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 - "Add GITEX Africa, 26 to 28 April in Marrakech", with its link.
 - "Show a notice: demo at 14:00."
 - "Daily."
+- "What do students use most? What should we improve?"
+- "Read the new feedback."
 - "Find stories about SQLI."
 - "My friend interned at ALTEN and agreed to share it: ..."
 - "Turn the demo off."
@@ -70,6 +72,8 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 |---|---|
 | `overview` | What is new in the tools and rules, counts, what waits, the last automatic check, switches, AI use today |
 | `insights` | Numbers for charts (offers by type, field, city, company and week, skills asked), what is closing, old or incomplete, and next steps. Nothing about students |
+| `usage` | What students open, search, press and prefer, with signals for what to improve. Counts, never who |
+| `feedback`, `answer_feedback` | What students wrote about the app and what they reported, without who. Then an answer its author reads |
 | `cleanup` | Offers and events that may be out of date, and pairs that look the same, each with its link. The assistant opens the link, then closes or corrects |
 | `incomplete_companies` | Listed companies and what each one is missing, the ones with live offers first |
 | `story_gaps` | Companies that are hiring and have no story students can read |
@@ -120,7 +124,7 @@ Say "daily". The assistant checks employers' sites, reads the review queue, look
 | Somebody names a company | "Research SQLI" |
 | A page is empty | "Find stories about SQLI" |
 | A friend told you how it went | "Add a friend's story: ..." |
-| Once a week | "Clean up", then "Show me the numbers" |
+| Once a week | "What do students do and want?", then "Clean up" |
 
 When something is missing, the assistant says it and goes on:
 
@@ -132,6 +136,21 @@ When something is missing, the assistant says it and goes on:
 | A fact is on no page | Asks you once, then leaves it empty |
 | No story found online | Says so and adds nothing |
 | An employer's site doesn't answer | Tells you, and closes no offer because of it |
+
+## What students do and say
+
+**Usage.** The app adds 1 to a counter when a page opens, a search runs, or one of nine buttons is used. No account, address or device is saved, so nobody can find out who did it.
+
+- Reviewers' own visits are left out. To see the counters move, use an account that isn't a reviewer.
+- A person who comes on 3 days counts 3 times.
+- Companies, offers, searches and filters show only from 3 people.
+- A search is saved as the skills, roles, cities and companies we know. Everything else is "other", because it may hold a name.
+- `signals` are rules, each with its number: a skill people search that few offers ask for, an opened company without a story, a page nobody opens. They say what happened, and predict nothing.
+- A browser that asks sites not to track it sends nothing.
+
+**Feedback.** Students write under **Send feedback**, up to 5 a day. `feedback` shows the text without its author, and `answer_feedback` says planned, done or declined with a short answer they read on the same page.
+
+**Reports.** `feedback` also lists which stories, questions and answers were reported and why. They are hidden from students already. Read and decide them on the Review page: students' own words don't come through the connector.
 
 ## Collected stories
 
@@ -170,6 +189,7 @@ Some assistants show these as a menu. In Claude Code they are commands, such as 
 | Name | Does |
 |---|---|
 | `daily` | The round of the day, as one table |
+| `students` | What students do and say as charts, then the three best improvements with the number behind each |
 | `check-jobs` | Employers' sites now, then new jobs on the web |
 | `research-company` | What we have about one company, what is missing, and what the web says, with a link next to each fact |
 | `find-stories` | Stories people published about companies that are hiring and have none |

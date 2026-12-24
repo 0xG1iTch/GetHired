@@ -32,7 +32,7 @@ export function Tracker({jobId,entry,tell}:{jobId:string;entry?:Decision;tell?:b
 export function TrackButton({jobId,tracked}:{jobId:string;tracked:boolean}){
   const [message,submit,busy]=useActionState(choose,"");
   if(tracked)return <span role="status"><strong className="font-semibold">Saved.</strong> <a href="#application" className="underline underline-offset-4">Update your status</a></span>;
-  return <form action={submit}><input type="hidden" name="jobId" value={jobId}/><input type="hidden" name="stage" value="saved"/>
+  return <form action={submit} data-use="track"><input type="hidden" name="jobId" value={jobId}/><input type="hidden" name="stage" value="saved"/>
     <button disabled={busy} className="min-h-11 underline underline-offset-4">{busy?"Saving…":"Track this offer"}</button>{message&&message!=="Saved"&&<span role="alert"> {message}</span>}</form>;
 }
 export function GoalForm({skills,goal}:{skills:string[];goal:Goal|null}){

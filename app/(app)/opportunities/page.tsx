@@ -103,7 +103,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <div className="job-fit">{confirmed && <small>No. {i+1}</small>}{confirmed ? <FitNumber match={m}/> : <small>Not compared yet</small>}</div>
       <div className="job-actions">
         {!m.job.isFictional && (emailRoute(m.job.applyUrl) ? <Link href={`/opportunities/${encodeURIComponent(m.job.id)}#apply`}>Apply by email</Link>
-          : <a href={m.job.applyUrl} target="_blank" rel="noreferrer">Open original offer <ExternalLink size={14} className="ml-1 inline" aria-hidden="true" /></a>)}
+          : <a href={m.job.applyUrl} target="_blank" rel="noreferrer" data-use="apply">Open original offer <ExternalLink size={14} className="ml-1 inline" aria-hidden="true" /></a>)}
         <details><summary>What makes this score</summary><FitBreakdown match={m}/>
           {!m.placement.visible && <><PlacementLine match={m}/><p className="text-muted-foreground">We show how many 1337 students worked somewhere only from 3 students.</p></>}
           <p className="text-muted-foreground">{sources.find(s=>s.id===m.job.sourceId)?.attribution??m.job.sourceId} · Last checked {day(m.job.lastCheckedAt)}</p>

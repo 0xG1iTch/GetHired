@@ -102,8 +102,8 @@ export function CvWorkspace({ cv, targets, first, proof, links, role, internship
     {view === "send" && <>
       <ol className="do-steps">
         <li><b aria-hidden="true">1</b><div><h2>Save your CV</h2><p className="mb-4">It is tailored for {name}.</p>
-          <div className="flex flex-wrap gap-3"><Button type="button" className="h-11 px-5" onClick={() => window.print()}><Printer size={17} aria-hidden="true" />Print or save as PDF</Button>
-            <Button type="button" variant="outline" className="h-11 px-5" onClick={() => navigator.clipboard.writeText(cvText(tailored)).then(() => setCopied(true), () => setProblem("Your browser blocked the copy."))}>{copied ? "Copied" : "Copy the text"}</Button></div>
+          <div className="flex flex-wrap gap-3"><Button type="button" data-use="cv" className="h-11 px-5" onClick={() => window.print()}><Printer size={17} aria-hidden="true" />Print or save as PDF</Button>
+            <Button type="button" data-use="cv" variant="outline" className="h-11 px-5" onClick={() => navigator.clipboard.writeText(cvText(tailored)).then(() => setCopied(true), () => setProblem("Your browser blocked the copy."))}>{copied ? "Copied" : "Copy the text"}</Button></div>
           <CvPage contact={tailored.contact} sections={tailored.sections} /></div></li>
         <li><b aria-hidden="true">2</b><div><h2>Send your message</h2>
           {target.company ? <MessageMaker key={target.id} facts={facts(target)} offers={target.offer ? [target.offer.title] : []} written={target.written} to={target.offer?.to ?? ""} first={target.offer ? "apply" : undefined} />

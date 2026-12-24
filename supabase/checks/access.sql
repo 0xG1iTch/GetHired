@@ -929,6 +929,26 @@ do $$ begin
   begin insert into public.collected_stories (company_id, title, kind, source, advice) values ('check-demo', 'No link', 'work', 'online', 'Text'); assert false, 'an online story without its link was saved'; exception when check_violation then null; end;
 end $$;
 
+-- UX-95, UX-96: nobody reads or changes the counts from the app. A student sends feedback as themselves only, can't answer it, and reads only their own.
+insert into public.feedback (user_id, kind, body, status) values ('00000000-0000-4000-8000-000000000004', 'idea', 'Another student''s idea', 'planned');
+select public.count_use('[{"kind":"page","what":"check","first":true}]'), public.count_use('[{"kind":"page","what":"check","first":false}]');
+do $$ begin assert (select (times, people) = (2::bigint, 1::bigint) from public.usage_between(current_date - 1, current_date + 1) where what = 'check'), 'two uses by one browser'; end $$;
+set local role authenticated;
+do $$ begin
+  perform pg_temp.act_as('5');
+  insert into public.feedback (kind, body) values ('problem', 'My own problem');
+  assert (select array_agg(body) from public.feedback) = array['My own problem'], 'a student reads only their own feedback';
+  perform pg_temp.refused($q$insert into public.feedback (kind, body, status) values ('idea', 'Answered by me', 'done')$q$);
+  perform pg_temp.refused($q$insert into public.feedback (user_id, kind, body) values ('00000000-0000-4000-8000-000000000004', 'idea', 'As somebody else')$q$);
+  perform pg_temp.refused($q$update public.feedback set status = 'done'$q$);
+  perform pg_temp.refused($q$select * from public.usage_counts$q$);
+  perform pg_temp.refused($q$select public.count_use('[]')$q$);
+  perform pg_temp.refused($q$select * from public.usage_between(current_date, current_date)$q$);
+  insert into public.feedback (kind, body) select 'idea', 'Number ' || n from generate_series(2, 5) n;
+  begin insert into public.feedback (kind, body) values ('idea', 'One too many'); assert false, 'a sixth feedback in a day was saved'; exception when sqlstate 'RL001' then null; end;
+end $$;
+reset role;
+
 -- Deleting an account takes everything with it.
 delete from auth.users where id = '00000000-0000-4000-8000-00000000000a';
 do $$ begin assert not exists (select from public.company_questions where user_id = '00000000-0000-4000-8000-00000000000a') and not exists (select from public.company_people('check-ask')), 'account deleted: no text, not listed'; end $$;
@@ -939,7 +959,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
-    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings', 'company_questions', 'question_reports', 'collected_stories']) t;
+    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings', 'company_questions', 'question_reports', 'collected_stories', 'feedback', 'usage_counts']) t;
 select pg_temp.refused('select ' || call) from unnest(array[$q$public.company_people('check-ask')$q$, $q$public.company_board('check-ask')$q$, $q$public.missed_skills('check-ask')$q$, 'public.questions_to_review()',
   $q$public.send_question('check-ask', 'A signed-out question')$q$, $q$public.withdraw_question(gen_random_uuid())$q$, $q$public.report_question(gen_random_uuid(), 'x')$q$, 'public.review_question(gen_random_uuid(), true)']) call;
 select pg_temp.refused($q$select * from public.events_to_review()$q$);

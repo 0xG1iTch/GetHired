@@ -34,14 +34,14 @@ const shown = {
   story: "id,title,company_id,kind,field,source,url,agreed_on,from_1337,year,route,steps,asked,ending,advice,published",
 } as const;
 type Row = Record<string, unknown> & { id: string };
-const name = (row: Row) => String(row.title ?? row.name ?? row.id);
+export const name = (row: Row) => String(row.title ?? row.name ?? row.id);
 const today = () => new Date().toISOString().slice(0, 10);
 /** A picture is long and says nothing to an assistant, so it only learns that there is one. */
 const light = <T extends object | null>(row: T): T => String((row as Row | null)?.logo ?? "").startsWith("data:") ? { ...row, logo: "a picture of their own" } : row;
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Asked again on every call: a reviewer who was removed a minute ago can do nothing. */
-async function reviewer(viewer: Viewer) {
+export async function reviewer(viewer: Viewer) {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("reviewers").select("user_id").eq("user_id", user.id).maybeSingle();
   databaseFailure(error);
@@ -50,7 +50,7 @@ async function reviewer(viewer: Viewer) {
 }
 type Db = ReturnType<typeof importClient>;
 /** Never a student's private offer, a company nobody confirmed, or the fictional demo. */
-async function rows(db: Db, kind: Kind, id?: string): Promise<Row[]> {
+export async function rows(db: Db, kind: Kind, id?: string): Promise<Row[]> {
   let query = db.from(tables[kind] as string).select(shown[kind] as string).limit(1000);
   if (kind === "offer") query = query.neq("source_id", OWN_SOURCE).eq("is_fictional", false);
   if (kind === "company") query = query.eq("reviewed", true).eq("is_fictional", false);
@@ -66,7 +66,7 @@ async function one(db: Db, kind: Kind, id: string): Promise<Row> {
   if (!row) throw new AppError("not-found", `No ${kind} has this id. Use find to get it.`);
   return row;
 }
-const state = (kind: Kind, row: Row) => kind === "offer" ? row.hidden ? "closed by a reviewer" : row.expires_on && String(row.expires_on) < today() ? "expired" : "live" : kind === "company" ? "listed" : row.published ? "published" : "hidden";
+export const state = (kind: Kind, row: Row) => kind === "offer" ? row.hidden ? "closed by a reviewer" : row.expires_on && String(row.expires_on) < today() ? "expired" : "live" : kind === "company" ? "listed" : row.published ? "published" : "hidden";
 
 export async function find(viewer: Viewer, kind: Kind, text: string, limit: number) {
   const { db } = await reviewer(viewer), [all, companies] = await Promise.all([rows(db, kind), kind === "offer" || kind === "story" ? rows(db, "company") : []]);
@@ -83,11 +83,11 @@ export async function get(viewer: Viewer, kind: Kind, id: string) {
 }
 const asOffer = (o: Row) => ({ title: o.title, field: o.field, engagement: o.engagement, requiredSkills: o.required_skills ?? [], tasks: o.tasks ?? [], postedOn: o.posted_on ?? "" }) as Offer;
 const empty = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
-const missingOf = (c: Row) => ["website", "careers_url", "linkedin", "sector", "about", "cities", "hires", "logo"].filter((fact) => empty(c[fact]) && !(fact === "logo" && logoOf(c.id)));
+export const missingOf = (c: Row) => ["website", "careers_url", "linkedin", "sector", "about", "cities", "hires", "logo"].filter((fact) => empty(c[fact]) && !(fact === "logo" && logoOf(c.id)));
 /** What a collected story doesn't say. The person who told it may know. */
 const gapsOf = (s: Row | Record<string, unknown>) => ["field", "year", "from_1337", "route", "steps", "asked", "ending", "advice"].filter((fact) => empty(s[fact]));
 /** How many stories every student can already read about each company: published here, collected by us, or from the student form. */
-async function storiesBy(db: Db): Promise<Map<string, number>> {
+export async function storiesBy(db: Db): Promise<Map<string, number>> {
   const [ours, { data, error }] = await Promise.all([rows(db, "story"), db.from("story_versions").select("company_id").eq("status", "approved").limit(1000)]);
   databaseFailure(error);
   const count = new Map<string, number>(), add = (id: string, n = 1) => count.set(id, (count.get(id) ?? 0) + n);
@@ -331,7 +331,7 @@ const editable: Record<Kind, Record<string, [z.ZodType, string]>> = {
 export const editableFields = (kind: Kind) => Object.keys(editable[kind]);
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-async function log(viewer: Viewer, action: string, kind: Kind | "setting", itemId: string, label: string, before: object | null, after: object | null): Promise<string> {
+export async function log(viewer: Viewer, action: string, kind: Kind | "feedback" | "setting", itemId: string, label: string, before: object | null, after: object | null): Promise<string> {
   const { data, error } = await importClient().from("admin_changes").insert({ user_id: viewer.userId, action, kind, item_id: itemId, label: label.slice(0, 200), before, after }).select("id").single();
   databaseFailure(error);
   return data!.id as string;
@@ -401,7 +401,7 @@ export async function setOpen(viewer: Viewer, kind: Kind, id: string, open: bool
   }
   return { [open ? "reopened" : "closed"]: done };
 }
-const Change = z.object({ id: z.uuid(), at: z.string(), action: z.string(), kind: z.enum(["offer", "event", "company", "story", "setting"]), item_id: z.string(), label: z.string(), before: z.record(z.string(), z.unknown()).nullable(), after: z.record(z.string(), z.unknown()).nullable(), undone_at: z.string().nullable() });
+const Change = z.object({ id: z.uuid(), at: z.string(), action: z.string(), kind: z.enum(["offer", "event", "company", "story", "feedback", "setting"]), item_id: z.string(), label: z.string(), before: z.record(z.string(), z.unknown()).nullable(), after: z.record(z.string(), z.unknown()).nullable(), undone_at: z.string().nullable() });
 export async function history(viewer: Viewer, limit: number) {
   const { db } = await reviewer(viewer), { data, error } = await db.from("admin_changes").select("id,at,action,kind,item_id,label,before,after,undone_at").order("at", { ascending: false }).limit(limit);
   databaseFailure(error);
@@ -418,6 +418,7 @@ export async function undo(viewer: Viewer, changeId: string) {
   const entry = Change.parse(data);
   if (entry.undone_at) throw new AppError("invalid", "This change was already undone.");
   if (entry.kind === "setting") databaseFailure((await db.from("settings").upsert({ name: entry.item_id, value: String(entry.before?.value ?? "on"), changed_at: new Date().toISOString() })).error);
+  else if (entry.kind === "feedback") databaseFailure((await db.from("feedback").update(entry.before ?? {}).eq("id", entry.item_id)).error);
   else {
     const back = entry.action === SKIP ? {} : entry.before ?? (entry.action === "add" ? unseen(entry.kind) : null);
     if (!back) throw new AppError("invalid", "This can't be undone here. Correct a company with change, or ask the student to send a refused item again.");
@@ -487,10 +488,10 @@ export async function checkNow(viewer: Viewer) {
 }
 export async function overview(viewer: Viewer) {
   const { db } = await reviewer(viewer);
-  const [offers, events, companies, collected, queue, check, settings, ai] = await Promise.all([rows(db, "offer"), rows(db, "event"), rows(db, "company"), rows(db, "story"), waiting(viewer), lastCheck(viewer), readSettings(viewer), db.from("ai_usage").select("used,kind").eq("day", today())]);
+  const [offers, events, companies, collected, queue, check, settings, ai, feedback] = await Promise.all([rows(db, "offer"), rows(db, "event"), rows(db, "company"), rows(db, "story"), waiting(viewer), lastCheck(viewer), readSettings(viewer), db.from("ai_usage").select("used,kind").eq("day", today()), db.from("feedback").select("id").eq("status", "new").limit(200)]);
   const count = (list: Row[], kind: Kind) => Object.fromEntries([...Map.groupBy(list, (row) => state(kind, row))].map(([s, all]) => [s, all.length]));
   return { offers: count(offers, "offer"), events: count(events, "event"), companies: { listed: companies.length, with_facts: companies.filter((c) => c.facts_checked_on).length }, collected_stories: count(collected, "story"),
-    waiting_for_review: { offers: queue.offers.length, events: queue.events.length, companies: queue.companies.length, stories: queue.stories.waiting }, last_automatic_check: check && { finished_at: check.finished_at, sites: check.boards, openings_read: check.found, added: check.added, closed: check.closed, no_answer_from: check.failed, not_sure: check.unsure.length },
+    waiting_for_review: { offers: queue.offers.length, events: queue.events.length, companies: queue.companies.length, stories: queue.stories.waiting, feedback: feedback.data?.length ?? 0 }, last_automatic_check: check && { finished_at: check.finished_at, sites: check.boards, openings_read: check.found, added: check.added, closed: check.closed, no_answer_from: check.failed, not_sure: check.unsure.length },
     settings, ai_uses_today: (ai.data ?? []).reduce((sum, row) => sum + Number(row.used), 0) };
 }
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
