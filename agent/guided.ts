@@ -6,7 +6,7 @@ import { readCareer } from "@/services/career";
 import { brief, notices } from "./career-brief";
 import { createReadTools, AGENT_TIMEOUT_MS } from "./tools";
 import { rolesNamed } from "@/lib/roles";
-import { skillLabel } from "@/lib/skills";
+import { proofText, skillLabel } from "@/lib/skills";
 import type { ModelRole } from "@/services/career-map";
 import { standing } from "@/services/next-steps";
 
@@ -21,7 +21,7 @@ function roleText(role: ModelRole) {
   const lines = [`${role.title}. ${role.about}`];
   if (role.normalDay) lines.push(`A normal day: ${role.normalDay}`);
   lines.push(`Your score is ${role.score} out of 100. ` + (role.shown.length
-    ? `You show ${role.shown.slice(0, 4).map(({ skill, projects }) => skill + (projects.length ? ` (${projects.join(", ")})` : "")).join(", ")}.` : "None of its skills is confirmed in your profile yet."));
+    ? `You show ${proofText(role.shown)}.` : "None of its skills is confirmed in your profile yet."));
   if (role.addNext.length) lines.push(`To get closer: ${role.addNext.map(step => `${step.skill}${step.secondProject ? " in a second project" : ""} takes you to ${step.scoreAfter}`).join(", ")}.`);
   for (const near of role.closeRoles?.slice(0, 2) ?? []) lines.push(`- Close to it: ${near.title}. Both use ${near.sharedSkills.slice(0, 3).join(", ")}.${near.toAdd.length ? ` You would add ${near.toAdd.slice(0, 3).join(", ")}.` : " You already show the rest."}`);
   return lines.join("\n");

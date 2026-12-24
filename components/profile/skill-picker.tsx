@@ -27,7 +27,7 @@ export function SkillPicker({ on, toggle, label, hide = [], own: allowOwn = true
   const add = (skill: string) => { toggle(skill, true); setTyped(""); };
   return <div className="grid gap-3">
     <div>
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
       <input id={id} type="search" value={typed} maxLength={60} autoComplete="off" placeholder="Docker, réseaux, Figma…" className="mt-1 h-11 w-full max-w-md rounded-md border border-input bg-background px-3"
         onChange={e => setTyped(e.target.value)}
         onKeyDown={e => { if (e.key !== "Enter") return; e.preventDefault(); const pick = slug && (knownSkills.has(slug) || (allowOwn && !matches.length)) ? slug : matches[0]; if (pick) add(pick); }} />

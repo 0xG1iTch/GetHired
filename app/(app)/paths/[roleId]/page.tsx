@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AskAgent } from "@/components/paths/ask-agent";
-import { linkText, rounded, RoleScore } from "@/components/paths/role-score";
+import { linkText, listed, rounded, RoleScore } from "@/components/paths/role-score";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import { BackLink } from "@/components/shell/trail";
@@ -30,6 +30,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
   const role = standings.find((standing) => standing.id === roleId)!;
   const offers = matches && liveFirst(matches).filter((match) => roleOfOffer(match.job)?.id === role.id);
   const mine = choice.pathId === role.id;
+  const later = role.next.slice(3), fresh = later.filter((step) => !step.again).map((step) => step.skill), repeat = later.filter((step) => step.again).map((step) => step.skill);
   const link = "text-primary underline underline-offset-4";
   return <>
     <BackLink href="/paths" label="Career paths" />
@@ -52,7 +53,8 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
         <h2 id="add" className="text-2xl font-semibold">What to add next</h2>
         <ol className="steps">{role.next.slice(0, 3).map((step) => <li key={step.skill}>
           <strong>{skillLabel(step.skill)}{step.again && " in a second project"}</strong><span>Your score goes from {rounded(role.score)} to {rounded(step.score)}.</span><p>{exercise(step.skill)}</p></li>)}</ol>
-        {role.next.length > 3 && <p className="mt-4">After that: {role.next.slice(3).map((step) => skillLabel(step.skill)).join(", ")}.</p>}
+        {fresh.length > 0 && <p className="mt-4">After that: {fresh.map(skillLabel).join(", ")}.</p>}
+        {repeat.length > 0 && <p className="mt-2 text-muted-foreground">Using {listed(repeat, repeat.length)} in a second project also raises your score.</p>}
         {!role.next.length && <p className="mt-3">You show everything we can check. The rest comes from the job itself.</p>}
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="day"><h2 id="day" className="text-2xl font-semibold">A normal day</h2><p className="mt-3">{role.day}</p></section>

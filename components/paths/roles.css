@@ -8,6 +8,7 @@
 .role-list h3 a,.map-panel dt button{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hot);text-align:left}
 .role-list .why{font-size:15px;margin-top:4px}
 .role-list .why b,.map-panel dt{font-weight:570}
+.proof li>strong{flex:none;max-width:45%}
 .map-head{display:flex;justify-content:space-between;align-items:start;gap:20px}
 .map-section>h2{font-size:24px;font-weight:600}
 .map-board{position:relative;aspect-ratio:5/3.4;margin-top:20px}

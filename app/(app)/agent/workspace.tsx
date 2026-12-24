@@ -92,7 +92,7 @@ export function Workspace({guide,moves,offers,ready,feedback,active,due,path,goa
           <Signal/>
           <span className="micro">Current mission</span>
           <h2>{path}</h2>
-          <p className="capitalize">{prefs.engagement} · {placesText(prefs.cities)}</p>
+          <p>{prefs.engagement === "internship" ? "Internship" : "Job"} · {placesText(prefs.cities)}</p>
           {prefs.remoteOk && <p>Open to remote work</p>}
           {prefs.startFrom && <p>From {prefs.startFrom}</p>}
           <Link href="/applications">{active.length} active · {due.length} due ↗</Link>

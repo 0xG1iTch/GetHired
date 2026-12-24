@@ -32,7 +32,7 @@ export function CityPicker({ initial, label = "Where can you work?", empty = "An
     </div>
     <div role="group" aria-label="Main cities" className="flex flex-wrap gap-2">{mainCities.map(toggle)}</div>
     <div>
-      <label htmlFor={id} className="text-sm">Another city</label>
+      <label htmlFor={id} className="block text-sm">Another city</label>
       <input id={id} type="search" value={typed} maxLength={60} autoComplete="off" placeholder="Search all cities" className="mt-1 h-11 w-full max-w-md rounded-md border border-input bg-background px-3"
         onChange={e => setTyped(e.target.value)}
         onKeyDown={e => { if (e.key !== "Enter") return; e.preventDefault(); const pick = exact ?? matches[0] ?? other; if (pick) add(pick); }} />

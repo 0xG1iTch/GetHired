@@ -33,7 +33,7 @@
 | Connections | Independent Intra and GitHub status, selected repositories, retry, continue | Retry or continue | Explain why an import needs clarification | Failed source keeps the other source; reconnect |
 | Early experience | Worked or interned, applied or interviewed, no experience, skip | Save quick record or continue | Help choose company and field | Skip leads to the same profile screen |
 | Profile review | Imported projects, possible skills, evidence locations, contribution confirmation | Confirm or remove each contribution | Ask focused questions about uncertain ownership | No public repositories → manual entry labeled student-reported |
-| Career paths | Up to three directions, supporting projects, one uncertainty each, choose action | Choose path or pick another field | Compare paths, respect stated interest | Too little evidence → tentative paths and one question |
+| Career paths | All 17 roles on a map and in a list: what the work is, a score, the projects that show it, the next skill, the roles close to it | Choose a role as the path, or ask the agent about it | Explain a role in plain words and how to move to a close one | No confirmed skill → every role still listed, with the first skill to add |
 | Search preferences | Role type, field, location, start period, compensation, acceptable unknowns | Save preferences | Turn natural language into a proposed editable search | Unknowns shown as filters, not hidden |
 | Mission review | Path, engagement, cities, remote preference, availability, pay, optional qualifications and unknowns | Confirm mission or edit | Explain path evidence | Cancel keeps prior settings |
 | Agent home | Mission, freshness, one next action, up to three ranked cards, eligibility questions, composer | Investigate, prepare or follow up | Choose a first action from current state | Retry and guided controls |
@@ -97,8 +97,9 @@ Opening a role MUST preserve the shortlist position. The role shows three visual
 | UX-20 | When company history affects ordering, the role card MUST say so. **Sort by fit only** MUST remove that influence and reorder the list. |
 | UX-21 | A fit score MUST NOT be presented as a hiring probability. Missing mandatory skills MUST remain visible even on a high-scoring role. |
 | UX-22 | A role marked **Needs confirmation** MUST quote the posting's education or eligibility wording verbatim and MUST NOT appear as fully eligible. |
-| UX-23 | A listing that names no required skills MUST show "Not scored" and "Insufficient detail" outside the scored list, even when it describes tasks. A score made without a career path MUST be labelled provisional. |
-| UX-23a | A student MUST be able to add an offer from its link and text. The AI only fills in the form; the student checks every field and the company before saving. **Save for me only** and **Share with 1337 students** MUST be separate buttons, and the page MUST show whether the offer is private, waiting, shared or refused, with the reason. |
+| UX-23 | A listing that names no required skills MUST show "Not scored" and "Insufficient detail" outside the scored list, even when it describes tasks. A score made without a career path MUST be labelled provisional. No fit or role score is above 95, and the page MUST say what would raise it. |
+| UX-23a | A student MUST be able to add an offer from its link and text. The AI only fills in the form; the student checks every field and the company before saving. **Save for me only** and **Share with 1337 students** MUST be separate buttons, and the page MUST show whether the offer is private, waiting, shared or refused, with the reason. Skills can be picked, found in the text or typed when we don't have them yet. A reviewer can publish at once from the same form. |
+| UX-23c | A student MUST be able to add a company we don't list. Only the student sees it until a reviewer checks its name and facts, joins it to one we have, or refuses it with a reason the student reads. |
 | UX-23b | A slow page MUST show the loading route (five stops the student can open), offer a way out after 8 seconds, and keep the menu usable. |
 
 ---

@@ -34,7 +34,7 @@ export function Offers({ offers, company, sources, qualification, open }: Props)
   };
   return <>
     <ol>{offers.slice(0, SHOWN).map(row)}</ol>
-    {offers.length > SHOWN && <details><summary className="w-fit cursor-pointer py-3">Show the other {offers.length - SHOWN} offers</summary>
+    {offers.length > SHOWN && <details><summary className="w-fit cursor-pointer py-3">Show {offers.length - SHOWN} more</summary>
       <ol start={SHOWN + 1}>{offers.slice(SHOWN).map((offer, i) => row(offer, i + SHOWN))}</ol></details>}
   </>;
 }

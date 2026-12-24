@@ -1,4 +1,4 @@
-import { skillLabel } from "@/lib/skills";
+import { proofText, skillLabel } from "@/lib/skills";
 import "./roles.css";
 import type { RoleLink, RoleStep } from "@/services/roles";
 
@@ -14,8 +14,7 @@ export function listed(skills: readonly string[], max = 3): string {
 }
 /** "Docker (Inception, ft_transcendence)": the proof next to the skill. */
 export function shownText(shown: readonly { skill: string; projects: readonly string[] }[], max = 4): string {
-  const names = shown.slice(0, max).map(({ skill, projects }) => skillLabel(skill) + (projects.length ? ` (${projects.slice(0, 2).join(", ")}${projects.length > 2 ? ` and ${projects.length - 2} more` : ""})` : ""));
-  return names.join(", ") + (shown.length > max ? ` and ${shown.length - max} more` : "");
+  return proofText(shown.map(({ skill, projects }) => ({ skill: skillLabel(skill), projects })), max);
 }
 export const stepText = (step: RoleStep) => `${skillLabel(step.skill)}${step.again ? " in a second project" : ""} brings you to ${rounded(step.score)}`;
 export function linkText(link: Pick<RoleLink, "keep" | "have" | "add">): string {

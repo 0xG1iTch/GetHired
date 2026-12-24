@@ -599,6 +599,7 @@ Tools are read-only. Each accepts only the input fields listed and MUST NOT acce
 |---|---|---|---|---|
 | `getProfileEvidence` | `{}` | `{ confirmed: Evidence[], unresolved: Evidence[] }` | `profile` | Owner check omitted; evidence from another user |
 | `suggestPaths` | `{}` | `{ suggestions: PathSuggestion[], activePathId: PathId \| null }` | `paths` | Unconfirmed evidence; raw coverage fractions |
+| `careerRoles` | `{ role?: string }` (2 to 300 characters) | `{ chosenPath: string \| null, note: string, roles: ModelRole[] }`: title, description, score, skills shown with their projects, next skills with the score they bring; for one role also its core skills and close roles | `role_list` | Unconfirmed evidence; another student's scores |
 | `findOpenings` | `{ scope?: "all" \| "network_42" \| "morocco_external", fitOnly?: boolean, query?: string }` | `{ matches: Match[], jobs: Job[], excludedCount: number }` | `shortlist` | Changing weights; returning excluded jobs as current; unscoped policy results |
 | `explainMatch` | `{ jobId: JobId }` | `{ job: Job, match: Match }` | `role_detail` | Recomputing the score; exposing suppressed counts |
 | `getCompany` | `{ companyId: CompanyId }` | `{ company: Company, summary: CompanySummary, openings: Job[] }` | `company` | Returning raw contributor data; unscoped openings |
@@ -610,7 +611,7 @@ Validated tool result envelope:
 
 ```ts
 export const ToolName = z.enum([
-  "getProfileEvidence", "suggestPaths", "findOpenings", "explainMatch",
+  "getProfileEvidence", "suggestPaths", "careerRoles", "findOpenings", "explainMatch",
   "getCompany", "getExperiences", "searchStories", "suggestPractice",
 ]);
 

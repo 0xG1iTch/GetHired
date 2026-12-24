@@ -237,7 +237,7 @@ sequenceDiagram
   R-->>P: steps, then cards with links to sources
 ```
 
-- Eight read-only tools: `getProfileEvidence`, `suggestPaths`, `findOpenings`, `explainMatch`, `getCompany`, `getExperiences`, `searchStories`, `suggestPractice`.
+- Nine read-only tools: `getProfileEvidence`, `suggestPaths`, `careerRoles`, `findOpenings`, `explainMatch`, `getCompany`, `getExperiences`, `searchStories`, `suggestPractice`.
 - At most 8 steps and 45 seconds. Stopping keeps the results already shown.
 - Job, story and README text goes in as quoted data. It can influence wording, never trigger an action.
 - Jobs whose source has `sendToModel: false` reach the agent as ID and fit only.

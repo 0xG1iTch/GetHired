@@ -45,7 +45,7 @@ const also: Record<string, string[]> = {
   linux: ["unix", "ubuntu", "debian", "red hat"], networking: ["networks", "reseau", "reseaux", "tcp/ip"], containers: ["containerization", "conteneurs", "conteneurisation"], kubernetes: ["k8s"], cloud: ["cloud", "cloud computing"], aws: ["amazon web services"], azure: ["microsoft azure"], gcp: ["gcp", "google cloud platform"],
   terraform: ["infrastructure as code"], "ci-cd": ["github actions", "gitlab ci", "jenkins", "integration continue", "continuous integration"], deployment: ["deploiement"], monitoring: ["grafana", "prometheus", "supervision", "observability"], automation: ["automatisation"],
   "web-security": ["owasp", "pentest", "pentesting", "penetration testing", "cybersecurity", "cybersecurite"], cryptography: ["encryption", "cryptographie", "chiffrement"],
-  testing: ["unit tests", "unit testing", "tests unitaires"], "test-automation": ["selenium", "cypress", "playwright", "tests automatises", "automated tests"], agile: ["scrum", "kanban", "methode agile", "methodes agiles"], erp: ["erp", "crm"], salesforce: ["apex"], sap: ["abap"],
+  testing: ["unit tests", "unit testing", "tests unitaires", "jest", "vitest", "junit", "pytest"], "test-automation": ["selenium", "cypress", "playwright", "tests automatises", "automated tests"], agile: ["scrum", "kanban", "methode agile", "methodes agiles"], erp: ["erp", "crm"], salesforce: ["apex"], sap: ["abap"],
 };
 
 /** Lower case, no accents, single spaces. ".NET" keeps its dot as a word, or "salaire net" would match it. */
@@ -106,3 +106,13 @@ export const skillsShownBy = (skill: string): string[] => [skill, ...(behind[ski
 
 /** Installed or built files: they say nothing about what the student wrote. */
 export const generatedPath = /(^|\/)(node_modules|vendor|dist|build|\.next|out|target|venv|\.venv|__pycache__)\//;
+
+/** "Docker, SQL (Inception), C (minishell) and 2 more": skills shown by the same projects share one mention. */
+export function proofText(shown: readonly { skill: string; projects: readonly string[] }[], max = 4): string {
+  const byProjects = new Map<string, string[]>();
+  for (const { skill, projects } of shown.slice(0, max)) {
+    const where = projects.length ? ` (${projects.slice(0, 2).join(", ")}${projects.length > 2 ? ` and ${projects.length - 2} more` : ""})` : "";
+    byProjects.set(where, [...(byProjects.get(where) ?? []), skill]);
+  }
+  return [...byProjects].toSorted(([a], [b]) => Number(!a) - Number(!b)).map(([where, skills]) => skills.join(", ") + where).join(", ") + (shown.length > max ? ` and ${shown.length - max} more` : "");
+}

@@ -4,7 +4,7 @@ import { evidence as demoEvidence, matches, projects, viewer } from "@/fixtures/
 import type { Evidence, Job } from "@/lib/contracts";
 import { MAX_FIT } from "@/lib/fit";
 import { roleById, roleLinks, roleOfOffer, roles, rolesNamed } from "@/lib/roles";
-import { knownSkills, searchSkills, skillGroups, skillLabel, skillsIn, skillsShownBy, toSkill } from "@/lib/skills";
+import { knownSkills, proofText, searchSkills, skillGroups, skillLabel, skillsIn, skillsShownBy, toSkill } from "@/lib/skills";
 import { requireIdentitySession } from "@/services/identity/session";
 import { choosePath } from "@/services/preferences";
 import { improvements, matchJob, type Student } from "@/services/ranking";
@@ -119,4 +119,10 @@ test("demo evidence still points to backend first, with its projects as proof", 
   const [top] = roleStandings(demoEvidence, projects);
   expect(top.id).toBe("backend");
   expect(top.shown.every((s) => s.projects.length > 0)).toBe(true);
+});
+
+test("skills shown by the same project share one mention, and ones without a project come last", () => {
+  expect(proofText([{ skill: "Kafka", projects: [] }, { skill: "Docker", projects: ["Inception"] }, { skill: "C", projects: ["minishell"] }, { skill: "SQL", projects: ["Inception"] }, { skill: "Git", projects: [] }]))
+    .toBe("Docker, SQL (Inception), C (minishell), Kafka and 1 more");
+  expect(proofText([{ skill: "C", projects: ["Libft", "ft_printf", "minishell"] }])).toBe("C (Libft, ft_printf and 1 more)");
 });

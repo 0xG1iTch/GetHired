@@ -90,13 +90,13 @@ These are journeys within one account. Sharing is optional. Students with no exp
 ### First-release scope (informative)
 
 - **Job pools.** Two pools: 42 Network offers available to the student, and external offers located in Morocco. The first build can start with a small, permitted Moroccan catalogue. Scaling to more sources is a design constraint, not an MVP requirement. See [job sourcing](docs/job-sourcing.md).
-- **Career paths.** Backend engineering, systems programming, DevOps and infrastructure, frontend engineering, full-stack engineering.
+- **Career paths.** 17 roles on one map, from backend, systems and DevOps to data, AI and security. Each has a score, the projects behind it, the next skill to add and the roles close to it.
 - **Agent.** The target home brings together the current mission, an actionable briefing and a conversation. Students can still work directly on any page.
 
 ### Student journey (target)
 
 1. Sign in with GitHub, connect Intra and select projects. Optionally record prior work or interviews privately, or skip.
-2. Confirm individual contributions. Compare up to three paths with evidence and uncertainty. Choose a different path freely.
+2. Confirm individual contributions. Compare every role with a score, its proof and the next skill. Choose a different path freely.
 3. Review the mission, for example “Find a backend internship in Rabat starting in February.” Confirm preferences and optionally report qualifications. A missing answer stays unknown.
 4. See a recommendation and its reasons. Investigate an education condition before spending time on an application. Past placements can inform a close choice but never waive a requirement.
 5. Compare roles or prepare using a project example and a sourced exercise. Apply externally and record the stage and follow-up date.
@@ -178,6 +178,8 @@ These values are initial choices, not validated hiring rules. They MUST be confi
 | Setting | Initial value | Changed by |
 |---|---|---|
 | Fit weights | Career path 30, required skills 35, project evidence 25, soft preferences 10 | Config + matching tests |
+| Highest score shown | 95 of 100, for offers and roles | Config + matching tests |
+| Role score | Core skills 60, tasks 20, wider skills 15 | Config + role tests |
 | Company tie band | Five points (for example 80.0–84.99) | Config + matching tests |
 | Aggregate display threshold | Three distinct contributors | Config + counting tests |
 | Placement window | Last three calendar years, including the current year | Config + counting tests |
