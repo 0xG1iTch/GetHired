@@ -26,7 +26,7 @@ One idea per page, in 7 chapters, from the problem to the judges. Checked agains
 | **The brain** | |
 | [12. From project to skill](rendered/12-skills-steps.png) | What if the AI invents something? |
 | [13. Where jobs come from](rendered/13-offers.png) | Are these offers real, and may we show them? |
-| [14. How a job gets its score](rendered/14-score-steps.png) | Where does 61.7 come from? |
+| [14. How a job gets its score](rendered/14-score-steps.png) | Where does a score of 70 come from? |
 | [15. Your next step](rendered/15-next-step.png) | How does the agent know what to show first? |
 | [16. The formula and the AI](rendered/16-formula-vs-ai.png) | Why two of them? |
 | [17. Search by meaning](rendered/17-search-meaning.png) | How does it find a story that uses other words? |

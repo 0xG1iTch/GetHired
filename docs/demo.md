@@ -30,7 +30,7 @@ Use the original sequence below while the new workspace is pending.
 
 Then run `scripts/demo-reset.sql` in the Supabase SQL editor. It should answer `Ready.`
 
-**Check:** **Live offers → Demo listings** lists Cedar Tech first (63.3), then Atlas Labs (61.7). If the numbers differ, a skill or a preference above is different.
+**Check:** **Live offers → Demo listings** lists Cedar Tech first (71.7), then Atlas Labs (70). If the numbers differ, a skill or a preference above is different.
 
 ## Before every run
 

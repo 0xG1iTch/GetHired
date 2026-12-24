@@ -52,7 +52,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   // Someone aiming at this company sees everything it has open, also outside their own preferences.
   const more = offers.filter((job) => job.companyId === company.id && (!field || job.field === field) && !roles.some((m) => m.job.id === job.id));
   const link = "text-primary underline underline-offset-4", shown = new Set(showsOf(rows).keys()), kinds = rolesAsked(lately), wanted_ = asks(lately);
-  const known_ = facts ? ([["Sector", facts.sector], ["Hires", [facts.hires.includes("morocco") && (facts.cities.join(", ") || "In Morocco"), facts.hires.includes("remote") && "Remotely", facts.hires.includes("abroad") && `Only in other countries${facts.country ? `: ${facts.country}` : ""}`].filter(Boolean).join(" · ") || facts.cities.join(", ") || null]] as const) : [];
+  const known_ = facts ? ([["Sector", facts.sector], ["Hires in", [facts.hires.includes("morocco") && (facts.cities.join(", ") || "In Morocco"), facts.hires.includes("remote") && "Remotely", facts.hires.includes("abroad") && `Only in other countries${facts.country ? `: ${facts.country}` : ""}`].filter(Boolean).join(" · ") || facts.cities.join(", ") || null]] as const) : [];
   return (
     <>
       <BackLink href="/companies" label="Companies" />

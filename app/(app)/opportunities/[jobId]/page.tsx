@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PageContext } from "@/components/chat/page-context";
 import { CompanyLogo } from "@/components/companies/logo";
@@ -89,7 +90,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     {mine && <div className="mb-6"><OfferStatus jobId={jobId} submission={mine} /></div>}
     <dl className="role-facts">{known.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     {unknown.length > 0 && <p className="mt-3 text-sm text-muted-foreground">The listing doesn&apos;t give: {unknown.join(", ")}.</p>}
-    {!job.isFictional && <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">{email ? <a href="#apply" className="solid">Apply by email</a> : <a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer</a>}<TrackButton jobId={jobId} tracked={!!entry} /></div>}
+    {!job.isFictional && <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">{email ? <a href="#apply" className="solid">Apply by email</a> : <a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer <ExternalLink size={16} aria-hidden="true" /></a>}<TrackButton jobId={jobId} tracked={!!entry} /></div>}
 
     <div className="mt-8 grid gap-6">
       <section className="rounded-lg border p-5" aria-labelledby="fit">
@@ -150,7 +151,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
 
       <section id="application" className="scroll-mt-5 rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Your application</h2>
-        <p className="mt-2 text-muted-foreground">Opening the offer records nothing here. Set the stage yourself, and only you can see it.</p>
+        <p className="mt-2 text-muted-foreground">{entry ? <>Saved in your <Link href="/applications" className="underline underline-offset-4">Applications</Link>. Only you see it.</> : "Opening the offer records nothing here. Set the status yourself, and only you can see it."}</p>
         <Tracker key={jobId} jobId={jobId} entry={entry} />
       </section>
 

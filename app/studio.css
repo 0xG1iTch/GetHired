@@ -365,6 +365,7 @@ body:has(.tour[open]){overflow:hidden}
 .proof{display:grid;gap:14px;margin-top:14px}
 .proof li{display:flex;gap:11px}
 .proof svg{flex:none;margin-top:3px;color:var(--hot)}
+.proof svg.lucide-circle{color:var(--muted-foreground)}
 .proof-summary{display:grid;gap:3px;margin:12px 0 8px;font-size:15px}
 .proof-summary div{display:flex;gap:8px;flex-wrap:wrap}
 .proof-summary dt{color:var(--muted-foreground)}

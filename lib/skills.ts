@@ -99,8 +99,9 @@ export function skillsIn(raw: string): string[] {
 
 // A precise tool also shows the general skill behind it. One way only: React doesn't show Next.js.
 const behind: Record<string, string[]> = {
-  nextjs: ["react"], "react-native": ["react", "mobile-apps"], android: ["mobile-apps"], ios: ["mobile-apps"], flutter: ["mobile-apps"], tailwind: ["css"],
-  nestjs: ["nodejs"], express: ["nodejs"], spring: ["java"], laravel: ["php"], symfony: ["php"], django: ["python"], flask: ["python"], fastapi: ["python"],
+  "rest-api": ["api-endpoints"], graphql: ["api-endpoints"], typescript: ["javascript"], react: ["javascript"], vue: ["javascript"], angular: ["typescript", "javascript"], nodejs: ["javascript"],
+  nextjs: ["react", "javascript"], "react-native": ["react", "javascript", "mobile-apps"], android: ["mobile-apps"], ios: ["mobile-apps"], flutter: ["mobile-apps"], tailwind: ["css"],
+  nestjs: ["nodejs", "typescript", "javascript"], express: ["nodejs", "javascript"], spring: ["java"], laravel: ["php"], symfony: ["php"], django: ["python"], flask: ["python"], fastapi: ["python"],
   aws: ["cloud"], azure: ["cloud"], gcp: ["cloud"], kubernetes: ["containers"], terraform: ["automation"], ansible: ["automation"], "test-automation": ["testing"], rtos: ["embedded"],
   "power-bi": ["data-visualization"], tableau: ["data-visualization"], "deep-learning": ["machine-learning"], sap: ["erp"], salesforce: ["erp"], odoo: ["erp"], servicenow: ["erp"],
 };

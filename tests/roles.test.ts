@@ -64,7 +64,9 @@ test("the ranking follows the student: proof, a second project, and only what th
 
 test("a precise tool shows the general skill behind it, never the other way round", () => {
   expect(skillsShownBy("nextjs")).toContain("react");
-  expect(skillsShownBy("react")).toEqual(["react"]);
+  expect(skillsShownBy("react")).toEqual(["react", "javascript"]); // never Next.js
+  expect(skillsShownBy("rest-api")).toContain("api-endpoints"); // a REST API is a set of endpoints
+  expect(skillsShownBy("api-endpoints")).toEqual(["api-endpoints"]);
   const job = { ...matches[0].job, requiredSkills: ["react"], tasks: [] } as Job;
   const student = (skill: string): Student => ({ path: null, evidence: [row(skill)], preferences: { engagement: job.engagement, cities: [], remoteOk: false, startFrom: null, minMonthlyMad: null } });
   const placement = { visible: false as const, companyId: job.companyId, field: job.field };

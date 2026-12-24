@@ -23,7 +23,7 @@ const input = "mt-1 block w-full rounded-md border bg-background p-3";
 const optional = <span className="font-normal text-muted-foreground">(optional)</span>;
 const empty: OfferDraft = { title: "", company: "", engagement: "", field: "", role: "", city: "", remote: false, requiredSkills: [], otherSkills: [], preferredSkills: [], tasks: [], educationText: "", monthlyMad: "", minYears: "", startsOn: "", expiresOn: "", link: "", email: "" };
 const jumps: Record<Missing["field"], [string, string]> = { applyUrl: ["how", "How to apply"], companyName: ["company", "The company"], title: ["title", "The job title"], engagement: ["type", "Internship or job"], city: ["where", "The city"], requiredSkills: ["skills", "The skills"] };
-const years = [["", "Not said, or none"], ["1", "1 year"], ["2", "2 years"], ["3", "3 years"], ["5", "5 years or more"]] as const;
+const years = [["", "Not said, or none"], ["1", "1 year"], ["2", "2 years"], ["3", "3 or 4 years"], ["5", "5 years or more"]] as const;
 const nearest = (asked: string) => !asked ? "" : Number(asked) >= 5 ? "5" : Number(asked) >= 3 ? "3" : asked;
 
 /** Ticked skills, then ideas from the text and the role, then the full picker. */
@@ -84,7 +84,7 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
         <label>The whole text
           <textarea rows={8} maxLength={12000} value={text} onChange={(e) => { setText(e.target.value); setOther(null); }} placeholder="From LinkedIn, Indeed, a WhatsApp group, a company's site…" className={input} />
         </label>
-        <label>Its link {optional}
+        <label>Link to the offer {optional}
           <input type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={input} />
         </label>
         <p className="text-sm text-muted-foreground">The AI reads the text once to fill in the form. We never store it, and we take emails and phone numbers out before it is sent.</p>
@@ -118,10 +118,10 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
             <Choice name="engagement" value="job" icon={BriefcaseBusiness} title="Job" hint="CDI, CDD or freelance" checked={type === "job"} onChange={() => setType("job")} />
           </Choices>
           <div className="grid gap-5 sm:grid-cols-2">
-            <label>Closest role <span className="font-normal text-muted-foreground">(suggests its usual skills)</span>
+            <label>Closest role {optional}
               <select value={roleId} onChange={(e) => { const next = roleById(e.target.value); setRoleId(e.target.value); if (next) { setField(next.field); if (!title.trim()) setTitle(next.title); } }} className={input}>
                 <option value="">Not in this list</option>{roles.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>
-              {role && <span className="mt-1 block text-sm font-normal text-muted-foreground">{role.about}</span>}
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">{role ? role.about : "Choose one, and we list the skills it usually asks for."}</span>
             </label>
             <label>Field
               <select name="field" required value={field} onChange={(e) => setField(e.target.value)} className={input}><option value="" disabled>Choose a field</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
@@ -145,7 +145,7 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
             <Choice name="way" value="email" icon={Mail} title="By email" hint="We help students write it" checked={way === "email"} onChange={() => setWay("email")} />
           </Choices>
           <input type="hidden" name="applyUrl" value={applyUrl} />
-          {way === "web" ? <label>Address of the page<input type="url" required maxLength={500} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={input} />
+          {way === "web" ? <label>Link to the offer<input type="url" required maxLength={500} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={input} />
               {isShortLink(link.trim()) && <span role="status" className="mt-1 block text-sm">This is a short link. Open it, then paste the address of the page it leads to. Short links can&apos;t be shared.</span>}</label>
             : <div className="grid gap-5 sm:grid-cols-2">
               <label>Email address<input type="email" required maxLength={120} value={mail} onChange={(e) => setMail(e.target.value)} placeholder="recrutement@company.ma" className={input} />

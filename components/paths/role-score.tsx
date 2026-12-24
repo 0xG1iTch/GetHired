@@ -18,5 +18,5 @@ export function shownText(shown: readonly { skill: string; projects: readonly st
 }
 export const stepText = (step: RoleStep) => `${skillLabel(step.skill)}${step.again ? " in a second project" : ""} brings you to ${rounded(step.score)}`;
 export function linkText(link: Pick<RoleLink, "keep" | "have" | "add">): string {
-  return `${link.keep.length ? `Both use ${listed(link.keep)}. ` : ""}${link.add.length ? `You would add ${listed(link.add)}.` : "You already show everything else it needs."}${link.add.length && link.have.length ? ` You already show ${listed(link.have)}.` : ""}`;
+  return `${link.keep.length ? `Both use ${listed(link.keep)}. ` : ""}${link.add.length ? `You would add ${listed(link.add)}.` : "It needs no other main skill."}${link.add.length && link.have.length ? ` You already show ${listed(link.have)}.` : ""}`;
 }

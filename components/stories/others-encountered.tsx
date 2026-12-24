@@ -31,7 +31,7 @@ export function OthersEncountered({ companyId, stories, authors, isFictional }: 
         </article>
       ))}
       {told.map((s) => <article key={s.id} className="mt-4 border-t pt-4"><FormStoryCard story={s} /></article>)}
-      {told.length > 0 && <p className="mt-4 text-sm">One person&apos;s experience each. It is not an employer requirement, and it doesn&apos;t count as someone who worked here. <Link href="/stories#form" className="text-primary underline">About the form</Link></p>}
+      {told.length > 0 && <p className="mt-4 text-sm">One person&apos;s experience each, from our student form. It is not an employer requirement, and it is not in the count of 1337 students. <Link href="/stories#form" className="text-primary underline">About the form</Link></p>}
     </section>
   );
 }

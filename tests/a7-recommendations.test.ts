@@ -22,9 +22,10 @@ const rank = (s: Student) =>
   rankMatches(jobs.flatMap((job) => matchJob(job, s, { visible: false, companyId: job.companyId, field: job.field }, today) ?? []));
 
 test("the best next skill depends on the student", () => {
-  const backend = student("backend", ["http", "docker"]);
+  const backend = student("backend", ["http", "docker"]), withApi = student("backend", ["http", "docker", "rest-api"]);
   const frontend = student("frontend", ["typescript", "react"]);
-  expect(nextSkills(rank(backend), backend)[0].skill).toBe("sql");
+  expect(nextSkills(rank(backend), backend)[0].skill).toBe("rest-api"); // it also shows API endpoints, so it adds the most
+  expect(nextSkills(rank(withApi), withApi)[0].skill).toBe("sql"); // the demo account
   expect(nextSkills(rank(frontend), frontend).map((n) => n.skill)).not.toContain("sql");
 });
 
