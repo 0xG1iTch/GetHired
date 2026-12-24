@@ -41,6 +41,7 @@ export function Workspace({guide,moves,offers,ready,feedback,active,due,path,goa
   const prefs = choice.preferences;
   const [proposal, propose] = useState<Partial<Mission>>();
   const [mode, setMode] = useState<Mode>(choice.draft ? "edit" : "brief");
+  const [panel, setPanel] = useState(false);
   const [selected, select] = useState("");
   const [busy, start] = useTransition();
   const [notice, tell] = useState("");
@@ -51,6 +52,7 @@ export function Workspace({guide,moves,offers,ready,feedback,active,due,path,goa
     const [direction] = rolesNamed(focus ?? "");
     propose(focus ? direction ? { pathId:direction.id } : { cities:[focus] } : undefined);
     select(ids[index] ?? "");
+    setPanel(false);
     setMode(next);
     tell("");
     requestAnimationFrame(() => document.getElementById(next === "edit" ? "mission-setup" : "decision")?.scrollIntoView({block:"nearest"}));
@@ -68,27 +70,75 @@ export function Workspace({guide,moves,offers,ready,feedback,active,due,path,goa
   const lead = action.kind === "investigate" && first;
   const proof = lead && offers[0].shown.find(s => s.projects?.length);
   const project = proof && proof.projects?.[0];
-  return <div className="career-home">
+  return <div className={editing ? "career-home" : "career-home agent-room"}>
     <PageContext selected={null} visibleJobIds={editing ? [] : ids}/>
     <header className="career-index">
       <span className="micro">GetHired / Career agent</span>
-      <div className="controls">{!editing && <button onClick={() => open("edit")}><SlidersHorizontal size={15}/>Edit mission</button>}<RefreshBriefing/></div>
+      <div className="controls">
+        {!editing && <button className="panel-switch" aria-expanded={panel} aria-controls="mission-panel" onClick={()=>setPanel(!panel)}>{panel ? "Back to chat" : "Mission & roles"}</button>}
+        {!editing && <button onClick={() => open("edit")}><SlidersHorizontal size={15}/>Edit mission</button>}<RefreshBriefing/></div>
     </header>
     {editing ? <MissionGuide {...guide} proposal={proposal} onClose={() => setMode("brief")}/> : <>
-      <div className="career-grid">
-        <section className="career-lead">
-          <div className="micro eyebrow"><ArrowDownRight size={18}/> Your next move {lead && first.job.isFictional && " / Fictional listing"}</div>
-          <h1>{lead ? <>Start with <em>{company(first.job.companyId)}.</em></> : action.title}</h1>
-          <p>{lead ? <>{project ? <>You used {skill(proof.skill)} in <strong>{project}</strong>. </> : null}The <strong>{first.job.title}</strong> role is a {fitText(first).replace(/^F/, "f")}{first.missing.length ? <> and also asks for {skill(first.missing[0])}. Let’s find an example you can show.</> : ", and you show every skill it names."}</> : action.detail}</p>
-          <div className="controls">
-            {lead ? <button className="solid" onClick={() => open("investigate")}>Investigate role <ArrowUpRight size={17}/></button> :
-              <Link className="solid" href={action.href}>{action.label} <ArrowUpRight size={16}/></Link>}
-            {ids.length > 1 && <button onClick={() => open("compare")}>Compare roles <ArrowRight size={16}/></button>}
-          </div>
-          {others.length > 0 && <details className="other-moves"><summary>Or do something else ({others.length})</summary>
-            <ul>{others.map(move => <li key={move.kind}><Link href={move.href}>{move.title.replace(/\.$/, "")}</Link><p>{move.detail}</p></li>)}</ul></details>}
+      <div className="career-grid" data-panel={panel}>
+        <section className="career-dialog" aria-label="Career conversation">
+          <ChatPanel inline onGuide={open} focusedId={mode === "investigate" ? current?.match.job.id : undefined}
+            welcome={
+              <section className="career-lead">
+                <div className="micro eyebrow"><ArrowDownRight size={18}/> Your next move {lead && first.job.isFictional && " / Fictional listing"}</div>
+                <h1>{lead ? <>Start with <em>{company(first.job.companyId)}.</em></> : action.title}</h1>
+                <p>{lead ? <>{project ? <>You used {skill(proof.skill)} in <strong>{project}</strong>. </> : null}The <strong>{first.job.title}</strong> role is a {fitText(first).replace(/^F/, "f")}{first.missing.length ? <> and also asks for {skill(first.missing[0])}. Let’s find an example you can show.</> : ", and you show every skill it names."}</> : action.detail}</p>
+                <div className="controls">
+                  {lead ? <button className="solid" onClick={() => open("investigate")}>Investigate role <ArrowUpRight size={17}/></button> :
+                    <Link className="solid" href={action.href}>{action.label} <ArrowUpRight size={16}/></Link>}
+                  {ids.length > 1 && <button onClick={() => open("compare")}>Compare roles <ArrowRight size={16}/></button>}
+                </div>
+                {others.length > 0 && <details className="other-moves"><summary>Or do something else ({others.length})</summary>
+                  <ul>{others.map(move => <li key={move.kind}><Link href={move.href}>{move.title.replace(/\.$/, "")}</Link><p>{move.detail}</p></li>)}</ul></details>}
+              </section>
+            }
+          >
+            <div id="decision">
+              {notice && <p role="status">{notice}</p>}
+              {repeated && mode === "brief" && <p className="proposal">You’ve skipped multiple roles for “{repeated[1]}”. <button className="underline" onClick={() => open("edit")}>Review your mission</button></p>}
+              {mode !== "brief" && <div className="decision">
+                <button className="float-right underline" onClick={() => open("brief")}>Close</button>
+                {selected && !current && ["track","skip","investigate"].includes(mode) && <p role="status">This role has left your shortlist. <Link href="/applications">Check applications ↗</Link></p>}
+                {mode === "skills" && <Contributions {...guide}/>}
+                {mode === "restore" && <><h2>Skipped roles</h2>{feedback.map((f,i) => <p className="my-3" key={f.id}>
+                  {i+1}. {f.title ?? "Listing unavailable"} · {reasons[f.reason as keyof typeof reasons] ?? "Skipped"} · <button disabled={busy} className="underline" onClick={() => decide(f.id,"restore")}>Restore</button></p>)}</>}
+                {mode === "compare" && <><h2>Compare your first two</h2>
+                  <div className="comparison">{offers.slice(0,2).map(({match}) => <article key={match.job.id}>
+                    <span className="micro">{match.job.isFictional && "Demo · "}{fitText(match)}</span><FitMeter match={match}/>
+                    <h3>{company(match.job.companyId)}</h3><Link href={`/opportunities/${encodeURIComponent(match.job.id)}?back=/agent`}>{match.job.title} ↗</Link>
+                    <p>{match.job.city} · {education(match.job.educationText,choice.qualification).reason}</p>
+                    <p>Confirmed · {match.met.map(m => skill(m.skill)).join(", ") || "None yet"}</p>
+                    <p>Gaps · {match.missing.map(skill).join(", ") || "None listed"}</p><PlacementLine match={match}/>
+                    <small>{sources[match.job.sourceId]} · {match.job.lastCheckedAt.slice(0,10)}</small>
+                  </article>)}</div></>}
+                {current && ["track","skip","investigate"].includes(mode) && <>
+                  <span className="micro">{current.match.job.isFictional && "Demo · "}{company(current.match.job.companyId)}</span>
+                  <h2>{current.match.job.title}</h2>
+                  {mode === "investigate" && <>
+                    <p>Employer asks · {current.match.job.requiredSkills.map(skill).join(", ") || "See listing"}</p>
+                    <p>{education(current.match.job.educationText,choice.qualification).reason} {current.match.job.educationText}</p>
+                    {rows.filter(r => r.status === "confirmed" && current.match.met.some(m => m.evidenceIds.includes(r.id))).map(r =>
+                      <p key={r.id}><strong>{projects.find(p => p.id === r.projectId)?.name}</strong> · {r.claim}</p>)}
+                    <PlacementLine match={current.match}/>
+                    <small>{sources[current.match.job.sourceId]} · {current.match.job.lastCheckedAt.slice(0,10)}</small>
+                    <div className="controls"><Link className="solid" href={`/opportunities/${encodeURIComponent(current.match.job.id)}?back=/agent#practice`}>Prepare ↗</Link>
+                      <button onClick={() => setMode("track")}>Track</button><button onClick={() => setMode("skip")}>Skip</button></div>
+                  </>}
+                  {mode === "track" && <Tracker key={current.match.job.id} jobId={current.match.job.id}/>}
+                  {mode === "skip" && <><p>Why skip this role? This only changes your shortlist.</p>
+                    <div className="controls">{Object.entries(reasons).map(([key,label]) =>
+                      <button key={key} disabled={busy} onClick={() => decide(current.match.job.id,key)}>{label}</button>)}</div>
+                    <button className="underline" onClick={() => open("edit")}>Review my mission instead</button></>}
+                </>}
+              </div>}
+            </div>
+          </ChatPanel>
         </section>
-        <aside className="career-side">
+        <aside id="mission-panel" aria-label="Mission and roles" className="career-side">
           <Signal/>
           <span className="micro">Current mission</span>
           <h2>{path}</h2>
@@ -100,65 +150,23 @@ export function Workspace({guide,moves,offers,ready,feedback,active,due,path,goa
           <button onClick={() => open("skills")}>Review skills ↗</button>
           {!!feedback.length && <button onClick={() => open("restore")}>Skipped ({feedback.length}) ↗</button>}
           {due.map(a => <Link key={a.jobId} href={"/applications#entry-" + a.jobId}>{a.role?.isFictional && "Demo · "}{a.role?.title ?? "Listing unavailable"} · {a.followUp}</Link>)}
+          <section className="career-list">
+            <header><h2>Offers for you</h2><Link href="/opportunities">All live offers ↗</Link></header>
+            {!ready && <Note title={ids.length ? "No offer you can apply to without checking first" : "You have seen every offer that fits"} href="/opportunities" action="See all live offers">{ids.length ? "The offers below are the closest to your skills, but each one has a study condition to confirm with the employer." : "New offers appear here when they fit your mission. You can also change your mission or restore a role you skipped."}</Note>}
+            <Offers {...{offers, company, sources, open}} qualification={choice.qualification}/>
+            <small>Fit measures alignment with the role. It does not predict hiring.</small>
+          </section>
+          <section className="career-list">
+            <header><h2>Roles you could aim for</h2><Link href="/paths">All {standings.length} roles on the map ↗</Link></header>
+            <ul className="role-list">{standings.slice(0,5).map(role => <li key={role.id}><div className="min-w-0">
+              <h3><Link href={`/paths/${role.id}`}>{role.title}</Link></h3><p>{role.about}</p>
+              <p className="why"><b>You show</b> {role.shown.length ? shownText(role.shown,3) : "nothing confirmed for it yet"}</p>
+              {role.next[0] && <p className="why"><b>Add next</b> {stepText(role.next[0])}</p>}
+              <AskAgent className="min-h-11 text-sm underline underline-offset-4" question={askAbout(role.title)}>Ask me about it</AskAgent>
+            </div><RoleScore score={role.score}/></li>)}</ul>
+          </section>
         </aside>
-        <section className="career-dialog" aria-label="Career conversation">
-          <div id="decision">
-            {notice && <p role="status">{notice}</p>}
-            {repeated && mode === "brief" && <p className="proposal">You’ve skipped multiple roles for “{repeated[1]}”. <button className="underline" onClick={() => open("edit")}>Review your mission</button></p>}
-            {mode !== "brief" && <div className="decision">
-              <button className="float-right underline" onClick={() => open("brief")}>Close</button>
-              {selected && !current && ["track","skip","investigate"].includes(mode) && <p role="status">This role has left your shortlist. <Link href="/applications">Check applications ↗</Link></p>}
-              {mode === "skills" && <Contributions {...guide}/>}
-              {mode === "restore" && <><h2>Skipped roles</h2>{feedback.map((f,i) => <p className="my-3" key={f.id}>
-                {i+1}. {f.title ?? "Listing unavailable"} · {reasons[f.reason as keyof typeof reasons] ?? "Skipped"} · <button disabled={busy} className="underline" onClick={() => decide(f.id,"restore")}>Restore</button></p>)}</>}
-              {mode === "compare" && <><h2>Compare your first two</h2>
-                <div className="comparison">{offers.slice(0,2).map(({match}) => <article key={match.job.id}>
-                  <span className="micro">{match.job.isFictional && "Demo · "}{fitText(match)}</span><FitMeter match={match}/>
-                  <h3>{company(match.job.companyId)}</h3><Link href={`/opportunities/${encodeURIComponent(match.job.id)}?back=/agent`}>{match.job.title} ↗</Link>
-                  <p>{match.job.city} · {education(match.job.educationText,choice.qualification).reason}</p>
-                  <p>Confirmed · {match.met.map(m => skill(m.skill)).join(", ") || "None yet"}</p>
-                  <p>Gaps · {match.missing.map(skill).join(", ") || "None listed"}</p><PlacementLine match={match}/>
-                  <small>{sources[match.job.sourceId]} · {match.job.lastCheckedAt.slice(0,10)}</small>
-                </article>)}</div></>}
-              {current && ["track","skip","investigate"].includes(mode) && <>
-                <span className="micro">{current.match.job.isFictional && "Demo · "}{company(current.match.job.companyId)}</span>
-                <h2>{current.match.job.title}</h2>
-                {mode === "investigate" && <>
-                  <p>Employer asks · {current.match.job.requiredSkills.map(skill).join(", ") || "See listing"}</p>
-                  <p>{education(current.match.job.educationText,choice.qualification).reason} {current.match.job.educationText}</p>
-                  {rows.filter(r => r.status === "confirmed" && current.match.met.some(m => m.evidenceIds.includes(r.id))).map(r =>
-                    <p key={r.id}><strong>{projects.find(p => p.id === r.projectId)?.name}</strong> · {r.claim}</p>)}
-                  <PlacementLine match={current.match}/>
-                  <small>{sources[current.match.job.sourceId]} · {current.match.job.lastCheckedAt.slice(0,10)}</small>
-                  <div className="controls"><Link className="solid" href={`/opportunities/${encodeURIComponent(current.match.job.id)}?back=/agent#practice`}>Prepare ↗</Link>
-                    <button onClick={() => setMode("track")}>Track</button><button onClick={() => setMode("skip")}>Skip</button></div>
-                </>}
-                {mode === "track" && <Tracker key={current.match.job.id} jobId={current.match.job.id}/>}
-                {mode === "skip" && <><p>Why skip this role? This only changes your shortlist.</p>
-                  <div className="controls">{Object.entries(reasons).map(([key,label]) =>
-                    <button key={key} disabled={busy} onClick={() => decide(current.match.job.id,key)}>{label}</button>)}</div>
-                  <button className="underline" onClick={() => open("edit")}>Review my mission instead</button></>}
-              </>}
-            </div>}
-          </div>
-          <ChatPanel inline onGuide={open} focusedId={mode === "investigate" ? current?.match.job.id : undefined}/>
-        </section>
       </div>
-      <section className="career-list">
-        <header><h2>Offers for you</h2><Link href="/opportunities">All live offers ↗</Link></header>
-        {!ready && <Note title={ids.length ? "No offer you can apply to without checking first" : "You have seen every offer that fits"} href="/opportunities" action="See all live offers">{ids.length ? "The offers below are the closest to your skills, but each one has a study condition to confirm with the employer." : "New offers appear here when they fit your mission. You can also change your mission or restore a role you skipped."}</Note>}
-        <Offers {...{offers, company, sources, open}} qualification={choice.qualification}/>
-        <small>Fit measures alignment with the role. It does not predict hiring.</small>
-      </section>
-      <section className="career-list">
-        <header><h2>Roles you could aim for</h2><Link href="/paths">All {standings.length} roles on the map ↗</Link></header>
-        <ul className="role-list">{standings.slice(0,5).map(role => <li key={role.id}><div className="min-w-0">
-          <h3><Link href={`/paths/${role.id}`}>{role.title}</Link></h3><p>{role.about}</p>
-          <p className="why"><b>You show</b> {role.shown.length ? shownText(role.shown,3) : "nothing confirmed for it yet"}</p>
-          {role.next[0] && <p className="why"><b>Add next</b> {stepText(role.next[0])}</p>}
-          <AskAgent className="min-h-11 text-sm underline underline-offset-4" question={askAbout(role.title)}>Ask me about it</AskAgent>
-        </div><RoleScore score={role.score}/></li>)}</ul>
-      </section>
     </>}
   </div>;
 }

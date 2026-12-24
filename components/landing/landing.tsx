@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {ThemeToggle} from "@/components/shell/theme-toggle";
 import {useRef,useState} from "react";
 import {ArrowUpRight,ArrowRight,ArrowDown,Play,X,Menu,Plus,Asterisk,Check,BriefcaseBusiness,CornerDownRight} from "lucide-react";
 import {Briefcase} from "./briefcase";
@@ -51,7 +52,7 @@ export function Landing(){
     <header className="mast"><div className="wrap">
       <Link href="/" aria-label="GetHired home"><Brand/></Link>
       <nav aria-label="Main" id="public-links" className={menu?"links shown":"links"} onClick={()=>setMenu(false)}><a href="#how">How it works</a><a href="#agent">Career agent</a><a href="#faq">FAQ</a></nav>
-      <div className="entry"><Link href="/sign-in">Sign in</Link><Link href="/sign-in" className="pill ink">Get started <ArrowUpRight/></Link>
+      <div className="entry"><ThemeToggle/><Link href="/sign-in">Sign in</Link><Link href="/sign-in" className="pill ink">Get started <ArrowUpRight/></Link>
       <button className="mobile-menu" aria-label="Toggle navigation" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div>
     </div></header>
     <main>

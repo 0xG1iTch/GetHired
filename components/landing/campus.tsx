@@ -160,7 +160,7 @@ function Building(){
   </g>;
 }
 
-export function Campus(){
+export function Campus({showBriefcase = true}: {showBriefcase?: boolean} = {}){
   return <svg className="campus" viewBox="0 0 620 510" aria-hidden="true" fill="none">
     <g stroke="currentColor" strokeWidth=".65" opacity=".35">
       <g transform="matrix(1 .577 -1 .577 232 133)" opacity=".55">
@@ -178,6 +178,6 @@ export function Campus(){
       </g>
       <text x="52" y="20">01 / PROJECTS</text><text x="610" y="210" textAnchor="end">02 / SKILLS</text><text x="8" y="343">03 / JOB MATCHES</text>
     </g>
-    <svg x="110" y="334" width="149" height="147" viewBox="0 0 142 140"><g className="case-arrival"><Briefcase/></g></svg>
+    {showBriefcase && <svg x="110" y="334" width="149" height="147" viewBox="0 0 142 140"><g className="case-arrival"><Briefcase/></g></svg>}
   </svg>;
 }

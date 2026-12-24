@@ -3,7 +3,8 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { z } from "zod";
 import { PathSuggestion } from "@/lib/contracts";
-import { day } from "@/lib/day";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
+import "./job-cards.css";
 import { skillLabel } from "@/lib/skills";
 import paths from "@/fixtures/paths.json";
 import { roleLabels, type RoleLabel } from "@/app/(app)/opportunities/labels";
@@ -12,6 +13,7 @@ import { RoleResult } from "@/components/paths/role-result";
 
 const openings = z.object({ openings: z.array(z.object({
   jobId: z.string(), title: z.string().optional(), companyName: z.string().optional(),
+  engagement: z.string().optional(), eligibility: z.string().optional(),
   city: z.string().nullish(), metSkills: z.array(z.string()).optional(), missingSkills: z.array(z.string()).optional(),
   fit: z.number().nullable(), attribution: z.string().optional(), lastCheckedAt: z.string().optional(),
   isFictional: z.boolean().optional(),
@@ -51,32 +53,63 @@ function useLabels(ids: string[]) {
   }, [key]);
   return labels;
 }
-const roleHref = (id: string) => `/opportunities/${encodeURIComponent(id)}`;
-const list = (skills: string[]) => skills.slice(0, 3).map(skillLabel).join(", ") + (skills.length > 3 ? ` and ${skills.length - 3} more` : "");
-/** null = the listing names no required skills, so it has no score. */
-function Fit({ value }: { value: number | null }) {
-  return <span className="chat-fit">{value === null ? "Not scored" : <><strong>{value}</strong>/100<span className="meter" aria-hidden="true"><span style={{ flexGrow: 1 }}><i style={{ width: `${value}%` }} /></span></span></>}</span>;
-}
+const roleHref = (id: string) => `/opportunities/${encodeURIComponent(id)}?back=/agent`;
 type Opening = z.infer<typeof openings>["openings"][number];
-function Openings({ items }: { items: Opening[] }) {
-  const labels = useLabels(items.filter(o => !o.title).map(o => o.jobId));
-  const row = (o: Opening) => <li key={o.jobId}>
-    <div className="min-w-0">
-      <Link href={roleHref(o.jobId)}>{o.title ?? labels[o.jobId]?.title ?? "View role"}</Link>
-      {o.title && <p>{o.isFictional && "Fictional · "}{o.companyName}{o.city && ` · ${o.city}`}</p>}
-      {!!o.metSkills?.length && <p>You show {list(o.metSkills)}</p>}
-      {!!o.missingSkills?.length && <p>Still missing: {list(o.missingSkills)}</p>}
-      {o.attribution && <p className="text-xs">{o.attribution}, checked {o.lastCheckedAt && day(o.lastCheckedAt)}</p>}
-    </div><Fit value={o.fit}/></li>;
-  if (!items.length) return <p className="chat-none">No offer matches your career preferences right now. <Link href="/paths" className="underline">Change them</Link></p>;
-  return <>
-    <ol className="chat-roles">{items.slice(0, 5).map(row)}</ol>
-    {items.length > 5 && <details><summary className="cursor-pointer py-2 text-sm underline underline-offset-4">Show the other {items.length - 5}</summary><ol className="chat-roles" start={6}>{items.slice(5).map(row)}</ol></details>}
-  </>;
+
+function sourceLine(item: Opening) {
+  return [item.attribution, item.lastCheckedAt && `Checked ${item.lastCheckedAt.slice(0,10)}`].filter(Boolean).join(" · ");
 }
+
+function JobCard({item, rank, label, sharedSource}: {
+  item: Opening; rank?: number; label?: RoleLabel; sharedSource?: string;
+}) {
+  const title = item.title || label?.title || "View role";
+  const company = [item.companyName, item.city].filter(Boolean).join(" · ");
+  const skills = [...new Set(item.metSkills)].map(skillLabel);
+  const missing = item.missingSkills?.map(skillLabel);
+  return <Link className="chat-job" href={roleHref(item.jobId)} prefetch={false}>
+    <span className="chat-job-meta">
+      <span>{rank && `#${rank} · `}{item.isFictional && "Fictional · "}{item.engagement || "Role"}</span>
+      <span>{item.fit === null ? "Not scored" : <>Fit <strong>{item.fit}</strong>/100</>}</span>
+    </span>
+    <strong className="chat-job-title">{title}<ArrowUpRight size={18} aria-hidden="true"/></strong>
+    {company && <span className="chat-job-company">{company}</span>}
+    {!!skills.length && <span className="chat-job-skills">
+      <span className="sr-only">Confirmed skills</span>
+      {skills.slice(0,4).map(skill => <span key={skill}>{skill}</span>)}
+      {skills.length > 4 && <span>+{skills.length - 4}</span>}
+    </span>}
+    {!!missing?.length && <span className="chat-job-note">To build · {missing.slice(0,2).join(", ")}{missing.length > 2 && ` +${missing.length - 2}`}</span>}
+    {item.eligibility === "needs-confirmation" && <span className="chat-job-note">Check eligibility</span>}
+    {label && <span className="chat-job-note">{label.detail}</span>}
+    {!sharedSource && sourceLine(item) && <small>{sourceLine(item)}</small>}
+  </Link>;
+}
+
+function Openings({ items }: { items: Opening[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? items : items.slice(0,3);
+  const labels = useLabels(visible.filter(o => !o.title).map(o => o.jobId));
+  if (!items.length) return <p className="chat-none">No offer matches your career preferences right now. <Link href="/paths" className="underline">Change them</Link></p>;
+  const source = sourceLine(visible[0]);
+  const shared = visible.every(item => sourceLine(item) === source) ? source : undefined;
+  return <div className="chat-jobs" data-job-cards="">
+    <ol aria-label="Matching roles">
+      {visible.map((item, i) => <li key={item.jobId}>
+        <JobCard item={item} rank={i+1} label={labels[item.jobId]} sharedSource={shared}/>
+      </li>)}
+    </ol>
+    {shared && <small>{shared}</small>}
+    {items.length > 3 && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {expanded ? "Show top 3" : `Show ${items.length - 3} more ${items.length === 4 ? "role" : "roles"}`}
+      <ChevronDown size={16} aria-hidden="true"/>
+    </button>}
+  </div>;
+}
+
 function ListedRole({ jobId, fit }: { jobId: string; fit: number | null }) {
   const label = useLabels([jobId])[jobId];
-  return <ol className="chat-roles"><li><div className="min-w-0"><Link href={roleHref(jobId)}>{label?.title ?? "View role"}</Link><p>{label?.detail}</p></div><Fit value={fit}/></li></ol>;
+  return <JobCard item={{jobId, fit}} label={label}/>;
 }
 export function ToolResult({ name, output }: { name: string; output: unknown }) {
   if (name === "suggestPaths") {

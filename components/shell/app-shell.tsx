@@ -2,7 +2,8 @@
 import {useEffect,useRef,useState} from "react";
 import {usePathname} from "next/navigation";
 import Link from "next/link";
-import {Menu,X,LogOut,Terminal,Search,ArrowUpRight,Moon,Sun} from "lucide-react";
+import {Menu,X,LogOut,Terminal,Search,ArrowUpRight} from "lucide-react";
+import {ThemeToggle} from "./theme-toggle";
 import {Sheet,SheetContent,SheetDescription,SheetHeader,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
 import {Navigation,sections} from "./nav";
 import {Trail} from "./trail";
@@ -12,7 +13,7 @@ const beside="(min-width: 1150px)";
 export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactNode;chat:React.ReactNode;reviewer:boolean;waiting:number}){
   const workspace = usePathname() === "/agent";
   const dialog=useRef<HTMLDialogElement>(null), search=useRef<HTMLDialogElement>(null);
-  const [chatOpen,setChatOpen]=useState(false),[query,setQuery]=useState(""),[dark,setDark]=useState(false);
+  const [chatOpen,setChatOpen]=useState(false),[query,setQuery]=useState("");
   function openChat(){
     const d=dialog.current!;
     if(window.matchMedia(beside).matches)d.show();else d.showModal();
@@ -26,7 +27,6 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
     }
     function ask(){if(dialog.current&&!dialog.current.open)openChat()} // sent by <AskAgent>
     const frame=requestAnimationFrame(()=>{
-      setDark(localStorage.getItem("gh-theme")==="dark");
       if(!workspace&&media.matches&&!dialog.current?.open){openChat(); document.querySelector<HTMLElement>("#content")?.focus({preventScroll:true})}
     });
     window.addEventListener("keydown",key);window.addEventListener("open-agent",ask);media.addEventListener("change",resize);
@@ -34,7 +34,7 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
   },[workspace]);
   const filtered=sections.filter(([url,label])=> (reviewer||url!=="/review")&&label.toLowerCase().includes(query.trim().toLowerCase()));
   const logout=<form action="/auth/sign-out" method="post"><button className="flex items-center gap-3 p-3 text-sm"><LogOut size={16}/>Sign out</button></form>;
-  return <div className="desk" data-theme={dark?"night":"day"}>
+  return <div className="desk">
     <Trail/>
     <a href="#content" className="sr-only focus:not-sr-only">Skip to content</a>
     <aside className="rail">
@@ -50,7 +50,7 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
           </SheetContent>
         </Sheet>
         <button className="jump" onClick={()=>search.current?.showModal()} aria-label="Search pages"><Search size={16}/><span>Find a page</span><kbd>⌘ K</kbd></button>
-        <button className="ml-auto p-2" aria-label="Toggle dark mode" onClick={()=>{localStorage.setItem("gh-theme",dark?"day":"dark");setDark(!dark)}}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
+        <ThemeToggle/>
         {workspace ? <a className="open-agent" href="#content" onClick={e => {
           const target=document.getElementById("assistant-input") ?? document.getElementById("mission-setup");
           if(target){ e.preventDefault(); target.focus(); target.scrollIntoView({block:"center"}); }
