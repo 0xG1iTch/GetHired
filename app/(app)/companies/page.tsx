@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { CompanyLogo } from "@/components/companies/logo";
+import { hasWords } from "@/lib/search";
 import { fitText } from "@/lib/fit";
 import { PlacementLine } from "@/components/opportunities/placement-line";
 import { Note } from "@/components/shell/note";
@@ -22,7 +23,6 @@ export const metadata: Metadata = { title: "Companies" };
 // Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
 export const unstable_dynamicStaleTime = 30;
 
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const href = (id: string) => `/companies/${encodeURIComponent(id)}`;
 
 const PAGE = 12, STEP = 24;
@@ -60,7 +60,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const addHref = `/companies/new${q ? `?name=${encodeURIComponent(q)}` : ""}`;
   const open = new Map([...Map.groupBy(offers, (job) => job.companyId)].map(([id, jobs]) => [id, jobs.length]));
   const shown = cards.filter((c) => (!sector || c.sector === sector) && (!city || c.cities.includes(city))
-    && plain([c.name, c.sector, c.about, ...c.cities].join(" ")).includes(plain(q)));
+    && hasWords([c.name, c.sector, c.about, ...c.cities].join(" "), q));
   const stories = (id: string) => formStoriesAt(id).length + told.filter((c) => c.id === id).length;
   const rank = (id: string) => open.has(id) ? 0 : stories(id) > 0 ? 1 : 2;
   // One list, the most useful first. The tabs narrow it; a new search or filter starts again from all of it.
@@ -73,7 +73,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const to = (change: Record<string, string>) => { const next = new URLSearchParams(Object.entries({ q, sector, city, ...change }).filter(([, value]) => value)); return `/companies${next.size ? `?${next}` : ""}`; };
   const bySector = [...Map.groupBy(cards.filter((c) => c.sector), (c) => c.sector!)].map(([name, all]) => [name, all.length] as const).toSorted((a, b) => b[1] - a[1]);
   // We know the names of many more employers than we have checked facts for.
-  const nameOnly = q ? names.filter((c) => !c.isFictional && !cards.some((card) => card.id === c.id) && plain([c.name, ...c.aliases].join(" ")).includes(plain(q))) : [];
+  const nameOnly = q ? names.filter((c) => !c.isFictional && !cards.some((card) => card.id === c.id) && hasWords([c.name, ...c.aliases].join(" "), q)) : [];
   const options = (values: (string | null)[]) => [...new Set(values)].filter((value) => value !== null).toSorted((a, b) => a.localeCompare(b));
   return (
     <>
