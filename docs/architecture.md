@@ -187,7 +187,7 @@ Execution loop:
 
 ### 7.1 From projects to career paths
 
-`fixtures/paths.json` is a small editable catalogue of 17 roles. Each one has a plain description, its core skills, typical tasks and six skills that widen it. `lib/roles.ts` links the roles that share skills. A project name suggests what to inspect; it never awards a skill by itself.
+`fixtures/paths.json` is a small editable catalogue of 23 roles. Each one has a plain description, its core skills, typical tasks and six skills that widen it. `lib/roles.ts` links the roles that share skills. A project name suggests what to inspect; it never awards a skill by itself.
 
 | Field | Roles |
 |---|---|

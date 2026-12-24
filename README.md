@@ -90,7 +90,7 @@ These are journeys within one account. Sharing is optional. Students with no exp
 ### First-release scope (informative)
 
 - **Job pools.** Two pools: 42 Network offers available to the student, and external offers located in Morocco. The first build can start with a small, permitted Moroccan catalogue. Scaling to more sources is a design constraint, not an MVP requirement. See [job sourcing](docs/job-sourcing.md).
-- **Career roadmap.** 17 roles on one map, from backend, systems and DevOps to data, AI and security. Each has a score, the projects behind it, the next skill to add and the roles close to it.
+- **Career roadmap.** 23 roles on one map, from backend, systems and DevOps to data, AI and security. Each has a score, the projects behind it, and the roles close to it. One next skill comes with its reason, where to learn it, an exercise and something to build. Each role also says how to get in: what students were asked, who to talk to and which companies hire.
 - **Agent.** The target home brings together the current mission, an actionable briefing and a conversation. Students can still work directly on any page.
 
 ### Student journey (target)

@@ -1,14 +1,15 @@
-# GetHired in 23 drawings
+# GetHired in 24 drawings
 
-One idea per page, in 7 chapters, from the idea to the judges. Checked against the code and the live site on 2026-12-24.
+One idea per page, in 7 chapters, from the problem to the judges. Checked against the code and the live site on 2026-12-24.
 
-**How to study it:** read one page, cover the answer, say it out loud, then check. Short on time? Pages 1, 3, 4, 16 and 23.
+**How to study it:** read one page, cover the answer, say it out loud, then check. Short on time? Pages 0, 3, 4, 16 and 23.
 
 **How to read a page:** dashed orange means switched off, or live but not tested with the real thing. Codes like A7 are tasks in [TASKS.md](../../TASKS.md).
 
 | Page | It answers |
 |---|---|
 | **The idea** | |
+| [0. One problem, every feature](rendered/00-one-problem.png) | Which problem do we solve, and what is each feature for? |
 | [1. The story](rendered/01-story.png) | What is GetHired for? |
 | [2. The map](rendered/02-map.png) | Who talks to GetHired? |
 | [3. What works today](rendered/03-today.png) | What is live, what is still empty, and what isn't built? |
@@ -40,6 +41,10 @@ One idea per page, in 7 chapters, from the idea to the judges. Checked against t
 | [23. When the judges ask](rendered/23-judges-qa.png) | Can you answer without looking? |
 
 ## The idea
+
+### 0. One problem, every feature
+
+![One problem, every feature](rendered/00-one-problem.png)
 
 ### 1. The story
 
