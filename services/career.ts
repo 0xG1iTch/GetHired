@@ -6,6 +6,7 @@ import { databaseFailure, requireIdentitySession } from "./identity/session";
 import { matching } from "./matching";
 import { getPreferences } from "./preferences";
 import { evidence } from "./evidence";
+import { prioritize } from "./strategy";
 import { exercise } from "./exercises";
 import { liveFirst, nextSkills } from "./ranking";
 import { careerPaths } from "./paths";
@@ -53,8 +54,7 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
     return { ...d, role: match ? role(match) : null, due: !!d.followUp && d.followUp <= today,
       next: d.stage in advice ? advice[d.stage as keyof typeof advice] : null };
   }).sort((a,b) => (a.followUp ?? "9999").localeCompare(b.followUp ?? "9999"));
-  const recommendations = active.filter(m => m.eligibility === "eligible" && !history.has(m.job.id) && m.parts.path !== 0 &&
-    (m.met.length || m.parts.path || (goal && m.job.requiredSkills.includes(goal.skill))))
+  const recommendations = prioritize(active, new Set(history.keys())).filter(m => m.eligibility === "eligible")
     .map(m => ({ ...role(m), matched: m.met.map(e => e.skill), missing: m.missing,
       reason: m.met.length ? "You show " + m.met.map(e => skillLabel(e.skill)).join(", ") :
         m.parts.path ? "Matches your selected path" : "Asks for your target skill" }));

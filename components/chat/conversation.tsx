@@ -16,7 +16,15 @@ function useLocalConversation() {
   }));
   const [input, setInput] = useState("");
   const [guided, setGuided] = useState(false);
-  return { chat, input, setInput, guided, setGuided };
+  const [expandedLists, setExpandedLists] = useState<Set<string>>(() => new Set());
+  function toggleList(id: string) {
+    setExpandedLists(previous => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+  return { expandedLists, toggleList, chat, input, setInput, guided, setGuided };
 }
 
 const Conversation = createContext<ReturnType<typeof useLocalConversation> | null>(null);

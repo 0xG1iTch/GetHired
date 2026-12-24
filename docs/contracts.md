@@ -4,6 +4,14 @@
 
 [Product overview](../README.md) · [Architecture](architecture.md) · [UI and UX](ui-ux.md) · [Job sourcing](job-sourcing.md) · [Build plan](implementation-plan.md)
 
+### Agent shortlist and eligibility (ARCH-30, ARCH-38–42, PROD-14)
+
+Apply `20261224030000_enrollment.sql` before serving this version. The optional mission field `enrollment` accepts `unknown`, `none`, `other`, `engineering-final`, `masters-final` and `masters-cs-final`. Existing profiles default to unknown. Only approval changes the active value.
+
+The optional `Match.assessment` holds a nullable check reason, confirmed task and preferred skill lists, relevant project count, combined contributions, previous work in the field and timing/location conflicts. The model receives permitted check descriptions and evidence summaries. Keep personal work records and the field experience flag out of model messages. Restricted jobs still expose only ID and fit to the model.
+
+The agent prioritizes eligible roles before unresolved conditions, then fewer conflicts, higher five-point fit bands, visible same-field hiring history, stronger evidence and fewer gaps. The base catalogue score and order remain unchanged. Fit-only searches preserve fit order. The prototype shortlist requires at least 30 points, one confirmed required skill and either one third of required skills or two hits. Unrelated fields require at least half. Students can always inspect weaker matches in Live offers.
+
 **Purpose** — this document freezes the shapes and interfaces between owners, services, agent tools and UI components. Teams build in parallel against these contracts and fixtures, not against unfinished code.
 **Status** — the hackathon shapes are code in [`lib/contracts.ts`](../lib/contracts.ts); build against that file. After the hackathon, the Zod schemas in `lib/contracts/` become the machine-readable source of truth and MUST match this document.
 **Conventions** — [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) keywords apply. Requirement IDs use the prefix `CON`. Requirements in other documents are referenced by ID (`ARCH-nn`, `SRC-nn`, `UX-nn`, `PLAN-nn`).

@@ -9,7 +9,7 @@ A student who wrote an HTTP server can still spend hours applying to roles that 
 
 The signed-in home opens a career briefing. GetHired checks current matches, interviews and follow-ups before the student types. The conversation travels with them into role details. Applications, follow-ups and skill goals survive a reload.
 
-Students can resume a draft, approve a mission and optionally share a completed degree. The agent checks education wording and helps draft a recruiter question when eligibility is unclear. Checks run on entry or refresh. Scheduled monitoring is deferred.
+Students can resume a draft, approve a mission and optionally share a completed degree and current enrollment separately. The agent checks education wording and helps draft a recruiter question when eligibility is unclear. Checks run on entry or refresh. Scheduled monitoring is deferred.
 
 [Walk through the mission](docs/agent-workflows.md) · [See what changes in the build](docs/implementation-plan.md)
 

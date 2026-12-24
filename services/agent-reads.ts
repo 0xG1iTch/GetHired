@@ -9,20 +9,27 @@ import { identity } from "./identity";
 import { evidence } from "./evidence";
 import { prepareRole } from "./preparation";
 import { sourcePolicies } from "./jobs";
+import { checks, prioritize, strategyNote } from "./strategy";
+import { databaseFailure, requireIdentitySession } from "./identity/session";
 import { liveFirst } from "./ranking";
 import { provisional } from "@/lib/fit";
 export const JobReference = z.object({ jobId: z.string().min(1).max(200).optional(), ordinal: z.number().int().min(1).max(50).optional() })
   .strict().refine(r => !(r.jobId && r.ordinal), "Use either jobId or ordinal.");
 export type JobReference = z.infer<typeof JobReference>;
 export async function validatedContext(viewer: Viewer, raw: ChatContext): Promise<ChatContext> {
+  return (await checkedShortlist(viewer, raw)).context;
+}
+
+// One authorized snapshot per follow-up. Keep the student's order even if today's ranking changed.
+export async function checkedShortlist(viewer: Viewer, raw: ChatContext) {
   const context = ChatContext.parse(raw);
-  if (!context.selected && !context.visibleJobIds.length) return context;
-  const allowed = new Set((await matching.findOpenings(viewer)).map(m => m.job.id));
+  if (!context.selected && !context.visibleJobIds.length) return { context, matches: [] };
+  const allowed = new Map((await matching.findOpenings(viewer)).map(m => [m.job.id, m]));
   if (context.visibleJobIds.some(id => !allowed.has(id))) throw new AppError("not-found", "Page context is no longer available. Refresh the shortlist.");
   if (new Set(context.visibleJobIds).size !== context.visibleJobIds.length) throw new AppError("invalid", "Duplicate roles in page context.");
   if (context.selected?.kind === "job" && !allowed.has(context.selected.id)) throw new AppError("not-found", "Selected role is no longer available.");
   if (context.selected?.kind === "company") await community.getCompany(viewer, context.selected.id);
-  return context;
+  return { context, matches: context.visibleJobIds.map(id => allowed.get(id)!) };
 }
 export function resolveJobReference(raw: JobReference, context: ChatContext): string {
   const input = JobReference.parse(raw);
@@ -47,6 +54,7 @@ export async function modelMatch(viewer: Viewer, raw: Match, policies?: SourcePo
   return {
     jobId: match.job.id, title: match.job.title, companyId: match.job.companyId, companyName,
     field: match.job.field, engagement: match.job.engagement, city: match.job.city,
+    checks: checks(match), supportingEvidence: strategyNote(match),
     eligibility: match.eligibility, fit: scored(match), band: match.band, provisional: provisional(match),
     requiredSkills: match.job.requiredSkills, tasks: match.job.tasks, evidence: match.met, attribution: policy.attribution,
     metSkills: match.met.map(m => m.skill), missingSkills: match.missing,
@@ -56,10 +64,19 @@ export async function modelMatch(viewer: Viewer, raw: Match, policies?: SourcePo
     sources: [{ kind: "job" as const, id: match.job.id, href: `/opportunities/${encodeURIComponent(match.job.id)}` }],
   };
 }
-export async function modelOpenings(viewer: Viewer, opts: { scope?: "42" | "morocco"; sortByFitOnly?: boolean }) {
-  const matches = liveFirst(await matching.findOpenings(viewer, opts));
+export async function modelOpenings(viewer: Viewer, opts: { scope?: "42" | "morocco"; sortByFitOnly?: boolean; remoteOnly?: boolean }) {
+  const { remoteOnly, ...search } = opts;
+  const matches = liveFirst(await matching.findOpenings(viewer, search));
+  const handled = new Set<string>();
+  if (matches.some(m => !m.job.isFictional)) {
+    const { client, user } = await requireIdentitySession(viewer);
+    const { data, error } = await client.from("career_decisions").select("job_id,stage").eq("user_id", user.id);
+    databaseFailure(error);
+    for (const row of data ?? []) if (row.stage !== "seen") handled.add(row.job_id);
+  }
   const policies = await sourcePolicies(viewer);
-  const visible = matches.slice(0, 50);
+  const pool = remoteOnly ? matches.filter(m => ["morocco-only", "wider"].includes(m.job.remote)) : matches;
+  const visible = prioritize(pool, handled, opts.sortByFitOnly).slice(0, 50);
   const ids = new Set(visible.filter(m => policies.some(p => p.id === m.job.sourceId && p.allow.sendToModel)).map(m => m.job.companyId));
   const names = new Map<string,string>();
   await Promise.allSettled([...ids].map(async id => names.set(id, (await community.getCompany(viewer, id)).name)));

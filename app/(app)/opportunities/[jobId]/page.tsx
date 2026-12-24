@@ -64,7 +64,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer)]);
   const mine = submissions.get(jobId);
   const entry = career.applications.find((a) => a.jobId === jobId);
-  const rule = education(job.educationText, choice.qualification);
+  const rule = education(job.educationText, choice.qualification, choice.enrollment);
   const source = policies.find((p) => p.id === job.sourceId)?.attribution ?? job.sourceId;
   const proof = roleProof(job, rows, projects);
   const named = [...proof.skills, ...proof.tasks];
@@ -105,7 +105,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {match.eligibility === "needs-confirmation" && <section className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Check this first</h2>
         <blockquote className="quote">{job.educationText}</blockquote>
-        <p>{rule.reason}. We can&apos;t tell whether your 1337 studies count, so ask before you spend time on the application.</p>
+        <p>{rule.reason}. Ask the employer before you spend time on the application.</p>
         <AskEmployer title={job.title} />
       </section>}
 

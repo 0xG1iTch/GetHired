@@ -32,6 +32,7 @@ export function interpret(text: string) {
   const word = q.match(/\b(first|second|third|fourth|fifth|\d+(?:st|nd|rd|th))\b/)?.[1]
     ?? q.match(/(?:role|job|option|number|#)\s*#?([1-9]\d?)\b/)?.[1];
   const ordinal = word ? parseInt(word) || ["first","second","third","fourth","fifth"].indexOf(word)+1 : undefined;
+  const remoteOnly = /\bremote\b/.test(q) && !/\b(no|not|exclude) remote\b/.test(q);
   const action = /\b(delete|apply|publish|withdraw|disconnect|save|consent|dismiss|forget|update|mark)\b/.test(q) ? "refuse"
     : /\b(applications?|follow[ -]?ups?|interview reminders?)\b/.test(q) ? "tracking"
     : /my goals?|remember|my preferences|career memory/.test(q) ? "memory"
@@ -42,11 +43,13 @@ export function interpret(text: string) {
     : /help me get hired|build my career plan|make a career plan/.test(q) ? "plan"
     : /\b(prep|prepare|practise|practice|interview prep)\b/.test(q) ? "prepare"
     : /\bcompare\b/.test(q) ? "compare"
+    : /\b(why|explain|fit|gaps?|missing)\b/.test(q) && /\b(it|that one|this one|this role|that job|this job)\b/.test(q) ? "explain"
     : ordinal || /\b(explain|gaps?|missing|this role|why)\b/.test(q) ? "explain"
     : /\b(paths?|career (direction|map)|(which|what) (direction|career)|(all|other|every) (the )?(roles?|careers?)|(can|could|should) i become)\b/.test(q) ? "paths"
-    : /\b(jobs?|roles?|openings|internships?|shortlist|fit only)\b/.test(q) ? "find"
+    : remoteOnly && /\b(instead|only|show|find)\b/.test(q) ? "find"
+    : /\b(jobs?|offers?|roles?|openings|internships?|shortlist|fit only)\b/.test(q) ? "find"
     : /\b(skills?|evidence|projects?)\b/.test(q) ? "profile" : null;
-  return { action, ordinal, fitOnly: q.includes("fit only"), scope: /\b42(.s)? (network|intra|offers?|jobs?|roles?|openings?|internships?)\b|\b(from|on|in) (the )?42\b/.test(q) ? "42" as const : /morocco|moroccan/.test(q) ? "morocco" as const : undefined };
+  return { action, ordinal, remoteOnly, fitOnly: q.includes("fit only"), scope: /\b42(.s)? (network|intra|offers?|jobs?|roles?|openings?|internships?)\b|\b(from|on|in) (the )?42\b/.test(q) ? "42" as const : /morocco|moroccan/.test(q) ? "morocco" as const : undefined };
 }
 
 export function guidedResponse(viewer: Viewer, context: ChatContext, text: string, signal: AbortSignal, reason = "") {
@@ -122,9 +125,9 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
         const profile = await step("getProfileEvidence", {}, () => tools.getProfileEvidence.execute!({}, options));
         if ("evidence" in profile) say(profile.evidence.length ? "Confirmed skills: " + named(profile.evidence.map(e => e.skill), "none") : "You have no confirmed skill yet. Open Projects & skills and confirm one you used yourself.");
       } else if (plan.action === "find") {
-        const args = { scope: plan.scope, sortByFitOnly: plan.fitOnly };
+        const args = { scope: plan.scope, sortByFitOnly: plan.fitOnly, remoteOnly: plan.remoteOnly };
         const result = await step("findOpenings", args, () => tools.findOpenings.execute!(args, options));
-        if ("openings" in result) say(result.openings.length ? "Open a role, compare the first two, or ask me to prepare you for one by number." : "No roles available for these preferences and source. Try another engagement or source.");
+        if ("openings" in result) say(result.openings.length ? "Open a role, compare the first two, or ask me to prepare you for one by number." : "No strong matches for this search. Review your confirmed skills or open Live offers for the full catalogue. Try another engagement or source.");
       } else {
         const positions = plan.action === "compare" ? [1,2] : [plan.ordinal];
         if (positions.some(n => n ? !context.visibleJobIds[n-1] : context.selected?.kind !== "job")) {
@@ -145,7 +148,7 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
           }
         }
       }
-      if (topic === "find" || topic === "plan") {
+      if (topic === "plan") {
         const note = await bounded(notices(viewer, plan.scope)).catch(() => "");
         if (note && !abort.aborted) say(note);
       }

@@ -1,6 +1,7 @@
 // Mohamed · PROD-13/14. Derive a briefing from the same authorized snapshot as the tracker.
 import type { loadCareer } from "./career";
 import { skillLabel } from "@/lib/skills";
+import { prioritize, checks } from "./strategy";
 import { liveFirst } from "./ranking";
 
 type Snapshot = Pick<Awaited<ReturnType<typeof loadCareer>>, "summary" | "matches" | "decisions" | "hasEvidence">;
@@ -20,8 +21,8 @@ export function workspace({ summary, matches, decisions, hasEvidence }: Snapshot
     return match ? [{ role, match }] : [];
   });
   const listed = new Set(shortlist.map(s => s.role.jobId));
-  const questions = liveFirst(matches).filter(m => m.eligibility === "needs-confirmation" &&
-    !handled.has(m.job.id) && !listed.has(m.job.id) && m.parts.path !== 0);
+  const questions = prioritize(liveFirst(matches), handled).filter(m => m.eligibility === "needs-confirmation" &&
+    !listed.has(m.job.id));
   const active = applications.filter(a => a.next).sort((a, b) =>
     (a.followUp ?? "9999").localeCompare(b.followUp ?? "9999") || a.jobId.localeCompare(b.jobId));
   const due = active.filter(a => a.due);
@@ -50,8 +51,9 @@ export function workspace({ summary, matches, decisions, hasEvidence }: Snapshot
   });
   const first = shortlist[0]?.role;
   if (first) moves.push({
-    kind: "investigate", title: "Start with " + first.title + ".",
+    kind: "investigate", title: (checks(shortlist[0].match).length ? "Check the details for " : "Start with ") + first.title + ".",
     detail: (first.isFictional ? "Fictional listing · " : "") + company(first.companyId) + ", fit " + first.fit + " out of 100. " + first.reason + "." +
+      checks(shortlist[0].match).map(note => " " + note + ".").join("") +
       (first.missing.length ? " It also asks for " + skillLabel(first.missing[0]) + "." : ""),
     href: first.href + "?back=/agent", label: "Investigate role",
   });
@@ -59,7 +61,7 @@ export function workspace({ summary, matches, decisions, hasEvidence }: Snapshot
   if (question) moves.push({
     kind: "clarify", title: "Ask before you apply.",
     detail: roleName(question.job) + (question.insufficientDetail ? "." : " is your closest offer, fit " + question.fit + " out of 100.") +
-      (question.met.length ? " You show " + question.met.slice(0, 3).map(m => skillLabel(m.skill)).join(", ") + "." : "") + " It has a study condition, so check it with the employer first.",
+      (question.met.length ? " You show " + question.met.slice(0, 3).map(m => skillLabel(m.skill)).join(", ") + "." : "") + " " + checks(question).join(". ") + ".",
     href: "/opportunities/" + encodeURIComponent(question.job.id) + "?back=/agent", label: "Read the condition",
   });
   const saved = active.find(a => a.stage === "saved" && a.role)?.role;

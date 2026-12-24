@@ -185,3 +185,54 @@ test.each([
   ["Show all roles", "paths"], ["What can I become?", "paths"], ["Which roles fit me right now?", "find"], ["Find backend internships", "find"], ["What do interviewers ask for DevOps?", null],
   ["Prepare me for the backend role", "prepare"], ["Explain the second role", "explain"], ["What should I do next?", "next"], ["What should I learn next?", "learning"],
 ])("%s -> %s", (question, action) => { expect(interpret(question).action).toBe(action); });
+
+test.each(["why do you think those fit me?", "whyyou think those fits me", "Which one is best?", "What am I missing?", "Compare them"])("follow-up %s uses one access check and never republishes the list", async question => {
+  vi.mocked(matching.findOpenings).mockClear();
+  const response = await ask(question);
+  const stream = await response.text();
+  expect(response.status).toBe(200);
+  // The original order is Cedar then Atlas. Atlas wins on consented history within the band.
+  expect(stream).toContain(question === "Which one is best?" ? "#2" : "#1");
+  expect(stream).toContain("SQL");
+  expect(stream).not.toContain("findOpenings");
+  expect(stream).not.toContain("tool-output-available");
+  expect(matching.findOpenings).toHaveBeenCalledTimes(1);
+});
+
+test("search then explanation cites confirmed project evidence without replaying client answers", async () => {
+  vi.spyOn(identity,"listProjects").mockResolvedValue(projects);
+  vi.spyOn(evidence,"listEvidence").mockResolvedValue(fixtureEvidence);
+  const search = await (await ask("Find jobs based on my profile",[])).text();
+  const payload = search.split("\n").find(line => line.includes('"tool-output-available"'))!;
+  const visibleJobIds = JSON.parse(payload.slice(6)).output.openings.map((job: {jobId:string}) => job.jobId);
+  const result = await POST(new Request("http://localhost/api/chat",{method:"POST",body:JSON.stringify({
+    messages:[
+      {id:"a",role:"user",parts:[{type:"text",text:"Find jobs based on my profile"}]},
+      {id:"b",role:"assistant",parts:[{type:"text",text:"invented claim"}]},
+      {id:"c",role:"user",parts:[{type:"text",text:"Why do you think those fit me?"}]},
+    ],context:{selected:null,visibleJobIds}
+  })}));
+  const answer = await result.text();
+  expect(answer).toContain(projects[0].name);
+  expect(answer).not.toContain("invented claim");
+  expect(answer).not.toContain("tool-output-available");
+});
+
+test("the shortlist keeps visible order and fails closed on withdrawal or source changes", async () => {
+  const stream = await (await ask("Why those?")).text();
+  expect(stream.indexOf("#1")).toBeLessThan(stream.indexOf("#2"));
+  expect(stream.indexOf("1337 work history")).toBeGreaterThan(stream.indexOf("#2"));
+  vi.mocked(sourcePolicies).mockResolvedValue([{...policy,allow:{...policy.allow,sendToModel:false}}]);
+  const restricted = await (await ask("Why these jobs?")).text();
+  expect(restricted).not.toContain("SQL");
+  expect(restricted).toContain("Open this card");
+  expect((await ask("Why those?",["withdrawn"])).status).toBe(409);
+});
+
+test("a remote refinement replaces stale IDs and filters the results", async () => {
+  vi.mocked(matching.findOpenings).mockResolvedValue([matches[0],{...matches[1],job:{...matches[1].job,remote:"wider"}}]);
+  const stream = await (await ask("Find remote jobs instead",["expired-role"])).text();
+  expect(stream).toContain("findOpenings");
+  expect(stream).toContain("cedar-api");
+  expect(stream).not.toContain("atlas-backend");
+});

@@ -1,5 +1,5 @@
 // M4, ARCH-20/34/44: saved choices always belong to the verified session.
-import { Cities, Draft, Mission, Qualification } from "@/lib/mission";
+import { Cities, Draft, Mission, Qualification, Enrollment } from "@/lib/mission";
 import { z } from "zod";
 import { AppError, Preferences, type Viewer } from "@/lib/contracts";
 import { careerPaths, suggestPaths } from "./paths";
@@ -8,6 +8,7 @@ import { databaseFailure, requireIdentitySession } from "./identity/session";
 export const PathPreferences = z.object({
   pathId: z.string().nullable(),
   qualification: Qualification.optional(),
+  enrollment: Enrollment.optional(),
   approved: z.boolean().optional(),
   draft: Draft.optional(),
   preferences: Preferences.extend({ cities: Cities }).strict(),
@@ -16,11 +17,12 @@ export type PathPreferences = z.infer<typeof PathPreferences>;
 export async function getPreferences(viewer: Viewer): Promise<PathPreferences> {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("profiles")
-    .select("active_path_id,engagement,cities,remote_ok,start_from,min_monthly_mad,qualification,mission_approved_at,mission_draft")
+    .select("active_path_id,engagement,cities,remote_ok,start_from,min_monthly_mad,qualification,enrollment,mission_approved_at,mission_draft")
     .eq("user_id", user.id).maybeSingle();
   databaseFailure(error);
   const draft = Draft.safeParse(data?.mission_draft);
   return PathPreferences.parse({
+    ...(data?.enrollment ? { enrollment: data.enrollment } : {}),
     ...(data?.qualification ? { qualification: data.qualification, approved: !!data.mission_approved_at } : {}),
     ...(draft.success ? { draft: draft.data } : {}),
     pathId: data?.active_path_id ?? null, preferences: {
@@ -74,7 +76,7 @@ export async function updateMission(viewer: Viewer, raw: unknown) {
   if (mission && !careerPaths.some(p => p.id === mission.pathId)) throw new AppError("invalid","Unknown direction.");
   const { client, user } = await requireIdentitySession(viewer);
   const values = change.action === "approve" ? {
-    active_path_id: change.mission.pathId, qualification: change.mission.qualification,
+    active_path_id: change.mission.pathId, qualification: change.mission.qualification, enrollment: change.mission.enrollment ?? "unknown",
     engagement: change.mission.engagement, cities: [...new Set(change.mission.cities)],
     remote_ok: change.mission.remoteOk, start_from: change.mission.startFrom,
     min_monthly_mad: change.mission.minMonthlyMad, mission_approved_at: new Date().toISOString(),

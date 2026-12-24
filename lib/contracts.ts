@@ -148,6 +148,11 @@ export const Match = z.object({
   missing: z.array(Slug),
   insufficientDetail: z.boolean(),
   placement: PlacementSummary,
+  assessment: z.object({
+    check: z.string().nullable(), tasks: z.array(Slug), preferred: z.array(Slug),
+    projectCount: z.number().int().nonnegative(), combined: z.boolean(), fieldExperience: z.boolean(),
+    timingConflict: z.boolean(), locationConflict: z.boolean(),
+  }).optional(),
 });
 export const Practice = z.object({
   action: z.string(),

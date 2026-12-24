@@ -14,6 +14,7 @@ import { RoleResult } from "@/components/paths/role-result";
 const openings = z.object({ openings: z.array(z.object({
   jobId: z.string(), title: z.string().optional(), companyName: z.string().optional(),
   engagement: z.string().optional(), eligibility: z.string().optional(),
+  checks: z.array(z.string()).optional(), supportingEvidence: z.string().optional(),
   city: z.string().nullish(), metSkills: z.array(z.string()).optional(), missingSkills: z.array(z.string()).optional(),
   fit: z.number().nullable(), attribution: z.string().optional(), lastCheckedAt: z.string().optional(),
   isFictional: z.boolean().optional(),
@@ -21,6 +22,11 @@ const openings = z.object({ openings: z.array(z.object({
 
 export function openingIds(output: unknown) {
   return openings.safeParse(output).data?.openings.map(o => o.jobId);
+}
+
+export function visibleOpeningIds(output: unknown, expanded: boolean) {
+  const ids = openingIds(output);
+  return expanded ? ids : ids?.slice(0, 3);
 }
 
 function PathChoice({ item }: { item: PathSuggestion }) {
@@ -80,17 +86,21 @@ function JobCard({item, rank, label, sharedSource}: {
       {skills.length > 4 && <span>+{skills.length - 4}</span>}
     </span>}
     {!!missing?.length && <span className="chat-job-note">To build · {missing.slice(0,2).join(", ")}{missing.length > 2 && ` +${missing.length - 2}`}</span>}
-    {item.eligibility === "needs-confirmation" && <span className="chat-job-note">Check eligibility</span>}
+    {item.supportingEvidence && <span className="chat-job-note">{item.supportingEvidence}</span>}
+    {!!item.checks?.length && <span className="chat-job-note">Check first · {item.checks.join(" · ")}</span>}
+    {!item.checks?.length && item.eligibility === "needs-confirmation" && <span className="chat-job-note">Check eligibility</span>}
     {label && <span className="chat-job-note">{label.detail}</span>}
     {!sharedSource && sourceLine(item) && <small>{sourceLine(item)}</small>}
   </Link>;
 }
 
-function Openings({ items }: { items: Opening[] }) {
-  const [expanded, setExpanded] = useState(false);
+type Expansion = { expanded: boolean; toggle: () => void };
+function Openings({ items, expansion }: { items: Opening[]; expansion?: Expansion }) {
+  const [local, setLocal] = useState(false);
+  const expanded = expansion?.expanded ?? local;
   const visible = expanded ? items : items.slice(0,3);
   const labels = useLabels(visible.filter(o => !o.title).map(o => o.jobId));
-  if (!items.length) return <p className="chat-none">No offer matches your career preferences right now. <Link href="/paths" className="underline">Change them</Link></p>;
+  if (!items.length) return <p className="chat-none">No offer matches the shortlist criteria. Confirm more skills or browse all live offers. <Link href="/paths" className="underline">Change them</Link></p>;
   const source = sourceLine(visible[0]);
   const shared = visible.every(item => sourceLine(item) === source) ? source : undefined;
   return <div className="chat-jobs" data-job-cards="">
@@ -100,7 +110,7 @@ function Openings({ items }: { items: Opening[] }) {
       </li>)}
     </ol>
     {shared && <small>{shared}</small>}
-    {items.length > 3 && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+    {items.length > 3 && <button type="button" aria-expanded={expanded} onClick={expansion?.toggle ?? (() => setLocal(!local))}>
       {expanded ? "Show top 3" : `Show ${items.length - 3} more ${items.length === 4 ? "role" : "roles"}`}
       <ChevronDown size={16} aria-hidden="true"/>
     </button>}
@@ -111,7 +121,7 @@ function ListedRole({ jobId, fit }: { jobId: string; fit: number | null }) {
   const label = useLabels([jobId])[jobId];
   return <JobCard item={{jobId, fit}} label={label}/>;
 }
-export function ToolResult({ name, output }: { name: string; output: unknown }) {
+export function ToolResult({ name, output, expansion }: { name: string; output: unknown; expansion?: Expansion }) {
   if (name === "suggestPaths") {
     const paths = z.array(PathSuggestion).safeParse(output);
     if (paths.success) return <ul className="grid gap-2">{paths.data.map(item => <PathChoice key={item.pathId} item={item}/>)}</ul>;
@@ -131,5 +141,5 @@ export function ToolResult({ name, output }: { name: string; output: unknown }) 
   if (name !== "findOpenings") return null;
   const result = openings.safeParse(output);
   if (!result.success) return null;
-  return <Openings items={result.data.openings}/>;
+  return <Openings items={result.data.openings} expansion={expansion}/>;
 }

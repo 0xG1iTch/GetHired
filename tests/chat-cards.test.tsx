@@ -1,6 +1,6 @@
 import {renderToStaticMarkup} from "react-dom/server";
 import {expect, test, vi} from "vitest";
-import {openingIds, ToolResult} from "@/components/chat/results";
+import {openingIds, visibleOpeningIds, ToolResult} from "@/components/chat/results";
 
 vi.mock("@/app/(app)/opportunities/labels",()=>({roleLabels:vi.fn()}));
 vi.mock("@/app/(app)/paths/confirm",()=>({confirmPath:vi.fn()}));
@@ -16,6 +16,8 @@ const render=(openings:unknown[])=>renderToStaticMarkup(<ToolResult name="findOp
 test("shortlist cards link internally and keep the complete ranking for follow-ups",()=>{
   const openings = Array.from({length:16},(_,i)=>({...role, jobId:"job/"+i}));
   const html=render(openings);
+  expect(visibleOpeningIds({openings},false)).toEqual(openings.slice(0,3).map(o=>o.jobId));
+  expect(visibleOpeningIds({openings},true)).toEqual(openings.map(o=>o.jobId));
   expect(openingIds({openings})).toEqual(openings.map(o=>o.jobId));
   expect(html.match(/href="\/opportunities\/job%2F/g)).toHaveLength(3);
   expect(html).toContain("Show 13 more roles");

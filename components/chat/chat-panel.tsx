@@ -9,7 +9,7 @@ import { getToolName, isTextUIPart, isToolUIPart } from "ai/ui";
 import { AlertCircleIcon, CheckCircle2Icon, Loader2Icon, RotateCcwIcon, SendIcon, SquareIcon } from "lucide-react";
 import type { NextStep } from "@/services/next-steps";
 import { Prose } from "./prose";
-import { openingIds, ToolResult } from "./results";
+import { openingIds, visibleOpeningIds, ToolResult } from "./results";
 import { useConversation } from "./conversation";
 import { usePageContext } from "./page-context";
 import { Button } from "@/components/ui/button";
@@ -75,16 +75,24 @@ type Guide = (mode: "compare"|"edit"|"track"|"skills"|"skip"|"investigate", inde
 export function ChatPanel({ inline = false, onGuide, focusedId, welcome, children }: { inline?: boolean; onGuide?: Guide; focusedId?:string; welcome?:React.ReactNode; children?:React.ReactNode } = {}) {
   const { label, ...page } = usePageContext();
   const [pageOrderFor, setPageOrderFor] = useState<string>();
-  const { chat, input, setInput, guided, setGuided } = useConversation();
+  const { expandedLists, toggleList, chat, input, setInput, guided, setGuided } = useConversation();
   const { messages, sendMessage, status, stop, regenerate, error, clearError } = useChat({ chat });
 
-  const lastList = messages.slice().reverse().flatMap(m => m.parts.slice().reverse())
-    .find(p => isToolUIPart(p) && getToolName(p) === "findOpenings" && p.state === "output-available");
+  const recentParts = messages.slice().reverse().flatMap(m => m.parts.slice().reverse());
+  const lastList = recentParts.find(p => isToolUIPart(p) && getToolName(p) === "findOpenings" && p.state === "output-available");
   const chatIds = lastList && isToolUIPart(lastList) ? openingIds(lastList.output) : undefined;
   // An empty chat list never hides the roles on the page.
   const listId = lastList && isToolUIPart(lastList) ? lastList.toolCallId : undefined;
   const fromChat = !!chatIds?.length && !page.selected && (pageOrderFor !== listId || !page.visibleJobIds.length);
-  const context = fromChat ? { selected: null, visibleJobIds: chatIds } : page;
+  const visible = lastList && isToolUIPart(lastList)
+    ? visibleOpeningIds(lastList.output, expandedLists.has(lastList.toolCallId)) : undefined;
+  // Only the most recent single-role explanation in this shortlist can anchor “it”.
+  const recentRole = recentParts.find(p => isToolUIPart(p) && p.state === "output-available" &&
+    ["findOpenings", "explainMatch"].includes(getToolName(p)));
+  const output = recentRole && isToolUIPart(recentRole) ? recentRole.output : null;
+  const explainedId = output && typeof output === "object" && "jobId" in output && typeof output.jobId === "string"
+    ? output.jobId : undefined;
+  const context = fromChat ? { selected: null, visibleJobIds: visible ?? [] } : page;
   const prompts = inline
     ? [context.visibleJobIds.length ? "Explain the first role" : "Help me get hired", "My applications", "My action plan"]
     : context.selected?.kind === "job" ? ROLE_PROMPTS : STARTER_PROMPTS;
@@ -98,7 +106,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
     return () => abort.abort();
   }, [empty, label]);
   const followUps: [string, string][] = [
-    ...(inline ? [["Find jobs for me","Find jobs based on my profile"], ["Next skill", "My action plan"], ["Confirm a skill", "Review skills"]] as [string, string][] : [["What next?", "What should I do next?"]] as [string, string][]),
+    ...(fromChat ? [["Why these?", "Why do these fit me?"], ["What’s missing?", "What am I missing?"], ["Best match", "Which one is best?"]] as [string, string][] :
+      inline ? [["Find jobs for me","Find jobs based on my profile"], ["Next skill", "My action plan"], ["Confirm a skill", "Review skills"]] as [string, string][] : [["What next?", "What should I do next?"]] as [string, string][]),
     ...((!inline || fromChat) && context.visibleJobIds.length >= 2 ? [["Compare the first two", "Compare the first two roles"]] as [string, string][] : []),
     ...(context.selected?.kind === "job" ? [["Prepare for this role", "Prepare me for this role"]] as [string, string][]
       : context.visibleJobIds.length >= 2 ? [["Prepare for role 2", "Prepare me for the second role"]] as [string, string][] : []),
@@ -134,6 +143,15 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
     clearError();
+    if (fromChat && listId && chatIds.length > 3 && /^(?:show|see|load)(?: me)? (?:more|the rest|all)(?: jobs| roles| offers)?[.!?]?$/i.test(trimmed)) {
+      if (!expandedLists.has(listId)) toggleList(listId);
+      setInput("");
+      requestAnimationFrame(() => {
+        const cards = log.current?.querySelectorAll("[data-job-cards]");
+        cards?.[cards.length - 1]?.querySelector("li:nth-child(4)")?.scrollIntoView({block:"center"});
+      });
+      return;
+    }
     if (onGuide) {
       const q = trimmed.toLowerCase();
       const focus = trimmed.match(/^focus on ([\p{L}][\p{L} -]{1,50})[.!]?$/iu)?.[1]?.trim();
@@ -149,7 +167,10 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
       if (mode) { onGuide(mode,index,focus); setInput(""); return; }
     }
     follow.current = true;
-    void sendMessage({ text: trimmed }, { body: { context, guided } });
+    const focusId = explainedId && visible?.includes(explainedId) ? explainedId : visible?.length === 1 ? visible[0] : null;
+    const singular = /\b(it|that one|this one|this role|that job|this job)\b/i.test(trimmed) && !/\b(these|those|them|they)\b/i.test(trimmed);
+    const turn = fromChat && singular && focusId ? { ...context, selected: { kind: "job", id: focusId } } : context;
+    void sendMessage({ text: trimmed }, { body: { context: turn, guided } });
     setInput("");
   }
 
@@ -211,7 +232,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
                         </span>
                         {sourceLinks(part.output).map(source => <a key={source.href} href={source.href} className="text-primary underline">{source.label}</a>)}
                       </div>
-                      <ToolResult name={getToolName(part)} output={part.output} />
+                      <ToolResult name={getToolName(part)} output={part.output} expansion={{ expanded: expandedLists.has(part.toolCallId), toggle: () => toggleList(part.toolCallId) }} />
                       </div>
                     );
                   }

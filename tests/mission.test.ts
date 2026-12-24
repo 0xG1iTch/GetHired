@@ -26,6 +26,13 @@ test("PROD-13 draft and cancel never overwrite the active search", async () => {
     qualification:"none",mission_draft:null,mission_approved_at:expect.any(String)}),expect.anything());
 });
 
+test("current enrollment survives the draft and is written separately from a completed degree", async () => {
+  const current = { ...mission, enrollment: "engineering-final" };
+  await updateMission(viewer, { action:"approve", mission:current });
+  expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ enrollment:"engineering-final", qualification:"none" }), expect.anything());
+  await expect(updateMission(viewer,{action:"approve",mission:{ ...current,enrollment:"assumed" }})).rejects.toThrow();
+});
+
 test("mission validation rejects extra owner, invented fields and unsupported paths",async()=>{
   for (const invalid of [{user_id:"other"},{qualification:"assumed"},{pathId:"invented"},{cities:[" "]}]) {
     await expect(updateMission(viewer,{action:"approve",mission:{...mission,...invalid}})).rejects.toThrow();

@@ -10,6 +10,8 @@
 
 ## 1. Application structure and navigation (normative)
 
+**Shortlist follow-ups (UX-03, ARCH-30)** use the IDs of the three displayed cards or the expanded set, in display order. “Show more” expands the existing cards. Questions about fit, gaps or which to prioritize use freshly authorized evidence and answer by position without repeating the cards. Long explanations cover the first six and offer follow-up by number. A changed search replaces the list. Memory lasts for the signed-in layout and clears on reload.
+
 **Agent home** is the first signed-in destination after setup. Job matches, Career paths, Projects & skills, Settings, Companies, My experiences, Applications and Action plan remain directly accessible. Settings groups connected accounts, appearance, privacy and sharing links, sign-out and confirmed account deletion. Keep /connections for onboarding (Y2, UX-41) and the toolbar theme shortcut.
 
 | ID | Requirement |

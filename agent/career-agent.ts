@@ -7,7 +7,7 @@ import type { StudentBrief } from "@/services/next-steps";
 import { AGENT_INSTRUCTIONS, AGENT_MAX_STEPS, createReadTools } from "./tools";
 
 export function createCareerAgent({ model, viewer, context, question = "", student }: { model: LanguageModel; viewer: Viewer; context?: ChatContext; question?: string; student?: StudentBrief | null }) {
-  const { action, ordinal, scope, fitOnly } = interpret(question);
+  const { action, ordinal, scope, fitOnly, remoteOnly } = interpret(question);
   const focused = ordinal ? context?.visibleJobIds[ordinal - 1] : context?.selected?.kind === "job" ? context.selected.id : undefined;
   const prepare = action === "prepare" && !!focused;
   const target = { jobId: prepare ? focused : undefined };
@@ -29,9 +29,13 @@ export function createCareerAgent({ model, viewer, context, question = "", stude
       if (action === "find" && stepNumber === 0) {
         return { activeTools: ["findOpenings"], toolChoice: { type: "tool" as const, toolName: "findOpenings" as const } };
       }
+      if (action === "find" && stepNumber > 0) return finish;
       // "The second one" and "compare" start from the roles the student sees (ARCH-30).
       if (stepNumber === 0 && ((action === "explain" && focused) || (action === "compare" && (context?.visibleJobIds.length ?? 0) >= 2))) {
         return { activeTools: ["explainMatch"], toolChoice: { type: "tool" as const, toolName: "explainMatch" as const } };
+      }
+      if (action === "explain" || action === "compare") {
+        return { activeTools: ["explainMatch", "getProfileEvidence"] };
       }
       // One role, or all of them with their scores: a single read holds the whole answer.
       if (action === "paths" || action === "role") {
@@ -54,12 +58,16 @@ export function createCareerAgent({ model, viewer, context, question = "", stude
         }
         return { activeTools: [toolName], toolChoice: { type: "tool" as const, toolName } };
       }
+      // Reading an existing shortlist must never publish a new set of cards.
+      if (!prepare && question && context?.visibleJobIds.length && !/\b(how many|hired|hiring|placements?)\b/i.test(question)) {
+        return { activeTools: ["explainMatch","getProfileEvidence","suggestPractice","getCompany","getExperiences","searchStories","careerRoles","suggestPaths"] };
+      }
       if (!prepare) return {};
       if (stepNumber > 0 && !steps.at(-1)?.toolResults.length) return { toolChoice: "none" as const };
       if (stepNumber >= 2) return { toolChoice: "none" as const };
       return { toolChoice: { type: "tool" as const, toolName: stepNumber === 0 ? "explainMatch" as const : "suggestPractice" as const } };
     },
-    tools: createReadTools(viewer, context, prepare || plan ? target : undefined, { scope, sortByFitOnly: fitOnly, about: action === "role" ? question : action === "paths" ? "" : undefined }),
+    tools: createReadTools(viewer, context, prepare || plan ? target : undefined, { scope, sortByFitOnly: fitOnly, remoteOnly, about: action === "role" ? question : action === "paths" ? "" : undefined }),
     stopWhen: isStepCount(AGENT_MAX_STEPS),
   });
 }

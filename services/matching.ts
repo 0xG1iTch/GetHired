@@ -7,6 +7,8 @@ import { listJobs } from "./jobs";
 import { getPreferences } from "./preferences";
 import { matchJob, rankMatches } from "./ranking";
 import { listMyExperiences, type MyExperience } from "./experiences";
+import { requireIdentitySession, databaseFailure } from "./identity/session";
+import { assess } from "./strategy";
 import { education } from "@/lib/education";
 import { OWN_SOURCE, SHARED_SOURCE } from "@/lib/offers";
 import { mySubmissions } from "./offers";
@@ -29,6 +31,16 @@ export async function companyPlacements(viewer: Viewer, { id: companyId, isFicti
   return (await Promise.all(fields.map(field => community.getPlacementSummaries([companyId], field).catch(() => [])))).flat();
 }
 
+// For real matches, read only the owner's work fields. No drafts, stories or company names.
+async function workFields(viewer: Viewer) {
+  const { client, user } = await requireIdentitySession(viewer);
+  const { data, error } = await client.from("experiences").select("field,companies!inner(is_fictional)")
+    .eq("user_id", user.id).eq("kind", "work").eq("started_work", true).eq("outcome", "started")
+    .eq("companies.is_fictional", false);
+  databaseFailure(error);
+  return (data ?? []).map(row => ({ field: row.field as Field, kind: "work" as const, startedWork: true, companyFictional: false }));
+}
+
 export const matching: MatchingService = {
   suggestPaths,
   findOpenings: async (viewer, opts) => {
@@ -40,7 +52,10 @@ export const matching: MatchingService = {
       // Suppress rather than substitute a fixture when community data is unavailable.
       return community.getPlacementSummaries(ids, field).catch(() => []);
     }));
-    const mine = jobs.some(j => j.isFictional) ? await listMyExperiences(viewer).catch(() => []) : [];
+    const [mine, work] = await Promise.all([
+      jobs.some(j => j.isFictional) ? listMyExperiences(viewer).catch(() => []) : [],
+      jobs.some(j => !j.isFictional) ? workFields(viewer).catch(() => []) : [],
+    ]);
     const added = jobs.some(j => j.sourceId === SHARED_SOURCE) ? await mySubmissions(viewer).catch(() => new Map()) : new Map();
     const matches: Match[] = [];
     for (const job of jobs) {
@@ -51,9 +66,11 @@ export const matching: MatchingService = {
       const own = job.sourceId === OWN_SOURCE || added.has(job.id);
       const match = matchJob(job, own ? { ...student, preferences: { ...student.preferences, engagement: job.engagement } } : student, placement ?? { visible: false, companyId: job.companyId, field: job.field }, today);
       if (!match) continue;
-      const condition = education(job.educationText, choice.qualification);
-      if (condition.result !== "excluded") matches.push({ ...match, eligibility: condition.result });
-      else if (own) matches.push({ ...match, eligibility: "needs-confirmation" });
+      const condition = education(job.educationText, choice.qualification, choice.enrollment);
+      if (condition.result === "excluded" && !own) continue;
+      const eligibility = condition.result === "eligible" ? "eligible" : "needs-confirmation";
+      matches.push({ ...match, eligibility, assessment: assess(match, rows, job.isFictional ? [] : work, choice.preferences,
+        eligibility === "eligible" ? null : condition.reason) });
     }
     return rankMatches(matches, { fitOnly: opts?.sortByFitOnly });
   },

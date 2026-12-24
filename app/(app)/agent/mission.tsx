@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import type { Evidence, Project } from "@/lib/contracts";
 import type { PathPreferences } from "@/services/preferences";
-import { degreeLabels, type Mission } from "@/lib/mission";
+import { studyLabels, degreeLabels, type Mission } from "@/lib/mission";
 import { rounded, shownText, stepText } from "@/components/paths/role-score";
 import { CityPicker } from "@/components/profile/city-picker";
 import { ByHand, SkillCard } from "@/components/profile/skill-cards";
@@ -36,7 +36,7 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
   const [step, setStep] = useState<"evidence"|"direction"|"preferences"|"review">(
     proposal ? "review" : choice.draft?.step ?? (choice.approved || (rows.some(r => r.status === "confirmed") && !rows.some(r => r.status === "proposed")) ? "direction" : "evidence"));
   const [mission, set] = useState<Mission>(choice.draft?.mission ?? {
-    ...choice.preferences, pathId: choice.pathId ?? standings[0].id, qualification: choice.qualification ?? "unknown", ...proposal,
+    ...choice.preferences, pathId: choice.pathId ?? standings[0].id, enrollment: choice.enrollment, qualification: choice.qualification ?? "unknown", ...proposal,
   });
   const [busy, start] = useTransition();
   const [error, setError] = useState(false);
@@ -51,7 +51,7 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
       if (ok) {
         set(value);
         if (next === "cancel" && !choice.approved) {
-          set({ ...choice.preferences, pathId: choice.pathId ?? standings[0].id, qualification: choice.qualification ?? "unknown" });
+          set({ ...choice.preferences, pathId: choice.pathId ?? standings[0].id, enrollment: choice.enrollment, qualification: choice.qualification ?? "unknown" });
           setStep("direction");
         } else if (next === "approve" || next === "cancel") { close(true); onClose?.(); }
         else setStep(next);
@@ -86,6 +86,7 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
       save("review",{...mission, engagement:data.get("engagement") as Mission["engagement"],
         cities:String(data.get("cities")).split(",").map(s => s.trim()).filter(Boolean),
         remoteOk:data.has("remote"), startFrom:String(data.get("start")) || null,
+        enrollment:data.get("enrollment") as Mission["enrollment"],
         minMonthlyMad:Number(data.get("pay")) || null, qualification:data.get("degree") as Mission["qualification"]});
     }}>
       <p>I’ll flag unclear requirements. A degree is optional here, and your answer stays private.</p>
@@ -94,6 +95,8 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
         <label>Start date<input type="date" name="start" defaultValue={mission.startFrom ?? ""}/></label>
         <label>Monthly pay preference (MAD)<input name="pay" type="number" min={1} defaultValue={mission.minMonthlyMad ?? ""}/></label>
         <label>Highest completed degree<select name="degree" defaultValue={mission.qualification}>{Object.entries(degreeLabels).map(([id,label]) =>
+          <option key={id} value={id}>{label}</option>)}</select></label>
+        <label>Current enrollment<select name="enrollment" defaultValue={mission.enrollment ?? "unknown"}>{Object.entries(studyLabels).map(([id,label]) =>
           <option key={id} value={id}>{label}</option>)}</select></label>
         <div className="wide"><CityPicker initial={mission.cities}/></div>
         <label><input name="remote" type="checkbox" defaultChecked={mission.remoteOk}/> Open to remote work</label>
@@ -107,9 +110,9 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
       <dl>{[
         ["Direction",title(mission.pathId)],["Evidence",chosen?.shown.length ? shownText(chosen.shown,6) : "No confirmed skill for it yet"],
         ["Available",mission.startFrom ?? "Flexible"],["Pay",mission.minMonthlyMad ? mission.minMonthlyMad+" MAD/month" : "Flexible"],
-        ["Education",degreeLabels[mission.qualification]],["Search", "Morocco and authorized 42 offers"],
+        ["Education",degreeLabels[mission.qualification]],["Enrolled",studyLabels[mission.enrollment ?? "unknown"]],["Search", "Morocco and authorized 42 offers"],
       ].map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-      <p>Only a clear degree mismatch rules a role out. I’ll keep uncertain cases separate for you to check.</p>
+      <p>Only a clear education mismatch rules a role out. I’ll keep uncertain cases separate for you to check.</p>
       <div className="controls"><button className="solid" disabled={busy} onClick={() => save("approve")}>{choice.approved ? "Confirm changes" : "Start my search"} <ArrowRight size={16}/></button>
         <button disabled={busy} onClick={() => save("preferences")}>Edit answers</button></div>
     </>}
