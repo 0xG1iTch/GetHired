@@ -89,14 +89,16 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
   const prompts = inline
     ? [context.visibleJobIds.length ? "Explain the first role" : "Help me get hired", "My applications", "What should I learn next?"]
     : context.selected?.kind === "job" ? ROLE_PROMPTS : STARTER_PROMPTS;
-  // The panel opens with the student's own next steps, read again when they come from another page.
+  // The panel opens with the student's own next steps, read again when they come from another page or track an offer.
   const [steps, setSteps] = useState<NextStep[] | null>(null);
   const empty = !messages.length && !inline;
   useEffect(() => {
     if (!empty) return;
-    const abort = new AbortController();
-    fetch("/api/next-steps", { signal: abort.signal }).then((r) => r.ok ? r.json() : { steps: [] }).then((d: { steps: NextStep[] }) => setSteps(d.steps), () => {});
-    return () => abort.abort();
+    let abort = new AbortController();
+    const read = () => { abort.abort(); abort = new AbortController();
+      fetch("/api/next-steps", { signal: abort.signal }).then((r) => r.ok ? r.json() : { steps: [] }).then((d: { steps: NextStep[] }) => setSteps(d.steps), () => {}); };
+    read(); window.addEventListener("career-change", read);
+    return () => { abort.abort(); window.removeEventListener("career-change", read); };
   }, [empty, label]);
   const followUps: [string, string][] = [
     ...(inline ? [["Find jobs for me","Find jobs based on my profile"], ["Next skill", "What should I learn next?"], ["Confirm a skill", "Review skills"]] as [string, string][] : [["What next?", "What should I do next?"]] as [string, string][]),

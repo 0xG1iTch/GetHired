@@ -122,6 +122,7 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
             </label>
             <label>Field
               <select name="field" required value={field} onChange={(e) => setField(e.target.value)} className={input}><option value="" disabled>Choose a field</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">We fill it in when you choose a role.</span>
             </label>
             <label>Job title on the offer<input id="title" name="title" required minLength={3} maxLength={140} value={title} onChange={(e) => setTitle(e.target.value)} className={`${input} scroll-mt-10`} /></label>
             <div><label>Company<input id="company" name="companyName" list="known-companies" required minLength={2} maxLength={100} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={`${input} scroll-mt-10`} /></label>
@@ -139,7 +140,7 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
 
           <Choices id="how" legend="How do people apply?">
             <Choice name="way" value="web" icon={Globe} title="On a web page" hint="LinkedIn, Indeed, a careers site…" checked={way === "web"} onChange={() => setWay("web")} />
-            <Choice name="way" value="email" icon={Mail} title="By email" hint="We help students write it" checked={way === "email"} onChange={() => setWay("email")} />
+            <Choice name="way" value="email" icon={Mail} title="By email" hint="To a recruitment address" checked={way === "email"} onChange={() => setWay("email")} />
           </Choices>
           <input type="hidden" name="applyUrl" value={applyUrl} />
           {way === "web" ? <label>Link to the offer<input type="url" required maxLength={500} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={input} />
@@ -166,7 +167,7 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
             </div></details>
 
           <div className="grid gap-3 border-t pt-5">
-            <h3 className="text-lg font-semibold">3. Who can see it?</h3>
+            <h3 className="text-lg font-semibold">3. Save it for yourself, or share it</h3>
             {twins.length > 0 && <div className="note" role="status"><p className="font-semibold">We may already have this offer</p>
               <ul className="mt-1">{twins.map((o) => <li key={o.id}><Link href={`/opportunities/${encodeURIComponent(o.id)}`} target="_blank" className="inline-flex min-h-11 items-center underline">{o.title}{o.city ? `, ${o.city}` : ""}</Link></li>)}</ul>
               <Choice type="checkbox" name="different" value="on" required title="Mine is a different offer" /></div>}

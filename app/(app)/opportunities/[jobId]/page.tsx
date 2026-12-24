@@ -119,7 +119,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
 
       {(gains.length > 0 || role) && <section className="rounded-lg border p-5" aria-labelledby="stronger">
         <h2 id="stronger" className="text-2xl font-semibold">{gains.length ? "What would raise your score here" : "What would make you stand out"}</h2>
-        {gains.length > 0 && career.plan[0] && <p className="mt-1 text-muted-foreground">For this offer only. Across all your offers, {skillLabel(career.plan[0].skill)} would help you most. <Link href="/roadmap#next" className={link}>See the plan</Link></p>}
+        {gains.length > 0 && career.plan[0] && <p className="mt-1 text-muted-foreground">For this offer only. For all your offers together, we suggest {skillLabel(career.plan[0].skill)} first. <Link href="/roadmap#next" className={link}>See the plan</Link></p>}
         {gains.length > 0 && <ol className="steps">{gains.slice(0, 3).map((step) => <li key={step.skill}><strong>{skillLabel(step.skill)}</strong><span>Your fit goes from {match.fit} to {step.fit}.</span></li>)}</ol>}
         {capped && <p className="mt-3">Skills alone can&apos;t raise this score above {match.experience!.limit}, because of the experience it asks for. Internships and jobs you add in <Link href="/settings/experiences" className={link}>My experiences</Link> count.</p>}
         {!gains.length && !capped && further.length > 0 && <p className="mt-3">{match.insufficientDetail ? "The listing names no skill" : "You show every skill the listing names"}. In this kind of role, {listed(further)} would also help you.</p>}

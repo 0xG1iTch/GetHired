@@ -9,6 +9,6 @@ export function SkillBoard({ role }: { role: RoleStanding }) {
   return <ul className="skill-board">
     {role.shown.map(({ skill, projects }) => <li key={skill} data-on=""><Check size={17} aria-hidden="true" /><div className="min-w-0"><strong>{skillLabel(skill)}</strong>
       <small>{projects.length ? `${projects.slice(0, 2).join(", ")}${projects.length > 2 ? ` and ${projects.length - 2} more` : ""}` : "Confirmed by you"}</small></div></li>)}
-    {missing.map((step) => <li key={step.skill}><Plus size={17} aria-hidden="true" /><div className="min-w-0"><strong>{skillLabel(step.skill)}</strong><small>Not shown yet, +{Math.max(1, rounded(step.score) - rounded(role.score))} points</small></div></li>)}
+    {missing.map((step) => <li key={step.skill}><Plus size={17} aria-hidden="true" /><div className="min-w-0"><strong>{skillLabel(step.skill)}</strong><small>Adds {Math.max(1, rounded(step.score) - rounded(role.score))} points</small></div></li>)}
   </ul>;
 }

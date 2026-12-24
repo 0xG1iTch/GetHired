@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Slug } from "./contracts";
+import { skillLabel } from "./skills";
 
 export const Goal = z.object({ skill: Slug.max(64), targetDay: z.iso.date().nullable() }).strict();
 export type Goal = z.infer<typeof Goal>;
@@ -15,7 +16,13 @@ export const CareerChange = z.discriminatedUnion("action", [
   z.object({ action: z.literal("forget"), jobId: z.uuid() }).strict(),
   z.object({ action: z.literal("acknowledge"), jobIds: z.array(z.uuid()).min(1).max(50) }).strict(),
 ]);
-/** Why a skill comes first, in the same words on every page and in the chat's next steps. */
-export type SkillReason = { jobIds: readonly string[]; why?: "goal" | "tracked" };
-export const whyNext = ({ jobIds, why }: SkillReason) => `${why === "goal" ? "You chose it as your priority" : why === "tracked" ? `An offer you track asks for it${jobIds.length > 1 ? `, and ${jobIds.length - 1} more ${jobIds.length === 2 ? "does" : "do"}` : ""}`
-  : jobIds.length === 1 ? "One of your live offers asks for it" : `${jobIds.length} of your live offers ask for it`}, and none of your projects shows it yet.`;
+/** Why a skill comes first, in the same words on every page and in the chat's next steps.
+ * `onPath`: the chosen path needs it, so it goes before a skill that more offers ask for. `before`: what came first until they tracked an offer. */
+export type SkillReason = { jobIds: readonly string[]; why?: "goal" | "tracked"; onPath?: boolean; before?: string };
+export const whyNext = ({ jobIds, why, onPath, before }: SkillReason) => {
+  const others = jobIds.length - 1;
+  if (why === "goal") return "You chose it as your priority, and none of your projects shows it yet.";
+  const asked = why === "tracked" ? others > 0 ? `An offer you track and ${others} more ask for it` : "An offer you track asks for it"
+    : others ? `${jobIds.length} of your live offers ask for it` : "One of your live offers asks for it";
+  return `${asked}${onPath ? ", and your path needs it" : ""}. ${before ? `Before you tracked that offer, ${skillLabel(before)} came first. ` : ""}None of your projects shows it yet.`;
+};

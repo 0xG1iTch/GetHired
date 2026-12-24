@@ -140,7 +140,7 @@ export function liveFirst(matches: Match[]): Match[] {
   return live.length ? live : matches;
 }
 
-export type NextSkill = { skill: string; jobIds: string[] };
+export type NextSkill = { skill: string; jobIds: string[]; onPath?: boolean };
 
 /**
  * The skills or tasks that would lift this student's five best openings most, each with the listings that ask for it.
@@ -167,7 +167,7 @@ export function nextSkills(matches: Match[], student: Student, limit = 3, market
     })
     .toSorted((a, b) => Number(own.has(b.skill)) - Number(own.has(a.skill)) || b.gain - a.gain || b.jobIds.length - a.jobIds.length || a.skill.localeCompare(b.skill))
     .slice(0, limit)
-    .map(({ skill, jobIds }) => ({ skill, jobIds }));
+    .map(({ skill, jobIds }) => ({ skill, jobIds, onPath: own.has(skill) }));
 }
 
 /** What each thing the listing names and the student doesn't show yet would do to this one score, best first. */

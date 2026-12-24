@@ -56,7 +56,7 @@ export default async function RoadmapPage() {
       applications: applications.length, sent: applications.filter((a) => a.stage !== "saved").length, worked: experiences.filter((e) => e.startedWork).length })} />
     <section id="next" aria-labelledby="next-title" className="mt-10 scroll-mt-5">
       <h2 id="next-title" className="text-2xl font-semibold">Learn what is missing</h2>
-      <p className="mt-1 text-muted-foreground">One skill at a time. What the offers you track ask for comes first, then what most offers ask for.</p>
+      <p className="mt-1 text-muted-foreground">One skill at a time. What the offers you track ask for comes first, and skills your path needs go before the others.</p>
       {goalMet && <p className="mt-2">Goal reached. You have confirmed evidence for {skillLabel(goal?.skill ?? "")}.</p>}
       {!plan.length && <Note title="No skill to suggest yet" href="/settings/projects" action="Check my skills">Confirm the skills your projects show, and we choose the most useful ones for you.</Note>}
       {plan.map((item, i) => <details key={item.skill} className="learn-card" open={i === 0}>

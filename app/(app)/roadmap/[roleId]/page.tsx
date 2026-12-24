@@ -76,7 +76,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="market">
         <h2 id="market" className="text-2xl font-semibold">What employers ask for now</h2>
-        {lately.length && asked.length ? <><p className="mt-2">Counted from {lately.length} real {lately.length === 1 ? "offer" : "offers"} for this role in the last weeks. It changes when the offers do.</p>
+        {lately.length && asked.length ? <><p className="mt-2">Counted from {lately.length} real {lately.length === 1 ? "offer" : "offers"} for this role in the last weeks, jobs and internships together. It changes when the offers do.</p>
           <AskBars asks={asked} of={lately.length} shown={new Set(showsOf(rows).keys())} />
           {surprise.length > 0 && <p className="mt-4">Offers also ask for {listed(surprise.map((a) => a.skill), 4)}, which our description of the role doesn&apos;t name.</p>}</>
           : <p className="mt-2">We have no real offer for this role right now, so the skills above come from our own description of it.</p>}
@@ -90,7 +90,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
         <ul className="role-list">{role.links.map((near) => <li key={near.id}><div className="min-w-0"><h3><Link href={`/roadmap/${near.id}`}>{near.title}</Link></h3><p>{linkText(near)}</p></div><RoleScore score={near.score} /></li>)}</ul>
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="offers">
-        <h2 id="offers" className="text-2xl font-semibold">Offers for this role</h2>
+        <h2 id="offers" className="text-2xl font-semibold">Open {choice.preferences.engagement}s for this role</h2>
         {!offers ? <p className="mt-3">We could not load the offers. <Link href="/opportunities" className={link}>Open Live offers</Link></p>
           : !offers.length ? <Note title={`No ${choice.preferences.engagement} for it right now`} href="/opportunities" action="See all live offers">We add an offer when the employer publishes one we can check. You can also add one you found.</Note>
           : <ul className="mt-3 grid gap-4">{offers.slice(0, 6).map((match) => <li key={match.job.id}><Link href={`/opportunities/${encodeURIComponent(match.job.id)}`} className={`text-lg ${link}`}>{match.job.title}</Link>

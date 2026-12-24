@@ -81,7 +81,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <p>They compare your skills with each listing, but you haven&apos;t chosen a career path yet. Choosing one ranks this list for the work you want. <Link href="/roadmap" className="text-primary underline">Choose a career path</Link></p>
     </section>}
     {confirmed && next.length>0 && !matches.some(provisional) && <section className="tip">
-      <h2>{skillLabel(next[0].skill)} would help you most</h2>
+      <h2>Learn {skillLabel(next[0].skill)} next</h2>
       <p>{whyNext(next[0])} <Link href="/roadmap#next" className="text-primary underline">See how to practise it</Link></p>
     </section>}
     <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id}>

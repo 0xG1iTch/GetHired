@@ -9,7 +9,7 @@ export function ProofList({ items }: { items: Proof[] }) {
   return <ul className="proof">{items.map(({ skill, projects }) => (
     <li key={skill}>
       {projects ? <Check size={18} aria-hidden="true" /> : <Circle size={18} aria-hidden="true" className="opacity-60" />}
-      <div className="min-w-0"><strong>{skillLabel(skill)}</strong> <span className="text-sm text-muted-foreground">{projects ? "You show it" : "Not shown yet"}</span>
+      <div className="min-w-0"><strong>{skillLabel(skill)}</strong> <span className="text-sm text-muted-foreground">{projects ? "You show it" : "You don't show it yet"}</span>
         {projects ? projects.length > 0 && <p className="text-sm text-muted-foreground">In {projects.slice(0, 3).join(", ")}{projects.length > 3 && ` and ${projects.length - 3} more`}</p>
           : <details className="text-sm"><summary className="w-fit cursor-pointer py-1 underline underline-offset-4">How to show it</summary>
               <p>{exercise(skill)}</p><p className="mt-1">Already used it? <Link href="/settings/projects" className="text-primary underline">Add it to your skills</Link>.</p></details>}
@@ -24,7 +24,7 @@ export function ProofSummary({ skills, tasks }: { skills: Proof[]; tasks: Proof[
   const shown = all.filter((p) => p.projects).map((p) => p.skill), missing = all.filter((p) => !p.projects).map((p) => p.skill);
   return <dl className="proof-summary">
     {shown.length > 0 && <div><dt>You show</dt><dd>{line(shown)}</dd></div>}
-    {missing.length > 0 && <div><dt>Not shown yet</dt><dd>{line(missing)}</dd></div>}
+    {missing.length > 0 && <div><dt>You don&apos;t show yet</dt><dd>{line(missing)}</dd></div>}
     {!all.length && <div><dt>Skills</dt><dd>The listing names none</dd></div>}
   </dl>;
 }
