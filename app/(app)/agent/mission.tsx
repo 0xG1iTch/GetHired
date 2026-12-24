@@ -7,7 +7,7 @@ import type { Evidence, Project } from "@/lib/contracts";
 import type { PathPreferences } from "@/services/preferences";
 import type { Mission } from "@/lib/mission";
 import { RoleMap } from "@/components/paths/role-map";
-import { RoleScore, shownText, stepText } from "@/components/paths/role-score";
+import { RoleScore, shownText } from "@/components/paths/role-score";
 import { CityPicker } from "@/components/profile/city-picker";
 import { ByHand, SkillCard } from "@/components/profile/skill-cards";
 import { placesText } from "@/lib/cities";
@@ -17,7 +17,7 @@ import type { ProjectCard } from "@/services/project-skills";
 import type { RoleStanding } from "@/services/roles";
 import { missionAction } from "./actions";
 
-const SHOWN = 6;
+const SHOWN = 3;
 export type GuideProps = { proposal?: Partial<Mission>; onClose?: () => void; choice: PathPreferences; rows: Evidence[]; projects: Project[]; cards: ProjectCard[]; standings: RoleStanding[] };
 
 /** The same cards as Projects & skills, so a skill is confirmed in one way only. */
@@ -59,31 +59,60 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
       }
     });
   }
-  const direction = (role: RoleStanding) => <button key={role.id} type="button" className="direction" aria-pressed={mission.pathId === role.id} onClick={() => set({...mission,pathId:role.id})}>
+  const alternatives = standings.filter(role => role.id !== mission.pathId);
+  function selectRole(pathId: string) {
+    set({...mission, pathId});
+    requestAnimationFrame(() => {
+      const selected = document.querySelector<HTMLButtonElement>("#mission-setup .direction[aria-pressed=true]");
+      selected?.focus({preventScroll:true});
+      selected?.scrollIntoView({block:"nearest"});
+    });
+  }
+  const quickStart = !choice.approved && !choice.draft && !proposal && !mission.startFrom && !mission.minMonthlyMad;
+  const pickDirection = () => {
+    // Evidence confirmed on this step can change the leader after the guide mounted.
+    if (!choice.pathId && !choice.draft) set({...mission, pathId:standings[0].id});
+    setStep("direction");
+  };
+  const direction = (role: RoleStanding) => <button key={role.id} type="button" className="direction" aria-pressed={mission.pathId === role.id} disabled={busy} onClick={() => selectRole(role.id)}>
     <span className="direction-mark">{mission.pathId === role.id && <Check size={15}/>}</span>
     <span className="direction-text"><strong>{role.title}</strong><span>{role.about}</span>
-      {mission.pathId === role.id && <small>{role.shown.length ? `You show ${shownText(role.shown,3)}.` : "Nothing confirmed for it yet."}{role.next[0] && ` Next, ${stepText(role.next[0])}.`}</small>}</span>
+      <small>{role.shown.length ? <>You show <b>{shownText(role.shown,2)}</b>.</> : "No confirmed evidence for this role yet."}</small>
+      {role.next[0] && <small>Next, show {skillLabel(role.next[0].skill)}{role.next[0].again ? " in a second project" : " in a project"}.</small>}
+      {mission.pathId === role.id && <small className="mt-1"><b>On the job</b> · {role.day}</small>}
+    </span>
     <RoleScore score={role.score}/>
   </button>;
   if (closed) return <Link className="solid" href="/agent">Return to briefing</Link>;
   const labels = { evidence:"What did you build?", direction:"Where should we focus?", preferences:"What should I look for?", review:"Does this sound right?" };
   return <section className="guide" id="mission-setup" tabIndex={-1}>
-    <div className="micro">Your mission / 0{Object.keys(labels).indexOf(step)+1} of 04</div>
+    <div className="micro">Your search / {{evidence:"Project evidence",direction:"Career direction",preferences:"Preferences",review:"Review"}[step]}</div>
     <h1>{labels[step]}</h1>
     {step === "evidence" && <>
       <p>Start with one project. I’ll use only the work you confirm to suggest a direction.</p>
       <Contributions {...{rows,cards}}/>
-      <div className="controls"><button className="solid" onClick={() => setStep("direction")}>Explore directions <ArrowRight size={16}/></button>
+      <div className="controls"><button className="solid" onClick={pickDirection}>Explore directions <ArrowRight size={16}/></button>
       <Link href="/settings/connections">Connect accounts</Link></div>
     </>}
     {step === "direction" && <>
-      <p>{standings[0].shown.length ? "Every role, closest to your confirmed work first. Choose the one you want me to prioritize. You can change it at any time." : "Every score starts at 0 until you confirm a skill. Choose any direction, you can change it at any time."}</p>
-      <details className="map-section direction-map"><summary>See how the roles connect on the map</summary>
-        <RoleMap key={mission.pathId} roles={standings} chosen={mission.pathId} choose={pathId => set({...mission,pathId})}/></details>
-      {standings.slice(0, SHOWN).map(direction)}
-      <details open={standings.findIndex(role => role.id === mission.pathId) >= SHOWN || undefined}><summary className="cursor-pointer py-4 underline">Show the other {standings.length - SHOWN} roles</summary>{standings.slice(SHOWN).map(direction)}</details>
-      <div className="controls"><button className="solid" disabled={busy} onClick={() => save("preferences")}>Set preferences <ArrowRight size={16}/></button>
-        <button onClick={() => setStep("evidence")}>Review contributions</button></div>
+      <p>{standings[0].shown.length
+        ? <>Your closest {standings[0].score === standings[1]?.score ? "matches include" : "match is"} <strong>{standings[0].title}</strong>. Compare alternatives below.</>
+        : "These are examples to explore. Confirm a skill for a personal recommendation."}</p>
+      {chosen && direction(chosen)}
+      {quickStart && <div className="direction-start">
+        <label>Find <select disabled={busy} value={mission.engagement} onChange={event => set({...mission, engagement:event.target.value as Mission["engagement"]})}>
+          <option value="internship">Internships</option><option value="job">Jobs</option></select></label>
+        <span>{chosen?.title} · {placesText(mission.cities)}{mission.remoteOk && " · Remote welcome"}</span>
+      </div>}
+      <div className="controls">
+        {quickStart && <button className="solid" disabled={busy} onClick={() => save("approve")}>Start my search <ArrowRight size={16}/></button>}
+        <button className={quickStart ? "" : "solid"} disabled={busy} onClick={() => save("preferences")}>{quickStart ? "Edit location, dates or pay" : "Set preferences"}</button>
+        <button disabled={busy} onClick={() => setStep("evidence")}>Review contributions</button></div>
+      <h2 className="mt-8 mb-3 text-lg">Other directions</h2>
+      {alternatives.slice(0, SHOWN - 1).map(direction)}
+      {alternatives.length >= SHOWN && <details><summary className="cursor-pointer py-3 underline">Show {alternatives.length - SHOWN + 1} more roles</summary>{alternatives.slice(SHOWN - 1).map(direction)}</details>}
+      <details className="map-section direction-map"><summary>Explore related roles on the map</summary>
+        <RoleMap key={mission.pathId} roles={standings} chosen={mission.pathId} choose={selectRole}/></details>
     </>}
     {step === "preferences" && <form onSubmit={e => {
       e.preventDefault();
@@ -110,7 +139,7 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
       <dl>{[
         ["Direction",title(mission.pathId)],["Evidence",chosen?.shown.length ? shownText(chosen.shown,6) : "No confirmed skill for it yet"],
         ["Available",mission.startFrom ?? "Flexible"],["Pay",mission.minMonthlyMad ? mission.minMonthlyMad+" MAD/month" : "Flexible"],
-        ["Search", "Morocco and authorized 42 offers"],
+        ["Search", "Morocco · browse 42 Intra separately"],
       ].map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
       <p>A degree in a listing never hides a role from you or lowers its score. The offer’s page quotes it, so you can ask the employer.</p>
       <div className="controls"><button className="solid" disabled={busy} onClick={() => save("approve")}>{choice.approved ? "Confirm changes" : "Start my search"} <ArrowRight size={16}/></button>

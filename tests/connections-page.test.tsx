@@ -17,14 +17,18 @@ vi.mock("@/services/identity", () => ({ identity: { listConnections: async () =>
 
 const page = async () => renderToStaticMarkup(await ConnectionsPage({ searchParams: Promise.resolve({}) }));
 
-test("Y2 the page loads, and Continue asks new students about their experience first", async () => {
+test("New students can go straight to career guidance without work history", async () => {
   vi.mocked(listMyExperiences).mockResolvedValueOnce([]);
   const html = await page();
-  expect(html).toMatch(/href="\/stories\/new\?next=profile"[^>]*>Continue</);
+  expect(html).toContain('href="/agent">Review my skills');
+  expect(html).toContain('href="/stories/new?next=profile"');
+  expect(html).toContain("Optional");
   expect(html).toContain('href="/settings/projects/import"');
   expect(html).toContain("<strong>1</strong> project in your profile"); // and nothing about 42, which isn't connected
   vi.mocked(listMyExperiences).mockResolvedValueOnce([{ id: "one" }] as never);
-  expect(await page()).toMatch(/href="\/settings\/projects"[^>]*>Continue to my profile</);
+  const returning = await page();
+  expect(returning).toContain('href="/agent"');
+  expect(returning).not.toContain("next=profile");
 });
 
 test("Settings keeps account controls separate from the onboarding step", async () => {

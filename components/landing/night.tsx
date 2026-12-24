@@ -8,9 +8,9 @@ import "./night.css";
 
 // UX-100. Scrolling lights the map. No number here: a visitor isn't signed in, and we don't invent counts.
 const beats=[
-  ["The problem","Every company hides its offers","on its own site.","Internships sit on dozens of careers pages, in French and in English. The good one closes before you hear about it."],
-  ["What we do","We read them for you,","four times a day.","GetHired reads employers' own job pages and puts every offer on one map of Morocco. When an offer names no city, it says so."],
-  ["What you see","And you see","where the market goes.","Skills, kinds of work and cities, counted from real offers by day, week and month. You choose what to learn from what employers ask today."],
+  ["The problem","You have the skills.","Do you qualify?","A role asks for a degree. Another asks for two years of experience. Where does your work at 1337 count?"],
+  ["Your evidence","Start with what","you built.","Compare the skills you used in a project with what employers across Morocco ask for. Keep the diploma question separate."],
+  ["Your next step","Choose where","to spend your time.","See which skills show up across openings. Check the conditions on a promising role or practise one skill that opens more options."],
 ] as const;
 const cities=["Casablanca","Rabat","Tanger","Fès","Marrakech","Agadir","Oujda"], left=new Set(["Casablanca","Rabat","Agadir","Marrakech","Oujda"]);
 const layers=net(cities.map((name)=>[...cityPoints[name],name==="Casablanca"?74:52] as const)), all=layers.join("");
@@ -50,7 +50,7 @@ export function Night(){
         <div className="night-beats">{beats.map(([label,title,accent,body],i)=><div key={label} className="night-beat" data-i={i}>
           <small className="micro">{label}</small><h2>{title}<br/><em>{accent}</em></h2><p>{body}</p>
           {i===2&&<><div className="night-sheet"><small className="micro">Job market, example</small>{example.map(([name,share])=><span key={name}>{name}<i style={{"--share":`${share}%`} as CSSProperties}/></span>)}</div>
-            <Link className="pill start" href="/sign-in">Open the map <ArrowUpRight/></Link></>}
+            <Link className="pill start" href="/sign-in">Check my options <ArrowUpRight/></Link></>}
         </div>)}</div>
       </div>
     </div>

@@ -189,3 +189,16 @@
 .agent-room details.career-list[open] summary { margin-bottom:15px }
 .brief-method summary { width:fit-content;cursor:pointer;font-size:13px }
 .agent-thread .brief-method p { font-size:14px;margin-block:10px }
+
+.direction-text{overflow-wrap:anywhere}
+.direction-start{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.direction-start select{margin-left:8px;padding:9px 10px;min-height:44px;background:var(--background);border:1px solid var(--input)}
+.direction-start span{color:var(--muted-foreground);font-size:14px}
+@media(max-width:520px){
+  .guide{margin:24px auto}
+  .guide .direction{padding:12px 8px;column-gap:8px;align-items:center}
+  .guide .direction-text{display:contents}
+  .guide .direction-text>strong{grid-column:2;grid-row:1;font-size:16px}
+  .guide .direction>.score-ring{grid-column:3;grid-row:1;--ring-size:46px}
+  .guide .direction-text>:is(span,small){grid-column:1/-1}
+}

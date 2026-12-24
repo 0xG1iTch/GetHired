@@ -79,12 +79,10 @@ export function Navigation({mobile,reviewer,waiting}:{mobile?:boolean;reviewer:b
     {item("/opportunities","Opportunities")}
     {item("/applications")}
     {item("/roadmap","Progress")}
-    <div className="micro">Explore</div>
-    {item("/market","Market")}
     {item("/stories","Community")}
-    <details open={["/companies","/events","/cv"].some(current) || undefined}>
+    <details open={["/companies","/events","/cv","/market"].some(current) || undefined}>
       <summary className="cursor-pointer px-3 py-3 text-sm">More tools</summary>
-      {item("/companies")}{item("/events")}{item("/cv")}
+      {item("/cv")}{item("/companies")}{item("/market","Market")}{item("/events")}
     </details>
     {reviewer && <><div className="micro">Reviewer</div>{item("/review")}</>}
     <div className="mt-auto pt-8">{item("/feedback")}{item("/settings")}</div>

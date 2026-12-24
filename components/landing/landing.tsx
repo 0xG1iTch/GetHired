@@ -15,7 +15,7 @@ import {Tour} from "./tour";
 import "./story.css";
 
 const questions=[
-  ["Who is GetHired for?","1337 students and alumni: a first internship, a first job, or a better one. The offers are in Morocco, or remote from Morocco."],
+  ["Who is GetHired for?","1337 students and alumni: a first internship, a first job, or a better one. Explore roles in Morocco and, with a linked 42 account, worldwide offers in a separate Intra view."],
   ["Do I need a 42 account?","No. You can start with GitHub alone. Linking 42 adds your validated cursus projects, and you can add personal projects by hand."],
   ["How do you calculate fit?","From your chosen path, the skills you confirmed, your projects and your preferences. It tells you how much of the offer you cover, not your chance of getting hired."],
   ["What happens to my CV?","Your browser reads the file, so we never receive the file itself. We save its text for you alone, and you can delete it."],
@@ -23,16 +23,15 @@ const questions=[
   ["Who can see my experience?","Only you, until you decide. You can be counted without your name, or share a story after a review. You can take back either choice."],
 ];
 const parts=[
-  ["Live offers and job market","Internships and jobs from employers' own sites, as a list or on a map, and the skills they ask for most."],
-  ["Career roadmap","What to learn next, with projects that show it and coding tests to practise."],
-  ["My CV","Checked section by section, then adapted to a role, an offer or a company."],
-  ["Companies and stories","Who hires, what they ask, and what 1337 people lived there."],
-  ["Events","Hackathons, contests and meetups that fit your path."],
-  ["Your applications","Every offer you follow, with the next thing to do."],
+  ["Where do I fit?","Compare career paths using the skills you confirmed. See what the work involves before choosing a direction."],
+  ["What can I show?","Turn your part of a project into an example you can explain in an interview."],
+  ["Is it worth applying?","Check degree requirements alongside what other 1337 students have shared. Ask the employer when the wording is unclear."],
+  ["What should I learn?","Pick a skill that comes up in roles you want. Practise it and come back with a project that shows it."],
 ];
 const promptsFor=(p:Person)=>[
   ["Why does this offer fit me?",`You can prove ${p.have.map(([skill])=>skill).join(", ")}. ${p.miss} is the one skill left to show.`],
   ["What do I learn first?",`${p.miss}. ${p.build}`],
+  ["What if they ask for a degree?","Check the exact wording. Ask whether your 1337 projects can count as equivalent training before investing time in the application."],
   ["Practise an interview",p.question],
 ];
 function Example({person}:{person:Person}){
@@ -71,7 +70,7 @@ export function Landing(){
         <div className="pitch">
           <div className="kicker micro"><BriefcaseBusiness size={16} color="var(--hot)"/> Internships and jobs for 1337</div>
           <h1>Stop<br/>applying<br/><span className="hero-word">blind.</span></h1>
-          <p>See what an offer really asks, what you already have, and how someone from 1337 got in. Then apply with proof.</p>
+          <p>Finishing 1337 with projects and no job title? See which roles fit your work, which degree requirements to check and what to learn next.</p>
           <div className="actions"><Link className="pill start" href="/sign-in">Check where I stand <ArrowUpRight/></Link>
           <button className="watch" aria-haspopup="dialog" onClick={()=>{setPreview(true);dialog.current?.showModal()}}><span><AppWindow size={15}/></span> See the real app</button></div>
         </div>
@@ -81,11 +80,11 @@ export function Landing(){
       <SearchStory who={person} choose={choose}/>
       <Night/>
       <section id="agent" className="block-section"><div className="wrap">
-        <div className="micro section-id">03 / Career agent</div><h2>Not sure?<br/>Ask it<span>.</span></h2>
-        <p className="demo-note">The agent knows the offer and the skills you confirmed. Try a question.</p><Example person={person}/>
+        <div className="micro section-id">03 / Career agent</div><h2>Know why<br/>you fit<span>.</span></h2>
+        <p className="demo-note">Your career agent connects each requirement to your work. Try a question about this example.</p><Example person={person}/>
       </div></section>
       <section id="inside" className="block-section"><div className="wrap">
-        <div className="micro section-id">04 / What&apos;s inside</div><h2>All in one place</h2>
+        <div className="micro section-id">04 / What&apos;s inside</div><h2>Four questions that matter</h2>
         <dl className="parts">{parts.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl>
         <p className="promise"><strong>Private until you say so.</strong> Your CV, goals and applications are yours. You can download or delete them at any time.</p>
       </div></section>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { StudyNote } from "@/components/opportunities/study-note";
 import { PlacementLine } from "@/components/opportunities/placement-line";
 import { CompanyLogo } from "@/components/companies/logo";
 import { logoOf } from "@/lib/logos";
@@ -20,7 +21,8 @@ export function Briefing({ offers, company, guide, moves, summaryStats, open, up
   const [action, ...others] = moves;
   const { reviewed, counts, demo, rejected, next, goalMet } = summaryStats;
   const remaining = others.filter(m => m.kind !== "investigate" && m.kind !== "practice");
-  const direction = guide.standings.find(item => item.shown.length);
+  const direction = guide.standings.find(item => item.id === guide.choice.pathId);
+  const alternative = guide.standings.find(item => item.id !== direction?.id && item.shown.length);
   const lead = action.kind === "investigate";
   const focus = action.kind === "evidence" || action.kind === "path" ? [] : offers.filter(o => o.advice.kind !== "skip").slice(0, lead ? 3 : 1);
   const total = counts.apply + counts.investigate + counts.prepare;
@@ -36,8 +38,14 @@ export function Briefing({ offers, company, guide, moves, summaryStats, open, up
     </> : <>
       <h1>{first.advice.kind === "apply" ? "Start with " : first.advice.kind === "prepare" ? "Build proof for " : "Check with "}
         <em>{company(first.match.job.companyId)}.</em></h1>
-      {direction && <p>Your work with <strong>{shownText(direction.shown, 3)}</strong> points to <Link className="underline" href={"/roadmap/" + direction.id}>{direction.title}</Link>.</p>}
     </>}
+    {direction && <details className="brief-method">
+      <summary>Why {direction.title}?</summary>
+      <p>{direction.day}</p>
+      <p>{direction.shown.length ? <>Your evidence includes <strong>{shownText(direction.shown, 3)}</strong>.</> : "You chose this path. Confirm relevant project skills to check the fit."}</p>
+      {direction.next[0] && <p>Next, show {skillLabel(direction.next[0].skill)} in {direction.next[0].again ? "another" : "a"} project.</p>}
+      {alternative && <p>Also worth exploring · <Link className="underline" href={"/roadmap/" + alternative.id}>{alternative.title}</Link> uses {shownText(alternative.shown, 2)}.</p>}
+    </details>}
     {!!reviewed && <div className="brief-tally" aria-label="Search summary">
       <span>{reviewed} {demo ? "demo" : "current"} {reviewed === 1 ? "role" : "roles"} checked</span>
       <span>{total} to consider</span>
@@ -62,10 +70,11 @@ export function Briefing({ offers, company, guide, moves, summaryStats, open, up
             <small>{job.isFictional && "Fictional · "}{company(job.companyId)}{job.city && " · " + job.city}</small></div>
         </div>
         <p>{evidence && <>You used <strong>{skillLabel(evidence.skill)}</strong> in {evidence.projects![0]}. </>}{advice.reason}</p>
+        <StudyNote compact text={job.educationText}/>
         {match.placement.visible && <PlacementLine match={match}/>}
         <div className="controls">
           <button className={index === 0 ? "solid" : ""} onClick={() => open("investigate",index)}>
-            {advice.kind === "investigate" ? "Review details" : advice.kind === "prepare" ? "Plan practice" : "See why"} ↗</button>
+            {advice.kind === "investigate" ? (job.educationText ? "Check requirements" : "Review details") : advice.kind === "prepare" ? "Plan practice" : "See why"} ↗</button>
           <button onClick={() => open("track", index)}>Track</button>
           <button onClick={() => open("skip", index)}>Skip</button>
         </div>

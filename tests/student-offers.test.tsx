@@ -67,14 +67,14 @@ test("the student reads the state of their offer, and a published one can't be d
   expect(show("published")).not.toContain("Delete");
 });
 
-test("the loading screen names its state, moves, and keeps living in colour alone for people who prefer less motion", () => {
+test("route loading shows a named status with a reduced motion alternative", () => {
   const html = renderToStaticMarkup(<Loading />), css = readFileSync("app/studio.css", "utf8");
-  expect(html).toMatch(/role="status"[^>]*>Opening the offers</);
-  expect(html).toContain("Tell me something else");
-  expect(html.match(/class="tile"/g)!.length).toBeGreaterThan(30);
-  expect(css).toContain("*,*::before,*::after{animation:none!important;transition:none!important}");
-  const glow = /@keyframes glow\{(.*?\})\}/.exec(css)![1];
-  expect(glow).not.toMatch(/rotate|scale|translate/); // colour only
+  expect(html).toContain('role="status"');
+  expect(html).toContain("Loading </span>Opportunities");
+  expect(html).toContain("GetHired");
+  expect(html).not.toMatch(/student form|class="tile"/);
+  expect(css).toContain("@keyframes route-sweep");
+  expect(css).toContain("prefers-reduced-motion:reduce){.route-loader-body,.route-loader-line::after{animation:none}");
 });
 
 test("without AI the draft still has the title, role, type, city and the exact study sentence", () => {
