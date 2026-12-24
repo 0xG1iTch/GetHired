@@ -254,7 +254,7 @@ html[data-theme=night]{--paper:#191a18;--rule:#565652;color-scheme:dark;--hot:#f
 .fit small{font-size:14px;display:block;letter-spacing:0;color:var(--muted-foreground)}
 @media(min-width:1150px){.toolbar{position:sticky;top:0;z-index:5;background:var(--background)}.work-area{scroll-margin-top:80px}.work-area [id]{scroll-margin-top:80px}#assistant{position:sticky;top:72px;height:calc(100dvh - 72px);flex-shrink:0;width:clamp(335px,26vw,450px)}}
 @media(max-width:900px){.drawer-button{display:block}.rail{display:none}.toolbar{padding-inline:20px}}
-@media(max-width:610px){.jump span,.jump kbd{display:none}#assistant{width:100%}.toolbar{height:60px}.sorting label,.record label{width:100%}.work-area{padding:20px}.work-area .grid.sm\:grid-cols-3{grid-template-columns:1fr}}
+@media(max-width:610px){.jump kbd{display:none}.jump span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#assistant{width:100%}.toolbar{height:60px}.sorting label{flex:1 1 40%}.record label{width:100%}.work-area{padding:20px}.page-heading{margin:4px 0 18px}.sorting{margin:16px 0 20px}.work-area .grid.sm\:grid-cols-3{grid-template-columns:1fr}}
 @container(max-width:620px){.work-area .grid.sm\:grid-cols-3{grid-template-columns:1fr}}
 
 .demo-note{max-width:55ch;margin:-14px 0 30px}
@@ -399,7 +399,7 @@ body:has(.tour[open]){overflow:hidden}
 .chat-steps a{font-weight:570;font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hot)}
 .chat-steps p{margin-top:4px;color:var(--muted-foreground)}
 .chat-prompt{text-align:left;font-size:14px;padding:11px 14px;border:1px solid var(--border);border-radius:4px;background:var(--background)}
-.chat-prompt:hover:enabled,.chat-chip:hover:enabled{border-color:var(--hot)}
+@media(hover:hover){.chat-prompt:hover:enabled,.chat-chip:hover:enabled{border-color:var(--hot)}}
 .chat-chip{font-size:13px;min-height:32px;padding:5px 12px;border:1px solid var(--border);border-radius:99px;background:var(--card)}
 .chat-user{align-self:flex-end;max-width:88%;background:var(--foreground);color:var(--background);border-radius:14px 14px 3px 14px;padding:10px 14px;font-size:14px;overflow-wrap:anywhere;margin-top:8px}
 .chat-answer{display:flex;flex-direction:column;gap:11px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
@@ -514,18 +514,22 @@ body:has(.tour[open]){overflow:hidden}
 .job-actions details[open]{flex-basis:100%;order:2;padding-bottom:14px}
 @container(max-width:520px){
   .tabs{gap:12px;font-size:14px}
-  .job-list>li>:first-child{grid-row:1/4}
   .offer-query{flex-basis:100%}
   .offer-search label:has(select){flex:1}
-  .job-list>li{grid-template-columns:auto minmax(0,1fr)}
-  .job-fit{grid-column:1/-1;grid-row:2;display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:14px;text-align:left;margin-top:8px}
-  .job-fit .fit{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+  /* The score sits under the logo, so a phone shows more offers at once. */
+  .job-list>li{grid-template:auto 1fr auto/56px minmax(0,1fr);gap:8px 14px}
+  .job-list>li>:first-child{justify-self:center}
+  .job-list .job-main{grid-area:1/2/3/3}
+  .job-list>li>.job-fit{grid-area:2/1}
+  .job-fit .score-ring{--ring-size:50px}
+  .job-fit .score-ring b{font-size:14px}
   .job-actions{grid-column:1/-1}
-  .job-list .job-main{display:contents}
-  .job-list .job-main>:is(h2,.job-meta){grid-column:2}
-  .job-list .job-main>:not(h2,.job-meta){grid-column:1/-1}
-  .job-list>li>.job-fit{grid-row:4}
+  .job-list .proof-summary dt{width:auto}
+  .job-list .proof-summary div{flex-wrap:wrap}
+  .company-head{gap:14px;padding:16px}
+  .company-head h1{font-size:clamp(22px,7.2cqw,34px);letter-spacing:-.04em}
 }
+@container(max-width:340px){.tabs{gap:8px;font-size:13px}.tabs small{display:none}}
 
 .findings{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));column-gap:34px}
 .findings li{grid-template-columns:4.9rem 1fr;border:0;border-bottom:1px solid var(--border);font-size:15px}
@@ -579,6 +583,7 @@ body:has(.tour[open]){overflow:hidden}
 .job-list>li.boxed{margin-bottom:12px;padding:18px 20px 8px;border:1px solid;border-radius:8px}
 .company-head{display:flex;align-items:center;gap:18px;padding:18px 20px;margin-bottom:18px;border:1px solid;border-radius:8px}
 .company-head .page-heading{margin:0;padding:0}
+.desk .chapter.boxed{padding:18px 20px;margin-bottom:12px;border:1px solid var(--border);border-radius:8px}
 .chat-steps a:has(>.shrink-0){display:flex;align-items:center;gap:9px}
 .chat-steps h4{margin:12px 0 7px;font-size:14px;font-weight:570}
 .chat-steps .chat-also{display:grid;gap:7px}
@@ -613,7 +618,26 @@ body:has(.tour[open]){overflow:hidden}
 .story-help b{font-weight:600;color:var(--foreground)}
 .story-help>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .story-help button{min-height:44px;padding:0 14px;border:1px solid var(--input);border-radius:99px;background:var(--background)}
-.story-help button:hover{border-color:var(--hot)}
+@media(hover:hover){.story-help button:hover{border-color:var(--hot)}}
 .story-help button[data-skip]{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:4px}
 .story-by b:not([data-told=me]){border-color:var(--miss);color:var(--miss)}
 .story-by a{color:var(--link);text-decoration:underline;text-underline-offset:3px}
+
+/* Touch screens (UX-80): 16px fields, because an iPhone zooms in on smaller ones, and room for a finger.
+   Padding with the opposite margin grows what a tap reaches without moving the page; links that wrap in a row get real height, so they never overlap. */
+@media(pointer:coarse){
+  :is(input:not([type=radio],[type=checkbox]),select,textarea){font-size:16px!important}
+  .work-area a:is(.inline-block,.underline,.text-primary):not([class*="h-11"],[class*="mt-"],.flex,.inline-flex,.solid,.bg-primary,[data-slot=button]),
+  :is(.have-next,.learn,.basics,.ways,.hiring,.offer-rows,.lead-offers,.names-open,.role-list h3,.idea-proof~p) a:not(.solid){padding-block:10px;margin-block:-10px}
+  .work-area a.inline-block[class*="mt-"]{padding-block:10px}
+  .work-area :is(.learn-links,.patterns) a{min-height:44px;padding-block:0;margin-block:0}
+  .work-area .patterns a{display:inline-flex;align-items:center}
+  .work-area summary.w-fit{padding-block:10px;margin-block:-10px}
+  .work-area a.inline-block{min-width:44px}
+  .work-area label:has(>input:is([type=checkbox],[type=radio])),.agent-room .controls button,.lead-offers button{min-height:44px}
+  .tabs :is(a,button){min-width:44px;justify-content:center}
+  .desk .micro{font-size:12px}
+  .drawer-button{padding:12px;margin:-12px 0 -12px -12px}
+  .jump{min-width:44px;min-height:44px;justify-content:center}
+  :is(#assistant header,.finder header,[data-slot=sheet-content]) button{display:grid;place-items:center;min-width:44px;min-height:44px}
+}

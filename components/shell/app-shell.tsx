@@ -50,7 +50,7 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
             <div className="overflow-y-auto px-4"><Navigation reviewer={reviewer} waiting={waiting} mobile/></div>
           </SheetContent>
         </Sheet>
-        <button className="jump" onClick={()=>search.current?.showModal()} aria-label="Search pages"><Search size={16}/><span>Find a page</span><kbd>⌘ K</kbd></button>
+        <button className="jump" onClick={()=>search.current?.showModal()}><Search size={16}/><span>Find a page</span><kbd>⌘ K</kbd></button>
         <ThemeToggle/>
         {workspace ? <a className="open-agent" href="#content" onClick={e => {
           const target=document.getElementById("assistant-input") ?? document.getElementById("mission-setup");

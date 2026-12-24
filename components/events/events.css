@@ -18,4 +18,4 @@
 @container(max-width:520px){.event{grid-template-columns:62px minmax(0,1fr);gap:14px;padding:14px}.event-head>span:last-child{display:none}}
 .personalise{margin-top:14px}
 .personalise summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-@container(max-width:520px){.filters{flex-wrap:nowrap;overflow-x:auto;margin-inline:-20px;padding-inline:20px;scrollbar-width:none}.filters a{flex:none}}
+@container(max-width:520px){.filters{flex-wrap:nowrap;overflow-x:auto;margin-inline:-20px;padding-inline:20px;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}.filters a{flex:none}}

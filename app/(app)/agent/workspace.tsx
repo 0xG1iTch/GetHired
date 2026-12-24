@@ -51,6 +51,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
   const asked = (current?.match.job.requiredSkills ?? []).map(name => ({ skill: name, projects: current!.shown.find(s => s.skill === name)?.projects ?? null })).sort((a, b) => Number(!a.projects) - Number(!b.projects));
   const ids = offers.map(o => o.match.job.id);
   const editing = mode === "edit" || !choice.approved;
+  const reveal = (id = "decision") => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({block:"nearest"}));
   function open(next:Mode, index = 0, focus?:string) {
     const [direction] = rolesNamed(focus ?? "");
     propose(focus ? direction ? { pathId:direction.id } : { cities:[focus] } : undefined);
@@ -58,7 +59,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
     setPanel(false);
     setMode(next);
     tell("");
-    requestAnimationFrame(() => document.getElementById(next === "edit" ? "mission-setup" : "decision")?.scrollIntoView({block:"nearest"}));
+    reveal(next === "edit" ? "mission-setup" : "decision");
   }
   function decide(id:string, reason:string) {
     start(async () => {
@@ -116,7 +117,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
               {repeated && mode === "brief" && <p className="proposal">You’ve skipped multiple roles for “{repeated[1]}”. <button className="underline" onClick={() => open("edit")}>Review your mission</button></p>}
               {mode !== "brief" && <div className="decision">
                 <button className="float-right underline" onClick={() => open("brief")}>Close</button>
-                {selected && !current && ["track","skip","investigate"].includes(mode) && <p role="status">This role has left your shortlist. <Link href="/applications">Check applications ↗</Link></p>}
+                {selected && !current && ["track","skip","investigate"].includes(mode) && <p role="status">{active.some(a => a.jobId === selected) ? <><b>Saved.</b> This offer is now in <Link href="/applications">your applications</Link>.</> : <>This offer is no longer in your list. <Link href="/opportunities">See all offers</Link></>}</p>}
                 {mode === "skills" && <Contributions {...guide}/>}
                 {mode === "restore" && <><h2>Skipped roles</h2>{feedback.map((f,i) => <p className="my-3" key={f.id}>
                   {i+1}. {f.title ?? "Listing unavailable"} · {reasons[f.reason as keyof typeof reasons] ?? "Skipped"} · <button disabled={busy} className="underline" onClick={() => decide(f.id,"restore")}>Restore</button></p>)}</>}
@@ -135,11 +136,12 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
                   {mode === "investigate" && <>
                     <FitNumber match={current.match}/>
                     {asked.length > 0 ? <><h3 className="mt-5 font-semibold">Employer asks for {asked.length} {asked.length === 1 ? "skill" : "skills"}, you show {asked.filter(a => a.projects).length}</h3>
+                      <p className="text-sm text-muted-foreground">The score also counts your path, your projects and your preferences.</p>
                       <ProofList items={asked}/></> : <p>The listing names no required skill. Read the original offer.</p>}
                     <PlacementLine match={current.match}/>
                     <small>{sources[current.match.job.sourceId]} · Checked {day(current.match.job.lastCheckedAt)}</small>
                     <div className="controls"><Link className="solid" href={`/opportunities/${encodeURIComponent(current.match.job.id)}?back=/agent#practice`}>Prepare ↗</Link>
-                      <button onClick={() => setMode("track")}>Track this offer</button><button onClick={() => setMode("skip")}>Skip</button></div>
+                      <button onClick={() => { setMode("track"); reveal(); }}>Track this offer</button><button onClick={() => { setMode("skip"); reveal(); }}>Skip</button></div>
                   </>}
                   {mode === "track" && <Tracker key={current.match.job.id} jobId={current.match.job.id}/>}
                   {mode === "skip" && <><p>Why skip this role? This only changes your shortlist.</p>
