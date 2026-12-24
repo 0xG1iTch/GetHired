@@ -50,6 +50,8 @@
 .guide dl>div{display:grid;grid-template-columns:32% 1fr;border-top:1px solid var(--border);padding:13px 0}
 .guide dt, .career-home small{color:var(--muted-foreground)}
 .decision,.proposal{padding:18px;margin-bottom:18px}
+.decision .proof{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));margin-bottom:16px}
+.decision .proof p{margin:2px 0}
 .decision h2,.proposal h3,.comparison h3{font-size:21px;letter-spacing:-.04em;font-weight:550}
 .decision p,.contributions p,.contributions details{margin:10px 0}
 .contributions a,.decision a:not(.solid),.career-home summary{color:var(--primary);text-decoration:underline}

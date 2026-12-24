@@ -12,6 +12,7 @@ import { Prose } from "./prose";
 import { openingIds, ToolResult } from "./results";
 import { useConversation } from "./conversation";
 import { usePageContext } from "./page-context";
+import { AnswerMode } from "./guided-steps";
 import { Button } from "@/components/ui/button";
 
 const STARTER_PROMPTS = [
@@ -124,7 +125,9 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
     const scroller = log.current?.closest("[data-chat-scroll]");
     if (!scroller || !messages.length || !follow.current) return;
     // Keep the top match visible as the assistant finishes streaming below the cards.
-    const cards = log.current?.querySelector("[data-latest-turn] [data-job-cards]");
+    // An open offer sits below the messages, so the bottom of the page would hide the answer.
+    const cards = log.current?.querySelector("[data-latest-turn] [data-job-cards]")
+      ?? (scroller.querySelector(".decision") && log.current?.querySelector("[data-latest-turn]"));
     scroller.scrollTop = cards
       ? scroller.scrollTop + cards.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 44
       : scroller.scrollHeight;
@@ -288,7 +291,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
         {children}
       </div>
 
-      {(inline || messages.length > 0) && <div className="chat-prompts flex flex-wrap gap-2">
+      {!guided && (inline || messages.length > 0) && <div className="chat-prompts flex flex-wrap gap-2">
         {followUps.map(([name, prompt]) => <button key={name} type="button" disabled={isBusy} className="chat-chip" onClick={() => submit(prompt)}>{name}</button>)}
       </div>}
       <form
@@ -310,7 +313,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(input); }
           }}
-          placeholder={inline ? "Ask about your next step…" : context.selected?.kind === "job" ? "Ask about this role…" : "Ask about roles, companies or skills…"}
+          placeholder={guided ? "Pick a step below, or type one…" : inline ? "Ask about your next step…" : context.selected?.kind === "job" ? "Ask about this role…" : "Ask about roles, companies or skills…"}
         />
         {isBusy ? (
           <Button type="button" variant="outline" size="icon" aria-label="Stop" onClick={() => void stop()} className="size-10 shrink-0">
@@ -321,7 +324,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
             <SendIcon aria-hidden="true" className="size-4" />
           </Button>
         )}
-        <label className="chat-guided"><input type="checkbox" checked={guided} onChange={e => setGuided(e.target.checked)} /> Use guided steps without AI</label>
+        <AnswerMode guided={guided} setGuided={setGuided} context={context} focusedId={focusedId} busy={isBusy} run={submit} />
       </form>
     </div>
   );

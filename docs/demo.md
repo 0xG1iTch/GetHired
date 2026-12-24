@@ -56,7 +56,7 @@ Then run `scripts/demo-reset.sql` in the Supabase SQL editor. It should answer `
 
 | Problem | Do |
 |---|---|
-| The AI is slow or down | The standard exercise is already on the page. Tick "Use guided steps without AI" in the career agent |
+| The AI is slow or down | The standard exercise is already on the page. Choose **Guided steps** under the question box in the career agent, then click a step |
 | The site or wifi is down | Play the backup video |
 | The order is wrong | Skip the numbers and show the count line on both companies |
 
