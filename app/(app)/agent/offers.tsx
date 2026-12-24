@@ -1,3 +1,4 @@
+import { labels, type Advice } from "@/lib/opportunity-advice";
 import Link from "next/link";
 import { FitNumber } from "@/components/opportunities/fit";
 import { listed, shownText } from "@/components/paths/role-score";
@@ -7,19 +8,20 @@ import { logoOf } from "@/lib/logos";
 import type { Match } from "@/lib/contracts";
 import { skillLabel } from "@/lib/skills";
 
-export type Offer = { match: Match; shown: { skill: string; projects: string[] | null }[]; gain: { skill: string; fit: number } | null };
+export type Offer = { advice: Advice; match: Match; shown: { skill: string; projects: string[] | null }[]; gain: { skill: string; fit: number } | null };
 type Props = { offers: Offer[]; company: (id: string) => string; sources: Record<string, string>; open: (mode: "investigate" | "track" | "skip", index: number) => void };
 const SHOWN = 5;
 
 /** Every offer with its score, what proves it and what is missing, so the order explains itself (ARCH-42). */
 export function Offers({ offers, company, sources, open }: Props) {
   const same = new Set(offers.map(({ match }) => match.job.sourceId)).size === 1; // one source is named once, under the list
-  const row = ({ match, shown, gain }: Offer, i: number) => {
+  const row = ({ match, shown, gain, advice }: Offer, i: number) => {
     const { job } = match;
     return <li key={job.id} className="boxed">
       <span className="micro">{String(i + 1).padStart(2, "0")}</span>
       <div className="min-w-0">
         <span className="micro offer-of"><CompanyLogo name={company(job.companyId)} logo={logoOf(job.companyId)} size="sm" />{job.isFictional && <DemoMark />}{company(job.companyId)}{job.city && ` · ${job.city}`}</span>
+        <strong>{labels[advice.kind]}</strong><p>{advice.reason}</p>
         <h3><Link href={`/opportunities/${encodeURIComponent(job.id)}?back=/agent`}>{job.title}</Link></h3>
         <div className="py-1"><FitNumber match={match} size="sm" /></div>
         <p>{shown.length ? <>You show {shownText(shown.map(s => ({ skill: s.skill, projects: s.projects ?? [] })), 3)}.</> : "None of the skills it names is confirmed in your profile."}</p>

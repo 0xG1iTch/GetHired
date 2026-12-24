@@ -162,19 +162,30 @@
 .agent-room .career-list .role-list h3{font-size:16px}
 .agent-room .career-list .role-list li{flex-wrap:wrap}
 
-/* Several offers to apply to, each in its own card. */
-.lead-offers{display:grid;gap:9px;margin-bottom:20px}
-.lead-offers li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 14px;align-items:center;padding:12px 15px;border:1px solid;border-radius:8px}
-.lead-offers a{display:inline-block;min-height:24px;font-weight:570;text-decoration:underline;text-underline-offset:4px}
-.lead-offers small{display:block;font-size:14px;color:var(--muted-foreground)}
-.lead-offers .score-ring small{display:none}
-.lead-offers .controls{display:grid;justify-items:start;gap:2px}
 .career-list .micro.offer-of{display:flex;align-items:center;gap:9px;margin-bottom:7px}
 .desk .career-list li.boxed{padding:14px;margin-bottom:10px;border-width:1px;border-style:solid;border-radius:8px}
-@media(max-width:610px){.lead-offers li{grid-template-columns:auto minmax(0,1fr) auto}.lead-offers .controls{grid-column:2/-1;display:flex;gap:18px}}
 /* On a phone the offers come first: the way to answer and its warning share one line, and the tools above take less room. */
 @media(max-width:610px){
  .agent-room .career-index{padding-block:2px}
- .lead-offers li{row-gap:0}
- .lead-offers .controls button{padding-inline:14px;border:1px solid var(--input);border-radius:4px}
 }
+
+/* Keep the brief in reading order on narrow screens. */
+.agent-thread .career-lead { overflow-wrap:anywhere }
+.brief-tally { display:flex;flex-wrap:wrap;gap:6px 20px;margin:20px 0 8px;padding:12px 0;border-block:1px solid var(--border);font:12px/1.55 monospace;color:var(--muted-foreground) }
+.brief-tally span:nth-child(2) { color:var(--foreground);font-weight:700 }
+.brief-options li { padding:20px 0;border-bottom:1px solid var(--border) }
+.brief-options { margin-bottom:14px }
+.brief-label { color:var(--primary);margin-bottom:10px }
+.brief-position { display:flex;align-items:center;gap:12px }
+.brief-position h2 { font-size:clamp(18px,2cqw,24px);font-weight:580;letter-spacing:-.035em;line-height:1.2 }
+.brief-position button { text-align:left;overflow-wrap:anywhere }
+.brief-position button:hover { text-decoration:underline }
+.agent-thread .brief-options li p { font-size:15px;margin:9px 0;line-height:1.5 }
+.brief-options .controls { margin-top:12px }
+.brief-tools { display:grid;gap:14px;margin-block:16px }
+.brief-tools blockquote { border-left:2px solid var(--hot);padding-left:14px;overflow-wrap:anywhere }
+.brief-tools textarea { display:block;padding:12px;width:100%;margin:10px 0;border:1px solid var(--border);background:var(--background);color:inherit }
+.agent-room details.career-list summary { cursor:pointer;color:inherit;font-weight:550;text-decoration:none;padding:6px 0 }
+.agent-room details.career-list[open] summary { margin-bottom:15px }
+.brief-method summary { width:fit-content;cursor:pointer;font-size:13px }
+.agent-thread .brief-method p { font-size:14px;margin-block:10px }

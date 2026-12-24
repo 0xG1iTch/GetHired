@@ -4,7 +4,10 @@ description: How to build GetHired during the hackathon (stack, order, lanes, cu
 ---
 # Building GetHired
 
-Owners, tasks, checkpoints and cut list: `TASKS.md`. Design: `docs/system-design.md`. Read only your lane and the current checkpoint.
+Trace each feature from confirmed work to a decision, then show how the student can correct it.
+
+
+Owners, outcomes and release order: `TASKS.md`. Design: `docs/system-design.md`. Read only your lane and the current checkpoint.
 
 ## Stack
 Next.js App Router + TypeScript, Tailwind + shadcn/ui, Supabase (Auth, Postgres, RLS), Vercel AI SDK + Zod, Vercel.
@@ -14,12 +17,12 @@ Layout: `docs/architecture.md` "Suggested layout". Pin versions at setup; check 
 ## Order of work
 1. Build against `lib/contracts.ts`. Changing it needs the other owner's approval. Stub your functions with fixtures before making them real.
 2. Deployed shell with fixtures, then replace fixtures one integration at a time.
-3. One thin path end to end (profile -> shortlist -> role -> company story -> practice tip) before any breadth.
+3. Verify the path from project to advice, qualification check and practice before adding breadth.
 4. Integrate at each checkpoint; `main` always deploys.
 
 ## Rules
 - Judged on the idea and a system that would work for real ("What we are judged on" in `TASKS.md`). Go fast on screens; be careful with access rules, counting, ranking and AI checks.
-- A feature outside "Must have" waits until every Must have works.
+- Prioritize open validation tasks before adding another surface.
 - Fictional records stay in `fixtures/`, labelled as fictional in the UI.
 - Agent: 8-step limit, timeout; browsing, ranking and withdrawal work with the model down.
 - An integration blocked for over an hour becomes a labelled fixture; note it for the demo.

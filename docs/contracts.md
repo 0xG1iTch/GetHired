@@ -1,14 +1,22 @@
-# GetHired contracts and shared schemas (normative)
+# Contracts behind a student's next action
 
-> **Hackathon scope:** what we build by 24 Dec, who builds it and what waits is in [TASKS.md](../TASKS.md). Where this document asks for more, or differs, TASKS.md wins until the submission.
+## Runtime boundaries
 
-[Product overview](../README.md) · [Architecture](architecture.md) · [UI and UX](ui-ux.md) · [Job sourcing](job-sourcing.md) · [Build plan](implementation-plan.md)
+Use [shared types](../lib/contracts.ts), [career inputs](../lib/career.ts), [advice](../lib/opportunity-advice.ts) and [delivery inputs](../lib/delivery.ts) for the implemented interfaces. Keep derived advice separate from source facts.
 
-**Purpose** — this document freezes the shapes and interfaces between owners, services, agent tools and UI components. Teams build in parallel against these contracts and fixtures, not against unfinished code.
-**Status** — the hackathon shapes are code in [`lib/contracts.ts`](../lib/contracts.ts); build against that file. After the hackathon, the Zod schemas in `lib/contracts/` become the machine-readable source of truth and MUST match this document.
-**Conventions** — [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) keywords apply. Requirement IDs use the prefix `CON`. Requirements in other documents are referenced by ID (`ARCH-nn`, `SRC-nn`, `UX-nn`, `PLAN-nn`).
+| Boundary | Required distinction | Failure example |
+|---|---|---|
+| Project → evidence | Suggested vs confirmed, author vs collaborator | A teammate's code becomes proof for the whole team |
+| Match → advice | Technical overlap vs employer eligibility | A high score hides an explicit degree clause |
+| Experience → context | Consented aggregate vs personal report | One placement identifies a student |
+| 42 → browser | Entitled private result vs shared catalogue | Private offers enter a model request |
+| Action → receipt | User intent vs transport attempt | A retry overwrites a newer goal |
 
----
+A queued change has an operation UUID, owner UUID, creation time and a validated tracker or goal change. The server derives identity independently. The receipt stores the operation key and time only. See [delivery semantics](connectivity.md).
+
+## Design reference
+
+The numbered CON requirements retain the detailed schema proposals, privacy rules and fixture cases behind these boundaries. Historical owner letters refer to design areas. Use [current ownership](../TASKS.md) for assignments. Check runtime types before implementing any proposed interface.
 
 ## 1. Contract rules (normative)
 

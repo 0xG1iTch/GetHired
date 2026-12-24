@@ -21,7 +21,16 @@ export async function proxy(request: NextRequest) {
       response.headers.set("Cache-Control", "private, no-store");
     },
   });
-  await client.auth.getClaims();
+  const claims = await client.auth.getClaims();
+  const operation = request.headers.get("x-gethired-operation");
+  if (operation && request.method === "POST" && (request.headers.has("next-action") || request.nextUrl.pathname === "/api/chat")) {
+    const subject = claims.data?.claims.sub;
+    if (!subject || subject !== request.headers.get("x-gethired-owner")) return new NextResponse(null,{status:401});
+    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(operation)) return new NextResponse(null,{status:400});
+    const claim = await client.rpc("claim_delivery", { channel_name:"request", operation_id:operation });
+    if (claim.error) return new NextResponse(null,{status:503,headers:{"x-delivery":"not-started"}});
+    if (!claim.data) return new NextResponse(null,{status:409,headers:{"x-delivery":"already-started"}});
+  }
   return response;
 }
 

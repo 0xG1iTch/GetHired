@@ -1,4 +1,5 @@
 // ARCH-25, UX-35. Explicit service workflows also work without an inference provider.
+import { labels } from "@/lib/opportunity-advice";
 import { startingRole } from "@/services/agent-reads";
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import type { ChatContext, Viewer } from "@/lib/contracts";
@@ -109,7 +110,7 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
             const ref = { jobId: top.jobId };
             const match = await step("explainMatch", ref, () => tools.explainMatch.execute!(ref, options));
             if ("title" in match && match.title) {
-              say(`Start with ${match.title} at ${match.companyName}. Confirmed matches: ${named(match.metSkills, "none yet")}. Still missing: ${named(match.missingSkills, "nothing it lists")}.`);
+              say(`${labels[match.advice.kind]} · ${match.title} at ${match.companyName}. ${match.advice.reason} Confirmed matches: ${named(match.metSkills, "none yet")}. Still missing: ${named(match.missingSkills, "nothing it lists")}.`);
               const next = await step("suggestPractice", ref, () => tools.suggestPractice.execute!(ref, options));
               if ("action" in next) say(next.action + " " + next.why);
             }
@@ -142,7 +143,7 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
               say("Open the role for the full listing.");
               continue;
             }
-            say(`${match.isFictional ? "Fictional · " : ""}${match.title} · ${match.companyName} · ${match.fit === null ? "Not scored, the listing names no required skills" : `Fit ${Math.round(match.fit)}%`}\nEmployer asks: ${named(match.requiredSkills, "the listing names no skills")}\nYou can show: ${named(match.metSkills, "none of them is confirmed yet")}\nStill missing: ${named(match.missingSkills, "nothing it lists")}`);
+            say(`${labels[match.advice.kind]} · ${match.advice.reason}\n${match.isFictional ? "Fictional · " : ""}${match.title} · ${match.companyName} · ${match.fit === null ? "Not scored, the listing names no required skills" : `Fit ${Math.round(match.fit)}%`}\nEmployer asks: ${named(match.requiredSkills, "the listing names no skills")}\nYou can show: ${named(match.metSkills, "none of them is confirmed yet")}\nStill missing: ${named(match.missingSkills, "nothing it lists")}`);
             if (plan.action === "prepare") {
               const practice = await step("suggestPractice", ref, () => tools.suggestPractice.execute!(ref, options));
               if ("action" in practice) say(`${practice.action}\n${practice.why}` + (practice.communityTip ? `\nOthers encountered: ${practice.communityTip.theme} (${practice.communityTip.year}).` : "\nLimited shared history"));

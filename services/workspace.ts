@@ -1,11 +1,13 @@
 // Mohamed · PROD-13/14. Derive a briefing from the same authorized snapshot as the tracker.
+import { opportunityAdvice, labels, priority } from "@/lib/opportunity-advice";
+import { liveFirst } from "./ranking";
 import type { loadCareer } from "./career";
 import { skillLabel } from "@/lib/skills";
 
 type Snapshot = Pick<Awaited<ReturnType<typeof loadCareer>>, "summary" | "matches" | "decisions" | "hasEvidence">;
 type Role = Snapshot["summary"]["recommendations"][number];
 
-type Move = { kind: string; title: string; detail: string; href: string; label: string };
+type Move = { jobId?:string; kind: string; title: string; detail: string; href: string; label: string };
 
 /** `names`: company names on screen, by id. */
 export function workspace({ summary, matches, hasEvidence }: Snapshot, names: Record<string, string> = {}) {
@@ -15,8 +17,22 @@ export function workspace({ summary, matches, hasEvidence }: Snapshot, names: Re
   const byId = new Map(matches.map(m => [m.job.id, m]));
   const shortlist = recommendations.flatMap(role => {
     const match = byId.get(role.jobId);
-    return match ? [{ role, match }] : [];
+    return match ? [{ role, match, advice: opportunityAdvice(match) }] : [];
   });
+  // Preserve the ranked order within each action, including same-field 1337 tie breaks.
+  shortlist.sort((a,b) => priority[a.advice.kind] - priority[b.advice.kind]);
+  const pool = liveFirst(matches);
+  const reviewed = pool.length;
+  const counts = {apply:0, investigate:0, prepare:0, skip:0};
+  for (const item of shortlist) counts[item.advice.kind]++;
+  const tracked = new Map(applications.flatMap(a => a.next && a.role ? [[a.role.companyId, a.role] as const] : []));
+  const alternatives = new Set(shortlist.filter(item => item.advice.kind !== "skip").map(item => item.role.companyId));
+  const monitoring = [...tracked].filter(([id]) => !alternatives.has(id)).map(([id, role]) => ({
+    id, name:company(id), demo:role.isFictional,
+  }));
+  const summaryStats = { reviewed, counts, demo: !!pool[0]?.job.isFictional, monitoring,
+    rejected: applications.some(a => a.stage === "rejected" && a.role && a.role.isFictional === pool[0]?.job.isFictional),
+    goalMet: summary.goalMet, next: plan[0] ?? null };
   const active = applications.filter(a => a.next).sort((a, b) =>
     (a.followUp ?? "9999").localeCompare(b.followUp ?? "9999") || a.jobId.localeCompare(b.jobId));
   const due = active.filter(a => a.due);
@@ -25,12 +41,12 @@ export function workspace({ summary, matches, hasEvidence }: Snapshot, names: Re
   const moves: Move[] = [];
   const interview = active.find(a => a.stage === "interview" && a.role)?.role;
   if (interview) moves.push({
-    kind: "interview", title: "Rehearse your interview.", detail: roleName(interview) + ". Practise one project decision and the trade-off you made.",
+    kind: "interview", jobId:interview.jobId, title: "Rehearse your interview.", detail: roleName(interview) + ". Practise one project decision and the trade-off you made.",
     href: interview.href + "?back=/agent#practice", label: "Start practice",
   });
   const reminder = due[0];
   if (reminder) moves.push({
-    kind: "follow-up", title: "Check for a reply.",
+    kind: "follow-up", jobId:reminder.jobId, title: "Check for a reply.",
     detail: (reminder.role ? roleName(reminder.role) : "Listing unavailable") + " · Follow-up due " + reminder.followUp + ". Update the stage or pick another date.",
     href: "/applications#entry-" + reminder.jobId, label: "Review follow-up",
   });
@@ -43,9 +59,9 @@ export function workspace({ summary, matches, hasEvidence }: Snapshot, names: Re
     kind: "path", title: "Choose a direction.", detail: "See how close you are to every role, then choose where to focus your search.",
     href: "/roadmap", label: "Compare roles",
   });
-  const first = shortlist[0]?.role;
+  const first = shortlist.find(item => item.advice.kind !== "skip")?.role;
   if (first) moves.push({
-    kind: "investigate", title: "Start with " + first.title + ".",
+    kind: "investigate", title: labels[shortlist[0].advice.kind] + " · " + first.title,
     detail: (first.isFictional ? "Fictional listing · " : "") + company(first.companyId) + ", a " + Math.round(first.fit) + "% fit. " + first.reason + "." +
       (first.missing.length ? " It also asks for " + skillLabel(first.missing[0]) + "." : ""),
     href: first.href + "?back=/agent", label: "Investigate role",
@@ -60,5 +76,5 @@ export function workspace({ summary, matches, hasEvidence }: Snapshot, names: Re
     detail: moves.length ? "Change your role, your cities or the type of work you want." : "No unseen matches to recommend right now. Review your preferences or browse all available roles.",
     href: "/settings/career", label: "Review preferences",
   });
-  return { action: moves[0], moves, shortlist, active, due };
+  return { action: moves[0], moves, shortlist, active, due, summaryStats };
 }

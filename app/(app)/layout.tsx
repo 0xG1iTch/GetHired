@@ -1,3 +1,4 @@
+import { Connection } from "@/components/network/connection";
 import { ConversationProvider } from "@/components/chat/conversation";
 import { ChatContextProvider } from "@/components/chat/page-context";
 import { ChatPanel } from "@/components/chat/chat-panel";
@@ -18,5 +19,5 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // The count is a hint in the menu: if it can't load, the app still opens.
   const waiting = viewer.isReviewer ? (await Promise.all([listStoriesToReview(viewer), listCompaniesToReview(viewer), listOffersToReview(viewer), listEventsToReview(viewer)]).catch(() => [])).flat().length : 0;
   const { notice } = await readSettings(viewer);
-  return <ConversationProvider key={viewer.userId}><ChatContextProvider><AppShell reviewer={viewer.isReviewer} waiting={waiting} chat={<ChatPanel />}><UsageBeacon />{notice && <p role="status" className="note !mt-0 mb-6 border-solid">{notice}</p>}{children}</AppShell></ChatContextProvider></ConversationProvider>;
+  return <ConversationProvider key={viewer.userId}><Connection key={viewer.userId} owner={viewer.userId}/><ChatContextProvider><AppShell reviewer={viewer.isReviewer} waiting={waiting} chat={<ChatPanel />}><UsageBeacon />{notice && <p role="status" className="note !mt-0 mb-6 border-solid">{notice}</p>}{children}</AppShell></ChatContextProvider></ConversationProvider>;
 }

@@ -1,3 +1,9 @@
+# Phone usability archive and regression guide
+
+For the next phone check, ask a student to identify the project supporting a role, read the diploma condition, draft a clarification and save a follow-up while offline. Check the composer and pending indicator with the keyboard open. Record the new results against [the screen guide](../../ui-ux.md).
+
+The original results below apply to the tested build only.
+
 # Phone check, 24 December 2026
 
 `ux-check`, quick mode, on a local production build with a test account. Two parts: measured checks on 22 pages with every tab, the menu and the agent panel, on touch screens of 360, 390 and 768 px (plus 667 and 844 px sideways on 7 pages), and one simulated student in a hurry on a 390 px phone.

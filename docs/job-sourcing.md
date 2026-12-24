@@ -1,13 +1,29 @@
-# GetHired job sourcing and policy specification (normative)
+# Which openings can a 1337 student actually pursue?
 
-[Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [UI and UX](ui-ux.md) · [Build plan](implementation-plan.md)
+Collect the information that changes a decision. Preserve the employer's original role, source, location, required skills and qualification wording. Missing details remain unknown. An employer posting on 42 is relevant context, never an automatic waiver of a degree requirement.
 
-**Status** — proposed sourcing plan. No connector exists yet. Provider availability and terms MUST be checked when an integration is activated.
-**Conventions** — [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) keywords apply. Requirement IDs use the prefix `SRC`. Contracts are defined in [contracts](contracts.md).
-**Horizon** — the hackathon build focuses on Morocco external sources and the 42 Network pool available to the student. The design MUST allow more sources to be added without app or agent changes.
-**Terms notice** — no commercial subscription or distribution partnership exists for this project.
+## Current paths
 
----
+| Source | Student experience | Permitted use in this design |
+|---|---|---|
+| Configured employer boards | Moroccan opportunities checked on a schedule | Authorized catalogue records feed deterministic matching. Unclear cases wait for review. |
+| Submitted opening | The student can follow a role they found | Keep submissions owner-scoped until reviewed for wider use. |
+| 42 Intra | A linked student opens a worldwide feed | Live display only. No shared storage, chat, ranking or offline cache. |
+| Demo fixtures | Exercise a known decision | Label examples and keep them separate from current jobs. |
+
+### 42 Intra live view
+
+The live tab uses the same 42 OAuth credentials and APP_URL as account linking. No offers flag or employer mapping is required. FORTYTWO_OFFERS_ENABLED controls only the separate stored catalogue.
+
+1. Open Live offers → 42 Intra. Connect 42 if needed. This normal connection imports projects only.
+2. Connected students start OAuth by clicking the 42 Intra tab. On a direct visit choose **Load from 42**. After state and PKCE checks, the callback hands the one-use authorization code to a same-origin POST via a 90-second HttpOnly cookie. The server checks the signed-in user and compares /v2/me with the linked 42 ID before requesting /v2/offers.
+3. The tab displays titles and contract types from up to 100 recent results, excluding expired and future-dated offers. Search runs locally. Each card opens the original on Intra.
+4. Refresh from 42 repeats OAuth. No access token or listing is persisted. The API response is private and non-cacheable. The live view does not use employer mappings, catalogue permissions, shared jobs, scoring, or model context. Saving or ranking 42 listings would require separate permissions.
+5. Verify with two linked accounts before deployment. A different 42 identity must fail before fetching any offers. A user without API access can still open Intra directly.
+
+## Catalogue policy and provider evaluation
+
+The following SRC rules cover geography, reuse, deduplication and verification. Provider candidates and proposed adapters are research options. Check current permissions before activation. The live tab above remains separate from any future stored 42 catalogue.
 
 ## 1. Geographic scope (normative)
 
@@ -22,7 +38,7 @@
 | SRC-02 | Broadly worldwide, MENA and multi-country remote roles MUST stay out of the Morocco pool, even if applicants in Morocco are eligible. Provider nationality MUST NOT be a filter. An international API MAY supply Moroccan jobs. |
 | SRC-03 | A record with unknown country or unknown remote restriction MUST go to review and MUST NOT appear in any pool until classified. |
 | SRC-04 | The 42 Network pool MUST be filtered by the source policy and the individual student's entitlement. A role accessible to one student MUST NOT be exposed to another. |
-| SRC-05 | The UI MUST offer scope controls: **All eligible**, **42 Network** and **Morocco**. Each control MUST apply the pool rule on the server. |
+| SRC-05 | The UI MUST offer scope controls: **Live offers**, **42 Intra** and **Morocco**. Each control MUST apply the pool rule on the server. |
 
 ---
 
@@ -118,7 +134,7 @@ Each source has one connector in `sources/<sourceId>/` that returns normalized c
 
 Four times a day, `.github/workflows/offers.yml` calls `POST /api/jobs/sync`, and `services/offer-check.ts` reads the public job boards listed in `sources/boards.ts`. These are the boards the employers publish through SmartRecruiters, Greenhouse and Teamtailor.
 
-Decided by Aymane on 24 December 2026: a clear offer publishes itself. Before that, a person approved each one.
+Only clear matches to the publication rules can enter the catalogue automatically.
 
 | ID | Requirement |
 |---|---|
@@ -296,13 +312,3 @@ For partners without an API, request a feed or export first. An approved careers
 `csv-parse`, `fast-xml-parser`, `undici`, [Vitest](https://vitest.dev), [Playwright](https://playwright.dev), [pg_cron](https://github.com/citusdata/pg_cron), [Graphile Worker](https://github.com/graphile/worker), [Zod](https://zod.dev).
 
 Project documents: [Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [UI and UX](ui-ux.md) · [Build plan](implementation-plan.md)
-
-### 42 Intra live view
-
-The live tab uses the same 42 OAuth credentials and APP_URL as account linking. No offers flag or employer mapping is required. FORTYTWO_OFFERS_ENABLED controls only the separate stored catalogue.
-
-1. Open Live offers → 42 Intra. Connect 42 if needed. This normal connection imports projects only.
-2. Connected students start OAuth by clicking the 42 Intra tab. On a direct visit choose **Load from 42**. After state and PKCE checks, the callback hands the one-use authorization code to a same-origin POST via a 90-second HttpOnly cookie. The server checks the signed-in user and compares /v2/me with the linked 42 ID before requesting /v2/offers.
-3. The tab displays titles and contract types from up to 100 recent results, excluding expired and future-dated offers. Search runs locally. Each card opens the original on Intra.
-4. Refresh from 42 repeats OAuth. No access token or listing is persisted. The API response is private and non-cacheable. The live view does not use employer mappings, catalogue permissions, shared jobs, scoring, or model context. Saving or ranking 42 listings would require separate permissions.
-5. Verify with two linked accounts before deployment. A different 42 identity must fail before fetching any offers. A user without API access can still open Intra directly.
