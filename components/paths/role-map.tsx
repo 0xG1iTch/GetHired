@@ -50,7 +50,7 @@ export function RoleMap({ roles, chosen }: { roles: RoleStanding[]; chosen: stri
       <div className="map-skills"><h4>{fresh.length ? "Add next" : "Everything we can check is there. The rest comes from the job."}</h4>{fresh.map((step) => <span key={step.skill}>{skillLabel(step.skill)} +{Math.max(1, rounded(step.score) - rounded(role.score))}</span>)}</div>
       <h4 className="mt-5 text-sm font-semibold">One step away</h4>
       <div className="map-near">{role.links.map((link) => <button key={link.id} type="button" onClick={() => select(link.id)}><strong>{link.title}</strong><b>{rounded(link.score)}</b><small>{link.add.length ? `${link.add.length} new ${link.add.length === 1 ? "skill" : "skills"}` : "Nothing new to learn"}</small></button>)}</div>
-      <div className="controls"><Link className="solid" href={`/settings/career/${role.id}`}>Open this role</Link><AskAgent question={askAbout(role.title)}>Ask the agent about it</AskAgent></div>
+      <div className="controls"><Link className="solid" href={`/roadmap/${role.id}`}>Open this role</Link><AskAgent question={askAbout(role.title)}>Ask the agent about it</AskAgent></div>
     </section>
   </div>;
 }

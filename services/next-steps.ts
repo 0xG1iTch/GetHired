@@ -41,7 +41,7 @@ export function nextSteps(s: Standing): NextStep[] {
       : { title: "Bring in your projects", href: "/settings/connections", label: "Connect my accounts", why: "Connect 42 or choose GitHub repositories. We suggest the skills each project shows, and you confirm them." });
   }
   if (s.confirmed.length && !s.path) {
-    steps.push({ title: "Choose a career path", href: "/settings/career", label: "Compare paths",
+    steps.push({ title: "Choose a career path", href: "/roadmap", label: "Compare paths",
       why: `${s.points ? `Your work with ${names(s.points.skills)} points to ${s.points.title}. ` : ""}Until you choose, your scores are provisional.` });
   }
   const role = liveFirst(s.matches).find((m) => !m.insufficientDetail && m.parts.path !== 0 && m.met.length);
@@ -54,10 +54,10 @@ export function nextSteps(s: Standing): NextStep[] {
   const grow = s.confirmed.length ? s.role?.next.find((step) => step.skill === skill?.skill) ?? (skill ? undefined : s.role?.next[0]) : undefined;
   const closer = grow && ` It takes your ${s.role!.title} score from ${Math.round(s.role!.score)} to ${Math.round(grow.score)}.`;
   if (skill) {
-    steps.push({ title: `Practise ${skillLabel(skill.skill)}`, href: "/plan", label: "See the exercise",
+    steps.push({ title: `Practise ${skillLabel(skill.skill)}`, href: "/roadmap#next", label: "See the exercise",
       why: `${skill.jobIds.length === 1 ? "One of your matches asks" : `${skill.jobIds.length} of your matches ask`} for it, and none of your projects shows it yet.${closer ?? ""}` });
   } else if (grow) {
-    steps.push({ title: `${grow.again ? "Use" : "Add"} ${skillLabel(grow.skill)}${grow.again ? " in a second project" : ""}`, href: `/settings/career/${s.role!.id}`, label: "See the role", why: closer!.trim() });
+    steps.push({ title: `${grow.again ? "Use" : "Add"} ${skillLabel(grow.skill)}${grow.again ? " in a second project" : ""}`, href: `/roadmap/${s.role!.id}`, label: "See the role", why: closer!.trim() });
   }
   return steps.slice(0, 3);
 }

@@ -7,7 +7,9 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/me", destination: "/settings/profile", permanent: false },
     { source: "/profile/:path*", destination: "/settings/projects/:path*", permanent: false },
-    { source: "/paths/:path*", destination: "/settings/career/:path*", permanent: false },
+    { source: "/paths/:path*", destination: "/roadmap/:path*", permanent: false },
+    { source: "/settings/career/:roleId", destination: "/roadmap/:roleId", permanent: false },
+    { source: "/plan", destination: "/roadmap#next", permanent: false },
     { source: "/experiences/:path*", destination: "/settings/experiences/:path*", permanent: false },
   ],
   output: "standalone", // small self-contained server for the Docker image; Vercel ignores it

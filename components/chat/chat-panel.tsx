@@ -86,7 +86,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
   const fromChat = !!chatIds?.length && !page.selected && (pageOrderFor !== listId || !page.visibleJobIds.length);
   const context = fromChat ? { selected: null, visibleJobIds: chatIds } : page;
   const prompts = inline
-    ? [context.visibleJobIds.length ? "Explain the first role" : "Help me get hired", "My applications", "My action plan"]
+    ? [context.visibleJobIds.length ? "Explain the first role" : "Help me get hired", "My applications", "What should I learn next?"]
     : context.selected?.kind === "job" ? ROLE_PROMPTS : STARTER_PROMPTS;
   // The panel opens with the student's own next steps, read again when they come from another page.
   const [steps, setSteps] = useState<NextStep[] | null>(null);
@@ -98,7 +98,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
     return () => abort.abort();
   }, [empty, label]);
   const followUps: [string, string][] = [
-    ...(inline ? [["Find jobs for me","Find jobs based on my profile"], ["Next skill", "My action plan"], ["Confirm a skill", "Review skills"]] as [string, string][] : [["What next?", "What should I do next?"]] as [string, string][]),
+    ...(inline ? [["Find jobs for me","Find jobs based on my profile"], ["Next skill", "What should I learn next?"], ["Confirm a skill", "Review skills"]] as [string, string][] : [["What next?", "What should I do next?"]] as [string, string][]),
     ...((!inline || fromChat) && context.visibleJobIds.length >= 2 ? [["Compare the first two", "Compare the first two roles"]] as [string, string][] : []),
     ...(context.selected?.kind === "job" ? [["Prepare for this role", "Prepare me for this role"]] as [string, string][]
       : context.visibleJobIds.length >= 2 ? [["Prepare for role 2", "Prepare me for the second role"]] as [string, string][] : []),

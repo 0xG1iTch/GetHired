@@ -76,11 +76,11 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     </section>}
     {confirmed && matches.some(provisional) && <section className="briefing">
       <h2 className="text-xl font-semibold">Your scores are provisional</h2>
-      <p>They compare your skills with each listing, but you haven&apos;t chosen a career path yet. Choosing one ranks this list for the work you want. <Link href="/settings/career" className="text-primary underline">Choose a career path</Link></p>
+      <p>They compare your skills with each listing, but you haven&apos;t chosen a career path yet. Choosing one ranks this list for the work you want. <Link href="/roadmap" className="text-primary underline">Choose a career path</Link></p>
     </section>}
     {confirmed && next.length>0 && !matches.some(provisional) && <section className="briefing">
       <h2 className="text-xl font-semibold">{skillLabel(next[0].skill)} would help you most</h2>
-      <p>{next[0].jobIds.length===1?"One role here asks":`${next[0].jobIds.length} roles here ask`} for it, and none of your projects shows it yet. <Link href="/plan" className="text-primary underline">See how to practise it</Link></p>
+      <p>{next[0].jobIds.length===1?"One role here asks":`${next[0].jobIds.length} roles here ask`} for it, and none of your projects shows it yet. <Link href="/roadmap#next" className="text-primary underline">See how to practise it</Link></p>
     </section>}
     <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id}>
       <div className="micro">{String(i+1).padStart(2,"0")} / {m.job.engagement}{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}`}</div>

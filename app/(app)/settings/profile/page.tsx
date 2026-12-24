@@ -32,7 +32,7 @@ export default async function MePage() {
   const summary = [path, skills.slice(0, 4).map(skillLabel).join(", "), many(projects.length, "project")].filter(Boolean).join(" · ");
   const byStatus = Map.groupBy(offers.values(), (o) => o.status);
   const lines: { title: string; value: React.ReactNode; href: string; action: string }[] = [
-    { title: "Career path", value: path ?? "Not chosen yet, so your fit scores are provisional.", href: "/settings/career", action: path ? "Change it" : "Choose a path" },
+    { title: "Career path", value: path ?? "Not chosen yet, so your fit scores are provisional.", href: "/roadmap", action: path ? "Change it" : "Choose a path" },
     { title: "Skills", value: <>{skills.length ? `${many(skills.length, "confirmed skill")}: ${skills.slice(0, 8).map(skillLabel).join(", ")}${skills.length > 8 ? " and more" : ""}.` : "None confirmed yet."}{waiting > 0 && ` ${waiting === 1 ? "One project suggests" : `${waiting} projects suggest`} skills for you to check.`}</>, href: "/settings/projects", action: "Projects and skills" },
     { title: "Projects", value: projects.length ? many(projects.length, "project") : "None yet. Import them from GitHub or 42.", href: projects.length ? "/settings/projects" : "/settings/projects/import", action: projects.length ? "See them" : "Choose GitHub repositories" },
     { title: "Applications", value: career.applications.length ? `${many(career.applications.length, "offer")} tracked.` : "Nothing tracked yet.", href: "/applications", action: "Applications" },

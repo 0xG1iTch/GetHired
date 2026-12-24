@@ -6,8 +6,8 @@ import { SheetClose } from "@/components/ui/sheet";
 
 export const sections = [
   ["/agent","Career agent",Terminal],
+  ["/roadmap","Career roadmap",Route],
   ["/applications","Applications",PanelsTopLeft],
-  ["/plan","Action plan",Route],
   ["/opportunities","Live offers",BriefcaseBusiness],
   ["/companies","Companies",Building2],
   ["/stories","Student stories",MessagesSquare],
@@ -20,7 +20,7 @@ export const settingsSections = [
   ["/settings","General",SlidersHorizontal,"settings appearance theme light dark sign out session"],
   ["/settings/profile","My profile",CircleUser,"overview summary"],
   ["/settings/projects","Projects & skills",FolderGit2,"evidence repositories import contributions"],
-  ["/settings/career","Career preferences",Milestone,"paths career map salary location availability degree qualifications"],
+  ["/settings/career","Career preferences",Milestone,"career path salary city location remote availability degree qualifications"],
   ["/settings/experiences","My experiences",BookOpen,"work history interview stories"],
   ["/settings/connections","Connected accounts",Plug,"connections github 42 intra sync"],
   ["/settings/privacy","Privacy & data",LockKeyhole,"sharing consent delete account"],
@@ -29,7 +29,8 @@ export const settingsSections = [
 export function findPages(query: string, reviewer: boolean) {
   const term = query.toLowerCase().trim();
   return [
-    ...sections.filter(([url]) => url !== "/settings" && (reviewer || url !== "/review")),
+    ...sections.filter(([url]) => url !== "/settings" && (reviewer || url !== "/review"))
+      .map(([url,label,Icon]) => [url, label, Icon, url === "/roadmap" ? "career paths map action plan roles goal practise skills next" : undefined] as const),
     ...settingsSections.map(([url,label,Icon,keywords]) => [url, url === "/settings" ? "Settings · General" : label, Icon, keywords] as const),
   ].filter(([,label,,keywords]) => (label + " " + (keywords ?? "")).toLowerCase().includes(term));
 }

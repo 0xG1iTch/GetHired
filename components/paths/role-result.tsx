@@ -16,7 +16,7 @@ export function RoleResult({ output }: { output: unknown }) {
   const active = roles.find(r => r.id === (selected ?? chosen)) ?? roles[0];
   const complete = Object.keys(places).every(id => roles.some(r => r.id === id)) && roles.length === Object.keys(places).length;
   const row = (role: Row) => <li key={role.id}><div className="min-w-0">
-    <Link href={`/settings/career/${encodeURIComponent(role.id)}`}>{role.title}</Link>{role.isTheirPath && <p>Your path</p>}
+    <Link href={`/roadmap/${encodeURIComponent(role.id)}`}>{role.title}</Link>{role.isTheirPath && <p>Your path</p>}
     <p>{role.shown.length ? `You show ${role.shown.slice(0, 3).map((s) => s.skill).join(", ")}` : "Nothing confirmed for it yet"}</p>
     {role.addNext[0] && <p>Add {role.addNext[0].skill}{role.addNext[0].secondProject && " in a second project"} to reach {role.addNext[0].scoreAfter}</p>}
   </div><span className="chat-fit"><strong>{role.score}</strong>/100<span className="meter" aria-hidden="true"><span style={{ flexGrow: 1 }}><i style={{ width: `${role.score}%` }} /></span></span></span></li>;

@@ -25,7 +25,7 @@ import { choosePathAction } from "@/app/(app)/paths/actions";
 
 type Props = { params: Promise<{ roleId: string }>; searchParams: Promise<{ chosen?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: roleById((await params).roleId)?.title ?? "Career paths" };
+  return { title: roleById((await params).roleId)?.title ?? "Career roadmap" };
 }
 
 export default async function CareerRolePage({ params, searchParams }: Props) {
@@ -40,7 +40,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
   const later = role.next.slice(3), fresh = later.filter((step) => !step.again).map((step) => step.skill), repeat = later.filter((step) => step.again).map((step) => step.skill);
   const link = "text-primary underline underline-offset-4";
   return <>
-    <BackLink href="/settings/career" label="Career paths" />
+    <BackLink href="/roadmap" label="Career roadmap" />
     <PageHeader title={role.title}>{role.about}</PageHeader>
     {chosen && mine && <p role="status" className="mb-4">This is now your career path. Your offers are ranked for it. <Link href="/opportunities" className={link}>See my offers</Link></p>}
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -74,7 +74,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
       <section className="rounded-lg border p-5" aria-labelledby="day"><h2 id="day" className="text-2xl font-semibold">A normal day</h2><p className="mt-3">{role.day}</p></section>
       <section className="rounded-lg border p-5" aria-labelledby="next">
         <h2 id="next" className="text-2xl font-semibold">Roles close to it</h2>
-        <ul className="role-list">{role.links.map((near) => <li key={near.id}><div className="min-w-0"><h3><Link href={`/settings/career/${near.id}`}>{near.title}</Link></h3><p>{linkText(near)}</p></div><RoleScore score={near.score} /></li>)}</ul>
+        <ul className="role-list">{role.links.map((near) => <li key={near.id}><div className="min-w-0"><h3><Link href={`/roadmap/${near.id}`}>{near.title}</Link></h3><p>{linkText(near)}</p></div><RoleScore score={near.score} /></li>)}</ul>
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="offers">
         <h2 id="offers" className="text-2xl font-semibold">Offers for this role</h2>

@@ -11,7 +11,7 @@ export async function choosePathAction(form: FormData) {
   const pathId = String(form.get("pathId"));
   await choosePath(viewer, pathId);
   revalidatePath("/", "layout");
-  redirect(`/settings/career/${encodeURIComponent(pathId)}?chosen=1`, RedirectType.replace);
+  redirect(`/roadmap/${encodeURIComponent(pathId)}?chosen=1`, RedirectType.replace);
 }
 export async function savePathAction(_previous: { ok: boolean; message: string } | null, form: FormData) {
   const viewer = await identity.getViewer();
@@ -23,7 +23,7 @@ export async function savePathAction(_previous: { ok: boolean; message: string }
       remoteOk: form.get("remoteOk") === "on", startFrom: String(form.get("startFrom") || "") || null,
       minMonthlyMad: form.get("minMonthlyMad") ? Number(form.get("minMonthlyMad")) : null,
     }});
-    revalidatePath("/settings/career"); revalidatePath("/agent"); revalidatePath("/opportunities", "layout");
+    revalidatePath("/settings/career"); revalidatePath("/roadmap", "layout"); revalidatePath("/agent"); revalidatePath("/opportunities", "layout");
     return { ok: true, message: "Saved. Your shortlist now uses these preferences." };
   } catch (e) { return { ok: false, message: e instanceof AppError ? e.message : "Could not save. Try again." }; }
 }
