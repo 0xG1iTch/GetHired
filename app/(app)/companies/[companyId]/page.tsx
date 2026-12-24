@@ -16,7 +16,6 @@ import { KnowSomeone } from "@/components/companies/know-someone";
 import { People1337 } from "@/components/companies/people";
 import { ApplyGuide } from "@/components/opportunities/apply-guide";
 import { OthersEncountered } from "@/components/stories/others-encountered";
-import { brand } from "@/lib/brand";
 import { day } from "@/lib/day";
 import { emailRoute } from "@/lib/apply";
 import { asks, isBroad, rolesAsked } from "@/lib/market";
@@ -61,7 +60,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
     <>
       <BackLink href="/companies" label="Companies" />
       <PageContext selected={{ kind: "company", id: company.id }} visibleJobIds={roles.slice(0, 50).map((m) => m.job.id)} label={company.name} />
-      <div className="branded company-head" style={brand(facts?.logo)}>{!company.isFictional && <CompanyLogo name={company.name} logo={facts?.logo} />}<div className="min-w-0">
+      <div className="boxed company-head">{!company.isFictional && <CompanyLogo name={company.name} logo={facts?.logo} />}<div className="min-w-0">
         <PageHeader title={company.name}>{company.isFictional ? "Fictional demo company." : facts?.about ?? "We only know this company's name so far."}</PageHeader></div></div>
       {known && <p role="status" className="mb-4">We already have this company, so we opened its page instead of making a copy.</p>}
       {own && <Note title={own.status === "waiting" ? "Waiting for a reviewer" : "Not shared"}>{own.reason ? `The reviewer's reason: ${own.reason}. ` : ""}You added this company. Only you see it for now.</Note>}

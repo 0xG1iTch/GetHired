@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompanyLogo } from "@/components/companies/logo";
-import { brand } from "@/lib/brand";
 import { fitText } from "@/lib/fit";
 import { PlacementLine } from "@/components/opportunities/placement-line";
 import { Note } from "@/components/shell/note";
@@ -31,7 +30,7 @@ function Cards({ cards, open, stories }: { cards: CompanyCard[]; open: Map<strin
   return (
     <ul className="mt-4 grid gap-4 sm:grid-cols-2">
       {cards.map((c) => (
-        <li key={c.id} className="branded flex gap-4 rounded-lg border bg-card p-4" style={brand(c.logo)}>
+        <li key={c.id} className="boxed flex gap-4 rounded-lg border bg-card p-4">
           <CompanyLogo name={c.name} logo={c.logo} />
           <div className="min-w-0">
             <h3 className="text-lg font-semibold break-words"><Link href={href(c.id)} className="inline-block min-h-6 underline underline-offset-4">{c.name}</Link></h3>

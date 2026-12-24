@@ -11,7 +11,7 @@ import { Stages } from "@/components/paths/stages";
 import { GoalForm } from "@/components/profile/tracker";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
-import { logoOf } from "@/lib/brand";
+import { logoOf } from "@/lib/logos";
 import { whyNext } from "@/lib/career";
 import { asks, rising, rolesAsked } from "@/lib/market";
 import { roleOfOffer } from "@/lib/roles";

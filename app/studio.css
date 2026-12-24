@@ -550,9 +550,9 @@ body:has(.tour[open]){overflow:hidden}
 @layer base{.work-area :is(button,summary){min-height:24px}}
 :is(.career-side,.role-title,.job-list h2,.page-heading,.role-list h3) a:not(.solid,.bg-primary,[data-slot=button]){display:inline-block;min-height:24px}
 
-/* A light tint of the company's own colour, so each card reads as its own. `--brand` comes from lib/brand.ts; without it the card stays neutral. */
-.desk .branded.branded{background:color-mix(in srgb,var(--brand,var(--card)) 8%,var(--card));border-color:color-mix(in srgb,var(--brand,var(--border)) 45%,var(--border))}
-.job-list>li.branded{margin-bottom:12px;padding:18px 20px 8px;border:1px solid;border-radius:8px}
+/* One neutral card for every company, offer, event and story: the border and the space keep them apart, not a colour. */
+.desk .boxed.boxed{background:var(--card);border-color:var(--border)}
+.job-list>li.boxed{margin-bottom:12px;padding:18px 20px 8px;border:1px solid;border-radius:8px}
 .company-head{display:flex;align-items:center;gap:18px;padding:18px 20px;margin-bottom:18px;border:1px solid;border-radius:8px}
 .company-head .page-heading{margin:0;padding:0}
 .chat-steps a:has(>.shrink-0){display:flex;align-items:center;gap:9px}

@@ -6,7 +6,7 @@ import { RefreshOnReturn } from "@/components/shell/refresh-on-return";
 import { ReportableStory } from "@/components/stories/reportable-story";
 import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { CompanyLogo } from "@/components/companies/logo";
-import { brand, logoOf } from "@/lib/brand";
+import { logoOf } from "@/lib/logos";
 import { FormStoryCard } from "@/components/stories/form-story";
 import { StoryText } from "@/components/stories/story-text";
 import { Button } from "@/components/ui/button";
@@ -61,7 +61,7 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
     </FilterForm>
     {!stories.length && !told.length && <Note title="No story matches these filters" href="/stories" action="Show all stories" />}
     {stories.length > 0 && <RefreshOnReturn />}
-    <ul className="mt-6 grid gap-5 empty:hidden">{stories.map((s) => <li key={s.id} id={`story-${s.id}`} className="branded scroll-mt-5 rounded-lg border p-5" style={brand(s.companyId)}>
+    <ul className="mt-6 grid gap-5 empty:hidden">{stories.map((s) => <li key={s.id} id={`story-${s.id}`} className="boxed scroll-mt-5 rounded-lg border p-5">
       <h3 className="flex items-center gap-3 text-lg font-semibold"><CompanyLogo name={s.companyName} logo={logoOf(s.companyId)} size="sm" /><Link href={`/companies/${encodeURIComponent(s.companyId)}`} className="inline-block min-h-6 underline underline-offset-4">{s.companyName}</Link></h3>
       <p className="text-sm text-muted-foreground">{s.isFictional && "Fictional example · "}{s.kind === "work" ? "Worked there" : "Applied"} · {fieldLabels[s.field]} · {s.engagement} · {s.year} · {authors.get(s.id) ?? "Anonymous"}</p>
       <ReportableStory id={s.id}><StoryText story={s} /></ReportableStory>
@@ -69,7 +69,7 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
     {told.length > 0 && <section aria-labelledby="form" className="mt-6">
       <h2 id="form" className="text-2xl font-semibold">{told.length} from our student form</h2>
       <p className="mt-1 text-sm text-muted-foreground">Without names. We leave out the year and the city too.</p>
-      <ul className="mt-4 grid gap-4">{told.map((s) => <li key={s.id} id={s.id} className="branded scroll-mt-5 rounded-lg border p-5" style={brand(s.companyId)}><FormStoryCard story={s} linked /></li>)}</ul>
+      <ul className="mt-4 grid gap-4">{told.map((s) => <li key={s.id} id={s.id} className="boxed scroll-mt-5 rounded-lg border p-5"><FormStoryCard story={s} linked /></li>)}</ul>
     </section>}
     <section aria-labelledby="findings" className="mt-12">
       <h2 id="findings" className="text-2xl font-semibold">What {surveyPeople} students told us</h2>

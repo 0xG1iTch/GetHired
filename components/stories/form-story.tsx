@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DoorOpen, Flag, ListOrdered, MessageCircleQuestion } from "lucide-react";
 import { CompanyLogo } from "@/components/companies/logo";
-import { logoOf } from "@/lib/brand";
+import { logoOf } from "@/lib/logos";
 import type { FormStory } from "@/lib/survey";
 
 const ASKED = 4; // the rest is one tap away, so a card stays short

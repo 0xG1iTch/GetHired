@@ -6,7 +6,6 @@ import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageContext } from "@/components/chat/page-context";
 import { PlacementLine } from "@/components/opportunities/placement-line";
-import { brand } from "@/lib/brand";
 import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { ProofSummary } from "@/components/opportunities/proof-list";
 import { Note } from "@/components/shell/note";
@@ -85,7 +84,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <h2>Learn {skillLabel(next[0].skill)} next</h2>
       <p>{whyNext(next[0])} <Link href="/roadmap#next" className="text-primary underline">See how to practise it</Link></p>
     </section>}
-    <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id} className="branded" style={brand(at?.logo)}>
+    <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id} className="boxed">
       <CompanyLogo name={at?.name ?? "?"} logo={at?.logo} />
       <div className="job-main">
         <h2><Link className="underline decoration-1 underline-offset-4" href={`/opportunities/${encodeURIComponent(m.job.id)}?back=${encodeURIComponent(`${returnTo}#${m.job.id}`)}`}>{m.job.title}</Link></h2>

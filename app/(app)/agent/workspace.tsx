@@ -18,7 +18,7 @@ import { askAbout, rolesNamed } from "@/lib/roles";
 import { skillLabel as skill } from "@/lib/skills";
 import type { workspace } from "@/services/workspace";
 import { CompanyLogo } from "@/components/companies/logo";
-import { brand, logoOf } from "@/lib/brand";
+import { logoOf } from "@/lib/logos";
 import { Note } from "@/components/shell/note";
 import { MissionGuide, Contributions, type GuideProps } from "./mission";
 import { RefreshBriefing } from "./refresh";
@@ -92,7 +92,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
                 {top.length > 1 ? <>
                   <h1>Apply to these <em>{top.length} first.</em></h1>
                   <p>The closest offers to the skills you confirmed. Track each one, so nothing is forgotten.</p>
-                  <ol className="lead-offers">{top.map(({ match, shown, i }) => <li key={match.job.id} className="branded" style={brand(match.job.companyId)}>
+                  <ol className="lead-offers">{top.map(({ match, shown, i }) => <li key={match.job.id} className="boxed">
                     <CompanyLogo name={company(match.job.companyId)} logo={logoOf(match.job.companyId)} />
                     <div className="min-w-0"><Link href={`/opportunities/${encodeURIComponent(match.job.id)}?back=/agent`}>{match.job.title}</Link>
                       <small>{match.job.isFictional && "Fictional · "}{company(match.job.companyId)}{match.job.city && ` · ${match.job.city}`}</small>

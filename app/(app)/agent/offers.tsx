@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FitNumber } from "@/components/opportunities/fit";
 import { listed, shownText } from "@/components/paths/role-score";
 import { CompanyLogo } from "@/components/companies/logo";
-import { brand, logoOf } from "@/lib/brand";
+import { logoOf } from "@/lib/logos";
 import type { Match } from "@/lib/contracts";
 import { skillLabel } from "@/lib/skills";
 
@@ -15,7 +15,7 @@ export function Offers({ offers, company, sources, open }: Props) {
   const same = new Set(offers.map(({ match }) => match.job.sourceId)).size === 1; // one source is named once, under the list
   const row = ({ match, shown, gain }: Offer, i: number) => {
     const { job } = match;
-    return <li key={job.id} className="branded" style={brand(job.companyId)}>
+    return <li key={job.id} className="boxed">
       <span className="micro">{String(i + 1).padStart(2, "0")}</span>
       <div className="min-w-0">
         <span className="micro offer-of"><CompanyLogo name={company(job.companyId)} logo={logoOf(job.companyId)} size="sm" />{job.isFictional && "Fictional · "}{company(job.companyId)}{job.city && ` · ${job.city}`}</span>

@@ -164,7 +164,7 @@ For "Find me an internship and help me prepare", the agent shows a shortlist, op
 | UX-42 | Text and control contrast MUST meet WCAG 2.2 AA. Touch targets MUST meet the minimum size in WCAG 2.2. |
 | UX-66 | A colour MUST mean the same on every page: orange acts, blue is a link, green is what the student has, amber is what is missing. The tokens are `--hot`, `--link`, `--have` and `--miss` in `app/globals.css`. |
 | UX-67 | A page opened from a list MUST keep **Back to …** in reach while the student scrolls. |
-| UX-68 | A company's name SHOULD have its logo next to it, and its card a light tint of the logo's main colour (`lib/brand.ts`, `scripts/logo-colors.mjs`). Text on the tint MUST still meet UX-42. A logo without a clear colour keeps the neutral card. |
+| UX-68 | A company's name SHOULD have its logo next to it (`lib/logos.ts`). Cards MUST NOT take the logo's colour: students read colour as meaning (UX-64). A neutral card, a border and space between cards keep them apart. |
 | UX-43 | No required action MAY appear only on hover. |
 | UX-44 | On a phone, switching between workspace and conversation MUST keep the selected item visible above the composer. |
 | UX-45 | Streaming progress MUST be announced politely to screen readers (live region) or be reachable in order, without interrupting typing. |
