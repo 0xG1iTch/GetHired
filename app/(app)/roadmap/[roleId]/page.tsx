@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { PageTabs } from "@/components/shell/page-tabs";
 import { BackLink } from "@/components/shell/trail";
 import { Button } from "@/components/ui/button";
+import { DemoMark } from "@/components/ui/marks";
 import { whyNext } from "@/lib/career";
 import { fitText } from "@/lib/fit";
 import { jobNames } from "@/lib/job-names";
@@ -94,7 +95,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
         {!offers ? <p className="mt-3">We could not load the offers. <Link href="/opportunities" className={link}>Open Live offers</Link></p>
           : !offers.length ? <Note title={`No ${choice.preferences.engagement} for it right now`} href="/opportunities" action="See all live offers">We add an offer when the employer publishes one we can check. You can also add one you found.</Note>
           : <ul className="mt-3 grid gap-4">{offers.slice(0, 6).map((match) => <li key={match.job.id}><Link href={`/opportunities/${encodeURIComponent(match.job.id)}`} className={`text-lg ${link}`}>{match.job.title}</Link>
-            <p className="text-sm text-muted-foreground">{match.job.isFictional && "Fictional demo · "}{match.job.city ?? "Morocco"} · {fitText(match)}</p></li>)}</ul>}
+            <p className="text-sm text-muted-foreground">{match.job.isFictional && <DemoMark />}{match.job.city ?? "Morocco"} · {fitText(match)}</p></li>)}</ul>}
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="market">
         <h2 id="market" className="text-2xl font-semibold">What employers ask for now</h2>

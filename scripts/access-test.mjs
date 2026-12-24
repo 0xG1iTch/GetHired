@@ -37,6 +37,7 @@ try {
   const question = await add("company_questions", { user_id: a.id, company_id: "atlas-labs", body: "Private question, waiting" });
   await add("question_reports", { post_id: question.id, reporter_id: a.id, reason: "Private reason" });
   const event = await add("events", { title: "Private event", kind: "hackathon", url: `https://example.com/${run}`, place: "online" });
+  const collected = await add("collected_stories", { company_id: "atlas-labs", title: "Hidden team story", kind: "work", source: "online", url: `https://example.com/${run}`, advice: "Hidden" });
   const day = new Date().toISOString().slice(0, 10);
   const own = { user_id: a.id };
   const records = { // table: [how to find A's row, a change B might try]
@@ -53,7 +54,7 @@ try {
     story_vectors: [{ version_id: version.id }, { model: "changed" }],
     company_questions: [{ id: question.id }, { status: "approved" }], question_reports: [{ post_id: question.id }, { reason: "changed" }],
     job_submissions: [own, { status: "published" }], company_submissions: [own, { status: "published" }],
-    events: [{ id: event.id }, { published: true }], event_submissions: [own, { status: "published" }], admin_changes: [own, { label: "changed" }],
+    events: [{ id: event.id }, { published: true }], collected_stories: [{ id: collected.id }, { published: true }], event_submissions: [own, { status: "published" }], admin_changes: [own, { label: "changed" }],
     ai_usage: [own, { used: 0 }], intra_offer_access: [own, { valid_until: "2030-01-01" }],
   };
   await must(admin.from("profiles").upsert(own));
@@ -115,6 +116,7 @@ try {
   console.log(failures.length ? `FAILED\n- ${failures.join("\n- ")}` : `Passed: ${Object.keys(records).length} private tables, as the wrong student and signed out. ${tables.length} tables in the API, all covered.`);
 } finally {
   for (const id of users) await admin.auth.admin.deleteUser(id);
+  await admin.from("collected_stories").delete().eq("url", `https://example.com/${run}`);
   await admin.from("events").delete().eq("url", `https://example.com/${run}`);
   await admin.from("jobs").delete().eq("source_id", source);
   await admin.from("sources").delete().eq("id", source);

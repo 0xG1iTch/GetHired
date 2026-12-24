@@ -9,6 +9,7 @@ import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import "@/components/companies/companies.css";
 import { Button } from "@/components/ui/button";
+import { DemoMark } from "@/components/ui/marks";
 import { companyCards, listCompanies, myCompanies, type CompanyCard, type MyCompany } from "@/services/companies";
 import { matching } from "@/services/matching";
 import { companiesWithStories } from "@/services/community";
@@ -103,14 +104,15 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
       {filtering && !shown.length && !nameOnly.length && <Note title="No company matches" href={addHref} action="Add this company">Try fewer words first. If we really don&apos;t have it, add it: a reviewer confirms it, then everyone can find it.</Note>}
 
       {!filtering && demo.length > 0 && (
-        <details className="more"><summary>Fictional demo companies ({demo.length})</summary>
-          <ul className="divide-y border-t">{demo.map(({ company, matches: [best] }) => (
+        <section aria-labelledby="demo" className="mt-10">
+          <h2 id="demo" className="mb-3 text-xl font-semibold">Example companies <DemoMark /></h2>
+          <ul className="divide-y border-y">{demo.map(({ company, matches: [best] }) => (
             <li key={company.id} className="py-4">
               <Link href={href(company.id)} className="text-primary underline underline-offset-4">{company.name}</Link>
               <p>Best for you: {best.job.title} · {fitText(best)}</p>
               <PlacementLine match={best} />
             </li>))}</ul>
-        </details>
+        </section>
       )}
     </>
   );

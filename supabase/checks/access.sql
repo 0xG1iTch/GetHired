@@ -887,6 +887,48 @@ do $$ begin
 end $$;
 reset role;
 
+-- UX-93: the demo switch hides every demo company, offer and story, and nothing real. A student keeps the name of a demo company in their own record.
+insert into public.companies (id, name, is_fictional, reviewed) values ('check-demo', 'Check Demo', true, true);
+insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
+  values ('00000000-0000-4000-8000-0000000002f7', '00000000-0000-4000-8000-000000000004', 'check-demo', 'backend', 'job', 'Check', 2026, 'application', false, 'pending');
+insert into public.stories (id, user_id, experience_id) values ('00000000-0000-4000-8000-0000000002f8', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-0000000002f7');
+insert into public.story_versions (story_id, revision, status, company_id, field, engagement, year, kind) values ('00000000-0000-4000-8000-0000000002f8', 1, 'approved', 'check-demo', 'backend', 'job', 2026, 'application');
+create function pg_temp.demo_seen(who text) returns text language plpgsql as $$ begin
+  perform pg_temp.act_as(who);
+  return concat_ws(',', (select 'company' from public.companies where id = 'check-demo'), (select 'offers' where exists (select from public.jobs where is_fictional)),
+    (select 'story' from public.story_versions where company_id = 'check-demo'), (select 'real' where exists (select from public.companies where not is_fictional) and exists (select from public.jobs where not is_fictional)));
+end $$;
+set local role authenticated;
+do $$ begin assert pg_temp.demo_seen('5') = 'company,offers,story,real', 'on by default'; end $$;
+reset role;
+insert into public.settings (name, value) values ('demo', 'off') on conflict (name) do update set value = 'off';
+set local role authenticated;
+do $$ begin
+  assert pg_temp.demo_seen('5') = 'real', 'off: only what is real';
+  assert pg_temp.demo_seen('4') = 'company,real', 'off: the author keeps the name of the company they wrote about, for their own list';
+  perform pg_temp.refused($q$update public.settings set value = 'on' where name = 'demo'$q$);
+end $$;
+reset role;
+update public.settings set value = 'on' where name = 'demo';
+set local role authenticated;
+do $$ begin assert pg_temp.demo_seen('5') = 'company,offers,story,real', 'on again: all of it is back'; end $$;
+reset role;
+
+-- UX-94: students read a published team story and never a hidden one, and nobody writes one from the app.
+insert into public.collected_stories (id, company_id, title, kind, source, url, agreed_on, advice, published) values
+  ('00000000-0000-4000-8000-0000000003a1', 'check-demo', 'Shown', 'work', 'online', 'https://example.com/shown', null, 'Text', true),
+  ('00000000-0000-4000-8000-0000000003a2', 'check-demo', 'Hidden', 'work', 'friend', null, '2026-12-24', 'Text', false);
+set local role authenticated;
+do $$ begin
+  assert (select array_agg(title) from public.collected_stories where company_id = 'check-demo') = '{Shown}', 'a hidden team story can be read';
+  begin update public.collected_stories set published = true; assert false, 'a student changed a team story'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+  begin insert into public.collected_stories (company_id, title, kind, source, advice) values ('check-demo', 'No yes', 'work', 'friend', 'Text'); assert false, 'a friend''s story without their yes was saved'; exception when check_violation then null; end;
+  begin insert into public.collected_stories (company_id, title, kind, source, advice) values ('check-demo', 'No link', 'work', 'online', 'Text'); assert false, 'an online story without its link was saved'; exception when check_violation then null; end;
+end $$;
+
 -- Deleting an account takes everything with it.
 delete from auth.users where id = '00000000-0000-4000-8000-00000000000a';
 do $$ begin assert not exists (select from public.company_questions where user_id = '00000000-0000-4000-8000-00000000000a') and not exists (select from public.company_people('check-ask')), 'account deleted: no text, not listed'; end $$;
@@ -897,7 +939,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
-    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings', 'company_questions', 'question_reports']) t;
+    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings', 'company_questions', 'question_reports', 'collected_stories']) t;
 select pg_temp.refused('select ' || call) from unnest(array[$q$public.company_people('check-ask')$q$, $q$public.company_board('check-ask')$q$, $q$public.missed_skills('check-ask')$q$, 'public.questions_to_review()',
   $q$public.send_question('check-ask', 'A signed-out question')$q$, $q$public.withdraw_question(gen_random_uuid())$q$, $q$public.report_question(gen_random_uuid(), 'x')$q$, 'public.review_question(gen_random_uuid(), true)']) call;
 select pg_temp.refused($q$select * from public.events_to_review()$q$);

@@ -72,8 +72,8 @@ test("a student with a good token is refused, also when they stop being a review
 });
 test("an assistant sees every tool, with reading and writing told apart", async () => {
   const { tools } = await result(await call({ method: "tools/list" })) as { tools: { name: string; annotations: { readOnlyHint: boolean }; inputSchema: { properties?: object } }[] };
-  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "change", "check_company", "check_offers_now", "cleanup", "close", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "skip_openings", "undo"]);
-  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["check_company", "cleanup", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "review_queue"]);
+  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "add_story", "change", "check_company", "check_offers_now", "cleanup", "close", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "skip_openings", "story_gaps", "undo"]);
+  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["check_company", "cleanup", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "review_queue", "story_gaps"]);
   for (const t of tools.filter((x) => /^(add_|change|close|reopen)/.test(x.name))) expect(t.inputSchema.properties, t.name).toHaveProperty("dry_run");
 });
 test("a student's private offer and an unconfirmed company are never found", async () => {
@@ -274,10 +274,10 @@ test("a skipped opening leaves the list, and the automatic check brings it back 
   await tool("check_offers_now"); expect(await listed()).toEqual([url]);
   vi.unstubAllGlobals(); expect(db.jobs[0]).toEqual(offer);
 });
-test("the five ready-made jobs are listed, and each one asks for a yes before it changes anything", async () => {
+test("the ready-made jobs are listed, and each one asks for a yes before it changes anything", async () => {
   const { prompts } = await result(await call({ method: "prompts/list" })) as { prompts: { name: string }[] };
-  expect(prompts.map((p) => p.name)).toEqual(["add-job", "review", "clean-up", "complete-companies", "report"]);
-  for (const name of ["add-job", "review", "clean-up", "complete-companies"]) expect((await result(await call({ method: "prompts/get", params: { name } }))).messages[0].content.text, name).toMatch(/my yes/);
+  expect(prompts.map((p) => p.name)).toEqual(["daily", "check-jobs", "research-company", "find-stories", "add-story", "add-job", "review", "clean-up", "complete-companies", "report"]);
+  for (const { name } of prompts.filter((p) => p.name !== "report")) expect((await result(await call({ method: "prompts/get", params: { name } }))).messages[0].content.text, name).toMatch(/my yes/);
 });
 test("switches take only on or off, and a notice can be undone", async () => {
   expect(await tool("set_switch", { setting: "ai", value: "maybe" })).toEqual({ error: "Say on or off." });
@@ -285,7 +285,46 @@ test("switches take only on or off, and a notice can be undone", async () => {
   expect(db.settings).toEqual([expect.objectContaining({ name: "notice", value: "Maintenance at 18:00" })]);
   await tool("undo", { change_id });
   expect(db.settings).toEqual([expect.objectContaining({ name: "notice", value: "" })]);
+  expect(await tool("set_switch", { setting: "demo", value: "off" })).toMatchObject({ setting: "demo", before: "on", now: "off" });
+  expect(await tool("set_switch", { setting: "demo", value: "on" })).toMatchObject({ before: "off", now: "on" });
 });
 test("a pasted post is read with our own rules, and says what is missing", async () => {
   expect(await tool("read_text", { text: "ACME recrute un Développeur Python à Rabat. CDI. Docker. Envoyez votre CV en message privé." })).toMatchObject({ what: "offer", facts: { title: "Développeur Python", company: "ACME", city: "Rabat", engagement: "job" }, missing: [expect.stringContaining("link of their post")] });
+});
+
+const online = { company: "Acme", title: "Backend internship (PFE)", kind: "application", source: "online", url: "https://blog.example/how-i-got-in", steps: ["Online coding test"], asked: ["SQL"] };
+const friend = { company: "ACME", title: "DevOps internship", kind: "work", source: "friend", advice: "Know your own projects well." };
+test("UX-94: a story the team collected is previewed, published once with its origin, and hidden again by undo", async () => {
+  expect(await tool("add_story", { ...online, dry_run: true })).toMatchObject({ would_publish: { company: "Acme", url: online.url }, students_see: expect.stringContaining("Team story"), missing: expect.arrayContaining(["ending", "advice"]), stories_we_have_there: 0 });
+  expect(writes).toEqual([]);
+  const { published, change_id } = await tool("add_story", online);
+  expect(db.collected_stories).toEqual([expect.objectContaining({ company_id: "acme", published: true, agreed_on: null })]);
+  expect(db.admin_changes).toEqual([expect.objectContaining({ kind: "story", item_id: published, label: "Acme: Backend internship (PFE)" })]);
+  expect((await tool("add_story", { ...online, url: `${online.url}?utm_source=x` })).error).toMatch(/already have this page/);
+  expect((await tool("add_story", { ...online, url: "https://other.example/story" })).error).toMatch(/not_a_duplicate/);
+  expect(await tool("find", { kind: "story", text: "acme sql" })).toMatchObject({ total: 1, items: [{ company: "Acme", state: "published", source: "online" }] });
+  expect(await tool("check_company", { name: "Acme" })).toMatchObject({ companies: [{ stories: 1 }] });
+  await tool("undo", { change_id });
+  expect(db.collected_stories[0].published).toBe(false);
+  await tool("reopen", { kind: "story", id: published }); expect(db.collected_stories[0].published).toBe(true);
+  await tool("close", { kind: "story", id: published }); expect(db.collected_stories[0].published).toBe(false);
+});
+test("UX-94: a friend must have agreed, and a private chat, a profile, a contact, an empty story or an unknown company is refused", async () => {
+  expect((await tool("add_story", friend)).error).toMatch(/Ask them first/);
+  for (const [wrong, says] of [
+    [{ ...online, url: undefined }, /needs the link/], [{ ...online, url: "https://chat.whatsapp.com/abc" }, /private/], [{ ...online, url: "https://www.facebook.com/groups/1/posts/2" }, /private/], [{ ...online, url: "https://www.linkedin.com/in/someone" }, /profile/], [{ ...online, url: "http://blog.example" }, /https/],
+    [{ ...friend, agreed: true, url: online.url }, /no link/], [{ ...friend, agreed: true, advice: "Write to someone@acme.example" }, /Leave out links, emails/], [{ ...friend, agreed: true, advice: undefined }, /says nothing yet/], [{ ...friend, agreed: true, company: "Nowhere Labs" }, /add_company/],
+  ] as const) expect((await tool("add_story", wrong)).error, JSON.stringify(wrong)).toMatch(says);
+  expect(db.collected_stories ?? []).toEqual([]);
+  await tool("add_story", { ...friend, agreed: true });
+  expect(db.collected_stories).toEqual([expect.objectContaining({ source: "friend", url: null, agreed_on: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) })]);
+  expect((await tool("review", { kind: "story", id: "x", decision: "publish" })).error).toBeTruthy(); // students' own stories stay on the site
+});
+test("UX-94: a hiring company without a story is listed and searched by default, until it has one", async () => {
+  expect(await tool("story_gaps")).toMatchObject({ total: 1, companies: [{ id: "acme", live_offers: 1 }] });
+  expect((await tool("check_company", { name: "Acme" })).next).toMatch(/add_story/);
+  expect((await tool("check_company", { name: "Brand New Co" })).next).toMatch(/by name only.*add_story/);
+  await tool("add_story", { ...friend, agreed: true });
+  expect(await tool("story_gaps")).toMatchObject({ total: 0 });
+  expect((await tool("check_company", { name: "Acme" })).next).not.toMatch(/add_story/);
 });

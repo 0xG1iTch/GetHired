@@ -19,7 +19,7 @@ export const interviewTopics = "In our student form, interviews asked most about
 
 export type FormStory = {
   id: string; companyId: string | null; where: string; kind: "work" | "application"; field: Field | null; role: string;
-  route: string; steps: string[]; asked: string[]; prepared: string[]; helped?: string[]; learned?: string[]; diploma?: string; end?: string; quote?: string;
+  route: string; steps: string[]; asked: string[]; prepared: string[]; helped?: string[]; learned?: string[]; diploma?: string; end?: string; quote?: string; advice?: string;
 };
 const web = "Web and APIs", algorithms = "Algorithms and data structures", own = "Their own projects and GitHub", past = "Past work", school = "Their school projects", react = "How they would react to a situation";
 const coding = "Coding sites such as LeetCode", read = "Read about the company", ai = "Practised with an AI tool", again = "Went back over their school projects", insider = "Talked to someone who works there", mock = "Practice interview with a friend";
