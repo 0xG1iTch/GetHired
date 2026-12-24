@@ -11,7 +11,9 @@ import { careerPaths, suggestPathsFromEvidence } from "./paths";
 import { liveFirst, nextSkills } from "./ranking";
 import { roleStandings, type RoleStanding } from "./roles";
 
-export type NextStep = { title: string; why: string; href: string; label: string };
+type OfferPick = { title: string; company: string; companyId: string; href: string; fit: number };
+/** `also`: more offers worth applying to, next to the first one. One application is rarely enough. */
+export type NextStep = { title: string; why: string; href: string; label: string; companyId?: string; also?: OfferPick[] };
 export type Standing = {
   projects: number;
   confirmed: string[];
@@ -45,10 +47,11 @@ export function nextSteps(s: Standing): NextStep[] {
     steps.push({ title: "Choose a career path", href: "/roadmap", label: "Compare paths",
       why: `${s.points ? `Your work with ${names(s.points.skills)} points to ${s.points.title}. ` : ""}Until you choose, your scores are provisional.` });
   }
-  const role = liveFirst(s.matches).find((m) => !m.insufficientDetail && m.parts.path !== 0 && m.met.length);
+  const [role, ...others] = liveFirst(s.matches).filter((m) => !m.insufficientDetail && m.parts.path !== 0 && m.met.length);
   if (role) {
     steps.push({ title: `${role.job.isFictional ? "Demo listing: " : ""}${role.job.title} at ${s.company(role.job.companyId)}`,
-      href: `/opportunities/${encodeURIComponent(role.job.id)}`, label: "See why it fits",
+      href: `/opportunities/${encodeURIComponent(role.job.id)}`, label: "See why it fits", companyId: role.job.companyId,
+      also: others.slice(0, 3).map(({ job, fit }) => ({ title: `${job.isFictional ? "Demo listing: " : ""}${job.title}`, company: s.company(job.companyId), companyId: job.companyId, href: `/opportunities/${encodeURIComponent(job.id)}`, fit: Math.round(fit) })),
       why: `The closest ${role.job.engagement} you haven't saved or skipped yet, a ${Math.round(role.fit)}% fit. You show ${names(role.met.map((m) => m.skill))}${role.missing.length ? `, and it also asks for ${names(role.missing)}` : ""}.` });
   }
   const [skill] = s.confirmed.length ? s.learn : [];

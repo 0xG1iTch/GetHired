@@ -17,6 +17,8 @@ import { reasons, type Mission } from "@/lib/mission";
 import { askAbout, rolesNamed } from "@/lib/roles";
 import { skillLabel as skill } from "@/lib/skills";
 import type { workspace } from "@/services/workspace";
+import { CompanyLogo } from "@/components/companies/logo";
+import { brand, logoOf } from "@/lib/brand";
 import { Note } from "@/components/shell/note";
 import { MissionGuide, Contributions, type GuideProps } from "./mission";
 import { RefreshBriefing } from "./refresh";
@@ -71,6 +73,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
   const lead = action.kind === "investigate" && first;
   const proof = lead && offers[0].shown.find(s => s.projects?.length);
   const project = proof && proof.projects?.[0];
+  const top = lead ? offers.flatMap((offer, i) => offer.match.insufficientDetail || !offer.shown.length || offer.match.parts.path === 0 ? [] : [{ ...offer, i }]).slice(0, 4) : []; // one application is rarely enough
   return <div className={editing ? "career-home" : "career-home agent-room"}>
     <PageContext selected={null} visibleJobIds={editing ? [] : ids}/>
     <header className="career-index">
@@ -86,10 +89,20 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
             welcome={
               <section className="career-lead">
                 <div className="micro eyebrow"><ArrowDownRight size={18}/> Your next move {lead && first.job.isFictional && " / Fictional listing"}</div>
+                {top.length > 1 ? <>
+                  <h1>Apply to these <em>{top.length} first.</em></h1>
+                  <p>The closest offers to the skills you confirmed. Track each one, so nothing is forgotten.</p>
+                  <ol className="lead-offers">{top.map(({ match, shown, i }) => <li key={match.job.id} className="branded" style={brand(match.job.companyId)}>
+                    <CompanyLogo name={company(match.job.companyId)} logo={logoOf(match.job.companyId)} />
+                    <div className="min-w-0"><Link href={`/opportunities/${encodeURIComponent(match.job.id)}?back=/agent`}>{match.job.title}</Link>
+                      <small>{match.job.isFictional && "Fictional · "}{company(match.job.companyId)}{match.job.city && ` · ${match.job.city}`}</small>
+                      <small>You show {shownText(shown.map((s) => ({ skill: s.skill, projects: [] })), 3)}</small></div>
+                    <FitNumber match={match} size="sm"/>
+                    <span className="controls"><button onClick={() => open("investigate", i)}>See why</button><button onClick={() => open("track", i)}>Track</button></span></li>)}</ol></> : <>
                 <h1>{lead ? <>Start with <em>{company(first.job.companyId)}.</em></> : action.title}</h1>
-                <p>{lead ? <>{project ? <>You used {skill(proof.skill)} in <strong>{project}</strong>. </> : null}The <strong>{first.job.title}</strong> role is {first.insufficientDetail ? "not scored" : `a ${Math.round(first.fit)}% fit`}{first.missing.length ? <> and also asks for {skill(first.missing[0])}. Let’s find an example you can show.</> : ", and you show every skill it names."}</> : action.detail}</p>
+                <p>{lead ? <>{project ? <>You used {skill(proof.skill)} in <strong>{project}</strong>. </> : null}The <strong>{first.job.title}</strong> role is {first.insufficientDetail ? "not scored" : `a ${Math.round(first.fit)}% fit`}{first.missing.length ? <> and also asks for {skill(first.missing[0])}. Let’s find an example you can show.</> : ", and you show every skill it names."}</> : action.detail}</p></>}
                 <div className="controls">
-                  {lead ? <button className="solid" onClick={() => open("investigate")}>See this role <ArrowUpRight size={17}/></button> :
+                  {top.length > 1 ? <Link className="solid" href="/opportunities">All {offers.length} offers <ArrowUpRight size={17}/></Link> : lead ? <button className="solid" onClick={() => open("investigate")}>See this role <ArrowUpRight size={17}/></button> :
                     <Link className="solid" href={action.href}>{action.label} <ArrowUpRight size={16}/></Link>}
                   {ids.length > 1 && <button onClick={() => open("compare")}>Compare roles <ArrowRight size={16}/></button>}
                 </div>

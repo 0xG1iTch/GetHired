@@ -99,7 +99,7 @@
 .get-in-title{margin-top:22px;font-size:18px;font-weight:570}
 .hiring{display:grid;gap:10px;margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
 .hiring li{padding:12px 15px;border:1px solid var(--border);border-radius:4px;background:var(--card)}
-.hiring a{display:block;min-height:26px;color:var(--link);font-weight:570;text-decoration:underline;text-underline-offset:4px}
+.hiring a{display:flex;align-items:center;gap:9px;margin-bottom:5px;min-height:26px;color:var(--link);font-weight:570;text-decoration:underline;text-underline-offset:4px}
 .hiring span{font-size:15px;color:var(--muted-foreground)}
 .ideas{display:grid;gap:12px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .ideas li{padding:14px 16px;border:1px solid var(--border);border-radius:4px;background:var(--card)}

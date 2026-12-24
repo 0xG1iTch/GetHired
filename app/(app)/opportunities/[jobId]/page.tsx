@@ -17,6 +17,7 @@ import { BackLink } from "@/components/shell/trail";
 import { storyAuthors } from "@/services/stories";
 import { OthersEncountered } from "@/components/stories/others-encountered";
 import { AppError, type Job } from "@/lib/contracts";
+import { brand } from "@/lib/brand";
 import { day } from "@/lib/day";
 import { fieldLabels } from "@/lib/experience";
 import { emailRoute } from "@/lib/apply";
@@ -132,8 +133,8 @@ export default async function RolePage({ params, searchParams }: { params: Promi
 
       {company && <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" noteHref={`${companyHref}#note`} />}
 
-      {company && !job.isFictional && <section className="rounded-lg border p-5">
-        <h2 className="text-2xl font-semibold">About {company.name}</h2>
+      {company && !job.isFictional && <section className="branded rounded-lg border p-5" style={brand(company.logo)}>
+        <h2 className="flex items-center gap-3 text-2xl font-semibold"><CompanyLogo name={company.name} logo={company.logo} size="sm" />About {company.name}</h2>
         <p className="mt-3">{company.about ?? "We only know this company's name so far."}</p>
         {(company.sector || company.cities.length > 0) && <p className="mt-2 text-muted-foreground">{[company.sector, company.cities.join(", ")].filter(Boolean).join(" · ")}</p>}
         <Link href={companyHref} className={`mt-3 inline-block min-h-6 ${link}`}>See the company, its other offers and student stories</Link>

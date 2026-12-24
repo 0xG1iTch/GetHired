@@ -1,3 +1,4 @@
+import { brand } from "@/lib/brand";
 import { CompanyLogo } from "@/components/companies/logo";
 import { calendarLink, eventKinds, registerText, topics, whenText, whereText, type TechEvent } from "@/lib/events";
 import "./events.css";
@@ -6,7 +7,7 @@ import "./events.css";
 export function EventCard({ event, why, today, children }: { event: TechEvent; why: string[]; today: string; children?: React.ReactNode }) {
   const soon = !!event.registerBy && event.registerBy >= today && Date.parse(event.registerBy) - Date.parse(today) < 15 * 864e5;
   const register = registerText(event, today), calendar = calendarLink(event), when = whenText(event);
-  return <li className="event" id={`event-${event.id}`}>
+  return <li className="event branded" id={`event-${event.id}`} style={brand(event.logo)}>
     <div className="event-date" aria-hidden="true">{event.startsOn ? <><span>{when.match(/[A-Z][a-z]{2}/)?.[0]}</span><b>{Number(event.startsOn.slice(8))}</b><small>{event.startsOn.slice(0, 4)}</small></> : <><span>Date</span><small className="pt-2">to be announced</small></>}</div>
     <div className="min-w-0">
       <div className="event-head"><div className="min-w-0"><h3>{event.title}</h3><p className="text-sm text-muted-foreground">{[eventKinds[event.kind], whereText(event), event.organizer].filter(Boolean).join(" · ")}</p></div><CompanyLogo name={event.organizer ?? event.title} logo={event.logo} /></div>

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Building2, ClipboardCheck, FileText, Handshake, MessageCircle, Send, type LucideIcon } from "lucide-react";
+import { CompanyLogo } from "@/components/companies/logo";
+import { brand, logoOf } from "@/lib/brand";
 import type { Job } from "@/lib/contracts";
 import { asks } from "@/lib/market";
 import { formStoriesAt, waysIn } from "@/lib/survey";
@@ -9,7 +11,7 @@ import { listed } from "./role-score";
 export function Hiring({ offers, names }: { offers: readonly Job[]; names: ReadonlyMap<string, string> }) {
   const hiring = [...Map.groupBy(offers, (job) => job.companyId)].filter(([id]) => names.has(id)).toSorted((a, b) => b[1].length - a[1].length).slice(0, 4);
   return <ul className="hiring">{hiring.map(([id, jobs]) => { const wants = asks(jobs).slice(0, 3).map((a) => a.skill), stories = formStoriesAt(id).length;
-    return <li key={id}><Link href={`/companies/${id}`}>{names.get(id)}</Link><span>{jobs.length} {jobs.length === 1 ? "offer" : "offers"}{wants.length > 0 && `, asking for ${listed(wants)}`}{stories > 0 && `. ${stories} student ${stories === 1 ? "story" : "stories"}`}</span></li>; })}</ul>;
+    return <li key={id} className="branded" style={brand(id)}><Link href={`/companies/${id}`}><CompanyLogo name={names.get(id)!} logo={logoOf(id)} size="sm" />{names.get(id)}</Link><span>{jobs.length} {jobs.length === 1 ? "offer" : "offers"}{wants.length > 0 && `, asking for ${listed(wants)}`}{stories > 0 && `. ${stories} student ${stories === 1 ? "story" : "stories"}`}</span></li>; })}</ul>;
 }
 
 /** From a skill to a job, in the order that works in Morocco: contact before application, papers before the first day.

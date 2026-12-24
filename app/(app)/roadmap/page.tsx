@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { AskBars } from "@/components/companies/asks";
+import { CompanyLogo } from "@/components/companies/logo";
 import { GetIn, Hiring } from "@/components/paths/get-in";
 import { Basics, LearnSkill } from "@/components/paths/learn";
 import { RoleMap } from "@/components/paths/role-map";
@@ -10,6 +11,7 @@ import { Stages } from "@/components/paths/stages";
 import { GoalForm } from "@/components/profile/tracker";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
+import { logoOf } from "@/lib/brand";
 import { whyNext } from "@/lib/career";
 import { asks, rising, rolesAsked } from "@/lib/market";
 import { roleOfOffer } from "@/lib/roles";
@@ -34,6 +36,7 @@ export default async function RoadmapPage() {
   const viewer = await requireViewer();
   const [{ standings, choice, rows }, career, experiences, market, companies] = await Promise.all([
     careerMap(viewer), readCareer(viewer), listMyExperiences(viewer), recentOffers(viewer).catch(() => []), listCompanies(viewer).catch(() => [])]);
+  const named = new Map(companies.map((c) => [c.id, c.name]));
   const up = rising(market, new Date().toISOString().slice(0, 10));
   const chosen = standings.find((role) => role.id === choice.pathId);
   const shown = showsOf(rows), started = shown.size > 0;
@@ -68,7 +71,7 @@ export default async function RoadmapPage() {
       {plan.map((item, i) => <details key={item.skill} className="learn-card" open={i === 0}>
         <summary><strong>{i + 1}. {skillLabel(item.skill)}</strong><span>{whyNext(item)}</span></summary>
         <LearnSkill skill={item.skill} roleId={chosen?.id}>
-          {item.sources.length > 0 && <div data-wide=""><dt><Building2 size={17} aria-hidden="true" />Who asks for it</dt><dd className="learn-links">{item.sources.map((s) => <Link key={s.jobId} href={s.href}>{s.title}{s.isFictional ? " (demo)" : ""}</Link>)}</dd></div>}
+          {item.sources.length > 0 && <div data-wide=""><dt><Building2 size={17} aria-hidden="true" />Who asks for it</dt><dd className="learn-links">{item.sources.map((s) => <Link key={s.jobId} href={s.href}><CompanyLogo name={named.get(s.companyId) ?? s.title} logo={logoOf(s.companyId)} size="sm" /><span>{s.title}{named.has(s.companyId) && ` at ${named.get(s.companyId)}`}{s.isFictional ? " (demo)" : ""}</span></Link>)}</dd></div>}
         </LearnSkill>
       </details>)}
       <details className="mt-4"><summary className="w-fit cursor-pointer py-2 underline underline-offset-4">{goal ? "Change my priority skill" : "Choose another skill myself"}</summary><GoalForm skills={[...allowedSkills].sort()} goal={goal} /></details>
@@ -78,7 +81,7 @@ export default async function RoadmapPage() {
     <section id="get-in" aria-labelledby="get-in-title" className="mt-12 scroll-mt-5">
       <h2 id="get-in-title" className="text-2xl font-semibold">How to get into a company</h2>
       <GetIn internship={choice.preferences.engagement === "internship"} />
-      {market.length > 0 && <><h3 className="get-in-title">{hiring.length ? `Companies that asked for a ${chosen!.title} lately` : "Companies with the most tech offers lately"}</h3><Hiring offers={hiring.length ? hiring : market} names={new Map(companies.map((c) => [c.id, c.name]))} /></>}
+      {market.length > 0 && <><h3 className="get-in-title">{hiring.length ? `Companies that asked for a ${chosen!.title} lately` : "Companies with the most tech offers lately"}</h3><Hiring offers={hiring.length ? hiring : market} names={named} /></>}
     </section>
     {market.length > 0 && <details className="fold mt-12"><summary><h2>What the market asks for now</h2></summary>
       <p className="text-muted-foreground">Counted from {market.length} real tech offers in Morocco. Choose a skill to see who asks for it.</p>

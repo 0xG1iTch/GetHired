@@ -18,7 +18,7 @@
 
 | ID | Requirement |
 |---|---|
-| UX-01 | Returning students MUST see their current mission and one recommended action before typing. Incomplete setup MUST resume at the next useful step. Contributors can go directly to a company and share without a search. |
+| UX-01 | Returning students MUST see their current mission and one recommended next move, which names several offers when several fit, before typing. Incomplete setup MUST resume at the next useful step. Contributors can go directly to a company and share without a search. |
 | UX-02 | The home MUST show the briefing and conversation in the main content area. On desktop use a secondary column for mission and progress. On mobile stack a compact mission summary, next action, cards and composer. Other pages MAY open the same agent in a contextual dialog. |
 | UX-03 | Opening or closing chat MUST preserve filters, scroll position, selected records and unsaved edits. |
 | UX-04 | A visible context chip MUST identify the selected role or company. |
@@ -164,6 +164,7 @@ For "Find me an internship and help me prepare", the agent shows a shortlist, op
 | UX-42 | Text and control contrast MUST meet WCAG 2.2 AA. Touch targets MUST meet the minimum size in WCAG 2.2. |
 | UX-66 | A colour MUST mean the same on every page: orange acts, blue is a link, green is what the student has, amber is what is missing. The tokens are `--hot`, `--link`, `--have` and `--miss` in `app/globals.css`. |
 | UX-67 | A page opened from a list MUST keep **Back to …** in reach while the student scrolls. |
+| UX-68 | A company's name SHOULD have its logo next to it, and its card a light tint of the logo's main colour (`lib/brand.ts`, `scripts/logo-colors.mjs`). Text on the tint MUST still meet UX-42. A logo without a clear colour keeps the neutral card. |
 | UX-43 | No required action MAY appear only on hover. |
 | UX-44 | On a phone, switching between workspace and conversation MUST keep the selected item visible above the composer. |
 | UX-45 | Streaming progress MUST be announced politely to screen readers (live region) or be reachable in order, without interrupting typing. |

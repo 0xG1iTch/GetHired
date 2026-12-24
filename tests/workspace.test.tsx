@@ -70,7 +70,8 @@ test("the authenticated home renders a briefing and passes only the numbered rol
   vi.mocked(loadCareer).mockResolvedValueOnce(state);
   const html = renderToStaticMarkup(<ConversationProvider>{await AgentPage()}</ConversationProvider>);
   expect(loadCareer).toHaveBeenCalledWith(viewer, undefined, true);
-  expect(html).toContain("See this role");
+  expect(html).toContain("Apply to these <em>2 first.</em>"); // several roles, never only one
+  expect(html.match(/>See why</g)?.length).toBeGreaterThanOrEqual(2);
   expect(html).toContain("Fictional");
   expect(html).toContain("<output>" + matches.slice(1).map(m => m.job.id).join(",") + "</output>");
   expect(html).toContain("Ask about your next step");

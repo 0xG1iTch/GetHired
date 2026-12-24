@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { DoorOpen, Flag, ListOrdered, MessageCircleQuestion } from "lucide-react";
+import { CompanyLogo } from "@/components/companies/logo";
+import { logoOf } from "@/lib/brand";
 import type { FormStory } from "@/lib/survey";
 
 const ASKED = 4; // the rest is one tap away, so a card stays short
@@ -10,7 +12,7 @@ export function FormStoryCard({ story, linked }: { story: FormStory; linked?: bo
     ["What helped", story.helped?.join(", ")], ["What they had to learn", story.learned?.join(", ")], ["Diploma", story.diploma],
   ].filter(([, value]) => value);
   return <>
-    <h3 className="text-lg font-semibold">{linked && story.companyId ? <Link href={`/companies/${encodeURIComponent(story.companyId)}`} className="inline-block min-h-6 underline underline-offset-4">{story.where}</Link> : story.where}</h3>
+    <h3 className="flex items-center gap-3 text-lg font-semibold">{linked && <CompanyLogo name={story.where} logo={story.companyId && logoOf(story.companyId)} size="sm" />}{linked && story.companyId ? <Link href={`/companies/${encodeURIComponent(story.companyId)}`} className="inline-block min-h-6 underline underline-offset-4">{story.where}</Link> : story.where}</h3>
     <p className="tags mt-1"><span>{story.kind === "work" ? "Worked there" : "Applied"}</span><span>{story.role}</span>{!linked && <span>Anonymous, from our student form</span>}</p>
     {story.quote && <blockquote className="story-quote">“{story.quote}”</blockquote>}
     <div className="story-parts">

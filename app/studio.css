@@ -549,3 +549,17 @@ body:has(.tour[open]){overflow:hidden}
 /* Every target is at least 24px high. In the base layer, so the taller buttons keep their own height. */
 @layer base{.work-area :is(button,summary){min-height:24px}}
 :is(.career-side,.role-title,.job-list h2,.page-heading,.role-list h3) a:not(.solid,.bg-primary,[data-slot=button]){display:inline-block;min-height:24px}
+
+/* A light tint of the company's own colour, so each card reads as its own. `--brand` comes from lib/brand.ts; without it the card stays neutral. */
+.desk .branded.branded{background:color-mix(in srgb,var(--brand,var(--card)) 8%,var(--card));border-color:color-mix(in srgb,var(--brand,var(--border)) 45%,var(--border))}
+.job-list>li.branded{margin-bottom:12px;padding:18px 20px 8px;border:1px solid;border-radius:8px}
+.company-head{display:flex;align-items:center;gap:18px;padding:18px 20px;margin-bottom:18px;border:1px solid;border-radius:8px}
+.company-head .page-heading{margin:0;padding:0}
+.chat-steps a:has(>.shrink-0){display:flex;align-items:center;gap:9px}
+.chat-steps h4{margin:12px 0 7px;font-size:14px;font-weight:570}
+.chat-steps .chat-also{display:grid;gap:7px}
+.chat-steps .chat-also li{counter-increment:none;padding:0;border:1px solid;border-radius:7px}
+.chat-steps .chat-also li:before{content:none}
+.chat-also a{display:grid!important;grid-template-columns:28px minmax(0,1fr) auto;gap:10px!important;align-items:center;min-height:48px;padding:7px 11px;font-size:14px!important;text-decoration:none!important}
+.chat-also a:hover span{text-decoration:underline;text-underline-offset:3px}
+.chat-also small{display:block;font-size:13px;font-weight:400;color:var(--muted-foreground)}
