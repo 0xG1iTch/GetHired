@@ -9,7 +9,7 @@ export async function confirmPath(pathId: string) {
     const viewer = await identity.getViewer();
     if (!viewer) return false;
     await confirmSuggestedPath(viewer, pathId);
-    revalidatePath("/paths");
+    revalidatePath("/settings/career");
     revalidatePath("/agent"); revalidatePath("/opportunities", "layout");
     return true;
   } catch { return false; }

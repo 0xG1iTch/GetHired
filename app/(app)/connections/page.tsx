@@ -25,7 +25,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         <p className="font-semibold">{experiences.length ? "Next: check your skills" : "Next: tell us where you worked or applied"}</p>
         <p className="mt-1 text-muted-foreground">{experiences.length ? "Your projects suggest skills. Confirm the ones you really used, and your offers are ranked with them." : "It takes a minute, it stays private, and you can skip it."}</p>
         <Button asChild size="lg" className="mt-3 h-11 px-5">
-          {experiences.length ? <Link href="/profile">Continue to my profile</Link> : <Link href="/experiences/new">Continue</Link>}
+          {experiences.length ? <Link href="/settings/projects">Continue to my profile</Link> : <Link href="/settings/experiences/new">Continue</Link>}
         </Button>
       </section>
       <p className="mt-12"><Link href="/privacy" className="text-primary underline">What we keep about you, and who sees it</Link></p>

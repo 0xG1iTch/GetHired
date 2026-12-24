@@ -155,9 +155,9 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
             <small>Fit measures alignment with the role. It does not predict hiring.</small>
           </section>
           <section className="career-list">
-            <header><h2>Roles you could aim for</h2><Link href="/paths">All {standings.length} roles on the map ↗</Link></header>
+            <header><h2>Roles you could aim for</h2><Link href="/settings/career#career-map">All {standings.length} roles on the map ↗</Link></header>
             <ul className="role-list">{standings.slice(0,5).map(role => <li key={role.id}><div className="min-w-0">
-              <h3><Link href={`/paths/${role.id}`}>{role.title}</Link></h3><p>{role.about}</p>
+              <h3><Link href={`/settings/career/${role.id}`}>{role.title}</Link></h3><p>{role.about}</p>
               <p className="why"><b>You show</b> {role.shown.length ? shownText(role.shown,3) : "nothing confirmed for it yet"}</p>
               {role.next[0] && <p className="why"><b>Add next</b> {stepText(role.next[0])}</p>}
               <AskAgent className="min-h-11 text-sm underline underline-offset-4" question={askAbout(role.title)}>Ask me about it</AskAgent>

@@ -78,7 +78,7 @@ test("42 imports only validated 42cursus work, even when a Piscine project passe
   expect(profile.projects.map(p=>p.name)).toEqual(["libft","minishell"]);
 });
 
-test.each([["?from=settings", "/settings"], ["?from=other", "/connections"]])("42 returns to the local starting page for %s", async (query, path) => {
+test.each([["?from=settings", "/settings/connections"], ["?from=other", "/connections"]])("42 returns to the local starting page for %s", async (query, path) => {
   const { cookie, url } = await begin(query);
   const response = await callback(request(cookie, url.searchParams.get("state")!));
   expect(response.headers.get("location")).toBe("https://gethired.test" + path + "?intra=connected");

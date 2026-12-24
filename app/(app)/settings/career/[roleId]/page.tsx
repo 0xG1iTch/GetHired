@@ -20,8 +20,8 @@ import { recentOffers } from "@/services/market";
 import { matching } from "@/services/matching";
 import { liveFirst } from "@/services/ranking";
 import { showsOf } from "@/services/roles";
-import { requireViewer } from "../../viewer";
-import { choosePathAction } from "../actions";
+import { requireViewer } from "@/app/(app)/viewer";
+import { choosePathAction } from "@/app/(app)/paths/actions";
 
 type Props = { params: Promise<{ roleId: string }>; searchParams: Promise<{ chosen?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -40,7 +40,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
   const later = role.next.slice(3), fresh = later.filter((step) => !step.again).map((step) => step.skill), repeat = later.filter((step) => step.again).map((step) => step.skill);
   const link = "text-primary underline underline-offset-4";
   return <>
-    <BackLink href="/paths" label="Career paths" />
+    <BackLink href="/settings/career" label="Career paths" />
     <PageHeader title={role.title}>{role.about}</PageHeader>
     {chosen && mine && <p role="status" className="mb-4">This is now your career path. Your offers are ranked for it. <Link href="/opportunities" className={link}>See my offers</Link></p>}
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -51,7 +51,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
     <div className="mt-8 grid gap-6">
       <section className="rounded-lg border p-5" aria-labelledby="close">
         <div className="map-head"><h2 id="close" className="text-2xl font-semibold">How close you are</h2><RoleScore score={role.score} /></div>
-        {!role.shown.length && <Note title="None of its skills is confirmed yet" href="/profile" action="Check my skills">Confirm what your projects show, or start with the first skill below.</Note>}
+        {!role.shown.length && <Note title="None of its skills is confirmed yet" href="/settings/projects" action="Check my skills">Confirm what your projects show, or start with the first skill below.</Note>}
         <SkillBoard role={role} />
         <p className="mt-4 text-sm text-muted-foreground">Its main skills count for most of the score. Nobody reaches 100, because the last points come from doing the job.</p>
       </section>
@@ -74,7 +74,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
       <section className="rounded-lg border p-5" aria-labelledby="day"><h2 id="day" className="text-2xl font-semibold">A normal day</h2><p className="mt-3">{role.day}</p></section>
       <section className="rounded-lg border p-5" aria-labelledby="next">
         <h2 id="next" className="text-2xl font-semibold">Roles close to it</h2>
-        <ul className="role-list">{role.links.map((near) => <li key={near.id}><div className="min-w-0"><h3><Link href={`/paths/${near.id}`}>{near.title}</Link></h3><p>{linkText(near)}</p></div><RoleScore score={near.score} /></li>)}</ul>
+        <ul className="role-list">{role.links.map((near) => <li key={near.id}><div className="min-w-0"><h3><Link href={`/settings/career/${near.id}`}>{near.title}</Link></h3><p>{linkText(near)}</p></div><RoleScore score={near.score} /></li>)}</ul>
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="offers">
         <h2 id="offers" className="text-2xl font-semibold">Offers for this role</h2>

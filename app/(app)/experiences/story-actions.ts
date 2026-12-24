@@ -28,16 +28,16 @@ export async function submitStoryAction(_previous: unknown, form: FormData): Pro
     if (form.get("confirmed") !== "on") return { message: "Confirm that the text names nobody first." };
     await submitStory(viewer, form.get("experienceId"), JSON.parse(String(form.get("previewed"))));
   } catch (e) { return { message: message(e) }; }
-  revalidatePath("/experiences", "layout");
-  redirect("/experiences?story=sent");
+  revalidatePath("/settings/experiences", "layout");
+  redirect("/settings/experiences?story=sent");
 }
 
 export async function withdrawStoryAction(form: FormData) {
   const viewer = await identity.getViewer();
   if (!viewer) redirect("/sign-in");
   await withdrawStory(viewer, form.get("experienceId"));
-  revalidatePath("/experiences", "layout"); revalidatePath("/opportunities", "layout");
-  redirect("/experiences?story=withdrawn");
+  revalidatePath("/settings/experiences", "layout"); revalidatePath("/opportunities", "layout");
+  redirect("/settings/experiences?story=withdrawn");
 }
 
 export async function reportStoryAction(_previous: unknown, form: FormData): Promise<{ hidden?: string; message?: string }> {

@@ -21,16 +21,16 @@ export async function saveExperienceAction(_previous: { message: string } | null
         : { stageReached: text("stageReached"), outcome: text("outcome") }),
     });
   } catch (e) { return { message: e instanceof AppError ? e.message : "Could not save. Try again." }; }
-  revalidatePath("/experiences");
-  redirect("/profile?saved=experience");
+  revalidatePath("/settings/experiences");
+  redirect("/settings/projects?saved=experience");
 }
 
 export async function deleteExperienceAction(form: FormData) {
   const viewer = await identity.getViewer();
   if (!viewer) redirect("/sign-in");
   await deleteExperience(viewer, form.get("experienceId"));
-  revalidatePath("/experiences"); revalidatePath("/companies"); revalidatePath("/opportunities", "layout");
-  redirect("/experiences?story=deleted");
+  revalidatePath("/settings/experiences"); revalidatePath("/companies"); revalidatePath("/opportunities", "layout");
+  redirect("/settings/experiences?story=deleted");
 }
 
 // Y3. Consent is its own explicit choice, and turning it off is as easy as turning it on (UX-24, UX-26).
@@ -38,5 +38,5 @@ export async function setCountedAction(form: FormData) {
   const viewer = await identity.getViewer();
   if (!viewer) redirect("/sign-in");
   await changeCareer(viewer, { action: "consent", experienceId: form.get("experienceId"), enabled: form.get("enabled") === "true" });
-  revalidatePath("/experiences"); revalidatePath("/companies"); revalidatePath("/opportunities", "layout");
+  revalidatePath("/settings/experiences"); revalidatePath("/companies"); revalidatePath("/opportunities", "layout");
 }
