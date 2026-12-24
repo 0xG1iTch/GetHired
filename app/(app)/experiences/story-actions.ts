@@ -24,6 +24,7 @@ export async function shareStoryAction(_previous: unknown, form: FormData): Prom
   } catch (e) { return { message: message(e) }; }
   revalidatePath("/stories", "layout"); revalidatePath("/settings/experiences"); revalidatePath("/companies", "layout");
   if (form.get("next") === "profile") redirect("/settings/projects?saved=experience"); // back to the first visit
+  if (form.get("shown") === "me" && form.get("what") === "work") redirect("/settings/experiences?story=kept"); // their places, with the choice to be counted
   redirect(`/stories?story=${form.get("shown") === "me" ? "kept" : "sent"}`);
 }
 

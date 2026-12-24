@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "My experiences" };
 export const unstable_dynamicStaleTime = 30;
 
 const storyMessages: Record<string, string> = {
+  kept: "Saved. Only you can see it.",
   deleted: "Experience deleted, with its story and its place in the count.",
 };
 
