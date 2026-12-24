@@ -1,98 +1,82 @@
 "use client";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { previewStoryAction, submitStoryAction } from "@/app/(app)/experiences/story-actions";
+import { shareStoryAction } from "@/app/(app)/experiences/story-actions";
 import { forgetAnswers, keepAnswers, useKeptAnswers } from "@/components/keep-answers";
 import { Button } from "@/components/ui/button";
-import type { StoryContent } from "@/lib/contracts";
-import { storyFormats, storyRoutes, storyStages } from "@/lib/story";
-import { StoryText } from "./story-text";
+import { Choice, Choices } from "@/components/ui/choice";
+import type { Company, Experience, Field } from "@/lib/contracts";
+import { applicationOutcomes, fieldLabels, findCompany, outcomeLabels } from "@/lib/experience";
+import { storyLength } from "@/lib/story";
 
 const input = "mt-1 block w-full rounded-md border bg-background p-3";
-// Outside the component, so React calls it when the preview opens and not on every render.
-const focusOnce = (heading: HTMLElement | null) => heading?.focus();
+type Start = { companies: Company[]; field: Field | null; engagement: Experience["engagement"]; thisYear: number };
+type Sent = { experienceId: string; about: string; text: string };
 
-export function StoryForm({ experienceId, draft, about }: { experienceId: string; draft: StoryContent | null; about: string }) {
-  const [preview, showPreview, checking] = useActionState(previewStoryAction, null);
-  const [sent, send, sending] = useActionState(submitStoryAction, null);
-  const [editing, setEditing] = useState(true);
-  const form = useRef<HTMLFormElement>(null), draftKey = `story-${experienceId}`;
+/** One text, public or anonymous. `start` for a new story, `sent` to change one. */
+export function StoryForm({ login, draftKey, start, sent }: { login: string | null; draftKey: string } & ({ start: Start; sent?: never } | { sent: Sent; start?: never })) {
+  const [state, action, pending] = useActionState(shareStoryAction, null);
+  const [name, setName] = useState(""), [applied, setApplied] = useState(false);
+  const [place, setPlace] = useState({ field: start?.field ?? "", engagement: start?.engagement ?? "internship", year: String(start?.thisYear ?? "") });
+  const form = useRef<HTMLFormElement>(null);
   useKeptAnswers(form, draftKey);
-  useEffect(() => { if (sent && form.current) keepAnswers(form.current, draftKey); }, [sent, draftKey]); // refused: keep them again
-  const content = !editing && !checking ? preview?.content : undefined;
+  useEffect(() => { if (state && form.current) keepAnswers(form.current, draftKey); }, [state, draftKey]); // refused: keep them again
+  const company = start && findCompany(name, start.companies);
 
   return (
-    <>
-      {/* Hidden, not removed, during the preview: "Change it" must bring every answer back. */}
-      <form
-        ref={form}
-        hidden={!!content}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          setEditing(false);
-          startTransition(() => showPreview(data));
-        }}
-      >
-        <div className="grid gap-5 sm:grid-cols-2">
-          <input type="hidden" name="experienceId" value={experienceId} />
-          <label>How did you apply?
-            <select name="applicationRoute" defaultValue={draft?.applicationRoute ?? ""} className={input}>
-              <option value="">I&apos;d rather not say</option>
-              {storyRoutes.map((r) => <option key={r}>{r}</option>)}
-            </select>
+    // onSubmit instead of action: React clears a form after its action, and a refused story must keep its text.
+    <form ref={form} className="grid max-w-2xl gap-6" onSubmit={(e) => {
+      e.preventDefault();
+      const data = new FormData(e.currentTarget);
+      forgetAnswers(draftKey);
+      startTransition(() => action(data));
+    }}>
+      {sent ? <><input type="hidden" name="experienceId" value={sent.experienceId} /><p>{sent.about}</p></> : <>
+        <div>
+          <label>Company
+            <input name="companyName" list="known-companies" required minLength={2} maxLength={100} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={input} />
           </label>
-          <label>What was the technical test?
-            <select name="assessmentFormat" defaultValue={draft?.assessmentFormat ?? ""} className={input}>
-              <option value="">I&apos;d rather not say</option>
-              {storyFormats.map((f) => <option key={f}>{f}</option>)}
-            </select>
-          </label>
-          <fieldset className="sm:col-span-2">
-            <legend>Which steps did you go through?</legend>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {storyStages.map((s) => (
-                <label key={s} className="flex min-h-11 items-center gap-3">
-                  <input type="checkbox" name="stages" value={s} defaultChecked={draft?.stages.includes(s)} /> {s}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <label className="sm:col-span-2">What topics came up? Up to 5, with commas between them
-            <input name="themes" maxLength={320} defaultValue={draft?.themes.join(", ")} placeholder="SQL joins, Docker networks" className={input} />
-          </label>
-          <label className="sm:col-span-2">What would you tell a friend who applies there?
-            <textarea name="advice" rows={4} maxLength={600} defaultValue={draft?.advice ?? ""} className={input} />
-          </label>
-          <p className="text-sm text-muted-foreground sm:col-span-2">
-            Describe topics in your own words. Leave out names, links, and the exact questions or solutions.
-          </p>
-          <Button type="submit" size="lg" className="h-11 w-fit px-5" disabled={checking}>{checking ? "Preparing…" : "Preview"}</Button>
-          {preview?.message && <p role="alert" className="sm:col-span-2">{preview.message}</p>}
+          <datalist id="known-companies">{start.companies.map((c) => <option key={c.id} value={c.name} />)}</datalist>
+          <input type="hidden" name="confirmedCompany" value={company?.id ?? "new"} />
+          <p role="status" className="mt-1 text-sm text-muted-foreground">{name.trim().length < 2 ? "" : company ? `Your story goes on the page of ${company.name}${company.isFictional ? ", a fictional demo company" : ""}.`
+            : "We don't know this company yet. A reviewer checks it with your story."}</p>
         </div>
-      </form>
-
-      {content && (
-        <section aria-labelledby="preview-title" className="grid gap-4">
-          <h2 id="preview-title" tabIndex={-1} ref={focusOnce} className="text-2xl font-semibold outline-none">This is all readers will see</h2>
-          <div className="rounded-lg border p-5">
-            <p className="text-sm text-muted-foreground">{about}</p>
-            <StoryText story={content} />
+        <Choices legend="What happened there?">
+          {/* Starting work is said in so many words, never guessed from an outcome (UX-16). */}
+          <Choice name="kind" value="work" required title="I started work there" onChange={() => setApplied(false)} />
+          <Choice name="kind" value="application" title="I applied or interviewed" onChange={() => setApplied(true)} />
+        </Choices>
+        {applied && <label>How did it end?
+          <select name="outcome" required defaultValue="" className={input}>
+            <option value="" disabled>Choose one</option>
+            {applicationOutcomes.map((o) => <option key={o} value={o}>{outcomeLabels[o]}</option>)}
+          </select>
+        </label>}
+        <details open={!start.field}>
+          <summary className="w-fit cursor-pointer py-2">{place.field ? fieldLabels[place.field as Field] : "Choose a field"}, {place.engagement}, {place.year} <span className="underline">Change</span></summary>
+          <div className="mt-2 grid gap-4 sm:grid-cols-3" onChange={(e) => { const { name, value } = e.target as HTMLInputElement; setPlace((p) => ({ ...p, [name]: value })); }}>
+            <label>Field<select name="field" required defaultValue={start.field ?? ""} className={input}>
+              <option value="" disabled>Choose a field</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+            <label>Type<select name="engagement" defaultValue={start.engagement} className={input}><option value="internship">Internship</option><option value="job">Job</option></select></label>
+            <label>Year<input name="year" type="number" required min={2018} max={start.thisYear} defaultValue={start.thisYear} className={input} /></label>
           </div>
-          <form action={(data) => { forgetAnswers(draftKey); send(data); }} className="grid gap-4">
-            <input type="hidden" name="experienceId" value={experienceId} />
-            <input type="hidden" name="previewed" value={JSON.stringify(content)} />
-            <label className="flex items-start gap-3 [&_input]:mt-1">
-              <input type="checkbox" name="confirmed" required /> It names nobody, and has no confidential question or solution.
-            </label>
-            <p className="text-sm text-muted-foreground">A reviewer reads it first. Your name is never shown, but someone who knows you could still guess.</p>
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit" size="lg" className="h-11 px-5" disabled={sending}>{sending ? "Sending…" : "Send for review"}</Button>
-              <Button type="button" variant="outline" size="lg" className="h-11 px-5" disabled={sending} onClick={() => setEditing(true)}>Change it</Button>
-            </div>
-            {sent && <p role="alert">{sent.message}</p>}
-          </form>
-        </section>
-      )}
-    </>
+        </details>
+      </>}
+      <div>
+        <label>Your story
+          <textarea name="story" required minLength={2} maxLength={storyLength} rows={7} defaultValue={sent?.text} className={input}
+            placeholder="How you got in or applied, what they asked, what you would tell a friend." />
+        </label>
+        <p className="mt-1 text-sm text-muted-foreground">Readers see exactly this text. Leave out other people&apos;s names, links, and exact test questions.</p>
+      </div>
+      <Choices legend="Who does it come from?">
+        <Choice name="shown" value="login" required disabled={!login} title={login ? `Public, as ${login}` : "Public"} hint={login ? "Students see your 42 login." : "Connect your 42 account in Settings first."} />
+        <Choice name="shown" value="anonymous" title="Anonymous" hint="No name. Someone who knows you could still guess." />
+      </Choices>
+      <div>
+        <Button type="submit" size="lg" className="h-11 px-5" disabled={pending}>{pending ? "Sending…" : "Share my story"}</Button>
+        <p className="mt-2 text-sm text-muted-foreground">A reviewer reads it before other students do.</p>
+        {state && <p role="alert" className="mt-2">{state.message}</p>}
+      </div>
+    </form>
   );
 }

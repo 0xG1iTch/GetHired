@@ -294,7 +294,7 @@ A placement is a job or internship that the student confirms they started. An ov
 
 | ID | Requirement |
 |---|---|
-| ARCH-57 | A story MUST be published only after a teammate reviewer approves the exact redacted text. The contributor MUST preview the redacted text before submission. |
+| ARCH-57 | A story MUST be published only after a teammate reviewer approves the exact text the contributor typed. The author's 42 login MUST show only when they chose it for that story, and MUST NOT reach the reviewer before approval, the AI or the admin MCP. Public shapes never carry an account ID (CON-05). |
 | ARCH-58 | Published text MUST NOT contain employee names, private links, identifying details, confidential assessment prompts or solutions. Paraphrased themes and original practice examples are allowed. |
 | ARCH-59 | Edits MUST create a new version and return to review; the approved revision stays readable until a new version is approved, unless the story is withdrawn or reported. |
 | ARCH-60 | Withdrawal MUST remove the story from every read path immediately and MUST clear dependent preparation cards and cached suggestions. |

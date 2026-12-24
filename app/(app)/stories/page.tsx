@@ -11,24 +11,48 @@ import { day } from "@/lib/day";
 import { fieldLabels } from "@/lib/experience";
 import { findings, formStories, surveyDay, surveyPeople } from "@/lib/survey";
 import { publishedStories } from "@/services/community";
+import { listMyExperiences } from "@/services/experiences";
+import { storyAuthors } from "@/services/stories";
+import { deleteExperienceAction } from "../experiences/actions";
+import { hideLoginAction, withdrawStoryAction } from "../experiences/story-actions";
 import { requireViewer } from "../viewer";
 
 export const metadata: Metadata = { title: "Student stories" };
 
-// Approved versions only, never the author (ARCH-57). Reading and writing start from the same page.
-export default async function StoriesPage({ searchParams }: { searchParams: Promise<{ field?: string; kind?: string }> }) {
+const messages: Record<string, string> = {
+  sent: "Story sent. A reviewer reads it before other students do.",
+  withdrawn: "Story withdrawn. It is gone for every reader, and so is any practice tip that used it.",
+  hidden: "Your login is hidden. The story is now anonymous.",
+  deleted: "Deleted for good.",
+};
+
+// Approved versions only, and a login only when its author shows it (ARCH-57). Reading and writing start from the same page.
+export default async function StoriesPage({ searchParams }: { searchParams: Promise<{ field?: string; kind?: string; story?: string }> }) {
   const viewer = await requireViewer();
-  const [all, { field, kind }] = await Promise.all([publishedStories(viewer), searchParams]);
+  const [all, own, { field, kind, story: result }] = await Promise.all([publishedStories(viewer), listMyExperiences(viewer), searchParams]);
+  const authors = await storyAuthors(viewer, all.map((s) => s.id));
+  const mine = own.filter((e) => e.story.label || !e.startedWork);
   const wanted = (s: { field: string | null; kind: string }) => (!field || s.field === field) && (!kind || s.kind === kind);
   const stories = all.filter(wanted), told = formStories.filter(wanted);
   const select = "ml-2 rounded border bg-background p-2";
   return <>
-    <PageHeader title="Student stories">How other students got in, what interviews asked, and what they would do differently. No story shows a name.</PageHeader>
+    <PageHeader title="Student stories">How other students got in, what interviews asked, and what they would do differently.</PageHeader>
+    {result && messages[result] && <p role="status" className="mb-4">{messages[result]}</p>}
     <section className="briefing">
       <h2 className="text-xl font-semibold">Worked or interviewed somewhere?</h2>
-      <p className="mt-1">Say where, then write what the next student should know. A reviewer reads it before anyone else, your name is never shown, and you can withdraw it any time.</p>
-      <Button asChild className="mt-3 h-11 px-5"><Link href="/experiences/new?for=story">Share my story</Link></Button>
+      <p className="mt-1">Tell the next student how it went, publicly or anonymously. You can withdraw it any time.</p>
+      <Button asChild className="mt-3 h-11 px-5"><Link href="/stories/new">Share my story</Link></Button>
     </section>
+    {mine.length > 0 && <section aria-labelledby="mine" className="mb-8">
+      <h2 id="mine" className="text-xl font-semibold">My stories</h2>
+      <ul className="mt-3 divide-y border-y">{mine.map((e) => <li key={e.id} className="flex flex-wrap items-center gap-x-5 gap-y-1 py-4">
+        <div className="min-w-0 basis-full"><strong className="break-words">{e.companyName}</strong><p className="text-sm text-muted-foreground">{e.story.label ?? "No story written yet."}</p></div>
+        <Link href={`/stories/${e.id}`} className="inline-flex min-h-11 items-center underline" aria-label={`${e.story.label ? "Change" : "Write"} the story about ${e.companyName}`}>{e.story.label ? "Change" : "Write it"}</Link>
+        {e.story.showsLogin && e.story.canWithdraw && <form action={hideLoginAction}><input type="hidden" name="experienceId" value={e.id} /><button className="min-h-11 underline" aria-label={`Hide my login on the story about ${e.companyName}`}>Hide my login</button></form>}
+        {e.story.canWithdraw && <form action={withdrawStoryAction}><input type="hidden" name="experienceId" value={e.id} /><button className="min-h-11 underline" aria-label={`Withdraw the story about ${e.companyName}`}>Withdraw</button></form>}
+        {!e.startedWork && !e.story.canWithdraw && <form action={deleteExperienceAction}><input type="hidden" name="experienceId" value={e.id} /><input type="hidden" name="from" value="stories" /><details><summary className="min-h-11 cursor-pointer py-2.5 underline" aria-label={`Delete the story about ${e.companyName}`}>Delete</summary><button className="min-h-11 underline">Delete for good, you can&apos;t undo it</button></details></form>}
+      </li>)}</ul>
+    </section>}
     <form className="sorting">
       <label>Field<select key={field} name="field" defaultValue={field ?? ""} className={select}><option value="">All fields</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <label>About<select key={kind} name="kind" defaultValue={kind ?? ""} className={select}><option value="">Everything</option><option value="application">Applying and interviews</option><option value="work">Working there</option></select></label>
@@ -38,7 +62,7 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
     {stories.length > 0 && <RefreshOnReturn />}
     <ul className="mt-6 grid gap-5 empty:hidden">{stories.map((s) => <li key={s.id} id={`story-${s.id}`} className="scroll-mt-5 rounded-lg border p-5">
       <h2 className="text-xl font-semibold"><Link href={`/companies/${encodeURIComponent(s.companyId)}`} className="underline underline-offset-4">{s.companyName}</Link></h2>
-      <p className="text-sm text-muted-foreground">{s.isFictional && "Fictional example · "}{s.kind === "work" ? "Worked there" : "Applied"} · {fieldLabels[s.field]} · {s.engagement} · {s.year}</p>
+      <p className="text-sm text-muted-foreground">{s.isFictional && "Fictional example · "}{s.kind === "work" ? "Worked there" : "Applied"} · {fieldLabels[s.field]} · {s.engagement} · {s.year} · {authors.get(s.id) ?? "Anonymous"}</p>
       <ReportableStory id={s.id}><StoryText story={s} /></ReportableStory>
     </li>)}</ul>
     {told.length > 0 && <section aria-labelledby="form" className="mt-10">

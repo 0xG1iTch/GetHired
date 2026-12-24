@@ -26,7 +26,7 @@ Use the original sequence below while the new workspace is pending.
 1. **Projects & skills:** on the **ft_transcendence** card, leave only Docker and HTTP ticked, tick REST API, then press **Confirm 3 skills**. Don't press **Yes, confirm all**, and leave SQL out: it is the gap the demo shows. If you already confirmed other skills, untick them and press **Save changes**.
 2. **Career paths:** Backend developer, internship, city Rabat only, start 10 Feb 2027, remote off, no minimum pay.
 
-**Mohamed's account:** in **My experiences**, add Atlas Labs as "applied", Backend, internship. Write a fictional story with the topic "SQL joins" and send it. Aymane publishes it from **Review**.
+**Mohamed's account:** **Student stories → Share my story**: Atlas Labs, "I applied or interviewed", Backend, internship. Write a fictional story that says the interview asked about SQL joins, choose Anonymous and send it. Aymane publishes it from **Review**.
 
 Then run `scripts/demo-reset.sql` in the Supabase SQL editor. It should answer `Ready.`
 

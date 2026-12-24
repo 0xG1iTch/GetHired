@@ -3,44 +3,48 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { viewer } from "@/fixtures/demo";
 import { storyLabel } from "@/lib/story";
 import { requireIdentitySession } from "@/services/identity/session";
-import { listStoriesToReview, reportStory, reviewStory, saveDraft, submitStory, withdrawStory } from "@/services/stories";
+import { listStoriesToReview, reportStory, reviewStory, storyAuthors, submitStory, withdrawStory } from "@/services/stories";
 vi.mock("@/services/identity/session", async original => ({ ...await original<typeof import("@/services/identity/session")>(), requireIdentitySession: vi.fn() }));
 
 const experience = "00000000-0000-4000-8000-0000000000e1", version = "00000000-0000-4000-8000-0000000000f1";
 const story = { applicationRoute: "LinkedIn", stages: ["Technical interview"], themes: ["SQL joins"], assessmentFormat: "Live coding", advice: "Practise joins." };
-const rpc = vi.fn(), upsert = vi.fn(), insert = vi.fn(), rows = vi.fn();
+const rpc = vi.fn(), insert = vi.fn(), rows = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
-  for (const write of [rpc, upsert, insert]) write.mockResolvedValue({ error: null });
-  vi.mocked(requireIdentitySession).mockResolvedValue({ user: { id: viewer.userId }, client: { rpc, from: () => ({ upsert, insert, select: () => ({ in: () => ({ order: rows }) }) }) } } as never);
+  for (const write of [rpc, insert]) write.mockResolvedValue({ error: null });
+  vi.mocked(requireIdentitySession).mockResolvedValue({ user: { id: viewer.userId }, client: { rpc, from: () => ({ insert, select: () => ({ in: () => ({ order: rows }) }) }) } } as never);
 });
 
-test("Y4 the preview is the exact text that is sent (ARCH-57, UX-25)", async () => {
-  const previewed = await saveDraft(viewer, experience, { ...story, advice: "  Practise joins. " });
-  expect(previewed).toEqual(story);
-  expect(upsert).toHaveBeenCalledWith({ user_id: viewer.userId, experience_id: experience, draft: story }, { onConflict: "experience_id" });
-  await submitStory(viewer, experience, previewed);
-  expect(rpc).toHaveBeenCalledWith("submit_story", { for_experience: experience, content: story });
+test("Y4 what the student typed is what is sent, with their choice of name (ARCH-57, UX-25)", async () => {
+  await submitStory(viewer, experience, { ...story, advice: "  Practise joins. " }, false);
+  expect(rpc).toHaveBeenLastCalledWith("submit_story", { for_experience: experience, content: story, with_login: false });
+  await submitStory(viewer, experience, story, true);
+  expect(rpc).toHaveBeenLastCalledWith("submit_story", { for_experience: experience, content: story, with_login: true });
+});
+test("Y4 a login comes only from the database rule, one per story that shows it", async () => {
+  rpc.mockResolvedValue({ error: null, data: [{ version_id: version, login: "student" }] });
+  expect([...await storyAuthors(viewer, [version, experience])]).toEqual([[version, "student"]]);
+  expect(rpc).toHaveBeenCalledWith("story_authors", { versions: [version, experience] });
 });
 test("Y4 links, emails and phone numbers are refused, normal technical words are not (ARCH-58)", async () => {
   for (const advice of ["See https://x.io/a", "www.site.org", "Ask me at a.b@mail.org", "Call 06 12 34 56 78", "Call +212612345678", "Look at atlaslabs.ma", "Ask @someone_1337"])
-    await expect(submitStory(viewer, experience, { ...story, advice }), advice).rejects.toThrow("Remove links");
-  await expect(saveDraft(viewer, experience, { ...story, themes: ["me@mail.org"] })).rejects.toThrow("Remove links");
-  expect(rpc).not.toHaveBeenCalled(); expect(upsert).not.toHaveBeenCalled();
+    await expect(submitStory(viewer, experience, { ...story, advice }, false), advice).rejects.toThrow("Remove links");
+  await expect(submitStory(viewer, experience, { ...story, themes: ["me@mail.org"] }, false)).rejects.toThrow("Remove links");
+  expect(rpc).not.toHaveBeenCalled();
   for (const advice of ["Socket.io, Node.js and ASP.NET", "Know HTTP 404 and 500, ports 8080 and 443", "It took 3 weeks in 2025-2026"])
-    await submitStory(viewer, experience, { ...story, advice });
+    await submitStory(viewer, experience, { ...story, advice }, false);
   expect(rpc).toHaveBeenCalledTimes(3);
 });
 test("Y4 an empty story, an unknown choice and extra fields are refused", async () => {
-  await expect(submitStory(viewer, experience, { ...story, themes: [], advice: null })).rejects.toThrow("at least one topic");
-  for (const bad of [{ stages: ["Bribe"] }, { themes: ["a1", "b2", "c3", "d4", "e5", "f6"] }, { advice: "x".repeat(601) }, { companyId: "atlas-labs" }, { author: "me" }])
-    await expect(submitStory(viewer, experience, { ...story, ...bad })).rejects.toMatchObject({ code: "invalid" });
+  await expect(submitStory(viewer, experience, { ...story, themes: [], advice: null }, false)).rejects.toThrow("Write your story first");
+  for (const bad of [{ stages: ["Bribe"] }, { themes: ["a1", "b2", "c3", "d4", "e5", "f6"] }, { advice: "x".repeat(1201) }, { companyId: "atlas-labs" }, { author: "me" }])
+    await expect(submitStory(viewer, experience, { ...story, ...bad }, false)).rejects.toMatchObject({ code: "invalid" });
   expect(rpc).not.toHaveBeenCalled();
 });
 test("Y4 a refusal by the database reads the same as a missing story (ARCH-E19)", async () => {
-  rpc.mockResolvedValue({ error: { code: "42501" } }); insert.mockResolvedValue({ error: { code: "42501" } }); upsert.mockResolvedValue({ error: { code: "23503" } });
-  for (const attempt of [submitStory(viewer, experience, story), withdrawStory(viewer, experience), reviewStory(viewer, version), reviewStory(viewer, "not-an-id"),
-    reportStory(viewer, version, "It looks false"), saveDraft(viewer, experience, story)])
+  rpc.mockResolvedValue({ error: { code: "42501" } }); insert.mockResolvedValue({ error: { code: "42501" } });
+  for (const attempt of [submitStory(viewer, experience, story, true), withdrawStory(viewer, experience), reviewStory(viewer, version), reviewStory(viewer, "not-an-id"),
+    reportStory(viewer, version, "It looks false")])
     await expect(attempt).rejects.toMatchObject({ code: "not-found", message: "This story isn't available any more." });
   rpc.mockResolvedValue({ error: { code: "XX000" } });
   await expect(withdrawStory(viewer, experience)).rejects.toMatchObject({ code: "provider-unavailable" });
@@ -74,7 +78,8 @@ test("Y4 the daily report limit is explained", async () => {
   await expect(reportStory(viewer, version, "It looks false")).rejects.toThrow("5 stories a day");
 });
 test("Y4 the same topic twice is sent once", async () => {
-  expect((await saveDraft(viewer, experience, { ...story, themes: ["SQL", " sql ", "Docker", "SQL"] })).themes).toEqual(["SQL", "Docker"]);
+  await submitStory(viewer, experience, { ...story, themes: ["SQL", " sql ", "Docker", "SQL"] }, false);
+  expect(rpc.mock.calls[0][1].content.themes).toEqual(["SQL", "Docker"]);
 });
 test("Y4 the author always knows where the story stands (UX-29)", () => {
   expect(storyLabel([], false)).toBeNull();
@@ -82,6 +87,7 @@ test("Y4 the author always knows where the story stands (UX-29)", () => {
   expect(storyLabel(["withdrawn", "submitted"], true)).toContain("waiting for review");
   expect(storyLabel(["approved", "submitted"], true)).toContain("new version is waiting");
   expect(storyLabel(["withdrawn", "approved"], true)).toContain("published, without your name");
+  expect(storyLabel(["approved"], true, null, true)).toContain("with your 42 login");
   expect(storyLabel(["withdrawn", "reported"], true)).toContain("hidden after a report");
   expect(storyLabel(["withdrawn"], true)).toContain("not published");
 });

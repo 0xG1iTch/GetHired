@@ -13,6 +13,7 @@ import { Tracker } from "@/components/profile/tracker";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import { BackLink } from "@/components/shell/trail";
+import { storyAuthors } from "@/services/stories";
 import { OthersEncountered } from "@/components/stories/others-encountered";
 import { AppError, type Job } from "@/lib/contracts";
 import { day } from "@/lib/day";
@@ -134,7 +135,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {email && <ApplyGuide to={email.address} subject={email.subject} title={job.title} company={company?.name ?? null} internship={job.engagement === "internship"} tracked
         proof={[...proof.skills, ...proof.tasks].flatMap((p) => p.projects ? [{ skills: skillLabel(p.skill), projects: p.projects.slice(0, 2).join(", ") }] : []).slice(0, 4)} />}
 
-      <OthersEncountered companyId={job.companyId} stories={unavailable ? null : stories} isFictional={job.isFictional} />
+      <OthersEncountered companyId={job.companyId} stories={unavailable ? null : stories} authors={await storyAuthors(viewer, stories.map((s) => s.id))} isFictional={job.isFictional} />
 
       <section id="practice" className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Practise for this role</h2>

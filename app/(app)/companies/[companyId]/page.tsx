@@ -26,6 +26,7 @@ import { showsOf } from "@/services/roles";
 import { companyCards, myCompanies } from "@/services/companies";
 import { liveOffers } from "@/services/jobs";
 import { companyPlacements, matching } from "@/services/matching";
+import { storyAuthors } from "@/services/stories";
 import { requireViewer } from "../../viewer";
 
 export const metadata: Metadata = { title: "Company" };
@@ -45,6 +46,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
     company.isFictional ? [] : liveOffers(viewer),
     companyCards(viewer, [company.id]), myCompanies(viewer), company.isFictional ? [] : recentOffers(viewer, company.id), evidence.listEvidence(viewer),
   ]);
+  const authors = await storyAuthors(viewer, (stories ?? []).map((s) => s.id));
   const own = mine.find((c) => c.id === company.id && c.status !== "published");
   const roles = openings.filter((m) => m.job.companyId === company.id && (!field || m.job.field === field));
   // Someone aiming at this company sees everything it has open, also outside their own preferences.
@@ -103,7 +105,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
             <li key={job.id}><a href={job.applyUrl} target="_blank" rel="noreferrer" className={link}>{job.title}</a>{emailRoute(job.applyUrl) && " (by email)"} · {job.engagement} · {job.city ?? "Morocco"} · posted {day(job.postedOn)}</li>))}</ul></>}
         </section>
         {facts?.applyEmail && <ApplyGuide to={facts.applyEmail} subject="" title={null} company={company.name} internship tracked={false} proof={[]} />}
-        <OthersEncountered companyId={company.id} stories={stories} isFictional={company.isFictional} />
+        <OthersEncountered companyId={company.id} stories={stories} authors={authors} isFictional={company.isFictional} />
       </div>
     </>
   );

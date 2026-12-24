@@ -305,9 +305,27 @@ begin
   assert (select company_id from public.company_aliases where alias = 'check new') = 'check-count', 'the typed name finds it next time';
   perform pg_temp.act_as('a');
 
-  -- Deleting the record takes the published story with it, and nobody else can do it (UX-26, ARCH-53).
-  perform public.submit_story(job, pg_temp.told('five'));
+  -- A login shows only on a published story whose author chose it, and hiding it works at once.
+  perform public.submit_story(job, pg_temp.told('five'), true);
+  select id into waiting from public.story_versions where advice = 'five';
+  perform pg_temp.act_as('c');
+  assert not exists (select from public.story_authors(array[waiting])), 'no login before approval, not even for the reviewer';
   perform pg_temp.review(true);
+  reset role;
+  insert into public.provider_identities (user_id, provider, provider_user_id, login, status)
+    values ('00000000-0000-4000-8000-00000000000a', '42', 'check-author', 'check-login', 'connected')
+    on conflict (user_id, provider) do update set login = 'check-login', status = 'connected';
+  set local role authenticated;
+  perform pg_temp.act_as('b');
+  assert (select login from public.story_authors(array[waiting])) = 'check-login', 'the author chose to show it';
+  update public.stories set show_login = false;
+  assert (select login from public.story_authors(array[waiting])) = 'check-login', 'B cannot change A''s choice';
+  perform pg_temp.act_as('a');
+  update public.stories set show_login = false where experience_id = job;
+  perform pg_temp.act_as('b');
+  assert not exists (select from public.story_authors(array[waiting])), 'hidden again at once';
+
+  -- Deleting the record takes the published story with it, and nobody else can do it (UX-26, ARCH-53).
   perform pg_temp.act_as('b');
   delete from public.experiences where id = job;
   assert pg_temp.reads('b') = 'five', 'B cannot delete A''s record';

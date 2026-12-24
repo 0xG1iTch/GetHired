@@ -1,43 +1,43 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { AppError, type StoryContent } from "@/lib/contracts";
+import { AppError } from "@/lib/contracts";
 import { identity } from "@/services/identity";
-import { reportStory, reviewStory, saveDraft, submitStory, withdrawStory } from "@/services/stories";
+import { hideLogin, reportStory, reviewStory, shareStory, submitStory, withdrawStory } from "@/services/stories";
 
 const signedOut = "Your session ended. Sign in from another tab, then try again: your text is still here.";
 const message = (e: unknown) => (e instanceof AppError ? e.message : "Could not save. Try again.");
 
-export async function previewStoryAction(_previous: unknown, form: FormData): Promise<{ message?: string; content?: StoryContent }> {
+export async function shareStoryAction(_previous: unknown, form: FormData): Promise<{ message: string }> {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   try {
     const viewer = await identity.getViewer();
     if (!viewer) return { message: signedOut };
-    return { content: await saveDraft(viewer, form.get("experienceId"), {
-      applicationRoute: text("applicationRoute") || null, stages: form.getAll("stages"),
-      themes: text("themes").split(",").map((t) => t.trim()).filter(Boolean),
-      assessmentFormat: text("assessmentFormat") || null, advice: text("advice") || null,
-    }) };
+    const shown = text("shown");
+    if (shown !== "login" && shown !== "anonymous") return { message: "Choose public or anonymous." };
+    const story = { applicationRoute: null, stages: [], themes: [], assessmentFormat: null, advice: text("story") };
+    if (form.has("experienceId")) await submitStory(viewer, form.get("experienceId"), story, shown === "login");
+    else await shareStory(viewer, { kind: text("kind"), companyName: text("companyName"), field: text("field"), engagement: text("engagement"),
+      confirmedCompanyId: text("confirmedCompany") === "new" ? null : text("confirmedCompany"), year: Number(text("year")), outcome: text("outcome") }, story, shown === "login");
   } catch (e) { return { message: message(e) }; }
+  revalidatePath("/stories", "layout"); revalidatePath("/experiences");
+  redirect("/stories?story=sent");
 }
 
-export async function submitStoryAction(_previous: unknown, form: FormData): Promise<{ message: string }> {
-  try {
-    const viewer = await identity.getViewer();
-    if (!viewer) return { message: signedOut };
-    if (form.get("confirmed") !== "on") return { message: "Confirm that the text names nobody first." };
-    await submitStory(viewer, form.get("experienceId"), JSON.parse(String(form.get("previewed"))));
-  } catch (e) { return { message: message(e) }; }
-  revalidatePath("/experiences", "layout");
-  redirect("/experiences?story=sent");
+export async function hideLoginAction(form: FormData) {
+  const viewer = await identity.getViewer();
+  if (!viewer) redirect("/sign-in");
+  await hideLogin(viewer, form.get("experienceId"));
+  revalidatePath("/stories", "layout"); revalidatePath("/companies", "layout"); revalidatePath("/opportunities", "layout");
+  redirect("/stories?story=hidden");
 }
 
 export async function withdrawStoryAction(form: FormData) {
   const viewer = await identity.getViewer();
   if (!viewer) redirect("/sign-in");
   await withdrawStory(viewer, form.get("experienceId"));
-  revalidatePath("/experiences", "layout"); revalidatePath("/opportunities", "layout");
-  redirect("/experiences?story=withdrawn");
+  revalidatePath("/stories", "layout"); revalidatePath("/experiences"); revalidatePath("/opportunities", "layout");
+  redirect("/stories?story=withdrawn");
 }
 
 export async function reportStoryAction(_previous: unknown, form: FormData): Promise<{ hidden?: string; message?: string }> {

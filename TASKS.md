@@ -216,4 +216,5 @@ Never cut: RLS, consent and withdrawal, the tie-break, sources on every answer, 
 | 24 Dec | Missing years of experience cap the score: 80, 60, then 40. Adds `Job.minYears` and `Match.experience` to `lib/contracts.ts` | proposed by Aymane, final when Mohamed approves |
 | 24 Dec | A clear offer from an employer's own board publishes itself, by fixed rules. Unsure ones wait on Review (SRC-40, SRC-41) | Aymane |
 | 24 Dec | Reviewers can manage the catalogue from their own assistant. Students' stories are never sent to it | Aymane |
+| 24 Dec | A story is one text, public (42 login) or anonymous, picked each time. My experiences holds only places where the student worked. Changes UX-14, UX-25 and ARCH-57 | Aymane |
 | | Submission format, and whether judges read the repository | ? |

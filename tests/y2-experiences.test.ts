@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { companies, viewer } from "@/fixtures/demo";
 import { findCompany } from "@/lib/experience";
-import { deleteExperience, listMyExperiences, saveExperience } from "@/services/experiences";
+import { deleteExperience, listMyExperiences, placeForStory, saveExperience } from "@/services/experiences";
 import { deleteAccount } from "@/services/account";
 import { importClient } from "@/services/identity/admin";
 import { requireIdentitySession } from "@/services/identity/session";
@@ -35,7 +35,7 @@ test("Y2 a name or alias finds the company whatever the case and spaces; a near 
 });
 test("Y2 saves work under the verified owner and never sends consent (PROD-02)", async () => {
   const id = await saveExperience(viewer, { ...work, companyName: "atlas" });
-  expect(insert.mock.calls[0][0].id).toBe(id); // sharing a story continues on this record
+  expect(insert.mock.calls[0][0].id).toBe(id);
   expect(insert).toHaveBeenCalledWith(expect.objectContaining({ user_id: viewer.userId, company_id: "atlas-labs", started_work: true, outcome: "started" }));
   expect(insert.mock.calls[0][0]).not.toHaveProperty("aggregate_consent");
   expect(createCompany).not.toHaveBeenCalled();
@@ -105,4 +105,11 @@ test("Deleting an account removes the user first, then only companies nobody con
   steps.length = 0; signOut.mockClear(); deleteUser.mockResolvedValue({ error: {} });
   await expect(deleteAccount(viewer)).rejects.toThrow("Could not delete your account");
   expect(steps).toEqual([]); expect(signOut).not.toHaveBeenCalled();
+});
+test("Y4 a story hangs on a private record: an application never becomes work, and consent is never sent (UX-16, PROD-02)", async () => {
+  const place = { companyName: "Atlas Labs", confirmedCompanyId: "atlas-labs", field: "backend", engagement: "internship", year: 2026, outcome: "rejected" };
+  expect((await placeForStory(viewer, { ...place, kind: "application" })).isNew).toBe(true);
+  expect(insert.mock.calls[0][0]).toMatchObject({ started_work: false, outcome: "rejected", stage_reached: null });
+  expect(insert.mock.calls[0][0]).not.toHaveProperty("aggregate_consent");
+  await expect(placeForStory(viewer, { ...place, kind: "application", outcome: "started" })).rejects.toMatchObject({ code: "invalid" });
 });
