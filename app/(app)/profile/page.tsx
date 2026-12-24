@@ -49,7 +49,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         {unread && " We couldn't read some repositories. Tick their skills yourself, or try again later."}</p>}
       <div className="flex flex-wrap gap-3">
         <Button asChild size="lg" variant={count ? "outline" : "default"} className="h-11 px-5"><Link href="/profile/import">Add GitHub projects</Link></Button>
-        <Button asChild size="lg" variant="outline" className="h-11 px-5"><Link href="/connections">{viewer.has42 ? "Connected accounts" : "Connect 42"}</Link></Button>
+        <Button asChild size="lg" variant="outline" className="h-11 px-5"><Link href="/settings#connections">{viewer.has42 ? "Connected accounts" : "Connect 42"}</Link></Button>
       </div>
       {confirmed.length > 0 && <p className="mt-6"><strong>Your confirmed skills:</strong> {confirmed.map(skillLabel).toSorted((a, b) => a.localeCompare(b)).join(", ")}</p>}
       {confirmed.length > 0 && <Link className="solid mt-4" href="/agent">Continue with my career agent ↗</Link>}

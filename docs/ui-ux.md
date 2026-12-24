@@ -10,7 +10,7 @@
 
 ## 1. Application structure and navigation (normative)
 
-**Agent home** is the first signed-in destination after setup. Job matches, Career paths, Projects & skills, Connected accounts, Companies, My experiences, Applications and Action plan remain directly accessible. Keep the existing visual system.
+**Agent home** is the first signed-in destination after setup. Job matches, Career paths, Projects & skills, Settings, Companies, My experiences, Applications and Action plan remain directly accessible. Settings groups connected accounts, appearance, privacy and sharing links, sign-out and confirmed account deletion. Keep /connections for onboarding (Y2, UX-41) and the toolbar theme shortcut.
 
 | ID | Requirement |
 |---|---|

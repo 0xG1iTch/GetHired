@@ -11,7 +11,7 @@ export default async function SignInPage({searchParams}:PageProps<"/sign-in">){
       <div className="flex items-center justify-between"><Link href="/"><Brand/></Link><ThemeToggle/></div>
       <div><div className="micro section-id">GetHired for 1337</div>
         <h1>Sign in to GetHired<span>.</span></h1>
-        <p>You choose which public repositories to add after signing in. You can connect 42 later under Connected accounts.</p>
+        <p>You choose which public repositories to add after signing in. You can connect 42 later in Settings.</p>
         {error&&<p role="alert" className="text-destructive">GitHub sign-in failed. Please try again.</p>}
         <a className="pill ink" href="/auth/sign-in">Continue with GitHub <ArrowUpRight/></a>
         <p className="text-sm">Next, review your projects and confirm the skills you used.</p>

@@ -13,8 +13,8 @@ beforeEach(() => {
   vi.clearAllMocks(); vi.spyOn(identity, "getViewer").mockResolvedValue(viewer);
   vi.mocked(getServerEnv).mockReturnValue({ APP_URL: "https://gethired.test", FORTYTWO_CLIENT_ID: "fictional-id", FORTYTWO_CLIENT_SECRET: "fictional-secret" });
 });
-async function begin() {
-  const response = await start(new NextRequest("https://gethired.test/api/connect/42"));
+async function begin(query = "") {
+  const response = await start(new NextRequest("https://gethired.test/api/connect/42" + query));
   return { response, cookie: response.cookies.get("gethired-intra")!.value, url: new URL(response.headers.get("location")!) };
 }
 function request(cookie: string, state: string) {
@@ -76,4 +76,10 @@ test("42 imports only validated 42cursus work, even when a Piscine project passe
     {...row(7,"retry",[21]),"validated?":false}, {...row(8,"incomplete",[21]),status:"in_progress"},
   ]});
   expect(profile.projects.map(p=>p.name)).toEqual(["libft","minishell"]);
+});
+
+test.each([["?from=settings", "/settings"], ["?from=other", "/connections"]])("42 returns to the local starting page for %s", async (query, path) => {
+  const { cookie, url } = await begin(query);
+  const response = await callback(request(cookie, url.searchParams.get("state")!));
+  expect(response.headers.get("location")).toBe("https://gethired.test" + path + "?intra=connected");
 });
