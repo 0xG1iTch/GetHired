@@ -8,6 +8,7 @@ import { AppError, type Company, type Viewer } from "@/lib/contracts";
 import { sameLink, similarEvents, similarOffers } from "@/lib/duplicates";
 import { findCompany, similarCompanies } from "@/lib/experience";
 import { logoOf } from "@/lib/logos";
+import { asks, type Offer, rising } from "@/lib/market";
 import { OWN_SOURCE } from "@/lib/offers";
 import { knownSkills, toSkill } from "@/lib/skills";
 import { CompanyInput, listCompanies, listCompaniesToReview, reviewCompany, submitCompany } from "./companies";
@@ -293,4 +294,35 @@ export async function overview(viewer: Viewer) {
   return { offers: count(offers, "offer"), events: count(events, "event"), companies: { listed: companies.length, with_facts: companies.filter((c) => c.facts_checked_on).length },
     waiting_for_review: { offers: queue.offers.length, events: queue.events.length, companies: queue.companies.length, stories: queue.stories.waiting }, last_automatic_check: check && { finished_at: check.finished_at, sites: check.boards, openings_read: check.found, added: check.added, closed: check.closed, no_answer_from: check.failed, not_sure: check.unsure.length },
     settings, ai_uses_today: (ai.data ?? []).reduce((sum, row) => sum + Number(row.used), 0) };
+}
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+/** What the catalogue shows and what to do next. Only public offers, events and companies and the size of the queue: nothing about any student. */
+export async function insights(viewer: Viewer) {
+  const { db } = await reviewer(viewer);
+  const [offers, events, companies, queue, check] = await Promise.all([rows(db, "offer"), rows(db, "event"), rows(db, "company"), waiting(viewer), lastCheck(viewer)]);
+  const live = offers.filter((o) => state("offer", o) === "live"), company = new Map(companies.map((c) => [c.id, c])), now = today();
+  const read = live.map((o) => ({ title: o.title, field: o.field, engagement: o.engagement, requiredSkills: o.required_skills ?? [], tasks: o.tasks ?? [], postedOn: o.posted_on ?? "" }) as Offer);
+  const top = (list: Row[], by: (row: Row) => unknown, limit = 8) => [...Map.groupBy(list, (row) => String(by(row) || "not said"))].map(([label, all]) => ({ label, offers: all.length })).toSorted((a, b) => b.offers - a.offers || a.label.localeCompare(b.label)).slice(0, limit);
+  const some = (list: Row[]) => ({ count: list.length, first: list.slice(0, 8).map((row) => ({ id: row.id, name: name(row) })) });
+  const hiring = [...new Set(live.map((o) => String(o.company_id)))].flatMap((id) => company.get(id) ?? []);
+  const closing = live.filter((o) => o.expires_on && String(o.expires_on) <= inDays(7)), old = live.filter((o) => String(o.last_checked_at ?? "").slice(0, 10) < inDays(-14)), noSkills = live.filter((o) => !(o.required_skills as string[] | null)?.length);
+  const noFacts = hiring.filter((c) => !c.facts_checked_on), noLogo = hiring.filter((c) => !c.logo && !logoOf(c.id));
+  const coming = events.filter((e) => e.published && String(e.ends_on ?? e.starts_on ?? "9999") >= now), register = coming.filter((e) => e.register_by && String(e.register_by) >= now && String(e.register_by) <= inDays(14));
+  const waits = queue.offers.length + queue.events.length + queue.companies.length + queue.stories.waiting;
+  const next = [
+    waits > 0 && { do: `Review ${waits} waiting`, why: "Students sent these and nobody else sees them yet", tool: "review_queue" },
+    check && check.failed.length > 0 && { do: `Look at ${check.failed.length} job sites that didn't answer`, why: `The last check got nothing from ${check.failed.slice(0, 5).join(", ")}`, tool: "check_offers_now" },
+    old.length > 0 && { do: `Check ${old.length} offers again`, why: "Nobody confirmed for 14 days that they are still open", tool: "check_offers_now, then close" },
+    closing.length > 0 && { do: `Tell students about ${closing.length} offers closing within 7 days`, why: "After that day they leave the list", tool: "set_switch (notice)" },
+    noSkills.length > 0 && { do: `Add skills to ${noSkills.length} offers`, why: "Without skills an offer can't be matched well to a student", tool: "change" },
+    noFacts.length > 0 && { do: `Add facts to ${noFacts.length} companies that are hiring`, why: "Their page says little about them", tool: "change" },
+    noLogo.length > 0 && { do: `Add a logo to ${noLogo.length} companies that are hiring`, why: "Students see a drawn pattern", tool: "change" },
+    coming.length < 3 && { do: "Add events", why: `Only ${coming.length} coming up`, tool: "add_event" },
+  ].filter((step) => !!step);
+  return { today: now, live_offers: live.length, by_type: top(live, (o) => o.engagement), by_field: top(live, (o) => o.field), by_city: top(live, (o) => o.city || (o.remote !== "no" && "remote")), by_company: top(live, (o) => company.get(String(o.company_id))?.name),
+    skills_asked_most: asks(read).slice(0, 12), skills_rising: rising(read, now),
+    // By the day the employer posted it, closed ones too.
+    posted_per_week: Array.from({ length: 8 }, (_, i) => ({ from: inDays(-7 * (8 - i) + 1), offers: offers.filter((o) => String(o.posted_on ?? "") >= inDays(-7 * (8 - i) + 1) && String(o.posted_on ?? "") <= inDays(-7 * (7 - i))).length })),
+    closing_in_7_days: some(closing), not_checked_for_14_days: some(old), offers_without_skills: some(noSkills), hiring_companies_without_facts: some(noFacts), hiring_companies_without_logo: some(noLogo),
+    events_coming: some(coming), events_registration_ends_in_14_days: some(register), waiting_for_review: waits, next_steps: next, not_included: "Nothing about students: no visits, profiles, applications or CVs." };
 }

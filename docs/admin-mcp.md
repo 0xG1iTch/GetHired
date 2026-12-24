@@ -49,6 +49,7 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 - "Add this offer to GetHired" with a screenshot or the job description. A screenshot rarely shows the link: send it too, or the shared email address.
 - "This offer is at ALTEN, not Theodo."
 - "What is waiting for review?"
+- "Show me GetHired as charts, and tell me what to do next." Claude draws them from `insights`; the tool itself sends only numbers.
 - "Close the ALTEN Java offer, it's gone."
 - "Add GITEX Africa, 26 to 28 April in Marrakech", with its link.
 - "Show a notice: demo at 14:00."
@@ -60,6 +61,7 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 | Tool | Does |
 |---|---|
 | `overview` | Counts, what waits, the last automatic check, switches, AI use today |
+| `insights` | Numbers for charts (offers by type, field, city, company and week, skills asked), what is closing, old or incomplete, and next steps. Nothing about students |
 | `find`, `get` | Finds offers, events and companies, and reads every fact of one |
 | `read_text` | Reads a pasted post with our own rules: what it is, its facts, what is missing |
 | `add_offer`, `add_event`, `add_company` | Publishes one. A new company is added with its offer, by name only |

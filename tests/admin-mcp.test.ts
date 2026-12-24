@@ -19,6 +19,7 @@ function table(name: string) {
   for (const same of ["select", "limit", "order", "gte"]) q[same] = () => q;
   q.eq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] === v]; return q; };
   q.neq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] !== v]; return q; };
+  q.in = (c: string, v: unknown[]) => { keep = [...keep, (r) => v.includes(r[c])]; return q; };
   q.not = () => q;
   q.maybeSingle = q.single = () => { single = true; return q; };
   q.update = (v: Row) => { mode = "update"; values = v; return q; };
@@ -39,7 +40,7 @@ const offer = { id: "00000000-0000-4000-8000-0000000000a1", source_id: "employer
 beforeEach(() => {
   writes.length = 0; for (const name of Object.keys(db)) delete db[name];
   Object.assign(db, { reviewers: [{ user_id: viewer.userId }], jobs: [structuredClone(offer), { ...offer, id: "00000000-0000-4000-8000-0000000000a2", source_id: "my-offers", title: "Private to a student" }], companies: [{ id: "acme", name: "Acme", reviewed: true, is_fictional: false, cities: [] }, { id: "typed", name: "Typed by a student", reviewed: false, is_fictional: false }] });
-  sessionOf.mockImplementation(async (token: string) => token.startsWith("good") ? { client: { from: table }, user: { id: viewer.userId } } : null);
+  sessionOf.mockImplementation(async (token: string) => token.startsWith("good") ? { client: { from: table, rpc: async () => ({ data: [], error: null }) }, user: { id: viewer.userId } } : null);
 });
 const call = (body: object, token = "good-token-of-a-reviewer") => POST(new Request("https://gethired.example/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }) }));
 async function result(response: Response) {
@@ -65,8 +66,8 @@ test("a student with a good token is refused, also when they stop being a review
 });
 test("an assistant sees every tool, with reading and writing told apart", async () => {
   const { tools } = await result(await call({ method: "tools/list" })) as { tools: { name: string; annotations: { readOnlyHint: boolean }; inputSchema: { properties?: object } }[] };
-  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "change", "check_offers_now", "close", "find", "get", "history", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "undo"]);
-  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["find", "get", "history", "overview", "read_text", "review_queue"]);
+  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "change", "check_offers_now", "close", "find", "get", "history", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "undo"]);
+  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["find", "get", "history", "insights", "overview", "read_text", "review_queue"]);
   for (const t of tools.filter((x) => /^(add_|change|close|reopen)/.test(x.name))) expect(t.inputSchema.properties, t.name).toHaveProperty("dry_run");
 });
 test("a student's private offer and an unconfirmed company are never found", async () => {
@@ -74,6 +75,17 @@ test("a student's private offer and an unconfirmed company are never found", asy
   expect(await tool("get", { kind: "offer", id: "00000000-0000-4000-8000-0000000000a2" })).toEqual({ error: expect.stringContaining("No offer has this id") });
   expect((await tool("find", { kind: "company", text: "typed" })).total).toBe(0);
   expect((await tool("find", { kind: "offer", text: "acme sql" })).total).toBe(1);
+});
+test("insights count only public live offers, name the next step and its tool, and say nothing about students", async () => {
+  const today = new Date().toISOString().slice(0, 10), day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  Object.assign(db.jobs[0], { posted_on: today, last_checked_at: `${today}T08:00:00Z`, expires_on: day(3) });
+  db.jobs.push({ ...offer, id: "00000000-0000-4000-8000-0000000000a3", title: "Expired", posted_on: day(-2), expires_on: day(-1) }, { ...offer, id: "00000000-0000-4000-8000-0000000000a4", title: "Old, no skills", field: "devops", required_skills: [], posted_on: day(-30), last_checked_at: `${day(-30)}T08:00:00Z` });
+  const seen = await tool("insights");
+  expect(seen).toMatchObject({ live_offers: 2, by_company: [{ label: "Acme", offers: 2 }], skills_asked_most: [{ skill: "sql", offers: 1 }], closing_in_7_days: { count: 1 }, not_checked_for_14_days: { count: 1, first: [{ name: "Old, no skills" }] }, offers_without_skills: { count: 1 }, hiring_companies_without_logo: { count: 1 } });
+  expect(seen.posted_per_week.at(-1)).toEqual({ from: day(-6), offers: 2 }); // the expired one was posted this week too
+  expect(seen.next_steps.map((s: { tool: string }) => s.tool)).toEqual(expect.arrayContaining(["change", "add_event"]));
+  expect(JSON.stringify(seen)).not.toMatch(/Private to a student|Typed by a student|Expired/);
+  expect(writes).toEqual([]);
 });
 test("a preview saves nothing, a change is logged with what was there, and undo puts it back", async () => {
   const args = { kind: "offer", id: offer.id, changes: { city: "Tanger", required_skills: ["Docker", "PostgreSQL"], title: "Backend intern" } };
