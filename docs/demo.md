@@ -67,5 +67,5 @@ From our student form, 14 answers on 23 December. The app shows them in **Studen
 - That Atlas Labs, Cedar Tech, North Stack, their counts or the demo story are real.
 - That we work with the real companies we list. We only read their public pages.
 - That the 42 network has live offers, or that the app predicts hiring.
-- A number of users or a student quote without its source. Say "14 students answered our form on 23 December", and quote only the 10 who allowed it.
+- A number of users or a student quote without its source. Say "14 students answered our form on 23 December", and quote only the 11 who allowed it.
 - That the 14 answers stand for all of 1337. They are one evening of answers from our own groups.
