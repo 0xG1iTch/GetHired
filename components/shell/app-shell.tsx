@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {usePathname} from "next/navigation";
 import Link from "next/link";
-import {Menu,X,LogOut,Terminal,Search,ArrowUpRight} from "lucide-react";
+import {Menu,X,Terminal,Search,ArrowUpRight} from "lucide-react";
 import {ThemeToggle} from "./theme-toggle";
 import {Sheet,SheetContent,SheetDescription,SheetHeader,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
 import {Navigation,sections} from "./nav";
@@ -32,21 +32,19 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
     window.addEventListener("keydown",key);window.addEventListener("open-agent",ask);media.addEventListener("change",resize);
     return ()=>{cancelAnimationFrame(frame);window.removeEventListener("keydown",key);window.removeEventListener("open-agent",ask);media.removeEventListener("change",resize)};
   },[workspace]);
-  const filtered=sections.filter(([url,label])=> (reviewer||url!=="/review")&&label.toLowerCase().includes(query.trim().toLowerCase()));
-  const logout=<form action="/auth/sign-out" method="post"><button className="flex items-center gap-3 p-3 text-sm"><LogOut size={16}/>Sign out</button></form>;
+  const filtered=sections.filter(([url,label])=> (reviewer||url!=="/review")&&(url==="/settings" ? "settings connected accounts github 42 intra appearance theme dark light privacy sharing sign out delete account" : label.toLowerCase()).includes(query.trim().toLowerCase()));
   return <div className="desk">
     <Trail/>
     <a href="#content" className="sr-only focus:not-sr-only">Skip to content</a>
     <aside className="rail">
       <Link href="/agent"><Brand/></Link>
       <Navigation reviewer={reviewer} waiting={waiting}/>
-      <div className="mt-auto pt-10">{logout}</div>
     </aside>
     <div className="bench">
       <header className="toolbar">
         <Sheet><SheetTrigger className="drawer-button" aria-label="Open navigation"><Menu size={21}/></SheetTrigger>
           <SheetContent side="left"><SheetHeader><SheetTitle>GetHired</SheetTitle><SheetDescription className="sr-only">Workspace navigation</SheetDescription></SheetHeader>
-            <div className="overflow-y-auto px-4"><Navigation reviewer={reviewer} waiting={waiting} mobile/>{logout}</div>
+            <div className="overflow-y-auto px-4"><Navigation reviewer={reviewer} waiting={waiting} mobile/></div>
           </SheetContent>
         </Sheet>
         <button className="jump" onClick={()=>search.current?.showModal()} aria-label="Search pages"><Search size={16}/><span>Find a page</span><kbd>⌘ K</kbd></button>

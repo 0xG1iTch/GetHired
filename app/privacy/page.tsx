@@ -48,7 +48,7 @@ const sections: { title: string; points: string[] }[] = [
     title: "How to remove it",
     points: [
       "In My experiences, stop being counted, withdraw a story or delete an experience. Open an offer you added to delete it. In Companies, remove one you added until a reviewer publishes it. An offer that was already published stays, without your name; a reviewer can take it down. Withdrawn stories disappear at once, with the practice tips that used them.",
-      "In Connected accounts, disconnect 42, or delete your account. Deleting removes your profile, projects, experiences, stories and counts for good.",
+      "In Settings, you can disconnect 42 or delete your account. Deleting removes your profile, projects, experiences, stories and counts for good.",
     ],
   },
 ];

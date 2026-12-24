@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
+import SettingsPage from "@/app/(app)/settings/page";
 import ConnectionsPage from "@/app/(app)/connections/page";
 import { viewer } from "@/fixtures/demo";
 import { listMyExperiences } from "@/services/experiences";
@@ -21,4 +22,17 @@ test("Y2 the page loads, and Continue asks new students about their experience f
   expect(html).toContain('href="/profile/import"');
   vi.mocked(listMyExperiences).mockResolvedValueOnce([{ id: "one" }] as never);
   expect(await page()).toMatch(/href="\/profile"[^>]*>Continue to my profile</);
+});
+
+test("Settings keeps account controls separate from the onboarding step", async () => {
+  const html = renderToStaticMarkup(await SettingsPage({ searchParams: Promise.resolve({}) }));
+  expect(html).toContain("Connected as demo");
+  expect(html).toContain('href="/api/connect/42?from=settings"');
+  expect(html).toContain('href="/profile/import"');
+  expect(html).toContain('aria-label="Color theme"');
+  expect(html).toContain('href="/experiences"');
+  expect(html).toContain('href="/privacy"');
+  expect(html).toContain('action="/auth/sign-out"');
+  expect(html).toMatch(/<input[^>]*required[^>]*name="understood"/);
+  expect(html).not.toContain('href="/experiences/new"');
 });

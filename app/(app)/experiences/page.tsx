@@ -52,7 +52,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                   {e.companyFictional
                     ? "Demo company: this adds you to its fictional group, on your own screen only. It never enters a real count."
                     : `Adds 1 to "from 1337 worked here", never your name. It covers the last 3 years and stays hidden while the group is small. Turn it off any time.${e.companyReviewed ? "" : " Counting starts once the company is reviewed."}`}
-                  {!e.companyFictional && !viewer.has42 && <> Only 1337 students count, so <Link href="/connections" className="underline">connect your 42 account</Link> first.</>}
+                  {!e.companyFictional && !viewer.has42 && <> Only 1337 students count, so <Link href="/settings#connections" className="underline">connect your 42 account</Link> first.</>}
                 </p>
               </form>
             )}

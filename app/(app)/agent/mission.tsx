@@ -71,7 +71,7 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
       <p>Start with one project. I’ll use only the work you confirm to suggest a direction.</p>
       <Contributions {...{rows,cards}}/>
       <div className="controls"><button className="solid" onClick={() => setStep("direction")}>Explore directions <ArrowRight size={16}/></button>
-      <Link href="/connections">Connect accounts</Link></div>
+      <Link href="/settings#connections">Connect accounts</Link></div>
     </>}
     {step === "direction" && <>
       <p>{standings[0].shown.length ? "Every role, closest to your confirmed work first. Choose the one you want me to prioritize. You can change it at any time." : "Every score starts at 0 until you confirm a skill. Choose any direction, you can change it at any time."}</p>
