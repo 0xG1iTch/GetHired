@@ -1,26 +1,29 @@
 "use client";
 import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Lock, MessagesSquare } from "lucide-react";
 import { deleteNoteAction, saveNoteAction } from "@/app/(app)/companies/actions";
 import { AskCard, type AskOption } from "@/components/ui/ask-card";
 import { Button } from "@/components/ui/button";
 import { type DetailKey, detailsIn, filled, missingIn, noDetails, type Note, type NoteDetails, noteKinds, noteSkills, routeText } from "@/lib/note";
 import { skillLabel, toSkill } from "@/lib/skills";
-import { hasContact, storyLength, storyRoutes } from "@/lib/story";
+import { hasContact, storyLength, storyRoutes, toldText } from "@/lib/story";
 
 const names: Record<DetailKey, string> = { kind: "Work", route: "How they got in", skills: "Skills", year: "Year" };
 const usual = ["git", "sql", "javascript", "java", "python", "linux"]; // when we know no offer of this company
 const said = (details: NoteDetails, key: DetailKey): string | null => key === "skills" ? details.skills.map(skillLabel).join(", ") || null
   : key === "route" ? details.route && routeText(details.route) : details[key]?.toString() ?? null;
 
-/** What someone who worked here told the student. Free text first, then one question for each thing the text leaves out. Private to its author. */
+/** What the student knows about a company. Their own story goes to the story form. What they heard is free text first, then one question for each thing the text leaves out. It stays private until they choose to share it. */
 export function KnowSomeone({ companyId, company, note, asked, thisYear }: { companyId: string; company: string; note: Note | null; asked: string[]; thisYear: number }) {
   const [stage, setStage] = useState<"view" | "write" | "check">("view");
+  const router = useRouter(), [toldBy, setToldBy] = useState<Note["toldBy"]>("friend");
   const [body, setBody] = useState(""), [details, setDetails] = useState<NoteDetails>(noDetails);
   const [questions, setQuestions] = useState<DetailKey[]>([]), [at, setAt] = useState(0);
   const [problem, setProblem] = useState<string | null>(null), [saving, start] = useTransition();
   const question = questions[at] as DetailKey | undefined;
-  const write = () => { setBody(note?.body ?? ""); setDetails(note ?? noDetails); setProblem(null); setStage("write"); };
+  const write = (from: Note["toldBy"]) => { setToldBy(from); setBody(note?.body ?? ""); setDetails(note ?? noDetails); setProblem(null); setStage("write"); };
   const check = () => {
     if (body.trim().length < 2) return setProblem("Write what they told you first.");
     if (hasContact(body)) return setProblem("Remove links, emails, @names and phone numbers.");
@@ -28,7 +31,7 @@ export function KnowSomeone({ companyId, company, note, asked, thisYear }: { com
     setProblem(null); setDetails(next); setQuestions(missingIn(next)); setAt(0); setStage("check");
   };
   const save = () => start(async () => {
-    const failed = await saveNoteAction(companyId, { body, kind: details.kind, route: details.route, skills: details.skills, year: details.year });
+    const failed = await saveNoteAction(companyId, { toldBy, body, kind: details.kind, route: details.route, skills: details.skills, year: details.year });
     setProblem(failed); if (!failed) setStage("view");
   });
   const answer = (change: Partial<NoteDetails>, stay = false) => { setDetails((now) => ({ ...now, ...change })); if (!stay) setAt(at + 1); };
@@ -47,19 +50,20 @@ export function KnowSomeone({ companyId, company, note, asked, thisYear }: { com
     const inside = <><small>{names[key]}</small><b data-none={value ? undefined : ""}>{value ?? "Add it"}</b></>;
     return <li key={key}>{change ? <button type="button" aria-label={`${names[key]}: ${value ?? "nothing yet"}. Change`} onClick={() => { setQuestions([key]); setAt(0); }}>{inside}</button> : inside}</li>; })}</ul>;
   return <section id="note" aria-labelledby="note-title" className="scroll-mt-5 rounded-lg border p-5">
-    <h2 id="note-title" className="flex items-center gap-3 text-2xl font-semibold"><MessagesSquare size={22} className="shrink-0 text-saffron" aria-hidden="true" />Know someone who worked here?</h2>
-    <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><Lock size={14} className="shrink-0" aria-hidden="true" />Only you see this note. It is not counted, shared or sent to the AI.</p>
+    <h2 id="note-title" className="flex items-center gap-3 text-2xl font-semibold"><MessagesSquare size={22} className="shrink-0 text-saffron" aria-hidden="true" />Know something about {company}?</h2>
+    <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><Lock size={14} className="shrink-0" aria-hidden="true" />{note ? "Only you see this note, until you share it." : "Even a few words help. Nothing is shared until you say so."}</p>
     {stage === "view" && (note ? <>
-      <p className="mt-4 whitespace-pre-line">{note.body}</p>{facts(note)}
-      <div className="mt-3 flex flex-wrap items-start gap-x-6"><button type="button" className="min-h-11 underline underline-offset-4" onClick={write}>Change my note</button>
+      <p className="mt-4 text-sm font-semibold">{toldText[note.toldBy]}</p><p className="mt-1 whitespace-pre-line">{note.body}</p>{facts(note)}
+      <Button asChild variant="outline" className="mt-3 h-11 px-5"><Link href={`/stories/new?company=${encodeURIComponent(companyId)}&note=1`}>Share it with other students</Link></Button>
+      <div className="mt-3 flex flex-wrap items-start gap-x-6"><button type="button" className="min-h-11 underline underline-offset-4" onClick={() => write(note.toldBy)}>Change my note</button>
         <details><summary className="min-h-11 cursor-pointer py-2.5 underline underline-offset-4">Delete</summary><button type="button" disabled={saving} className="min-h-11 text-destructive underline underline-offset-4" onClick={() => start(async () => setProblem(await deleteNoteAction(companyId)))}>Delete for good, you can&apos;t undo it</button></details></div>
-    </> : <><p className="mt-3">Keep what they told you about {company}, even a few words. We check what is missing and ask you.</p>
-      <Button type="button" variant="outline" className="mt-3 h-11 px-5" onClick={write}>Write what they told you</Button></>)}
+    </> : <div className="mt-4"><AskCard question="Who is it about?" options={[{ id: "me", label: "Me", hint: "I worked or applied here" }, { id: "friend", label: "A friend", hint: "They told me themselves" }, { id: "heard", label: "I heard it", hint: "At an event, in a group, from someone" }]}
+      onPick={(id) => id === "me" ? router.push(`/stories/new?company=${encodeURIComponent(companyId)}`) : write(id as Note["toldBy"])} /></div>)}
     {stage === "write" && <div className="mt-4 grid gap-3">
-      <label htmlFor="note-body" className="font-medium">What did they tell you?</label>
+      <label htmlFor="note-body" className="font-medium">{toldBy === "friend" ? "What did your friend tell you?" : "What did you hear?"}</label>
       <textarea id="note-body" autoFocus rows={5} maxLength={storyLength} value={body} onChange={(e) => setBody(e.target.value)} aria-describedby="note-help" className="w-full rounded border border-input bg-background p-3"
         placeholder="For example: did an internship last year, two interviews, they asked a lot about SQL and his projects…" />
-      <p id="note-help" className="text-sm text-muted-foreground">Any language. Leave out their name and contact details.</p>
+      <p id="note-help" className="text-sm text-muted-foreground">Any language, no names or contact details. We check what is missing and ask you.</p>
       <div className="flex flex-wrap gap-3"><Button type="button" className="h-11 px-5" onClick={check}>Continue</Button><Button type="button" variant="ghost" className="h-11 px-5" onClick={() => setStage("view")}>Cancel</Button></div>
     </div>}
     {stage === "check" && <div className="mt-4 grid gap-4">

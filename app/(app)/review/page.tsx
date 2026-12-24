@@ -16,7 +16,7 @@ import { eventRefusals, whenText } from "@/lib/events";
 import { getServerEnv } from "@/lib/env";
 import { isTechOffer } from "@/lib/offers";
 import { knownSkills, skillLabel } from "@/lib/skills";
-import { refusalReasons } from "@/lib/story";
+import { refusalReasons, toldText } from "@/lib/story";
 import { listCompanies, listCompaniesToReview } from "@/services/companies";
 import { listEvents, listEventsToReview } from "@/services/events";
 import { listJobs } from "@/services/jobs";
@@ -119,7 +119,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           <li key={s.id} className="py-5">
             <h3 className="text-xl font-semibold">{s.companyName ?? "Company not reviewed yet"}</h3>
             <p className="text-sm text-muted-foreground">
-              {fieldLabels[s.field]}, {s.engagement}, {s.year}, {s.kind === "work" ? "worked there" : "applied"}, version {s.revision}
+              {fieldLabels[s.field]}, {s.engagement}, {s.year}, {s.kind === "work" ? "worked there" : "applied"}, {toldText[s.toldBy].toLowerCase()}, version {s.revision}
             </p>
             {s.reported && <p className="mt-2 font-semibold">Reported and hidden: {s.reasons.join(", ")}</p>}
             <StoryText story={s} />

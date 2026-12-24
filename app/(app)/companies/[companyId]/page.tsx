@@ -20,7 +20,7 @@ import { day } from "@/lib/day";
 import { emailRoute } from "@/lib/apply";
 import { asks, isBroad, rolesAsked } from "@/lib/market";
 import { formStoriesAt } from "@/lib/survey";
-import { community } from "@/services/community";
+import { community, secondHandStories } from "@/services/community";
 import { evidence } from "@/services/evidence";
 import { recentOffers } from "@/services/market";
 import { myNote } from "@/services/notes";
@@ -42,7 +42,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   let company;
   try { company = await community.getCompany(viewer, companyId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
   const [stories, placements, openings, offers, [facts], mine, lately, rows, note] = await Promise.all([
-    community.getExperiences(viewer, company.id, field).catch(() => null),
+    Promise.all([community.getExperiences(viewer, company.id, field), secondHandStories(viewer, company.id, field)]).then((all) => all.flat()).catch(() => null),
     companyPlacements(viewer, company, field ? [field] : Field.options),
     matching.findOpenings(viewer),
     company.isFictional ? [] : liveOffers(viewer),

@@ -2,7 +2,7 @@
 // The database decides who may do what: supabase/migrations/20261223180000_story_review.sql.
 import { z } from "zod";
 import { AppError, PublicStory, type StoryContent, type Viewer } from "@/lib/contracts";
-import { refusalReasons, reportReasons, storyLength, StoryInput } from "@/lib/story";
+import { refusalReasons, reportReasons, storyLength, StoryInput, type ToldBy } from "@/lib/story";
 import { deleteExperience, placeForStory, type StoryPlace } from "./experiences";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
 
@@ -43,13 +43,14 @@ export async function hideLogin(viewer: Viewer, experienceId: unknown) {
   const { client, user } = await requireIdentitySession(viewer);
   refused((await client.from("stories").update({ show_login: false }).eq("experience_id", Id.parse(experienceId)).eq("user_id", user.id)).error);
 }
-/** The 42 login of each story whose author shows it. For pages only: never pass it to the AI. */
-export async function storyAuthors(viewer: Viewer, versions: string[]): Promise<Map<string, string>> {
+export type Author = { login: string; hasProfile: boolean };
+/** The 42 login of each story whose author shows it, and whether their profile can be opened. For pages only: never pass it to the AI. */
+export async function storyAuthors(viewer: Viewer, versions: string[]): Promise<Map<string, Author>> {
   if (!versions.length) return new Map();
   const { client } = await requireIdentitySession(viewer);
   const { data, error } = await client.rpc("story_authors", { versions });
   databaseFailure(error);
-  return new Map((data ?? []).map((r: { version_id: string; login: string }) => [r.version_id, r.login]));
+  return new Map((data ?? []).map((r: { version_id: string; login: string; has_profile: boolean }) => [r.version_id, { login: r.login, hasProfile: r.has_profile }]));
 }
 export const withdrawStory = (viewer: Viewer, experienceId: unknown) =>
   change(viewer, "withdraw_story", experienceId, (id) => ({ for_experience: id }));
@@ -71,16 +72,17 @@ export async function reportStory(viewer: Viewer, versionId: unknown, reason: un
   refused(error);
 }
 
-export type StoryToReview = PublicStory & { companyName: string | null; reported: boolean; reasons: string[]; isMine: boolean };
+export type StoryToReview = PublicStory & { toldBy: ToldBy; companyName: string | null; reported: boolean; reasons: string[]; isMine: boolean };
 
 export async function listStoriesToReview(viewer: Viewer): Promise<StoryToReview[]> {
   const { client } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("story_versions")
-    .select("id,revision,status,company_id,field,engagement,year,kind,application_route,stages,themes,assessment_format,advice,companies(name),stories(id),story_reports(reason)")
+    .select("id,revision,status,company_id,field,engagement,year,kind,told_by,application_route,stages,themes,assessment_format,advice,companies(name),stories(id),story_reports(reason)")
     .in("status", ["submitted", "reported"]).order("id");
   databaseFailure(error);
   return (data ?? []).map((row) => ({
     ...PublicStory.parse({ ...row, companyId: row.company_id, applicationRoute: row.application_route, assessmentFormat: row.assessment_format }),
+    toldBy: row.told_by as ToldBy,
     // Row rules decide these two: an unreviewed company has no name here, and only the author's own story comes back.
     companyName: (row.companies as unknown as { name: string } | null)?.name ?? null,
     isMine: row.stories !== null,

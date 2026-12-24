@@ -107,9 +107,18 @@ test("Deleting an account removes the user first, then only companies nobody con
   expect(steps).toEqual([]); expect(signOut).not.toHaveBeenCalled();
 });
 test("Y4 a story hangs on a private record: an application never becomes work, and consent is never sent (UX-16, PROD-02)", async () => {
-  const place = { companyName: "Atlas Labs", confirmedCompanyId: "atlas-labs", field: "backend", engagement: "internship", year: 2026, outcome: "rejected" };
+  const place = { toldBy: "me", companyName: "Atlas Labs", confirmedCompanyId: "atlas-labs", field: "backend", engagement: "internship", year: 2026, outcome: "rejected" };
   expect((await placeForStory(viewer, { ...place, kind: "application" })).isNew).toBe(true);
   expect(insert.mock.calls[0][0]).toMatchObject({ started_work: false, outcome: "rejected", stage_reached: null });
   expect(insert.mock.calls[0][0]).not.toHaveProperty("aggregate_consent");
   await expect(placeForStory(viewer, { ...place, kind: "application", outcome: "started" })).rejects.toMatchObject({ code: "invalid" });
+});
+test("Y4 a friend's place or something heard is saved as second-hand, never as started work, and never asks for an outcome (PROD-03)", async () => {
+  const place = { companyName: "Atlas Labs", confirmedCompanyId: "atlas-labs", field: "backend", engagement: "internship", year: 2026, outcome: "" };
+  for (const toldBy of ["friend", "heard"]) {
+    insert.mockClear();
+    await placeForStory(viewer, { ...place, toldBy, kind: "work" });
+    expect(insert.mock.calls[0][0]).toMatchObject({ told_by: toldBy, kind: "work", started_work: false, outcome: "pending" });
+  }
+  await expect(placeForStory(viewer, { ...place, toldBy: "stranger", kind: "work" })).rejects.toMatchObject({ code: "invalid" });
 });

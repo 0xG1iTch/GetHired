@@ -1,4 +1,4 @@
-html{scroll-behavior:smooth;scrollbar-color:#b3b3af transparent;caret-color:var(--hot)}
+html{scroll-behavior:smooth;caret-color:var(--hot)}
 ::selection{background:#ffc3ae;color:var(--foreground)}
 button,summary{cursor:pointer}
 button:disabled{cursor:default}
@@ -240,7 +240,6 @@ html[data-theme=night]{--paper:#191a18;--rule:#565652;color-scheme:dark;--hot:#f
 #assistant h2 svg{color:var(--hot)}
 #assistant header button{padding:6px}
 #assistant [data-chat-scroll]{overscroll-behavior:contain}
-#assistant [data-chat-scroll] form{bottom:-20px;margin-bottom:-20px;padding-bottom:20px}
 #assistant input[type=checkbox]{accent-color:var(--hot)}
 .finder{margin:auto;padding:6px;width:min(92%,450px);color:var(--foreground);background:var(--card);border-radius:7px}
 .finder input{width:100%;outline:0}
@@ -411,7 +410,7 @@ body:has(.tour[open]){overflow:hidden}
 .chat-roles a{font-size:14px;font-weight:570;text-decoration:underline;text-underline-offset:3px}
 .chat-roles p{color:var(--muted-foreground);margin-top:2px}
 .chat-none{font-size:14px;color:var(--muted-foreground)}
-.chat-composer{position:sticky;bottom:-16px;margin-bottom:-16px;display:grid;grid-template-columns:1fr auto;gap:9px;align-items:end;border-top:1px solid var(--border);background:var(--card);padding:13px 0 16px}
+.chat-composer{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:end;border-top:1px solid var(--border);background:var(--card);padding:13px 0 16px}
 .chat-composer textarea{field-sizing:content;resize:none;min-height:42px;max-height:150px;width:100%;padding:10px 12px;font-size:15px;line-height:1.4;border:1px solid var(--input);border-radius:4px;background:var(--background);color:var(--foreground)}
 .chat-mode{grid-column:1/-1;display:grid;gap:6px;font-size:14px}
 .chat-mode fieldset{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
@@ -421,7 +420,16 @@ body:has(.tour[open]){overflow:hidden}
 .chat-mode p{color:var(--muted-foreground)}
 .chat-mode .chat-next{width:100%;min-height:44px;border:1px solid var(--input);border-radius:12px;background:var(--background);font-weight:570}
 .chat-mode .chat-next:hover:enabled{border-color:var(--hot)}
-.career-dialog .chat-composer{position:static;margin:0;background:transparent}
+.career-dialog .chat-composer{margin:0;background:transparent}
+.chat-prompts{display:flex;flex-wrap:wrap;gap:8px}
+/* The side panel in three zones: what it is about, the messages that scroll, and the box you type in. Only the middle one scrolls. */
+.side-thread{display:flex;flex-direction:column;height:100%}
+.side-thread>*{flex:none;padding-inline:20px}
+.side-thread>.chat-about{padding-block:12px;margin:0}
+.side-thread>[role=log]{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-block:18px 24px;background:var(--background)}
+.side-thread>[role=log] .chat-prompt{background:var(--card)}
+.side-thread>.chat-prompts{padding-block:10px 0;background:var(--background)}
+.side-thread>.chat-composer{padding-block:14px 18px;box-shadow:0 -6px 18px #0000000f}
 
 /* Loading: a star travels along the student's route. Hidden for the first moment, so quick pages never flash it. */
 .waiting{max-width:760px;margin-top:12px}
@@ -563,3 +571,22 @@ body:has(.tour[open]){overflow:hidden}
 .chat-also a{display:grid!important;grid-template-columns:28px minmax(0,1fr) auto;gap:10px!important;align-items:center;min-height:48px;padding:7px 11px;font-size:14px!important;text-decoration:none!important}
 .chat-also a:hover span{text-decoration:underline;text-underline-offset:3px}
 .chat-also small{display:block;font-size:13px;font-weight:400;color:var(--muted-foreground)}
+
+/* One quiet scrollbar everywhere. It gets darker while you use that area, so the page's and the panel's don't compete. */
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted-foreground) 38%,transparent) transparent}
+:is([data-chat-scroll],.career-side,html):is(:hover,:focus-within){scrollbar-color:var(--muted-foreground) transparent}
+
+/* A student as others see them, and who a story is about. */
+.student-card{display:grid;gap:14px;max-width:680px}
+.student-card>*{padding:18px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.student-card header{display:flex;align-items:center;gap:16px}
+.student-card :is(h1,h3){font-size:26px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.student-card h2{display:flex;align-items:center;gap:9px;margin-bottom:9px;font-size:16px;font-weight:600}
+.student-card h2 svg{color:var(--hot)}
+.student-card header p{color:var(--muted-foreground)}
+.student-links{display:flex;flex-wrap:wrap;gap:6px 22px}
+.student-links a{display:inline-flex;align-items:center;gap:6px;min-height:32px;color:var(--link);text-decoration:underline;text-underline-offset:4px}
+.story-by{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;font-size:14px}
+.story-by b{padding:3px 10px;border:1px solid var(--have);border-radius:99px;color:var(--have);font-weight:570}
+.story-by b:not([data-told=me]){border-color:var(--miss);color:var(--miss)}
+.story-by a{color:var(--link);text-decoration:underline;text-underline-offset:3px}

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { AppError, Engagement, Experience, Field, Slug, type Viewer } from "@/lib/contracts";
 import { applicationOutcomes, findCompany, stages, fieldLabels } from "@/lib/experience";
-import { storyLabel } from "@/lib/story";
+import { storyLabel, type ToldBy, toldBys } from "@/lib/story";
 import { listCompanies } from "./companies";
 import { importClient } from "./identity/admin";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
@@ -20,6 +20,8 @@ const shared = {
 const ExperienceInput = z.discriminatedUnion("kind", [
   z.strictObject({ ...shared, kind: z.literal("work"), startedWork: z.literal(true), currentlyWorking: z.boolean() }),
   z.strictObject({ ...shared, kind: z.literal("application"), stageReached: z.enum(stages).nullable(), outcome: z.enum(applicationOutcomes) }),
+  // A friend's place, or something heard. It carries no "I started", and the database refuses one that would count (PROD-03).
+  z.strictObject({ ...shared, kind: z.literal("told"), about: z.enum(["work", "application"]), toldBy: z.enum(toldBys).exclude(["me"]) }),
 ]);
 
 /** Returns the new record's ID. */
@@ -45,8 +47,9 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<st
   // aggregate_consent is not sent: the database default is false, and asking for it is Y3.
   const id = randomUUID();
   const { error } = await client.from("experiences").insert({
-    id, user_id: user.id, company_id: companyId, field: e.field, engagement: e.engagement, role_title: e.roleTitle, year: e.year, kind: e.kind,
-    ...(e.kind === "work"
+    id, user_id: user.id, company_id: companyId, field: e.field, engagement: e.engagement, role_title: e.roleTitle, year: e.year, kind: e.kind === "told" ? e.about : e.kind,
+    ...(e.kind === "told" ? { told_by: e.toldBy, started_work: false, outcome: "pending" }
+      : e.kind === "work"
       ? { started_work: true, currently_working: e.currentlyWorking, outcome: "started" }
       : { started_work: false, stage_reached: e.stageReached, outcome: e.outcome }),
   });
@@ -56,19 +59,19 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<st
   return id;
 }
 
-export type StoryPlace = { kind: string; companyName: string; confirmedCompanyId: string | null; field: string; engagement: string; year: number; outcome: string };
+export type StoryPlace = { toldBy: string; kind: string; companyName: string; confirmedCompanyId: string | null; field: string; engagement: string; year: number; outcome: string };
 /** The private record a story hangs on. The same place is reused, so a story never adds a second job to a student's experience. */
 export async function placeForStory(viewer: Viewer, place: StoryPlace): Promise<{ id: string; isNew: boolean }> {
-  const { kind, field, engagement, year } = place;
+  const { toldBy, kind, field, engagement, year } = place;
   const company = findCompany(place.companyName, await listCompanies(viewer))?.id;
-  const same = (await listMyExperiences(viewer)).filter((e) => e.companyId === company && e.kind === kind && e.field === field && e.engagement === engagement && e.year === year);
+  const same = (await listMyExperiences(viewer)).filter((e) => e.toldBy === toldBy && e.companyId === company && e.kind === kind && e.field === field && e.engagement === engagement && e.year === year);
   const free = same.find((e) => !e.story.canWithdraw);
   if (free) return { id: free.id, isNew: false };
-  if (same.length) throw new AppError("invalid", "You already shared a story about this place. Change it under My stories.");
-  const { outcome, ...shared } = place;
+  if (same.length && toldBy === "me") throw new AppError("invalid", "You already shared a story about this place. Change it under My stories.");
+  const { companyName, confirmedCompanyId, outcome } = place;
   const roleTitle = `${fieldLabels[field as Field] ?? field}, ${engagement}`;
-  return { isNew: true, id: await saveExperience(viewer, { ...shared, roleTitle,
-    ...(kind === "work" ? { startedWork: true, currentlyWorking: false } : { stageReached: null, outcome }) }) };
+  return { isNew: true, id: await saveExperience(viewer, { companyName, confirmedCompanyId, field, engagement, year, roleTitle,
+    ...(toldBy !== "me" ? { kind: "told", about: kind, toldBy } : kind === "work" ? { kind, startedWork: true, currentlyWorking: false } : { kind, stageReached: null, outcome }) }) };
 }
 
 /** Removes the record, and with it the student's place in the count and their story: the database cascades (UX-26, ARCH-53). */
@@ -82,13 +85,13 @@ export async function deleteExperience(viewer: Viewer, experienceId: unknown): P
   if (data) await importClient().from("companies").delete().eq("id", data.company_id).eq("reviewed", false);
 }
 
-export type MyExperience = Experience & { companyName: string; companyReviewed: boolean; companyFictional: boolean;
+export type MyExperience = Experience & { toldBy: ToldBy; companyName: string; companyReviewed: boolean; companyFictional: boolean;
   story: { showsLogin: boolean; label: string | null; draft: unknown; published: boolean; canWithdraw: boolean } };
 
 export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]> {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("experiences")
-    .select("id,company_id,field,engagement,role_title,year,kind,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional),stories(draft,show_login,story_versions(status,revision,refusal))")
+    .select("id,company_id,field,engagement,role_title,year,kind,told_by,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional),stories(draft,show_login,story_versions(status,revision,refusal))")
     .eq("user_id", user.id).order("year", { ascending: false }).order("created_at", { ascending: false });
   databaseFailure(error);
   return (data ?? []).map((row) => {
@@ -101,7 +104,7 @@ export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]>
       ...Experience.parse({ id: row.id, companyId: row.company_id, field: row.field, engagement: row.engagement, roleTitle: row.role_title,
         year: row.year, kind: row.kind, startedWork: row.started_work, currentlyWorking: row.currently_working,
         stageReached: row.stage_reached, outcome: row.outcome, aggregateConsent: row.aggregate_consent }),
-      companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
+      toldBy: row.told_by as ToldBy, companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
       story: { showsLogin: !!story?.show_login, label: storyLabel(statuses, !!story, refusal, !!story?.show_login), draft: story?.draft, published: statuses.includes("approved"), canWithdraw: statuses.some((s) => s !== "withdrawn") },
     };
   });

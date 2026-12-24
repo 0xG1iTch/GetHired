@@ -62,7 +62,7 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
         <main id="content" tabIndex={-1} className="work-area">{children}</main>
         {!workspace && <dialog id="assistant" aria-labelledby="assistant-title" ref={dialog} onClose={()=>setChatOpen(dialog.current?.open??false)}>
           <header><h2 id="assistant-title"><Terminal size={18}/>Career agent</h2><button onClick={()=>dialog.current?.close()} aria-label="Close agent"><X size={18}/></button></header>
-          <div data-chat-scroll className="flex-1 overflow-y-auto p-5">{chat}</div>
+          <div className="min-h-0 flex-1">{chat}</div>
         </dialog>}
       </div>
     </div>

@@ -1,4 +1,4 @@
-// What someone who worked at a company told the student. Second-hand and private to its author: never counted, shared or sent to the AI (ARCH-49, UX-24).
+// What someone who worked at a company told the student. Private to its author, never counted or sent to the AI (ARCH-49, UX-24). Sharing it is a separate story, sent to a reviewer.
 import { z } from "zod";
 import { ownSkills, skillsIn } from "./skills";
 import { hasContact, storyLength, storyRoutes } from "./story";
@@ -6,6 +6,7 @@ import { hasContact, storyLength, storyRoutes } from "./story";
 export const noteKinds = ["Internship", "Job", "Freelance work", "They only applied"] as const;
 export const noteSkills = 10;
 export const NoteInput = z.strictObject({
+  toldBy: z.enum(["friend", "heard"]),
   body: z.string().trim().min(2, "Write what they told you first.").max(storyLength)
     .refine((text) => !hasContact(text), "Remove links, emails, @names and phone numbers."),
   kind: z.enum(noteKinds).nullable(),
@@ -14,7 +15,7 @@ export const NoteInput = z.strictObject({
   year: z.int().min(1990).max(2100).nullable(),
 });
 export type Note = z.infer<typeof NoteInput>;
-export type NoteDetails = Omit<Note, "body">;
+export type NoteDetails = Omit<Note, "body" | "toldBy">;
 export const noDetails: NoteDetails = { kind: null, route: null, skills: [], year: null };
 
 /** What the text already says, in English or French. Plain rules, no AI, so the text never leaves the page. Unsure means null: then we ask. */

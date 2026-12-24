@@ -325,6 +325,34 @@ begin
   perform pg_temp.act_as('b');
   assert not exists (select from public.story_authors(array[waiting])), 'hidden again at once';
 
+  -- A profile is closed until its owner opens it, shows only the parts they ticked, and never an account ID.
+  perform pg_temp.act_as('a');
+  insert into public.public_profiles (user_id, about, website, shows) values (auth.uid(), 'Card of A', 'https://example.com', '{42}');
+  assert (public.student_profile('check-login') ->> 'about') = 'Card of A', 'the owner previews it while it is closed';
+  perform pg_temp.act_as('b');
+  assert public.student_profile('check-login') is null, 'closed for everyone else';
+  assert not exists (select from public.public_profiles), 'B cannot read the row of A';
+  perform pg_temp.act_as('a');
+  update public.public_profiles set is_open = true;
+  perform pg_temp.act_as('b');
+  assert (public.student_profile('CHECK-LOGIN') ->> 'about') = 'Card of A', 'open for signed-in students';
+  assert jsonb_strip_nulls(public.student_profile('check-login')) - '{login,open,about,intra}'::text[] = '{}', 'and nothing they did not tick';
+  assert public.student_profile('check-login')::text !~ '[0-9a-f]{8}-[0-9a-f]{4}-', 'and no account ID';
+
+  -- A friend's story can be published, but its record can never be counted (PROD-03).
+  perform pg_temp.act_as('a');
+  insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome, told_by)
+    values ('00000000-0000-4000-8000-0000000000e9', auth.uid(), 'check', 'backend', 'job', 'Check', 2026, 'work', false, 'pending', 'friend');
+  begin
+    update public.experiences set aggregate_consent = true where id = '00000000-0000-4000-8000-0000000000e9';
+    raise exception 'a second-hand record was counted';
+  exception when check_violation then null;
+  end;
+  perform public.submit_story('00000000-0000-4000-8000-0000000000e9', pg_temp.told('from a friend'));
+  assert (select told_by from public.story_versions where advice = 'from a friend') = 'friend', 'readers are told it is second-hand';
+  delete from public.experiences where id = '00000000-0000-4000-8000-0000000000e9';
+  perform pg_temp.act_as('b');
+
   -- Deleting the record takes the published story with it, and nobody else can do it (UX-26, ARCH-53).
   perform pg_temp.act_as('b');
   delete from public.experiences where id = job;

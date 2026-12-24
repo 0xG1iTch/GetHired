@@ -22,4 +22,5 @@ it("refuses contact details and unknown values", () => {
   expect(NoteInput.safeParse({ ...note, body: "Ask him at someone@example.com" }).success).toBe(false);
   expect(NoteInput.safeParse({ ...note, kind: "CEO" }).success).toBe(false);
   expect(NoteInput.safeParse({ ...note, sharedWith: "all" }).success).toBe(false);
+  expect(NoteInput.safeParse({ ...note, toldBy: "me" }).success).toBe(false); // their own story goes through the story form
 });

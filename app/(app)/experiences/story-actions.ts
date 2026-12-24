@@ -14,10 +14,10 @@ export async function shareStoryAction(_previous: unknown, form: FormData): Prom
     const viewer = await identity.getViewer();
     if (!viewer) return { message: signedOut };
     const shown = text("shown");
-    if (shown !== "login" && shown !== "anonymous") return { message: "Choose public or anonymous." };
+    if (shown !== "login" && shown !== "anonymous") return { message: "Choose if students see your name." };
     const story = { applicationRoute: null, stages: [], themes: [], assessmentFormat: null, advice: text("story") };
     if (form.has("experienceId")) await submitStory(viewer, form.get("experienceId"), story, shown === "login");
-    else await shareStory(viewer, { kind: text("kind"), companyName: text("companyName"), field: text("field"), engagement: text("engagement"),
+    else await shareStory(viewer, { toldBy: text("toldBy"), kind: text("kind"), companyName: text("companyName"), field: text("field"), engagement: text("engagement"),
       confirmedCompanyId: text("confirmedCompany") === "new" ? null : text("confirmedCompany"), year: Number(text("year")), outcome: text("outcome") }, story, shown === "login");
   } catch (e) { return { message: message(e) }; }
   revalidatePath("/stories", "layout"); revalidatePath("/settings/experiences");

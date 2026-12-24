@@ -5,22 +5,34 @@ import { getSessionClient } from "./identity/client";
 import { requireIdentitySession, databaseFailure } from "./identity/session";
 import { personalPractice } from "./practice";
 import { AppError, type CommunityService } from "@/lib/contracts";
+import type { ToldBy } from "@/lib/story";
 
 // The published text of a story. Never add an owner or reviewer column (CON-05).
 export const storyColumns = "id,revision,company_id,field,engagement,year,kind,application_route,stages,themes,assessment_format,advice";
 export const parseStory = (row: Record<string, unknown>) => PublicStory.parse({ ...row, companyId: row.company_id,
   applicationRoute: row.application_route, assessmentFormat: row.assessment_format });
 
-export type StoryWithCompany = PublicStory & { companyName: string; isFictional: boolean };
+export type ToldStory = PublicStory & { toldBy: ToldBy };
+export type StoryWithCompany = ToldStory & { companyName: string; isFictional: boolean };
 /** Every published story, newest first, so a student can read them without knowing the company. */
 export async function publishedStories(viewer: Viewer): Promise<StoryWithCompany[]> {
   const { client } = await requireIdentitySession(viewer);
-  const { data, error } = await client.from("story_versions").select(`${storyColumns},companies(name,is_fictional)`).eq("status", "approved").order("year", { ascending: false }).order("id").limit(200);
+  const { data, error } = await client.from("story_versions").select(`${storyColumns},told_by,companies(name,is_fictional)`).eq("status", "approved").order("year", { ascending: false }).order("id").limit(200);
   databaseFailure(error);
   return (data ?? []).map((row) => {
     const { companies, ...story } = row as unknown as Record<string, unknown> & { companies: { name: string; is_fictional: boolean } };
-    return { ...parseStory(story), companyName: companies.name, isFictional: companies.is_fictional };
+    return { ...parseStory(story), toldBy: story.told_by as ToldBy, companyName: companies.name, isFictional: companies.is_fictional };
   });
+}
+
+/** What students heard about a company from someone else. For pages only: the agent and the practice tips read first-hand stories. */
+export async function secondHandStories(viewer: Viewer, companyId: string, field?: string): Promise<ToldStory[]> {
+  const { client } = await requireIdentitySession(viewer);
+  let query = client.from("story_versions").select(`${storyColumns},told_by`).eq("company_id", companyId).eq("status", "approved").neq("told_by", "me");
+  if (field) query = query.eq("field", field);
+  const { data, error } = await query.order("year", { ascending: false }).order("id");
+  databaseFailure(error);
+  return (data ?? []).map((row) => ({ ...parseStory(row), toldBy: row.told_by as ToldBy }));
 }
 
 /** Companies with at least one published story, so a story is findable even where nobody is hiring. */
@@ -59,7 +71,7 @@ export const community: CommunityService = {
     // RLS also lets authors and reviewers see drafts. Public reads always require approved.
     let query = client.from("story_versions")
       .select(storyColumns)
-      .eq("company_id", companyId).eq("status", "approved");
+      .eq("company_id", companyId).eq("status", "approved").eq("told_by", "me");
     if (field) query = query.eq("field", field);
     const { data, error } = await query.order("year", { ascending: false }).order("id");
     databaseFailure(error);

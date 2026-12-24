@@ -49,7 +49,7 @@ async function closestStories(question: string): Promise<{ ids: string[]; form: 
   databaseFailure(missing.error);
   const ids = z.array(z.string()).parse(missing.data ?? []);
   if (ids.length) {
-    const { data, error } = await admin.from("story_versions").select(withCompany).in("id", ids).eq("status", "approved");
+    const { data, error } = await admin.from("story_versions").select(withCompany).in("id", ids).eq("status", "approved").eq("told_by", "me");
     databaseFailure(error);
     const stories = ((data ?? []) as unknown as Record<string, unknown>[]).map(found);
     if (stories.length) {
@@ -74,7 +74,7 @@ export async function searchStories(viewer: Viewer, rawQuestion: string): Promis
   const { client } = await requireIdentitySession(viewer);
   const closest = await closestStories(question.data).catch((error: unknown) => { logAiFailure("story-search", error); return null; });
   const ids = closest?.ids ?? null, about = named(question.data);
-  const approved = client.from("story_versions").select(withCompany).eq("status", "approved");
+  const approved = client.from("story_versions").select(withCompany).eq("status", "approved").eq("told_by", "me"); // the AI answers from first-hand stories only
   const { data, error } = await (ids ? approved.in("id", ids) : approved.order("year", { ascending: false }).order("id").limit(FOUND));
   databaseFailure(error);
   const stories = ((data ?? []) as unknown as Record<string, unknown>[]).map(found);

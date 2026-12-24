@@ -161,12 +161,12 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
   }
 
   return (
-    <div className={inline ? "agent-thread" : "flex min-h-full flex-col gap-4"}>
+    <div className={inline ? "agent-thread" : "side-thread"}>
       <p className="chat-about" aria-label="Assistant context"><span>About</span> {context.selected ? label ?? `this ${context.selected.kind === "job" ? "offer" : "company"}` : context.visibleJobIds.length ? fromChat ? `the ${context.visibleJobIds.length} roles from this chat` : label ?? `${context.visibleJobIds.length} roles on this page` : "your profile and all live offers"}
         {!!chatIds?.length && !page.selected && !!page.visibleJobIds.length && <> <button type="button" className="underline" onClick={() => setPageOrderFor(fromChat ? listId : undefined)}>Use the {fromChat ? "page" : "chat"} list</button></>}</p>
       <div
         ref={log}
-        data-chat-scroll={inline ? "" : undefined}
+        data-chat-scroll=""
         role="log"
         aria-live="polite"
         aria-relevant="additions text"
@@ -296,7 +296,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
         {children}
       </div>
 
-      {!guided && (inline || messages.length > 0) && <div className="chat-prompts flex flex-wrap gap-2">
+      {!guided && (inline || messages.length > 0) && <div className="chat-prompts">
         {followUps.map(([name, prompt]) => <button key={name} type="button" disabled={isBusy} className="chat-chip" onClick={() => submit(prompt)}>{name}</button>)}
       </div>}
       <form

@@ -7,6 +7,11 @@ export const storyFormats = ["Live coding", "Take-home project", "Online quiz", 
 export const reportReasons = ["It names or identifies someone", "It shares a confidential question or solution", "It looks false", "Something else"] as const;
 export const refusalReasons = ["It names or identifies someone", "It shares a confidential question or solution", "It isn't about this application or job", "It is hard to understand"] as const;
 
+/** Who a story is about. Only the author's own can ever count; readers always see which one it is. */
+export const toldBys = ["me", "friend", "heard"] as const;
+export type ToldBy = (typeof toldBys)[number];
+export const toldText: Record<ToldBy, string> = { me: "First-hand", friend: "About a friend", heard: "Heard from someone" };
+
 // ARCH-58. Names can't be caught by a pattern: the author confirms, then a reviewer reads the text.
 export const storyLength = 1200; // the database stops at 1500 for the whole story
 const contact = /https?:|www\.|(^|\s)@\w|\w\.(com|ma|fr)\b|\S@\S|(\+|\b0)\d[\d .-]{7,}\d/i;

@@ -16,6 +16,8 @@ import { findings, formStories, surveyDay, surveyPeople } from "@/lib/survey";
 import { publishedStories } from "@/services/community";
 import { listMyExperiences } from "@/services/experiences";
 import { storyAuthors } from "@/services/stories";
+import { StoryBy } from "@/components/stories/story-by";
+import { toldText } from "@/lib/story";
 import { deleteExperienceAction } from "../experiences/actions";
 import { hideLoginAction, withdrawStoryAction } from "../experiences/story-actions";
 import { requireViewer } from "../viewer";
@@ -40,14 +42,14 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
   const finding = ({ said: [some, of], text }: (typeof findings)[number]) => <li key={text}><strong>{some} of {of}</strong><span>{text}</span></li>;
   const select = "ml-2 rounded border bg-background p-2";
   return <>
-    <PageHeader title="Student stories" action={<Button asChild className="h-11 px-5"><Link href="/stories/new">Share my story</Link></Button>}>
+    <PageHeader title="Student stories" action={<Button asChild className="h-11 px-5"><Link href="/stories/new">Share a story</Link></Button>}>
       How other students got in and what interviews asked. A reviewer reads every story first.
     </PageHeader>
     {result && messages[result] && <p role="status" className="mb-6">{messages[result]}</p>}
     {mine.length > 0 && <section aria-labelledby="mine" className="mb-10">
       <h2 id="mine" className="text-lg font-semibold">My stories</h2>
       <ul className="mt-3 divide-y border-y">{mine.map((e) => <li key={e.id} className="flex flex-wrap items-center gap-x-5 gap-y-1 py-4">
-        <div className="min-w-0 basis-full"><strong className="break-words">{e.companyName}</strong><p className="text-sm text-muted-foreground">{e.story.label ?? "No story written yet."}</p></div>
+        <div className="min-w-0 basis-full"><strong className="break-words">{e.companyName}</strong>{e.toldBy !== "me" && <span className="ml-2 text-sm text-muted-foreground">{toldText[e.toldBy]}</span>}<p className="text-sm text-muted-foreground">{e.story.label ?? "No story written yet."}</p></div>
         <Link href={`/stories/${e.id}`} className="inline-flex min-h-11 items-center underline" aria-label={`${e.story.label ? "Change" : "Write"} the story about ${e.companyName}`}>{e.story.label ? "Change" : "Write it"}</Link>
         {e.story.showsLogin && e.story.canWithdraw && <form action={hideLoginAction}><input type="hidden" name="experienceId" value={e.id} /><button className="min-h-11 underline" aria-label={`Hide my login on the story about ${e.companyName}`}>Hide my login</button></form>}
         {e.story.canWithdraw && <form action={withdrawStoryAction}><input type="hidden" name="experienceId" value={e.id} /><button className="min-h-11 underline" aria-label={`Withdraw the story about ${e.companyName}`}>Withdraw</button></form>}
@@ -63,7 +65,8 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
     {stories.length > 0 && <RefreshOnReturn />}
     <ul className="mt-6 grid gap-5 empty:hidden">{stories.map((s) => <li key={s.id} id={`story-${s.id}`} className="boxed scroll-mt-5 rounded-lg border p-5">
       <h3 className="flex items-center gap-3 text-lg font-semibold"><CompanyLogo name={s.companyName} logo={logoOf(s.companyId)} size="sm" /><Link href={`/companies/${encodeURIComponent(s.companyId)}`} className="inline-block min-h-6 underline underline-offset-4">{s.companyName}</Link></h3>
-      <p className="text-sm text-muted-foreground">{s.isFictional && "Fictional example · "}{s.kind === "work" ? "Worked there" : "Applied"} · {fieldLabels[s.field]} · {s.engagement} · {s.year} · {authors.get(s.id) ?? "Anonymous"}</p>
+      <p className="text-sm text-muted-foreground">{s.isFictional && "Fictional example · "}{s.kind === "work" ? "Worked there" : "Applied"} · {fieldLabels[s.field]} · {s.engagement} · {s.year}</p>
+      <StoryBy toldBy={s.toldBy} author={authors.get(s.id)} />
       <ReportableStory id={s.id}><StoryText story={s} /></ReportableStory>
     </li>)}</ul>
     {told.length > 0 && <section aria-labelledby="form" className="mt-6">
@@ -76,6 +79,6 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
       <ul className="findings">{findings.map(finding)}</ul>
       <p className="mt-2 text-sm text-muted-foreground">From our student form, {day(surveyDay)}. We quote only students who agreed. If one answer is yours and you changed your mind, write to us where you got the form and we remove it.</p>
     </section>
-    {(stories.length > 0 || told.length > 0) && <p className="mt-6 text-sm text-muted-foreground">Each story is one person&apos;s experience. It is not an employer requirement.</p>}
+    {(stories.length > 0 || told.length > 0) && <p className="mt-6 text-sm text-muted-foreground">Each story is one person&apos;s experience, or what they heard when it says so. It is not an employer requirement.</p>}
   </>;
 }

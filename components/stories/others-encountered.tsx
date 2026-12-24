@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { Author } from "@/services/stories";
+import type { ToldStory } from "@/services/community";
 import type { PublicStory } from "@/lib/contracts";
 import { fieldLabels } from "@/lib/experience";
 import { Note } from "@/components/shell/note";
@@ -6,10 +8,11 @@ import { RefreshOnReturn } from "@/components/shell/refresh-on-return";
 import { formStoriesAt } from "@/lib/survey";
 import { FormStoryCard } from "./form-story";
 import { ReportableStory } from "./reportable-story";
+import { StoryBy } from "./story-by";
 import { StoryText } from "./story-text";
 
 /** Approved stories, the same on the role page and the company page. `stories` is null when they can't be loaded. The count is in People1337. */
-export function OthersEncountered({ companyId, stories, authors, isFictional }: { companyId: string; stories: PublicStory[] | null; authors?: Map<string, string> | null; isFictional: boolean }) {
+export function OthersEncountered({ companyId, stories, authors, isFictional }: { companyId: string; stories: (PublicStory & Partial<Pick<ToldStory, "toldBy">>)[] | null; authors?: Map<string, Author> | null; isFictional: boolean }) {
   const told = isFictional ? [] : formStoriesAt(companyId);
   return (
     <section id="stories" className="scroll-mt-5 rounded-lg border p-5">
@@ -21,12 +24,13 @@ export function OthersEncountered({ companyId, stories, authors, isFictional }: 
       {stories && stories.length > 0 && <RefreshOnReturn />}
       {stories?.map((s) => (
         <article id={`story-${s.id}`} key={s.id} className="mt-4 scroll-mt-5 border-t pt-3">
+          <StoryBy toldBy={s.toldBy} author={authors?.get(s.id)} />
           <p className="text-sm text-muted-foreground">
-            {isFictional ? "Fictional example" : "Community report"} · {fieldLabels[s.field]} · {s.engagement} · {s.year} · {s.kind} · {authors?.get(s.id) ?? "Anonymous"} · revision {s.revision}
+            {isFictional ? "Fictional example" : "Community report"} · {fieldLabels[s.field]} · {s.engagement} · {s.year} · {s.kind} · revision {s.revision}
           </p>
           <ReportableStory id={s.id}>
             <StoryText story={s} />
-            <p className="mt-2 text-sm">One person&apos;s experience, checked before publishing. It is not an employer requirement.</p>
+            <p className="mt-2 text-sm">{s.toldBy && s.toldBy !== "me" ? "Second-hand: the author didn't live it. A reviewer read the text but can't confirm it." : "One person's experience, checked before publishing."} It is not an employer requirement.</p>
           </ReportableStory>
         </article>
       ))}
