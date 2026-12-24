@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const env = getServerEnv();
   const live = request.nextUrl.searchParams.get("from") === "live42";
   const offers = live || request.nextUrl.searchParams.get("from") === "offers";
-  if (live && (!viewer.has42 || env.FORTYTWO_OFFERS_ENABLED !== "true"))
+  if (live && !viewer.has42)
     return NextResponse.redirect(new URL("/opportunities?scope=42&intra=unavailable", appOrigin()));
   const settings = request.nextUrl.searchParams.get("from") === "settings";
   if (!env.FORTYTWO_CLIENT_ID || !env.FORTYTWO_CLIENT_SECRET) return NextResponse.redirect(new URL(offers ? "/opportunities?scope=42&intra=unavailable" : settings ? "/settings/connections?intra=unavailable" : "/connections?intra=unavailable", appOrigin()));
