@@ -98,7 +98,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const write = <ol className="do-steps" id="write">
     <li><b aria-hidden="true">1</b><div><h2>Choose and send a message</h2>
       <p className="mb-4 text-muted-foreground">Built from your confirmed projects{lately.length ? " and what it asks for" : ""}. You send it yourself, with or without an open offer.</p>
-      <MessageMaker to={facts?.applyEmail ?? ""} offers={[...roles.map((m) => m.job), ...more].slice(0, 12).map((job) => job.title)} facts={{ company: company.name, internship: choice.preferences.engagement === "internship", role: roleById(choice.pathId)?.title ?? null,
+      <MessageMaker to={facts?.applyEmail ?? ""} offers={[...roles.map((m) => m.job), ...more].slice(0, 12).map((job) => job.title)} written={[...roles.map((m) => m.job), ...more].map(({ title, educationText }) => ({ title, educationText }))} facts={{ company: company.name, internship: choice.preferences.engagement === "internship", role: roleById(choice.pathId)?.title ?? null,
         proof: proofFor(proofOf(rows, projects), wanted.map((a) => a.skill)), asks: wanted.map((a) => skillLabel(a.skill)), name: me.name, phone: me.phone, links: [...new Set([...me.links, ...[profile.linkedin, profile.website].filter((link) => link !== null)])] }} /></div></li>
     <li><b aria-hidden="true">2</b><div><h2>Attach the right CV</h2>
       <p className="mb-4 text-muted-foreground">The same CV, with what {company.name} looks for first.</p>

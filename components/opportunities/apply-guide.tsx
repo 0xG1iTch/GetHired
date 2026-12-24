@@ -3,15 +3,17 @@ import { useState } from "react";
 import { Check, Copy, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Choice, Choices } from "@/components/ui/choice";
+import { type Language, languageName, suggestLanguage } from "@/lib/language";
 import { letter, mailApps, type Letter } from "@/lib/apply";
 
-type Props = { to: string; subject: string; title: string | null; company: string | null; internship: boolean; proof: { skills: string; projects: string }[] };
+type Props = { educationText: string | null; to: string; subject: string; title: string | null; company: string | null; internship: boolean; proof: { skills: string; projects: string }[] };
 /** Applying by email, step by step. The message opens in the student's own mailbox, and GetHired never sends or keeps it. */
-export function ApplyGuide({ to, subject, ...about }: Props) {
-  const first = (language: "fr" | "en"): Letter => { const text = letter(about, language); return { subject: subject || text.subject, body: text.body }; };
-  const [language, setLanguage] = useState<"fr" | "en">("fr"), [text, setText] = useState(() => first("fr")), [copied, setCopied] = useState<"" | "yes" | "no">("");
+export function ApplyGuide({ to, subject, educationText, ...about }: Props) {
+  const advice = suggestLanguage(about.title ? [{ title: about.title, educationText }] : [], about.title);
+  const first = (language: Language): Letter => { const text = letter(about, language); return { subject: subject || text.subject, body: text.body }; };
+  const [language, setLanguage] = useState(advice.language), [text, setText] = useState(() => first(advice.language)), [copied, setCopied] = useState<"" | "yes" | "no">("");
   const blanks = [...new Set(text.body.match(/\[[^\]\n]{2,40}\]/g) ?? [])], apps = mailApps(to, text);
-  const choose = (next: "fr" | "en") => { setLanguage(next); setText(first(next)); setCopied(""); };
+  const choose = (next: Language) => { setLanguage(next); setText(first(next)); setCopied(""); };
   const copy = () => navigator.clipboard.writeText(`${text.subject}\n\n${text.body}`).then(() => setCopied("yes"), () => setCopied("no"));
   return <div>
     <p>{about.title ? "This employer takes applications by email" : "No role is open, but it takes applications by email"}: <strong className="break-all">{to}</strong></p>
@@ -20,6 +22,7 @@ export function ApplyGuide({ to, subject, ...about }: Props) {
         <Choice name="letter-language" value="fr" title="Français" checked={language === "fr"} onChange={() => choose("fr")} />
         <Choice name="letter-language" value="en" title="English" checked={language === "en"} onChange={() => choose("en")} />
       </Choices>
+      <p className="-mt-3 text-sm text-muted-foreground">Suggested: <b className="font-medium text-foreground">{languageName[advice.language]}</b>. {advice.why} Send a CV in the same language.</p>
       <div className="grid gap-3"><p className="font-medium">Your message</p>
         <label>Subject<input value={text.subject} maxLength={150} onChange={(e) => setText({ ...text, subject: e.target.value })} className="mt-1 block w-full rounded-md border bg-background p-3" /></label>
         <label>Message<textarea value={text.body} rows={14} maxLength={4000} onChange={(e) => { setText({ ...text, body: e.target.value }); setCopied(""); }} className="mt-1 block w-full rounded-md border bg-background p-3" /></label>
