@@ -15,3 +15,7 @@ export const CareerChange = z.discriminatedUnion("action", [
   z.object({ action: z.literal("forget"), jobId: z.uuid() }).strict(),
   z.object({ action: z.literal("acknowledge"), jobIds: z.array(z.uuid()).min(1).max(50) }).strict(),
 ]);
+/** Why a skill comes first, in the same words on every page and in the chat's next steps. */
+export type SkillReason = { jobIds: readonly string[]; why?: "goal" | "tracked" };
+export const whyNext = ({ jobIds, why }: SkillReason) => `${why === "goal" ? "You chose it as your priority" : why === "tracked" ? "An offer you track asks for it"
+  : jobIds.length === 1 ? "One of your live offers asks for it" : `${jobIds.length} of your live offers ask for it`}, and none of your projects shows it yet.`;

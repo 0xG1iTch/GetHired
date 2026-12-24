@@ -5,12 +5,13 @@ import { AskBars } from "@/components/companies/asks";
 import { AskAgent } from "@/components/paths/ask-agent";
 import { Hiring } from "@/components/paths/get-in";
 import { LearnSkill } from "@/components/paths/learn";
-import { linkText, listed, rounded, RoleScore, whyNext } from "@/components/paths/role-score";
+import { linkText, listed, rounded, RoleScore } from "@/components/paths/role-score";
 import { SkillBoard } from "@/components/paths/skill-board";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import { BackLink } from "@/components/shell/trail";
 import { Button } from "@/components/ui/button";
+import { whyNext } from "@/lib/career";
 import { fitText } from "@/lib/fit";
 import { askAbout, roleById, roleOfOffer } from "@/lib/roles";
 import { asks } from "@/lib/market";
@@ -61,7 +62,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
       <section className="rounded-lg border p-5" aria-labelledby="add">
         <h2 id="add" className="text-2xl font-semibold">What to add next</h2>
         {role.next.slice(0, 3).map((step, i) => { const plan = planned.find((item) => item.skill === step.skill);
-          return <details key={step.skill} className="learn-card" open={i === 0}><summary><strong>{i + 1}. {skillLabel(step.skill)}{step.again && " in a second project"}</strong><span>Your score goes from {rounded(role.score)} to {rounded(step.score)}. {plan && whyNext(plan.jobIds.length)}</span></summary><LearnSkill skill={step.skill} roleId={role.id} /></details>; })}
+          return <details key={step.skill} className="learn-card" open={i === 0}><summary><strong>{i + 1}. {skillLabel(step.skill)}{step.again && " in a second project"}</strong><span>Your score goes from {rounded(role.score)} to {rounded(step.score)}. {plan && whyNext(plan)}</span></summary><LearnSkill skill={step.skill} roleId={role.id} /></details>; })}
         {fresh.length > 0 && <p className="mt-4">After that: {fresh.map(skillLabel).join(", ")}.</p>}
         {repeat.length > 0 && <p className="mt-2 text-muted-foreground">Using {listed(repeat, repeat.length)} in a second project also raises your score.</p>}
         {!role.next.length && <p className="mt-3">You show everything we can check. The rest comes from the job itself.</p>}

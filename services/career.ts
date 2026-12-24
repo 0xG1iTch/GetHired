@@ -33,13 +33,14 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
   const confirmed = new Set(student.evidence.filter(e => e.status === "confirmed").flatMap(e => skillsShownBy(e.skill)));
   const goalMet = !!goal && confirmed.has(goal.skill);
   const targets = active.filter(m => ["saved","interview","applied"].includes(history.get(m.job.id) ?? ""));
+  const wanted = new Set(targets.flatMap(m => [...m.job.requiredSkills,...m.job.tasks]));
   const skills = [...nextSkills(targets, student), ...nextSkills(active, student)];
   if (goal && !goalMet) {
     const jobIds = active.filter(m => [...m.job.requiredSkills,...m.job.tasks].includes(goal.skill)).map(m => m.job.id);
     skills.unshift({ skill: goal.skill, jobIds });
   }
   const plan = [...new Map(skills.map(s => [s.skill,s])).values()].slice(0,3).map(({ skill, jobIds }, index) => ({
-    skill, week: index + 1, jobIds, sources: jobIds.slice(0,3).map(id => role(byId.get(id)!)),
+    skill, week: index + 1, jobIds, why: goal?.skill === skill ? "goal" as const : wanted.has(skill) ? "tracked" as const : undefined, sources: jobIds.slice(0,3).map(id => role(byId.get(id)!)),
     steps: [
       exercise(skill),
       "Test a success and a failure case. Record what changed after testing.",

@@ -4,11 +4,12 @@ import { AskBars } from "@/components/companies/asks";
 import { GetIn, Hiring } from "@/components/paths/get-in";
 import { Basics, LearnSkill } from "@/components/paths/learn";
 import { RoleMap } from "@/components/paths/role-map";
-import { RoleScore, shownText, stepText, whyNext } from "@/components/paths/role-score";
+import { RoleScore, shownText, stepText } from "@/components/paths/role-score";
 import { Stages } from "@/components/paths/stages";
 import { GoalForm } from "@/components/profile/tracker";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
+import { whyNext } from "@/lib/career";
 import { asks, rising, rolesAsked } from "@/lib/market";
 import { roleOfOffer } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
@@ -59,7 +60,7 @@ export default async function RoadmapPage() {
       {goalMet && <p className="mt-2">Goal reached. You have confirmed evidence for {skillLabel(goal?.skill ?? "")}.</p>}
       {!plan.length && <Note title="No skill to suggest yet" href="/settings/projects" action="Check my skills">Confirm the skills your projects show, and we choose the most useful ones for you.</Note>}
       {plan.map((item, i) => <details key={item.skill} className="learn-card" open={i === 0}>
-        <summary><strong>{i + 1}. {skillLabel(item.skill)}</strong><span>{whyNext(item.jobIds.length)}</span></summary>
+        <summary><strong>{i + 1}. {skillLabel(item.skill)}</strong><span>{whyNext(item)}</span></summary>
         <LearnSkill skill={item.skill} roleId={chosen?.id}>
           {item.sources.length > 0 && <div><dt>Who asks for it</dt><dd className="learn-links">{item.sources.map((s) => <Link key={s.jobId} href={s.href}>{s.title}{s.isFictional ? " (demo)" : ""}</Link>)}</dd></div>}
           <div><dt>Then show it</dt><dd>Add the project and <Link href="/settings/projects" className={link}>confirm the skill</Link>. Your scores change at once.</dd></div>

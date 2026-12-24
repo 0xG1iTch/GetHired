@@ -1,13 +1,14 @@
 // Owner: Aymane. What this student should do next, worked out from what they really have. No AI:
 // the chat panel, guided steps and the AI prompt all read this one list, so they never disagree (ARCH-16, ARCH-25).
 import type { CareerPath, Match, Viewer } from "@/lib/contracts";
+import { whyNext, type SkillReason } from "@/lib/career";
 import { skillLabel } from "@/lib/skills";
 import { loadCareer } from "./career";
 import { listCompanies } from "./companies";
 import { skillBoard } from "./evidence";
 import { sourcePolicies } from "./jobs";
 import { careerPaths, suggestPathsFromEvidence } from "./paths";
-import { liveFirst, nextSkills, type NextSkill } from "./ranking";
+import { liveFirst, nextSkills } from "./ranking";
 import { roleStandings, type RoleStanding } from "./roles";
 
 export type NextStep = { title: string; why: string; href: string; label: string };
@@ -18,7 +19,7 @@ export type Standing = {
   path: string | null;
   points: { title: string; skills: string[] } | null; // the path their confirmed skills point to
   matches: Match[]; // ranked, without the roles they already tracked or skipped
-  learn: NextSkill[];
+  learn: ({ skill: string } & SkillReason)[];
   role?: RoleStanding; // the role they chose, or else the closest one
   company: (id: string) => string;
 };
@@ -55,7 +56,7 @@ export function nextSteps(s: Standing): NextStep[] {
   const closer = grow && ` It takes your ${s.role!.title} score from ${Math.round(s.role!.score)} to ${Math.round(grow.score)}.`;
   if (skill) {
     steps.push({ title: `Practise ${skillLabel(skill.skill)}`, href: "/roadmap#next", label: "See the exercise",
-      why: `${skill.jobIds.length === 1 ? "One of your matches asks" : `${skill.jobIds.length} of your matches ask`} for it, and none of your projects shows it yet.${closer ?? ""}` });
+      why: `${whyNext(skill)}${closer ?? ""}` });
   } else if (grow) {
     steps.push({ title: `${grow.again ? "Use" : "Add"} ${skillLabel(grow.skill)}${grow.again ? " in a second project" : ""}`, href: `/roadmap/${s.role!.id}`, label: "See the role", why: closer!.trim() });
   }
@@ -81,7 +82,7 @@ export async function standing(viewer: Viewer, forModel = false) {
     points: topPath && top.evidenceIds.length ? { title: topPath.title, skills: topPath.coreSkills.filter((skill) => confirmed.includes(skill)) } : null,
     matches,
     // The same first skill as the roadmap and Live offers. The AI gets its own, because goals and applications never enter its text.
-    learn: forModel ? nextSkills(liveFirst(matches), { path, evidence: rows, preferences: choice.preferences }) : career.summary.plan.map(({ skill, jobIds }) => ({ skill, jobIds })),
+    learn: forModel ? nextSkills(liveFirst(matches), { path, evidence: rows, preferences: choice.preferences }) : career.summary.plan,
     role: standings.find((role) => role.id === choice.pathId) ?? standings[0],
     company: (id) => byName.get(id) ?? "this company",
   };

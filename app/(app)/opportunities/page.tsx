@@ -13,7 +13,7 @@ import { day } from "@/lib/day";
 import { skillLabel } from "@/lib/skills";
 import { companyCards } from "@/services/companies";
 import { matching } from "@/services/matching";
-import { whyNext } from "@/components/paths/role-score";
+import { whyNext } from "@/lib/career";
 import { readCareer } from "@/services/career";
 import { sourcePolicies } from "@/services/jobs";
 import { evidence } from "@/services/evidence";
@@ -81,7 +81,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     </section>}
     {confirmed && next.length>0 && !matches.some(provisional) && <section className="tip">
       <h2>{skillLabel(next[0].skill)} would help you most</h2>
-      <p>{whyNext(next[0].jobIds.length)} <Link href="/roadmap#next" className="text-primary underline">See how to practise it</Link></p>
+      <p>{whyNext(next[0])} <Link href="/roadmap#next" className="text-primary underline">See how to practise it</Link></p>
     </section>}
     <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id}>
       <CompanyLogo name={at?.name ?? "?"} logo={at?.logo} />
