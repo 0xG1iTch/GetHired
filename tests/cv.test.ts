@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { entryText, readCv } from "@/lib/cv";
-import { rowsOf } from "@/components/cv/read-file";
+import { entryText, readCv, splitDate } from "@/lib/cv";
+import { rowsOf, withLink } from "@/components/cv/read-file";
 import { checkCv, type CvFile } from "@/lib/cv-check";
 import { cvText, tailorCv } from "@/lib/cv-tailor";
 import { blanksIn, message, type MessageFacts, situations } from "@/lib/messages";
@@ -120,4 +120,32 @@ test("tailoring for a company offers a summary made of confirmed facts only", ()
   expect(text).toContain("Software engineering student at 1337 (42 Network), looking for an internship as a backend developer at Acme. Used Docker in Inception.");
   expect(cvText(tailorCv(cv, wanted, proof, [], [], goal))).not.toContain("Acme");
   expect(cvText(tailorCv(readCv(fr), wanted, [], ["summary"], [], { ...goal, company: null }))).toContain("Recherche un stage : Backend developer.");
+});
+
+test("a real one-page CV keeps each project whole: a title, two lines about it, wrapped bullets and a hackathon", () => {
+  const cv = readCv(["Youssef Example", "PFE Internship: Full-stack development", "youssef@example.com | youssef.example.com", "Profile",
+    "Software engineering student looking for a final-year internship in full-stack development. Hands-on", "experience with React and PostgreSQL in teams, during three years of", "school projects and a hackathon.", "Technical Skills",
+    "Frontend: React, Next.js, HTML, CSS, Tailwind CSS, Vite, Astro, Three.js, Storybook, Playwright", "Backend: Node.js, REST APIs", "Education", "1337 School — Software Engineering 2024–Present",
+    "Common Core completed (Dec 2026). Project-based training: web development, Docker, Unix programming,", "C and C++; teamwork with Git.", "Projects", "Fitlog: workouts for gym users · github.com/youssef/fitlog Nov 2026",
+    "Helps gym users plan their workouts.", "School project, team of 5 · TypeScript, React, PostgreSQL", "• Project structure. Designed the architecture and the database, then split the code into parts with clear",
+    "interfaces: five members could start at once, without waiting on each other and with few conflicts; wrote", "Reviews for 46 of the pull requests.", "• One tap. Users confirm each set.", "ft_irc: instant messaging May–Jul 2026", "School project · C++", "• Held 1,000 users in a test.",
+    "Hackathon", `ClaimBot: claim checker · github.com/youssef/${"hackathon-2026-".repeat(8)}claims Dec 2026`, "Helps an insurance company.", "• Settles simple claims in a second."].join("\n"));
+  expect(cv.sections.map((s) => [s.title, s.entries.length])).toEqual([["Profile", 1], ["Technical Skills", 1], ["Education", 1], ["Projects", 2], ["Hackathon", 1]]);
+  expect(cv.sections[0].entries[0].lines).toHaveLength(1);
+  expect(cv.sections[1].entries[0].lines).toHaveLength(2);
+  expect(cv.sections[3].entries.map((e) => [e.head.length, e.lines.length])).toEqual([[3, 2], [2, 1]]);
+  expect(cv.sections[4].entries[0].head).toHaveLength(2);
+  expect(cv.sections[2].entries[0].lines).toEqual([expect.stringMatching(/Unix programming, C and C\+\+; teamwork/)]);
+  expect(["Minishell, 2025", "ft_irc May–Jul 2026", "1337 School from 2024 to 2027", "Intern (06/2025 - 09/2025)", "Built a shell"].map((t) => Object.values(splitDate(t)))).toEqual([["Minishell", "2025"], ["ft_irc", "May–Jul 2026"], ["1337 School", "2024 to 2027"], ["Intern", "06/2025 - 09/2025"], ["Built a shell", null]]);
+  // For another role, only the line under the name changes, and their own profile stays.
+  const goal = { role: "Backend developer", company: null, internship: true }, tailored = tailorCv(cv, ["sql"], [], ["title", "summary"], [], goal);
+  expect(tailored.contact.slice(0, 3)).toEqual(["Youssef Example", "PFE Internship: Backend developer", "youssef@example.com | youssef.example.com"]);
+  expect(cvText(tailored)).toContain("Hands-on experience with React");
+  expect(readCv(cvText(tailored)).sections.map((s) => s.entries.length)).toEqual(tailored.sections.map((s) => s.entries.length));
+});
+test("a link hidden behind a word is read, and other words are left alone", () => {
+  const marks = [{ url: "https://github.com/youssef/fitlog/", rect: [200, 500, 232, 512] }];
+  expect(withLink("Fitlog: a website for gyms · source", 58, 502, 175, marks)).toBe("Fitlog: a website for gyms · github.com/youssef/fitlog");
+  expect(withLink("Fitlog: a website for gyms · source", 58, 540, 175, marks)).toBe("Fitlog: a website for gyms · source");
+  expect(withLink("github.com/youssef", 200, 502, 32, marks)).toBe("github.com/youssef");
 });

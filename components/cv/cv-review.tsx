@@ -28,6 +28,8 @@ export function CvReview({ check, name }: { check: CvCheck; name: string }) {
   </>;
 }
 
+/** We read a sentence that the file cuts over two rows as one line. */
+const inBody = (line: string) => new RegExp(line.split(" ").map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
 const blank = /(\[[^\]]+\])/;
 /** The student's line, a better one, and a box to finish it. Blanks stay marked until the student fills them. */
 function LineCard({ item, use, busy }: { item: BetterLine; use: ((text: string) => void) | null; busy: boolean }) {
@@ -43,7 +45,7 @@ function LineCard({ item, use, busy }: { item: BetterLine; use: ((text: string) 
 }
 export function BetterLines({ lines, body, save, busy }: { lines: BetterLine[]; body: string; save: (body: string) => void; busy: boolean }) {
   if (!lines.length) return <p>Every line we could read starts with what you did and proves it.</p>;
-  const card = (item: BetterLine) => <LineCard key={item.where + item.line} item={item} busy={busy} use={body.includes(item.line) ? (text) => save(body.replace(item.line, () => text)) : null} />;
+  const card = (item: BetterLine) => <LineCard key={item.where + item.line} item={item} busy={busy} use={inBody(item.line).test(body) ? (text) => save(body.replace(inBody(item.line), () => text)) : null} />;
   return <><p>We keep your words and never add a fact. What only you know is in [brackets].</p>
     <ul className="cv-lines">{lines.slice(0, 3).map(card)}</ul>
     {lines.length > 3 && <details><summary>{lines.length - 3} more {lines.length === 4 ? "line" : "lines"}</summary><ul className="cv-lines mt-3">{lines.slice(3).map(card)}</ul></details>}</>;

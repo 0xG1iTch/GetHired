@@ -4,7 +4,7 @@ import { aRole } from "./roles";
 import { skillLabel } from "./skills";
 
 export type Proof = { project: string; skills: readonly string[] };
-export type Suggestion = { id: string; text: string; why: string; add: { section: "skills"; line: string } | { section: "projects"; entry: Entry } | { section: "contact"; line: string } | { section: "summary"; line: string } };
+export type Suggestion = { id: string; text: string; why: string; add: { section: "skills"; line: string } | { section: "projects"; entry: Entry } | { section: "contact"; line: string } | { section: "summary" | "title"; line: string } };
 /** Where this CV goes. The role is a simple one from the map, never the offer's raw title. */
 export type TailorFor = { role: string; company: string | null; internship: boolean };
 export type Tailored = { contact: string[]; sections: Section[]; moved: string[]; suggestions: Suggestion[] };
@@ -21,8 +21,13 @@ export function tailorCv(cv: Cv, wanted: readonly string[], proof: readonly Proo
   const wants = new Set(wanted), hits = (text: string) => [...shownIn(text)].filter((skill) => wants.has(skill)), all = cv.sections.flatMap((section) => section.entries.map(entryText)).join("\n");
   const moved: string[] = [], shown = new Set(hits(all)), confirmed = [...new Set(proof.flatMap((one) => one.skills))].filter((skill) => wants.has(skill));
   const strongest = [...proof].map((one) => ({ ...one, skills: one.skills.filter((skill) => wants.has(skill)) })).sort((a, b) => b.skills.length - a.skills.length)[0], intro = goal && summaryFor(goal, strongest, isFrench(cv));
+  // The line under the name says what they look for. "PFE Internship: Full-stack" keeps its first half.
+  const at = Math.max(0, cv.contact.lines.indexOf(cv.contact.name ?? "")), under = cv.contact.lines[at + 1] ?? "", headline = under && under.length < 70 && !/[@|]|\.\w+\/|\d{4}/.test(under) ? under : null;
+  const before = headline ? /^([^:]{3,30}):/.exec(headline)?.[1] : goal?.internship ? (isFrench(cv) ? "Stage" : "Internship") : null, title = goal && (before ? `${before}: ${goal.role}` : goal.role);
   const suggestions: Suggestion[] = [
-    ...(goal && intro ? [{ id: "summary", text: `Use a summary for ${goal.company ?? `${goal.role.toLowerCase()} work`}`, why: `“${intro}”`, add: { section: "summary" as const, line: intro } }] : []),
+    ...(title && cv.contact.lines.length > 0 && !same(headline ?? "", goal.role) ? [{ id: "title", text: headline ? "Name this role under your name" : "Say what you look for, under your name", why: `“${title}”${headline ? `, in place of “${headline}”` : ""}.`, add: { section: "title" as const, line: title } }] : []),
+    // Their own summary says more than ours: we only offer one when there is none.
+    ...(goal && intro && !cv.sections.some((section) => section.kind === "summary" && section.entries.length > 0) ? [{ id: "summary", text: `Use a summary for ${goal.company ?? `${goal.role.toLowerCase()} work`}`, why: `“${intro}”`, add: { section: "summary" as const, line: intro } }] : []),
     ...links.map((link) => link.replace(/^https:\/\/(www\.)?|\/$/g, "")).filter((link) => !cv.contact.links.some((own) => own.includes(link))).map((link): Suggestion => ({ id: `link-${link}`, text: /linkedin/.test(link) ? "Add your LinkedIn" : "Add your website", why: `${link}, from your profile.`, add: { section: "contact", line: link } })),
     ...proof.filter((one) => !same(all, one.project) && one.skills.some((skill) => wants.has(skill))).map((one): Suggestion => { const names = one.skills.filter((skill) => wants.has(skill)).map(skillLabel).join(", ");
       return { id: `project-${one.project}`, text: `Add your project ${one.project}`, why: `You confirmed it shows ${names}. Then add one line on what you built.`, add: { section: "projects", entry: { head: [one.project], lines: [names] } } }; }),
@@ -54,6 +59,7 @@ export function tailorCv(cv: Cv, wanted: readonly string[], proof: readonly Proo
   const weight = (section: Section) => new Set(section.entries.flatMap((entry) => hits(entryText(entry)))).size, start = sections.filter((section) => section.kind === "summary"), late = (section: Section) => section.kind === "other" || section.kind === "languages", rest = [...sections.filter((section) => section.kind !== "summary" && !late(section)), ...sections.filter(late)];
   const best = rest.filter((section) => section.kind === "projects" || section.kind === "experience").sort((a, b) => weight(b) - weight(a))[0];
   if (best && weight(best) > 0 && rest[0] !== best) { rest.splice(rest.indexOf(best), 1); rest.unshift(best); moved.push(`${best.title} comes first, because it proves this role best.`); }
-  return { contact: [...cv.contact.lines, ...chosen.flatMap((one) => one.section === "contact" ? [one.line] : [])], sections: [...start, ...rest], moved, suggestions };
+  const top = chosen.find((one) => one.section === "title"), lines = top?.section === "title" ? cv.contact.lines.toSpliced(at + 1, headline ? 1 : 0, top.line) : cv.contact.lines;
+  return { contact: [...lines, ...chosen.flatMap((one) => one.section === "contact" ? [one.line] : [])], sections: [...start, ...rest], moved, suggestions };
 }
 export const cvText = ({ contact, sections }: Pick<Tailored, "contact" | "sections">) => [contact.join("\n"), ...sections.map((section) => [section.title, ...section.entries.flatMap((entry) => [...entry.head, ...entry.lines.map((line) => section.kind === "projects" || section.kind === "experience" ? `- ${line}` : line)])].join("\n"))].filter(Boolean).join("\n\n");

@@ -12,31 +12,47 @@ const titles: [Exclude<SectionKind, "contact">, RegExp][] = [
   ["summary", /^((professional |career |personal )?(summary|profile|objective)|about( me)?|profil( professionnel)?|objectif( professionnel)?|[àa] propos( de moi)?|r[ée]sum[ée])$/i],
   ["studies", /^((academic )?(education|background)|(ma |mes )?(formations?|[ée]tudes|dipl[ôo]mes)|parcours (acad[ée]mique|scolaire)|academic background)$/i],
   ["experience", /^((professional |work |internship |relevant )?experiences?|work history|employment( history)?|internships?|exp[ée]riences?( professionnelles?)?|parcours professionnel|stages?)$/i],
-  ["projects", /^((personal |academic |selected |key |main |school |technical |side )?projects?|projets?( (personnels?|acad[ée]miques?|r[ée]alis[ée]s?|scolaires?|techniques?|principaux))?|r[ée]alisations)$/i],
+  ["projects", /^((personal |academic |selected |key |main |school |technical |side )?projects?|projets?( (personnels?|acad[ée]miques?|r[ée]alis[ée]s?|scolaires?|techniques?|principaux))?|r[ée]alisations|hackathons?( projects?)?)$/i],
   ["skills", /^((technical |hard |core |key |computer )?skills|(technical )?(stack|toolbox)|tech stack|technologies|comp[ée]tences( (techniques?|informatiques?|cl[ée]s?))?|outils)$/i],
   ["languages", /^(languages( spoken)?|spoken languages|langues)$/i],
   ["other", /^(interests|hobbies|activities|volunteering|certifications?|certificates?|awards|achievements|references?|soft skills|loisirs|centres? d['’]int[ée]r[êe]ts?|int[ée]r[êe]ts|certificats?|activit[ée]s?( associatives)?|b[ée]n[ée]volat|vie associative|qualit[ée]s|savoir[- ][êe]tre|r[ée]f[ée]rences)$/i],
 ];
 const bullet = /^\s*(?:[•●▪◦‣∙·*➢➤►✓–—-]|o(?=\s))\s+/;
 export const dateIn = /\b(?:19|20)\d\d\b|\b(?:0?[1-9]|1[0-2])\/\d{2,4}\b/;
+const month = "(?:jan|feb|f[ée]v|mar|apr|avr|may|mai|jun|juin|jul|juil|aug|ao[ûu]t|sep|oct|nov|dec|d[ée]c)\\p{L}*\\.?", moment = `(?:(?:${month}\\s+)?(?:19|20)\\d\\d|(?:0?[1-9]|1[0-2])/\\d{2,4}|present|pr[ée]sent|today|now|current|ongoing|aujourd['’]hui|en cours)`;
+const dateAtEnd = new RegExp(`[\\s,|·(–—-]+(?:from |since |depuis |de )?((?:(?:${month}|${moment})\\s*(?:[–—-]|to|à|au)\\s*)?${moment})\\)?$`, "iu");
+/** "Minishell, 2025" and "Backend intern 06/2025 - 09/2025": the title, and the date a CV shows on the right. */
+export function splitDate(line: string): { title: string; date: string | null } { const found = dateAtEnd.exec(line); return found?.index ? { title: line.slice(0, found.index), date: found[1] } : { title: line, date: null }; }
+const titled = (text: string) => dateAtEnd.test(text) || /^\(?(?:\p{L}{3,9}\.?\s+)?(?:19|20)\d\d\b/u.test(text) || (dateIn.test(text) && text.length <= 60), alone = /^\S+( \S+)?(?<![.)])$/;
 const clean = (line: string) => line.replace(/[\u00a0\u2000-\u200b\ufeff]/g, " ").replace(/\s+/g, " ").trim();
 
 /** "E D U C A T I O N", "Skills & Languages:" and "— PROJECTS —" are titles too. */
 function titleOf(line: string): Exclude<SectionKind, "contact"> | null {
   let text = line.replace(/^[^\p{L}]+|[^\p{L})]+$/gu, "");
   if (/^(\p{L} ){3,}\p{L}$/u.test(text)) text = text.replaceAll(" ", "");
-  if (!text || text.length > 45) return null;
+  if (!text || text.length > 45 || /[.,;]$/.test(line)) return null; // the end of a sentence is no title
   for (const part of [text, text.split(/\s*(?:&|\/|,| and | et )\s*/i)[0]]) for (const [kind, name] of titles) if (name.test(part)) return kind;
   return null;
 }
-function entriesOf(lines: string[]): Entry[] {
-  const entries: Entry[] = [];
+/** A PDF cuts a sentence where the page ends: a line as wide as the page, without a full stop, goes on in the next one. */
+/** An address we put back in place of "source" makes its line longer than it was on the page. */
+const widthOf = (line: string) => line.replace(/\S+\.\w+\/\S+/g, "source").length;
+function unwrap(lines: string[], width: number): string[] {
+  const full = width > 160 ? Infinity : Math.max(60, width * 0.85), all: string[] = [];
+  lines.forEach((line, i) => { const before = all.at(-1);
+    if (before && widthOf(lines[i - 1]) >= full && !/[.!?]$/.test(before) && !dateAtEnd.test(before) && !bullet.test(line) && !titled(line) && !alone.test(line) && !/^\p{Lu}[^:,.]{1,40}:\s/u.test(line)) all[all.length - 1] = `${before} ${line}`; else all.push(line); });
+  return all;
+}
+function entriesOf(lines: string[], kind: SectionKind): Entry[] {
+  const entries: Entry[] = [], bullets = lines.some((line) => bullet.test(line));
   for (const line of lines) {
     const now = entries.at(-1), isBullet = bullet.test(line), text = line.replace(bullet, "");
     if (isBullet) { if (now) now.lines.push(text); else entries.push({ head: [], lines: [text] }); }
     // A wrapped line goes on with the one before it. 42 projects start in lowercase too (ft_irc, minishell), so a date, a separator or a lone name starts a new one.
     else if (now?.lines.length && /^[\p{Ll}(&,;]/u.test(text) && !dateIn.test(text) && !/^\S*_|^\S+\s*[:|–—-]\s|^\S+( \S+)?$/.test(text)) now.lines.push(`${now.lines.pop()} ${text}`);
-    else if (now && !now.lines.length && now.head.length < 2 && !(dateIn.test(text) && now.head.some((head) => dateIn.test(head)))) now.head.push(text);
+    // Without bullets, what follows a dated title is what they wrote about it. A job keeps its second line in the title: it names the company.
+    else if (now && !bullets && (kind !== "experience" || now.head.length > 1) && now.head.some(titled) && !titled(text) && !alone.test(text)) now.lines.push(text);
+    else if (now && !now.lines.length && now.head.length < (bullets ? 4 : 2) && !(titled(text) && now.head.some(titled))) now.head.push(text);
     else entries.push({ head: [text], lines: [] });
   }
   return entries;
@@ -45,7 +61,8 @@ export const linesOf = (text: string): string[] => text.replace(/\r/g, "").split
 
 export function readCv(text: string): Cv {
   const top: string[] = [], found: { kind: SectionKind; title: string; lines: string[] }[] = [];
-  for (const line of linesOf(text)) {
+  const all = linesOf(text), width = Math.max(0, ...all.map(widthOf));
+  for (const line of all) {
     const kind = titleOf(line);
     if (kind) found.push({ kind, title: line.replace(/\s*:$/, ""), lines: [] }); else (found.at(-1)?.lines ?? top).push(line);
   }
@@ -53,7 +70,7 @@ export function readCv(text: string): Cv {
   const name = top.find((line) => /^[\p{L}][\p{L}'’. -]{3,45}$/u.test(line) && line.includes(" ")) ?? null;
   return { contact: { name, email: /[\w.+-]+@[\w-]+\.[\w.-]*\w/.exec(text)?.[0] ?? null, phone: /(?:\+|\b0)\d[\d .()-]{7,}\d/.exec(text)?.[0] ?? null, links, lines: top },
     // Skills, languages and a summary are lists of lines: cutting them into entries would only guess.
-    sections: found.map(({ lines, ...section }) => ({ ...section, entries: ["experience", "projects", "studies"].includes(section.kind) ? entriesOf(lines) : lines.length ? [{ head: [], lines: lines.map((line) => line.replace(bullet, "")) }] : [] })) };
+    sections: found.map(({ lines, ...section }) => ({ ...section, entries: ["experience", "projects", "studies"].includes(section.kind) ? entriesOf(unwrap(lines, width), section.kind) : lines.length ? [{ head: [], lines: (section.kind === "summary" && !lines.some((line) => bullet.test(line)) ? [lines.join(" ")] : unwrap(lines, width)).map((line) => line.replace(bullet, "")) }] : [] })) };
 }
 export const entryText = (entry: Entry) => [...entry.head, ...entry.lines].join("\n");
 export const sectionsOf = (cv: Cv, ...kinds: SectionKind[]) => cv.sections.filter((section) => kinds.includes(section.kind));

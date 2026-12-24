@@ -14,6 +14,7 @@ import { skillLabel } from "@/lib/skills";
 import { CompanyLogo } from "@/components/companies/logo";
 import { logoOf } from "@/lib/logos";
 import { BetterLines, CvReview } from "./cv-review";
+import { CvSheet } from "./cv-sheet";
 import { type CvTarget, targetName, TargetPicker } from "./cv-target";
 import { MessageMaker } from "./message-maker";
 import { CannotRead, readFile } from "./read-file";
@@ -93,9 +94,7 @@ export function CvWorkspace({ cv, targets, first, proof, links, role, internship
             : <><p className="mb-4">Choose where you apply, and the message is ready.</p>{offers.length > 0 ? choices(offers.slice(0, 3)) : <Link href="/companies" className="underline underline-offset-4">Choose a company</Link>}</>}</div></li>
         {target.company && others.length > 0 && <li><b aria-hidden="true">3</b><div><h2>Do the same for the next one</h2><p className="mb-4">One tap makes a new CV and a new message.</p>{choices(others)}</div></li>}
       </ol>
-      <article className="cv-sheet" aria-label="Tailored CV">{tailored.contact.map((line, i) => i ? <p key={i}>{line}</p> : <h2 key={i}>{line}</h2>)}
-        {tailored.sections.map((section, i) => <section key={i}><h3>{section.title}</h3>{section.entries.map((entry, j) => <div key={j}>{entry.head.map((line, k) => k ? <p key={k}>{line}</p> : <h4 key={k}>{line}</h4>)}
-          {entry.lines.length > 0 && <ul data-plain={section.kind === "projects" || section.kind === "experience" ? undefined : ""}>{entry.lines.map((line, k) => <li key={k}>{line}</li>)}</ul>}</div>)}</section>)}</article>
+      <CvSheet contact={tailored.contact} sections={tailored.sections} />
     </>}
 
     {view === "text" && <section className="cv-card"><h2>What we read</h2><p>If a line is missing or in the wrong place here, a recruiter&apos;s tool can miss it too. Correct it here, and in your own file.</p>

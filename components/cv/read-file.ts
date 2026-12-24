@@ -31,6 +31,15 @@ export function rowsOf(pieces: Piece[], pageWidth: number): { lines: string[]; c
   }
   return { lines: withBullets(rows.map(join).filter((row) => row.text)), columns: 1 };
 }
+const linkWord = /(?<![\w./@-])(source code|code source|sources?|code|github|gitlab|linkedin|portfolio|website|site|demo|live|link|lien|repo|repository|d[ée]p[ôo]t)(?![\w./@-])/gi;
+/** "source" or "LinkedIn" can be a link: the address is only in the file, not in its text. The link has to lie on that word, and on little else. */
+export function withLink(text: string, x: number, y: number, width: number, marks: { url?: string; rect?: number[] }[]): string {
+  const letter = width / text.length;
+  return text.replace(linkWord, (word: string, _: string, at: number) => {
+    const middle = x + (at + word.length / 2) * letter, url = marks.find(({ url, rect }) => /^https?:/.test(url ?? "") && rect && rect[2] - rect[0] < word.length * letter * 2 && middle > rect[0] - 12 && middle < rect[2] + 12 && y >= rect[1] - 3 && y <= rect[3])?.url;
+    return url ? url.replace(/^https?:\/\/(www\.)?|\/$/g, "") : word;
+  });
+}
 // The legacy build: the default one needs functions that only the newest browsers have.
 async function readPdf(data: ArrayBuffer): Promise<ReadFile> {
   const pdf = await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -40,8 +49,8 @@ async function readPdf(data: ArrayBuffer): Promise<ReadFile> {
     const file = await task.promise, lines: string[] = [];
     let columns = 1;
     for (let i = 1; i <= Math.min(file.numPages, 6); i++) {
-      const page = await file.getPage(i), { items } = await page.getTextContent();
-      const read = rowsOf(items.flatMap((item) => "str" in item && item.str.trim() ? [{ x: item.transform[4], y: item.transform[5], width: item.width, text: item.str }] : []), page.getViewport({ scale: 1 }).width);
+      const page = await file.getPage(i), [{ items }, marks] = await Promise.all([page.getTextContent(), page.getAnnotations()]);
+      const read = rowsOf(items.flatMap((item) => "str" in item && item.str.trim() ? [{ x: item.transform[4], y: item.transform[5], width: item.width, text: withLink(item.str, item.transform[4], item.transform[5], item.width, marks) }] : []), page.getViewport({ scale: 1 }).width);
       lines.push(...read.lines); columns = Math.max(columns, read.columns);
     }
     return { body: lines.join("\n"), source: "pdf", columns };
