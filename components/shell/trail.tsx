@@ -4,7 +4,7 @@ import { Suspense, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { sections } from "./nav";
+import { sections, settingsSections } from "./nav";
 
 const KEY = "gh-trail";
 const listeners = new Set<() => void>();
@@ -53,6 +53,8 @@ function nameOf(url: string): string {
   if (url.includes("scope=demo")) return "Demo listings";
   if (url.includes("scope=42")) return "42 network";
   if (url.includes("scope=mine")) return "Added by me";
+  const setting = settingsSections.find(([href]) => pathOf(url) === href || (href !== "/settings" && url.startsWith(href + "/")));
+  if (setting) return setting[1];
   return sections.find(([href]) => pathOf(url) === href || url.startsWith(`${href}/`))?.[1] ?? "the last page";
 }
 

@@ -37,6 +37,7 @@ export async function savePreferences(viewer: Viewer, input: PathPreferences) {
   const { client, user } = await requireIdentitySession(viewer);
   const { pathId, preferences: prefs } = parsed.data;
   const { error } = await client.from("profiles").upsert({ user_id: user.id, active_path_id: pathId, mission_approved_at: null, mission_draft: null,
+    ...(parsed.data.qualification ? { qualification: parsed.data.qualification } : {}),
     engagement: prefs.engagement, cities: [...new Set(prefs.cities)], remote_ok: prefs.remoteOk,
     start_from: prefs.startFrom, min_monthly_mad: prefs.minMonthlyMad,
   }, { onConflict: "user_id" });

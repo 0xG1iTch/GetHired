@@ -7,20 +7,20 @@ import { Button } from "@/components/ui/button";
 import { fieldLabels } from "@/lib/experience";
 import { StoryInput } from "@/lib/story";
 import { listMyExperiences } from "@/services/experiences";
-import { requireViewer } from "../../../viewer";
-import { withdrawStoryAction } from "../../story-actions";
+import { requireViewer } from "@/app/(app)/viewer";
+import { withdrawStoryAction } from "@/app/(app)/experiences/story-actions";
 
 export const metadata: Metadata = { title: "Your story" };
 
 // Owner: Aymane. Y4. Someone else's record is "not found", never "forbidden" (ARCH-E19).
-export default async function StoryPage({ params }: PageProps<"/experiences/[id]/story">) {
+export default async function StoryPage({ params }: PageProps<"/settings/experiences/[id]/story">) {
   const { id } = await params;
   const experience = (await listMyExperiences(await requireViewer())).find((e) => e.id === id);
   if (!experience) notFound();
   const { story, companyName, companyFictional, engagement, field, year, kind } = experience;
   return (
     <>
-      <BackLink href="/experiences" label="My experiences" />
+      <BackLink href="/settings/experiences" label="My experiences" />
       <PageHeader title={`Your story about ${companyName}`}>
         A short, honest story can save the next student weeks. Your name is never shown.
       </PageHeader>

@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
+import AccountsPage from "@/app/(app)/settings/connections/page";
+import PrivacySettings from "@/app/(app)/settings/privacy/page";
 import SettingsPage from "@/app/(app)/settings/page";
 import ConnectionsPage from "@/app/(app)/connections/page";
 import { viewer } from "@/fixtures/demo";
@@ -18,22 +20,24 @@ const page = async () => renderToStaticMarkup(await ConnectionsPage({ searchPara
 test("Y2 the page loads, and Continue asks new students about their experience first", async () => {
   vi.mocked(listMyExperiences).mockResolvedValueOnce([]);
   const html = await page();
-  expect(html).toMatch(/href="\/experiences\/new"[^>]*>Continue</);
-  expect(html).toContain('href="/profile/import"');
+  expect(html).toMatch(/href="\/settings\/experiences\/new"[^>]*>Continue</);
+  expect(html).toContain('href="/settings/projects/import"');
   expect(html).toContain("<strong>1</strong> project in your profile"); // and nothing about 42, which isn't connected
   vi.mocked(listMyExperiences).mockResolvedValueOnce([{ id: "one" }] as never);
-  expect(await page()).toMatch(/href="\/profile"[^>]*>Continue to my profile</);
+  expect(await page()).toMatch(/href="\/settings\/projects"[^>]*>Continue to my profile</);
 });
 
 test("Settings keeps account controls separate from the onboarding step", async () => {
-  const html = renderToStaticMarkup(await SettingsPage({ searchParams: Promise.resolve({}) }));
+  const general = renderToStaticMarkup(await SettingsPage());
+  const privacy = renderToStaticMarkup(PrivacySettings());
+  const html = renderToStaticMarkup(await AccountsPage({ searchParams: Promise.resolve({}) }));
   expect(html).toContain("Connected as demo");
   expect(html).toContain('href="/api/connect/42?from=settings"');
-  expect(html).toContain('href="/profile/import"');
-  expect(html).toContain('aria-label="Color theme"');
-  expect(html).toContain('href="/experiences"');
-  expect(html).toContain('href="/privacy"');
-  expect(html).toContain('action="/auth/sign-out"');
-  expect(html).toMatch(/<input[^>]*required[^>]*name="understood"/);
-  expect(html).not.toContain('href="/experiences/new"');
+  expect(html).toContain('href="/settings/projects/import"');
+  expect(general).toContain('aria-label="Color theme"');
+  expect(privacy).toContain('href="/settings/experiences"');
+  expect(privacy).toContain('href="/privacy"');
+  expect(general).toContain('action="/auth/sign-out"');
+  expect(privacy).toMatch(/<input[^>]*required[^>]*name="understood"/);
+  expect(html).not.toContain('href="/settings/experiences/new"');
 });

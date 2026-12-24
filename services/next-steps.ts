@@ -33,15 +33,15 @@ export function nextSteps(s: Standing): NextStep[] {
   const steps: NextStep[] = [];
   const [first] = s.waiting;
   if (first) {
-    steps.push({ title: `Check the skills we found in ${first.name}`, href: "/profile", label: "Check my skills",
+    steps.push({ title: `Check the skills we found in ${first.name}`, href: "/settings/projects", label: "Check my skills",
       why: `It suggests ${names(first.skills)}.${s.waiting.length > 1 ? ` ${s.waiting.length} projects are waiting for you.` : ""} Only skills you confirm count in your matches.` });
   } else if (!s.confirmed.length) {
     steps.push(s.projects
-      ? { title: "Confirm one skill you used yourself", href: "/profile", label: "Open my projects", why: "Your projects are here, but none of their skills is confirmed, so we can't match you to a role yet." }
-      : { title: "Bring in your projects", href: "/connections", label: "Connect my accounts", why: "Connect 42 or choose GitHub repositories. We suggest the skills each project shows, and you confirm them." });
+      ? { title: "Confirm one skill you used yourself", href: "/settings/projects", label: "Open my projects", why: "Your projects are here, but none of their skills is confirmed, so we can't match you to a role yet." }
+      : { title: "Bring in your projects", href: "/settings/connections", label: "Connect my accounts", why: "Connect 42 or choose GitHub repositories. We suggest the skills each project shows, and you confirm them." });
   }
   if (s.confirmed.length && !s.path) {
-    steps.push({ title: "Choose a career path", href: "/paths", label: "Compare paths",
+    steps.push({ title: "Choose a career path", href: "/settings/career", label: "Compare paths",
       why: `${s.points ? `Your work with ${names(s.points.skills)} points to ${s.points.title}. ` : ""}Until you choose, your scores are provisional.` });
   }
   const role = liveFirst(s.matches).find((m) => !m.insufficientDetail && m.parts.path !== 0 && m.met.length);
@@ -57,7 +57,7 @@ export function nextSteps(s: Standing): NextStep[] {
     steps.push({ title: `Practise ${skillLabel(skill.skill)}`, href: "/plan", label: "See the exercise",
       why: `${skill.jobIds.length === 1 ? "One of your matches asks" : `${skill.jobIds.length} of your matches ask`} for it, and none of your projects shows it yet.${closer ?? ""}` });
   } else if (grow) {
-    steps.push({ title: `${grow.again ? "Use" : "Add"} ${skillLabel(grow.skill)}${grow.again ? " in a second project" : ""}`, href: `/paths/${s.role!.id}`, label: "See the role", why: closer!.trim() });
+    steps.push({ title: `${grow.again ? "Use" : "Add"} ${skillLabel(grow.skill)}${grow.again ? " in a second project" : ""}`, href: `/settings/career/${s.role!.id}`, label: "See the role", why: closer!.trim() });
   }
   return steps.slice(0, 3);
 }

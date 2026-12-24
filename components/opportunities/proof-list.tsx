@@ -12,7 +12,7 @@ export function ProofList({ items }: { items: Proof[] }) {
       <div className="min-w-0"><strong>{skillLabel(skill)}</strong> <span className="text-sm text-muted-foreground">{projects ? "You show it" : "Not shown yet"}</span>
         {projects ? projects.length > 0 && <p className="text-sm text-muted-foreground">In {projects.slice(0, 3).join(", ")}{projects.length > 3 && ` and ${projects.length - 3} more`}</p>
           : <details className="text-sm"><summary className="w-fit cursor-pointer py-1 underline underline-offset-4">How to show it</summary>
-              <p>{exercise(skill)}</p><p className="mt-1">Already used it? <Link href="/profile" className="text-primary underline">Add it to your skills</Link>.</p></details>}
+              <p>{exercise(skill)}</p><p className="mt-1">Already used it? <Link href="/settings/projects" className="text-primary underline">Add it to your skills</Link>.</p></details>}
       </div>
     </li>))}</ul>;
 }

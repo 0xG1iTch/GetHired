@@ -19,7 +19,7 @@ export function ConnectedAccounts({ connections, projects, intra, settings = fal
         {connections.map((c) => (
           <ConnectionRow key={c.provider} connection={c} connectHref={connectHref[c.provider]} projects={c.status === "connected" ? projects.filter((p) => p.source === c.provider).length : undefined}>
             {c.status === "connected" && (c.provider === "github"
-              ? <><Button asChild size="lg" className="h-11 px-5"><Link href="/profile/import">Choose repositories</Link></Button><RefreshGithub /></>
+              ? <><Button asChild size="lg" className="h-11 px-5"><Link href="/settings/projects/import">Choose repositories</Link></Button><RefreshGithub /></>
               : <><Button asChild size="lg" className="h-11 px-5"><a href={connectHref["42"]}>Refresh my 42 projects</a></Button>
                 <form action={disconnectIntraAction}>
                   {settings && <input type="hidden" name="from" value="settings" />}

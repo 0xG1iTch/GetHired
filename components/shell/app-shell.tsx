@@ -5,13 +5,15 @@ import Link from "next/link";
 import {Menu,X,Terminal,Search,ArrowUpRight} from "lucide-react";
 import {ThemeToggle} from "./theme-toggle";
 import {Sheet,SheetContent,SheetDescription,SheetHeader,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
-import {Navigation,sections} from "./nav";
+import {Navigation,findPages} from "./nav";
 import {Trail} from "./trail";
 import {Brand} from "@/components/landing/brand";
 
 const beside="(min-width: 1150px)";
 export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactNode;chat:React.ReactNode;reviewer:boolean;waiting:number}){
-  const workspace = usePathname() === "/agent";
+  const path = usePathname();
+  const workspace = path === "/agent";
+  const settings = path === "/settings" || path.startsWith("/settings/");
   const dialog=useRef<HTMLDialogElement>(null), search=useRef<HTMLDialogElement>(null);
   const [chatOpen,setChatOpen]=useState(false),[query,setQuery]=useState("");
   function openChat(){
@@ -27,12 +29,13 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
     }
     function ask(){if(dialog.current&&!dialog.current.open)openChat()} // sent by <AskAgent>
     const frame=requestAnimationFrame(()=>{
-      if(!workspace&&media.matches&&!dialog.current?.open){openChat(); document.querySelector<HTMLElement>("#content")?.focus({preventScroll:true})}
+      if(settings) dialog.current?.close();
+      else if(!workspace&&media.matches&&!dialog.current?.open){openChat(); document.querySelector<HTMLElement>("#content")?.focus({preventScroll:true})}
     });
     window.addEventListener("keydown",key);window.addEventListener("open-agent",ask);media.addEventListener("change",resize);
     return ()=>{cancelAnimationFrame(frame);window.removeEventListener("keydown",key);window.removeEventListener("open-agent",ask);media.removeEventListener("change",resize)};
-  },[workspace]);
-  const filtered=sections.filter(([url,label])=> (reviewer||url!=="/review")&&(url==="/settings" ? "settings connected accounts github 42 intra appearance theme dark light privacy sharing sign out delete account" : label.toLowerCase()).includes(query.trim().toLowerCase()));
+  },[workspace,settings]);
+  const filtered = findPages(query, reviewer);
   return <div className="desk">
     <Trail/>
     <a href="#content" className="sr-only focus:not-sr-only">Skip to content</a>

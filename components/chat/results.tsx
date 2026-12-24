@@ -40,7 +40,7 @@ function PathChoice({ item }: { item: PathSuggestion }) {
       <button disabled={pending} onClick={() => setStatus("idle")}>Cancel</button>
     </>}
     {status === "saved" && <p role="status">Path saved. <Link className="underline" href="/opportunities">See your new ranking</Link></p>}
-    {status === "failed" && <p role="alert">That didn&apos;t save. <Link href="/paths" className="underline">Choose it on Career paths</Link></p>}
+    {status === "failed" && <p role="alert">That didn&apos;t save. <Link href="/settings/career" className="underline">Choose it in Career preferences</Link></p>}
   </li>;
 }
 /** Titles the AI never received, read with the student's own access. */
@@ -89,7 +89,7 @@ function Openings({ items }: { items: Opening[] }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? items : items.slice(0,3);
   const labels = useLabels(visible.filter(o => !o.title).map(o => o.jobId));
-  if (!items.length) return <p className="chat-none">No offer matches your career preferences right now. <Link href="/paths" className="underline">Change them</Link></p>;
+  if (!items.length) return <p className="chat-none">No offer matches your career preferences right now. <Link href="/settings/career" className="underline">Change them</Link></p>;
   const source = sourceLine(visible[0]);
   const shared = visible.every(item => sourceLine(item) === source) ? source : undefined;
   return <div className="chat-jobs" data-job-cards="">
@@ -116,7 +116,7 @@ export function ToolResult({ name, output }: { name: string; output: unknown }) 
     if (paths.success) return <ul className="grid gap-2">{paths.data.map(item => <PathChoice key={item.pathId} item={item}/>)}</ul>;
   }
   if (name === "careerRoles") return <RoleResult output={output}/>;
-  if (name === "getProfileEvidence") return <Link className="text-sm underline" href="/profile">Open Projects & skills</Link>;
+  if (name === "getProfileEvidence") return <Link className="text-sm underline" href="/settings/projects">Open Projects & skills</Link>;
   if (name === "searchStories") {
     const form = z.object({ formStories: z.array(z.object({ id: z.string(), where: z.string() })) }).safeParse(output).data?.formStories ?? [];
     const search = z.object({ stories: z.array(z.object({ id: z.string(), companyId: z.string(), companyName: z.string(), year: z.number(), isFictional: z.boolean() })) }).safeParse(output);

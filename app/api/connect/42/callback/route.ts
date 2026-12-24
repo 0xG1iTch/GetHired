@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   try {
     const viewer = await identity.getViewer();
     const transaction = Transaction.parse(JSON.parse(request.cookies.get("gethired-intra")?.value ?? "null"));
-    const destination = transaction.settings ? "/settings" : "/connections";
+    const destination = transaction.settings ? "/settings/connections" : "/connections";
     response.headers.set("Location", `${appOrigin()}${destination}?intra=failed`);
     const code = request.nextUrl.searchParams.get("code");
     if (!viewer || transaction.userId !== viewer.userId || !code || code.length > 2048 || request.nextUrl.searchParams.has("error") ||

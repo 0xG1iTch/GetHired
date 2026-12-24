@@ -66,17 +66,17 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <label>Search<input name="q" type="search" key={q} defaultValue={q} placeholder="Role, skill, company or city" className="ml-2 rounded border bg-card p-2" /></label>
       <label>Order<select key={sort} name="sort" defaultValue={sort} className="ml-2 rounded border p-2"><option value="history">Best fit, then where 1337 students worked</option><option value="fit">Best fit only</option></select></label>
       <button className="rounded bg-primary px-4 py-2 text-primary-foreground">Show</button>
-      <Link className="text-primary underline" href="/paths">Career preferences</Link>
+      <Link className="text-primary underline" href="/settings/career">Career preferences</Link>
     </form>
     {q && <p role="status" className="mt-4">{matches.length} of {listed.length} {listed.length === 1 ? "offer matches" : "offers match"} “{q}”. <Link href={`/opportunities?scope=${scope}&sort=${sort}`} className="text-primary underline">Clear the search</Link></p>}
-    {!matches.length && !q && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ "42": "/opportunities", mine: "/opportunities/new", live: "/paths", demo: "/paths" }[scope]} action={{ "42": "See the live offers", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
+    {!matches.length && !q && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ "42": "/opportunities", mine: "/opportunities/new", live: "/settings/career", demo: "/settings/career" }[scope]} action={{ "42": "See the live offers", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
     {matches.length > 0 && !confirmed && <section className="briefing">
       <h2 className="text-xl font-semibold">Start with your skills</h2>
-      <p className="mt-1">Nothing is compared yet. Confirm the skills your projects show, and this list is ranked for you. <Link className="text-primary underline" href="/profile">Check my skills</Link></p>
+      <p className="mt-1">Nothing is compared yet. Confirm the skills your projects show, and this list is ranked for you. <Link className="text-primary underline" href="/settings/projects">Check my skills</Link></p>
     </section>}
     {confirmed && matches.some(provisional) && <section className="briefing">
       <h2 className="text-xl font-semibold">Your scores are provisional</h2>
-      <p>They compare your skills with each listing, but you haven&apos;t chosen a career path yet. Choosing one ranks this list for the work you want. <Link href="/paths" className="text-primary underline">Choose a career path</Link></p>
+      <p>They compare your skills with each listing, but you haven&apos;t chosen a career path yet. Choosing one ranks this list for the work you want. <Link href="/settings/career" className="text-primary underline">Choose a career path</Link></p>
     </section>}
     {confirmed && next.length>0 && !matches.some(provisional) && <section className="briefing">
       <h2 className="text-xl font-semibold">{skillLabel(next[0].skill)} would help you most</h2>
