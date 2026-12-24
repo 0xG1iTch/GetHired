@@ -1,0 +1,29 @@
+/* One question with numbered answers. Used by the guided steps and by the note check. */
+.ask-card{border:1px solid var(--input);border-radius:12px;background:var(--card);overflow:hidden;outline-offset:2px}
+.ask-head{display:flex;align-items:start;gap:10px;padding:14px 10px 8px 16px}
+.ask-head>div{flex:1;min-width:0}
+.ask-head strong{display:block;font-size:16px;font-weight:600;line-height:1.35}
+.ask-head small{display:block;margin-top:2px;font-size:14px;color:var(--muted-foreground)}
+.ask-card .ask-icon{display:grid;flex:none;place-items:center;width:36px;height:36px;margin-top:-6px;border-radius:8px;color:var(--muted-foreground)}
+.ask-card .ask-icon:hover{background:var(--background);color:var(--foreground)}
+.ask-card ul{max-height:min(44vh,380px);overflow-y:auto}
+.ask-card li+li{border-top:1px solid var(--border)}
+.ask-card .ask-option{display:grid;grid-template-columns:28px minmax(0,1fr) 18px;gap:0 12px;align-items:center;width:100%;min-height:52px;padding:9px 16px;text-align:left}
+.ask-option kbd{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--background);border:1px solid var(--border);color:var(--muted-foreground);font:inherit;font-size:14px;font-variant-numeric:tabular-nums}
+.ask-option b{display:block;font-size:15px;font-weight:570;line-height:1.35}
+.ask-option small{display:block;font-size:14px;line-height:1.35;color:var(--muted-foreground)}
+.ask-option>svg{color:var(--hot);opacity:0}
+.ask-option:is(:hover:enabled,:focus-visible){background:var(--accent)}
+.ask-option:is(:hover:enabled,:focus-visible) kbd,.ask-option[aria-pressed=true] kbd{background:var(--hot);border-color:var(--hot);color:#181818}
+.ask-option:is(:hover:enabled,:focus-visible,[aria-pressed=true])>svg{opacity:1}
+.ask-option:disabled{opacity:.5}
+.ask-write{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 16px;border-top:1px solid var(--border)}
+.ask-write>svg{justify-self:center;color:var(--muted-foreground)}
+.ask-write input{width:100%;min-width:0;min-height:40px;font-size:15px;background:none;outline:0}
+.ask-write:focus-within{background:var(--accent)}
+.ask-write button,.ask-foot button{min-height:36px;padding:0 12px;border-radius:8px;font-size:14px;font-weight:570}
+.ask-write button{border:1px solid var(--input)}
+.ask-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-top:1px solid var(--border)}
+.ask-foot button:hover{background:var(--background)}
+.ask-foot .ask-go{background:var(--foreground);color:var(--background)}
+.ask-foot .ask-go:hover{background:var(--hot);color:#181818}
