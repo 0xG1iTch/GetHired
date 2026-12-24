@@ -14,7 +14,7 @@ export function OthersEncountered({ companyId, stories, isFictional }: { company
     <section id="stories" className="scroll-mt-5 rounded-lg border p-5">
       <h2 className="text-2xl font-semibold">Others encountered</h2>
       {!stories ? <Note title="The stories didn't load">Reload the page to try again. The rest of this page is up to date.</Note>
-        : !stories.length && !told.length && <Note title="Limited shared history" href="/experiences/new" action="Worked or applied here? Share how it went">
+        : !stories.length && !told.length && <Note title="Limited shared history" href="/experiences/new?for=story" action="Worked or applied here? Share how it went">
             A story appears after its author sends it and a reviewer approves it. This says nothing about the company.</Note>}
       {stories && stories.length > 0 && <RefreshOnReturn />}
       {stories?.map((s) => (
