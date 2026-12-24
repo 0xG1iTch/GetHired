@@ -13,7 +13,7 @@ export function Tracker({jobId,entry}:{jobId:string;entry?:Decision}){
     <label>Status<select name="stage" value={stage} onChange={e=>setStage(e.target.value)}>
       {["saved","applied","interview","offer","accepted","rejected","withdrawn"].map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}
     </select></label>
-    {["saved","applied","interview","offer"].includes(stage)&&<label>Follow up<input type="date" name="followUp" defaultValue={entry?.followUp??""}/></label>}
+    {["saved","applied","interview","offer"].includes(stage)&&<label>Follow-up date<input type="date" name="followUp" defaultValue={entry?.followUp??""}/></label>}
     <button disabled={busy} className="solid">{busy?"Saving…":entry?"Save changes":"Track this offer"}</button>
     {entry&&<button disabled={busy} name="operation" value="remove" className="underline">Stop tracking</button>}
     <span role="status">{message==="Saved"?<>Saved. Only you see it. <Link className="underline" href="/applications">View applications</Link></>:message}</span>

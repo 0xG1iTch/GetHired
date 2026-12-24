@@ -67,9 +67,9 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     <FilterForm action="/opportunities" values={{ q, sort }} className="offer-search">
       <input type="hidden" name="scope" value={scope} />
       <label className="offer-query"><span className="sr-only">Search</span><Search size={17} aria-hidden="true" /><input name="q" type="search" defaultValue={q} placeholder="Role, company, skill, city" /></label>
-      <label><span className="sr-only">Order</span><select name="sort" defaultValue={sort}><option value="history">Best fit, then where 1337 students worked</option><option value="fit">Best fit only</option></select></label>
+      <label><span className="sr-only">Order</span><select name="sort" defaultValue={sort}><option value="history">Best fit, then 1337 history</option><option value="fit">Best fit only</option></select></label>
     </FilterForm>
-    <p className="offer-status">{!q && matches.length > 0 && <>{matches.length} {kind}{matches.length === 1 ? "" : "s"}, ranked for your <Link href="/settings/career">career preferences</Link>.{scope === "live" && ` ${kind === "internship" ? "Jobs" : "Internships"} are not in this list, change it there.`} The bar shows, in order: path, skills, tasks and preferences. Stripes mean we had nothing to compare.</>}</p>
+    <p className="offer-status">{!q && matches.length > 0 && <>{matches.length} {kind}{matches.length === 1 ? "" : "s"}, ranked for your <Link href="/settings/career">career preferences</Link>.{scope === "live" && ` ${kind === "internship" ? "Jobs" : "Internships"} are hidden.`} The bar shows, in order: path, skills, tasks and preferences. Stripes mean we had nothing to compare.</>}</p>
     {q && <p role="status" className="mt-4">{matches.length} of {listed.length} {listed.length === 1 ? "offer matches" : "offers match"} “{q}”. <Link href={`/opportunities?scope=${scope}&sort=${sort}`} className="text-primary underline">Clear the search<Pending /></Link></p>}
     {!matches.length && !q && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ "42": "/opportunities", mine: "/opportunities/new", live: "/settings/career", demo: "/settings/career" }[scope]} action={{ "42": "See the live offers", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
     {matches.length > 0 && !confirmed && <section className="tip">
@@ -97,7 +97,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <div className="job-fit">{confirmed && <small>No. {i+1}</small>}{confirmed ? <><FitNumber match={m}/><FitMeter match={m}/></> : <small>Not compared yet</small>}</div>
       <div className="job-actions">
         {!m.job.isFictional && (emailRoute(m.job.applyUrl) ? <Link href={`/opportunities/${encodeURIComponent(m.job.id)}#apply`}>Apply by email</Link>
-          : <a href={m.job.applyUrl} target="_blank" rel="noreferrer">Open original offer <ExternalLink size={14} className="inline" aria-hidden="true" /></a>)}
+          : <a href={m.job.applyUrl} target="_blank" rel="noreferrer">Open original offer <ExternalLink size={14} className="ml-1 inline" aria-hidden="true" /></a>)}
         <details><summary>What makes this score</summary><FitBreakdown match={m}/>
           {!m.placement.visible && <><PlacementLine match={m}/><p className="text-muted-foreground">We show how many 1337 students worked somewhere only from 3 students.</p></>}
           <p className="text-muted-foreground">{sources.find(s=>s.id===m.job.sourceId)?.attribution??m.job.sourceId} · Last checked {day(m.job.lastCheckedAt)}</p>
