@@ -21,6 +21,7 @@ export function ConnectedAccounts({ connections, projects, intra, settings = fal
             {c.status === "connected" && (c.provider === "github"
               ? <><Button asChild size="lg" className="h-11 px-5"><Link href="/settings/projects/import">Choose repositories</Link></Button><RefreshGithub /></>
               : <><Button asChild size="lg" className="h-11 px-5"><a href={connectHref["42"]}>Refresh my 42 projects</a></Button>
+                <Link href="/opportunities?scope=42" className="underline">42 Intra offers</Link>
                 <form action={disconnectIntraAction}>
                   {settings && <input type="hidden" name="from" value="settings" />}
                   <button>Disconnect</button>

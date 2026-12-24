@@ -83,3 +83,9 @@ test.each([["?from=settings", "/settings/connections"], ["?from=other", "/connec
   const response = await callback(request(cookie, url.searchParams.get("state")!));
   expect(response.headers.get("location")).toBe("https://gethired.test" + path + "?intra=connected");
 });
+
+test("refresh from offers returns to the 42 list", async () => {
+  const {cookie,url} = await begin("?from=offers");
+  const response = await callback(request(cookie, url.searchParams.get("state")!));
+  expect(response.headers.get("location")).toBe("https://gethired.test/opportunities?scope=42&intra=connected");
+});

@@ -11,7 +11,7 @@ import { roleLabels, type RoleLabel } from "@/app/(app)/opportunities/labels";
 import { confirmPath } from "@/app/(app)/paths/confirm";
 import { RoleResult } from "@/components/paths/role-result";
 
-const openings = z.object({ openings: z.array(z.object({
+const openings = z.object({ intra: z.boolean().optional(), openings: z.array(z.object({
   jobId: z.string(), title: z.string().optional(), companyName: z.string().optional(),
   engagement: z.string().optional(),
   city: z.string().nullish(), metSkills: z.array(z.string()).optional(), missingSkills: z.array(z.string()).optional(),
@@ -132,5 +132,8 @@ export function ToolResult({ name, output }: { name: string; output: unknown }) 
   if (name !== "findOpenings") return null;
   const result = openings.safeParse(output);
   if (!result.success) return null;
+  if (result.data.intra && !result.data.openings.length) return <p className="chat-none">
+    No 42 offers are available in this search. <Link href="/opportunities?scope=42" className="underline">Check access or browse on Intra</Link>
+  </p>;
   return <Openings items={result.data.openings}/>;
 }

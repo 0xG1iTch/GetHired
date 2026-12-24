@@ -4,7 +4,7 @@ import { identity } from "@/services/identity";
 import { completeIntraLink } from "@/services/identity/intra";
 import { verifyOAuthState } from "@/lib/oauth";
 import { appOrigin } from "@/app/auth/response";
-const Transaction = z.object({ settings: z.boolean().optional(), state: z.string().min(40), verifier: z.string().min(43), userId: z.uuid(), issuedAt: z.number() });
+const Transaction = z.object({ offers: z.boolean().optional(), settings: z.boolean().optional(), state: z.string().min(40), verifier: z.string().min(43), userId: z.uuid(), issuedAt: z.number() });
 export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(new URL("/connections?intra=failed", appOrigin()));
   response.headers.set("Cache-Control", "private, no-store");
@@ -12,14 +12,14 @@ export async function GET(request: NextRequest) {
   try {
     const viewer = await identity.getViewer();
     const transaction = Transaction.parse(JSON.parse(request.cookies.get("gethired-intra")?.value ?? "null"));
-    const destination = transaction.settings ? "/settings/connections" : "/connections";
-    response.headers.set("Location", `${appOrigin()}${destination}?intra=failed`);
+    const destination = transaction.offers ? "/opportunities?scope=42&" : transaction.settings ? "/settings/connections?" : "/connections?";
+    response.headers.set("Location", `${appOrigin()}${destination}intra=failed`);
     const code = request.nextUrl.searchParams.get("code");
     if (!viewer || transaction.userId !== viewer.userId || !code || code.length > 2048 || request.nextUrl.searchParams.has("error") ||
       Date.now() - transaction.issuedAt > 600_000 || transaction.issuedAt > Date.now() ||
       !verifyOAuthState(transaction.state, request.nextUrl.searchParams.get("state"))) return response;
     await completeIntraLink(viewer, code, transaction.verifier);
-    response.headers.set("Location", `${appOrigin()}${destination}?intra=connected`);
+    response.headers.set("Location", `${appOrigin()}${destination}intra=connected`);
   } catch { /* Fixed public error: never serialize tokens, provider bodies or account IDs. */ }
   return response;
 }

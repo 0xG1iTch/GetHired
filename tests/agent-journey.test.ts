@@ -147,6 +147,8 @@ test.each([
   ["Which roles fit me right now?", undefined],
   ["Which roles fit my 42 projects?", undefined],
   ["Show 42 network roles", "42"],
+  ["Show Intra offers", "42"],
+  ["Find jobs on Intra", "42"],
 ])("%s: the student's words choose the source, not the model", async (question, scope) => {
   const model = new MockLanguageModelV4({ doGenerate: async ({ toolChoice }) => ({
     content: toolChoice?.type === "tool" ? [{ type:"tool-call", toolName:"findOpenings", toolCallId:"1", input:'{"scope":"42","sortByFitOnly":true}' }] : [{ type:"text", text:"Done" }],

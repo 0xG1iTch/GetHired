@@ -73,7 +73,7 @@ export async function modelOpenings(viewer: Viewer, opts: { scope?: "42" | "moro
   const nextSkills = allowed.length ? await suggestNextSkills(viewer, allowed).catch(() => null) : [];
   const companies = [...Map.groupBy(allowed, m => m.job.companyId)].map(([companyId, roles]) =>
     ({ companyId, name: names.get(companyId), bestJobId: roles[0].job.id, isFictional: roles[0].job.isFictional }));
-  return { openings: await Promise.all(visible.map(m => modelMatch(viewer, m, policies, names))), nextSkills, companies };
+  return { ...(opts.scope === "42" ? { intra: true } : {}), openings: await Promise.all(visible.map(m => modelMatch(viewer, m, policies, names))), nextSkills, companies };
 }
 /** Where a plan starts: the best role with details. */
 export const startingRole = <T extends { title?: string; insufficientDetail?: boolean }>(openings: readonly T[]): T | undefined => openings.find(o => o.title && !o.insufficientDetail);
