@@ -91,6 +91,30 @@ test("a field we don't have, a wrong value or one person's address changes nothi
     expect(await tool("change", { kind, id, changes }), JSON.stringify(changes)).toHaveProperty("error");
   expect(writes).toEqual([]);
 });
+test("an offer lands in Morocco, at the right company, once", async () => {
+  Object.assign(db, { companies: [{ id: "acme", name: "Acme", reviewed: true, is_fictional: false, cities: [], company_aliases: [] }, { id: "zenith", name: "Zenith", reviewed: true, is_fictional: false, logo: "/logos/alten.png", cities: [], company_aliases: [] }], jobs: [{ ...offer, country: "MA", education_text: null, starts_on: null, last_checked_at: "2026-12-24T00:00:00Z" }] });
+  const post = { title: "Backend developer intern", company: "Zenith", type: "internship", field: "backend", required_skills: ["SQL"], apply: "https://zenith.example/1", city: "Casablanca, Maroc", dry_run: true };
+  expect(await tool("add_offer", post)).toMatchObject({ would_publish: { city: "Casablanca", confirmedCompanyId: "zenith" }, company: "Zenith", company_logo: "their logo" });
+  expect(await tool("add_offer", { ...post, city: "Paris" })).toEqual({ error: expect.stringContaining("isn't a Moroccan city") });
+  expect(await tool("add_offer", { ...post, city: undefined })).toHaveProperty("ask");
+  expect(await tool("add_offer", { ...post, company: "Zenith Maroc" })).toEqual({ error: expect.stringContaining("Zenith. Use that exact name") });
+  expect(await tool("add_offer", { ...post, company: "Zenith Maroc", is_new_company: true })).toMatchObject({ company: "Zenith Maroc (new)", company_logo: expect.stringContaining("none yet") });
+  db.jobs[0].hidden = true; // a closed offer still holds its link
+  expect(await tool("add_offer", { ...post, apply: offer.apply_url, dry_run: false })).toMatchObject({ already_listed: offer.id, state: "closed by a reviewer" });
+  expect(await tool("change", { kind: "offer", id: offer.id, changes: { city: "Paris" } })).toHaveProperty("error");
+  expect(await tool("change", { kind: "offer", id: offer.id, changes: { company: "Nobody" } })).toHaveProperty("error");
+  expect(writes).toEqual([]);
+  await tool("change", { kind: "offer", id: offer.id, changes: { company: "zenith" } });
+  expect(db.jobs[0].company_id).toBe("zenith");
+});
+test("a logo is a whole small PNG or one of our files, and its text never goes back to the assistant", async () => {
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", set = (logo: string) => tool("change", { kind: "company", id: "acme", changes: { logo } });
+  for (const bad of [`data:image/png;base64,${png.replace("mNk", "mNj")}`, `data:image/png;base64,${png.slice(0, 60)}`, "/logos/nobody-we-know.png", "https://acme.example/logo.png"]) expect(await set(bad), bad).toHaveProperty("error");
+  expect(writes).toEqual([]);
+  expect(JSON.stringify(await set(`data:image/png;base64,${png}`))).not.toContain(png);
+  expect(db.companies[0].logo).toBe(`data:image/png;base64,${png}`);
+  expect(JSON.stringify([await tool("history"), await tool("get", { kind: "company", id: "acme" })])).not.toContain(png);
+});
 test("closing hides an offer with its own mark, and a company closes all of its offers", async () => {
   expect(await tool("close", { kind: "company", id: "acme", dry_run: true })).toEqual({ would_close: [{ id: offer.id, name: "Backend intern" }] });
   await tool("close", { kind: "offer", id: offer.id });
@@ -101,7 +125,7 @@ test("closing hides an offer with its own mark, and a company closes all of its 
   expect((await tool("history")).map((c: Row) => c.action).sort()).toEqual(["close", "reopen"]);
 });
 test("switches take only on or off, and a notice can be undone", async () => {
-  expect(await tool("set_switch", { setting: "ai", value: "maybe" })).toHaveProperty("error");
+  expect(await tool("set_switch", { setting: "ai", value: "maybe" })).toEqual({ error: "Say on or off." });
   const { change_id } = await tool("set_switch", { setting: "notice", value: "Maintenance at 18:00" });
   expect(db.settings).toEqual([expect.objectContaining({ name: "notice", value: "Maintenance at 18:00" })]);
   await tool("undo", { change_id });
