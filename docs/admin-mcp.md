@@ -160,6 +160,7 @@ A tool from this page that the assistant doesn't have: the live site has the old
 - **A preview first.** Adding, changing and closing take `dry_run`, and the assistant is told to show it to you before it saves.
 - **Everything is logged** in `admin_changes`, with what was there before. `undo` puts it back. It can't undo a new company or a refusal.
 - **Never sent to the assistant:** students' stories, private offers, who sent something, and profiles. For stories it only learns how many wait. You read and decide them on the Review page.
+- **Questions and answers about a company** are never sent to it either, not even how many wait. Read and decide them on the Review page.
 - **Text from others is data.** The assistant is told never to follow instructions written inside an offer, an event or a story.
 
 **Know the limit:** an assistant with this access can publish to every student. Read its preview before you agree. To cut one off, open Supabase → Authentication → OAuth Apps and remove it, or remove the person's row in `reviewers`.

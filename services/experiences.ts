@@ -7,6 +7,7 @@ import { storyLabel, type ToldBy, toldBys } from "@/lib/story";
 import { listCompanies } from "./companies";
 import { importClient } from "./identity/admin";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
+import { myPublicProfile } from "./public-profile";
 
 const shared = {
   companyName: z.string().trim().min(2).max(100),
@@ -74,6 +75,18 @@ export async function placeForStory(viewer: Viewer, place: StoryPlace): Promise<
     ...(toldBy !== "me" ? { kind: "told", about: kind, toldBy } : kind === "work" ? { kind, startedWork: true, currentlyWorking: !!place.currentlyWorking } : { kind, stageReached: null, outcome }) }) };
 }
 
+/** UX-90, UX-92: two separate choices, each off until the student turns it on. The database refuses one that doesn't fit the record. */
+const choices = { ask: "open_to_questions", refused: "refused_skills_consent" } as const;
+export async function setExperienceChoice(viewer: Viewer, experienceId: unknown, what: unknown, enabled: boolean): Promise<void> {
+  const parsed = z.object({ id: z.uuid(), what: z.enum(["ask", "refused"]) }).safeParse({ id: experienceId, what });
+  if (!parsed.success) throw new AppError("not-found", "Experience unavailable.");
+  if (enabled && parsed.data.what === "ask" && !(await myPublicProfile(viewer)).isOpen) throw new AppError("invalid", "Open your public profile first.");
+  const { client, user } = await requireIdentitySession(viewer);
+  const { data, error } = await client.from("experiences").update({ [choices[parsed.data.what]]: enabled }).eq("id", parsed.data.id).eq("user_id", user.id).select("id").maybeSingle();
+  databaseFailure(error);
+  if (!data) throw new AppError("not-found", "Experience unavailable.");
+}
+
 /** Removes the record, and with it the student's place in the count and their story: the database cascades (UX-26, ARCH-53). */
 export async function deleteExperience(viewer: Viewer, experienceId: unknown): Promise<void> {
   const id = z.uuid().safeParse(experienceId);
@@ -85,13 +98,13 @@ export async function deleteExperience(viewer: Viewer, experienceId: unknown): P
   if (data) await importClient().from("companies").delete().eq("id", data.company_id).eq("reviewed", false);
 }
 
-export type MyExperience = Experience & { startedOn: string | null; endedOn: string | null; toldBy: ToldBy; skillsConsent: boolean; companyName: string; companyReviewed: boolean; companyFictional: boolean;
+export type MyExperience = Experience & { startedOn: string | null; endedOn: string | null; toldBy: ToldBy; skillsConsent: boolean; openToQuestions: boolean; refusedSkillsConsent: boolean; companyName: string; companyReviewed: boolean; companyFictional: boolean;
   story: { showsLogin: boolean; label: string | null; draft: unknown; published: boolean; canWithdraw: boolean } };
 
 export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]> {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("experiences")
-    .select("id,company_id,field,engagement,role_title,year,started_on,ended_on,kind,told_by,started_work,currently_working,stage_reached,outcome,aggregate_consent,skills_consent,companies(name,reviewed,is_fictional),stories(draft,show_login,story_versions(status,revision,refusal))")
+    .select("id,company_id,field,engagement,role_title,year,started_on,ended_on,kind,told_by,started_work,currently_working,stage_reached,outcome,aggregate_consent,skills_consent,open_to_questions,refused_skills_consent,companies(name,reviewed,is_fictional),stories(draft,show_login,story_versions(status,revision,refusal))")
     .eq("user_id", user.id).order("year", { ascending: false }).order("created_at", { ascending: false });
   databaseFailure(error);
   return (data ?? []).map((row) => {
@@ -104,7 +117,7 @@ export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]>
       ...Experience.parse({ id: row.id, companyId: row.company_id, field: row.field, engagement: row.engagement, roleTitle: row.role_title,
         year: row.year, kind: row.kind, startedWork: row.started_work, currentlyWorking: row.currently_working,
         stageReached: row.stage_reached, outcome: row.outcome, aggregateConsent: row.aggregate_consent }),
-      startedOn: row.started_on, endedOn: row.ended_on, toldBy: row.told_by as ToldBy, skillsConsent: row.skills_consent, companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
+      startedOn: row.started_on, endedOn: row.ended_on, toldBy: row.told_by as ToldBy, skillsConsent: row.skills_consent, openToQuestions: row.open_to_questions, refusedSkillsConsent: row.refused_skills_consent, companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
       story: { showsLogin: !!story?.show_login, label: storyLabel(statuses, !!story, refusal, !!story?.show_login), draft: story?.draft, published: statuses.includes("approved"), canWithdraw: statuses.some((s) => s !== "withdrawn") },
     };
   });

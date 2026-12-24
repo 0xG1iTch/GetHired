@@ -16,17 +16,19 @@ import { eventRefusals, whenText } from "@/lib/events";
 import { getServerEnv } from "@/lib/env";
 import { isTechOffer } from "@/lib/offers";
 import { knownSkills, skillLabel } from "@/lib/skills";
+import { questionRefusals } from "@/lib/questions";
 import { refusalReasons, toldText } from "@/lib/story";
 import { listCompanies, listCompaniesToReview } from "@/services/companies";
 import { listEvents, listEventsToReview } from "@/services/events";
 import { listJobs } from "@/services/jobs";
 import { lastCheck } from "@/services/offer-check";
 import { listOffersToReview } from "@/services/offers";
+import { listQuestionsToReview } from "@/services/questions";
 import { listStoriesToReview } from "@/services/stories";
 import { reviewStoryAction } from "../experiences/story-actions";
 import { requireViewer } from "../viewer";
 import { reviewEventAction } from "../events/actions";
-import { reviewOfferAction, skipOpeningAction } from "./actions";
+import { reviewOfferAction, reviewQuestionAction, skipOpeningAction } from "./actions";
 
 export const metadata: Metadata = { title: "Review" };
 
@@ -43,6 +45,8 @@ const results: Record<string, string> = {
   "event-invalid": "Not published. Check its name, link and dates.",
   "company-approved": "Company confirmed. Its records can be counted, and its stories published.",
   "company-refused": "Not published. The student reads your reason, and only they still see it.",
+  "question-published": "Published on the company's page, without saying who sent it, unless the author of an answer chose to show their login.",
+  "question-refused": "Not published. The author reads your reason and can write it again.",
   "opening-skipped": "Skipped. The automatic check won't show it here again.",
   "company-invalid": "Nothing was saved. Check the name's length and the links, or refuse it if the student already has the same record there.",
 };
@@ -51,8 +55,8 @@ const results: Record<string, string> = {
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
   const viewer = await requireViewer();
   if (!viewer.isReviewer) notFound();
-  const [stories, companies, offers, events, known, jobs, allEvents, check, { result }] = await Promise.all([
-    listStoriesToReview(viewer), listCompaniesToReview(viewer), listOffersToReview(viewer), listEventsToReview(viewer), listCompanies(viewer), listJobs(viewer), listEvents(viewer), lastCheck(viewer), searchParams]);
+  const [stories, companies, offers, events, known, jobs, allEvents, check, questions, { result }] = await Promise.all([
+    listStoriesToReview(viewer), listCompaniesToReview(viewer), listOffersToReview(viewer), listEventsToReview(viewer), listCompanies(viewer), listJobs(viewer), listEvents(viewer), lastCheck(viewer), listQuestionsToReview(viewer), searchParams]);
   const appUrl = getServerEnv().APP_URL; // not set on every laptop
   const public_ = jobs.filter((job) => !job.isFictional), names = new Map(known.map((c) => [c.id, c.name])), link = "text-primary underline underline-offset-4";
   return (
@@ -61,7 +65,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         Everything students send waits here first. You never see who sent it.
       </PageHeader>
       {result && results[result] && <p role="status" className="mb-4">{results[result]}</p>}
-      <nav aria-label="Waiting" className="filters mb-8">{([["companies", "Companies", companies], ["offers", "Offers", offers], ["events", "Events", events], ["stories", "Stories", stories]] as const).map(([id, label, list]) => <a key={id} href={`#${id}`}>{label}<small>{list.length}</small></a>)}{check && <a href="#automatic">Found automatically<small>{check.unsure.length}</small></a>}</nav>
+      <nav aria-label="Waiting" className="filters mb-8">{([["companies", "Companies", companies], ["offers", "Offers", offers], ["events", "Events", events], ["stories", "Stories", stories], ["questions", "Questions", questions]] as const).map(([id, label, list]) => <a key={id} href={`#${id}`}>{label}<small>{list.length}</small></a>)}{check && <a href="#automatic">Found automatically<small>{check.unsure.length}</small></a>}</nav>
 
       <h2 id="companies" className="mb-3 scroll-mt-5 text-2xl font-semibold">New companies ({companies.length})</h2>
       {!companies.length && <p className="rounded-lg border p-6">No new company.</p>}
@@ -149,11 +153,27 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         ))}
       </ul>
 
+      <h2 id="questions" className="mt-10 mb-3 scroll-mt-5 text-2xl font-semibold">Questions and answers ({questions.length})</h2>
+      {!questions.length ? <p className="rounded-lg border p-6">Nothing to read.</p>
+        : <p className="mb-2">Refuse a text that names someone, gives a way to contact them, or shares the content of a confidential test.</p>}
+      <ul className="divide-y border-y empty:hidden">{questions.map((q) => <li key={q.id} className="py-5">
+        {q.reported && <p className="mb-2 font-semibold">Reported: {q.reasons.join(", ")}. Hidden until you decide.</p>}
+        <h3 className="text-xl font-semibold break-words">{q.answer_to ? "Answer" : "Question"}, {q.company_name}</h3>
+        {q.answer_to && <p className="text-muted-foreground">To: {q.answer_to}</p>}
+        <p className="mt-2 whitespace-pre-line break-words">{q.body}</p>
+        {q.shows_login && <p className="mt-1 text-sm text-muted-foreground">The author chose to show their 42 login once it is published.</p>}
+        {q.is_mine ? <p className="mt-3">You wrote this one, so another reviewer has to decide.</p> : <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+          <form action={reviewQuestionAction}><input type="hidden" name="id" value={q.id} /><Button type="submit" name="decision" value="approve" className="h-11 px-4">Publish</Button></form>
+          <form action={reviewQuestionAction} className="flex flex-wrap items-end gap-3"><input type="hidden" name="id" value={q.id} />
+            <label>Reason the author reads<select name="reason" required defaultValue="" className="mt-1 block max-w-full rounded-md border bg-background p-3"><option value="" disabled>Choose a reason</option>{questionRefusals.map((r) => <option key={r}>{r}</option>)}</select></label>
+            <Button type="submit" name="decision" value="refuse" variant="outline" className="h-11 px-4">Don&apos;t publish</Button></form></div>}
+      </li>)}</ul>
+
       {appUrl && <details className="mt-10 rounded-lg border p-5"><summary className="cursor-pointer font-semibold">Manage GetHired from Claude or ChatGPT</summary>
         <p className="mt-3">Your own assistant can add, change or close offers, events and companies, also from your phone. Only reviewers can connect one.</p>
         <ol className="mt-3 grid list-decimal gap-2 pl-5"><li>In Claude, open Settings, then Connectors, and add a custom connector. In ChatGPT, turn on developer mode first, then add it under Connectors.</li>
           <li>Paste this address: <code className="break-all select-all rounded bg-muted px-1.5 py-0.5">{new URL("/mcp", appUrl).href}</code></li><li>Sign in here with GitHub, then press Allow.</li></ol>
-        <p className="mt-3 text-sm text-muted-foreground">Read its preview before you agree: what it publishes, every student sees. Students&apos; stories are never sent to it.</p></details>}
+        <p className="mt-3 text-sm text-muted-foreground">Read its preview before you agree: what it publishes, every student sees. Students&apos; stories, questions and answers are never sent to it.</p></details>}
     </>
   );
 }
