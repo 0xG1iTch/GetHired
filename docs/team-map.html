@@ -1,139 +1,41 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>GetHired team map</title>
-<meta name="claude:search" content="Simple team guide for the GetHired hackathon app. Five small drawn screens show what the app does, four boxes show what happens when a student asks a question, and each of the two builders picks their name to see only their own tasks in order. Yellow header, white page, one colour per person. Also: project plan, onboarding page, task list, how it works.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GetHired · Student outcomes</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121317);--ink:light-dark(#15161c,#f3f3f6);--soft:light-dark(#50535f,#b9bcc9);--line:light-dark(#d9dbe3,#3a3d49);--sun:light-dark(#ffe66b,#3a3208);--card:light-dark(#fff,#1c1e25);
---M:light-dark(#ffb8d4,#8a1c52);--Y:light-dark(#ffc885,#8a4d00)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
-h1{font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(27px,3.6vw,38px)}h3{font-size:20px}p{margin:10px 0 0;max-width:62ch}
-header,section{padding:clamp(30px,4.5vw,60px) max(5vw,16px)}header>*,section>*{max-width:1180px;margin-inline:auto}
-header{background:var(--sun)}header>p{font-size:19px}
-.n{display:inline-block;font-style:normal;font-size:14px;font-weight:600;padding:2px 10px;border-radius:99px;margin:8px 4px 0 0}
-.M{background:var(--M)}.Y{background:var(--Y)}
-/* five screens */
-.shots{list-style:none;padding:0;margin-top:30px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
-.shots p{font-size:15.5px;margin-top:5px}.shots h3{margin-top:14px}
-.ui{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:12px;height:190px;font-size:13.5px;line-height:1.35;overflow:hidden;display:flex;flex-direction:column;gap:8px}
-.ui b{font-size:14px}.ui div{border:1.5px solid var(--line);border-radius:8px;padding:7px 9px}.ui .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.ui .two{display:flex;gap:6px;border:0;padding:0}.ui .two div{flex:1;text-align:center;padding:7px 3px}.ui .me{align-self:flex-end;border-radius:12px 12px 2px 12px}.ui small{display:block;font-size:13px;color:var(--soft)}
-/* inside */
-.box{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px;margin-top:28px}
-.box>div{position:relative;border:2px solid var(--line);border-radius:14px;padding:16px;transition:.2s}
-.box>div+div::before{content:"";position:absolute;left:-28px;top:50%;width:19px;height:12px;margin-top:-6px;background:var(--ink);clip-path:polygon(0 38%,58% 38%,58% 0,100% 50%,58% 100%,58% 62%,0 62%)}
-.box>div.hit{border-color:var(--ink);background:var(--sun)}.box p{font-size:15.5px;margin-top:5px}
-.steps{list-style:none;padding:0;margin-top:24px}
-.steps button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;width:100%;padding:12px;border-radius:10px;min-height:44px}
-.steps button b{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-size:15px}
-.steps button[aria-pressed=true]{background:var(--sun)}.steps button[aria-pressed=true] b{background:var(--ink);color:var(--bg)}
-button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-/* tasks */
-.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:24px}
-.pick button{font:inherit;color:inherit;cursor:pointer;text-align:left;border:3px solid transparent;border-radius:14px;padding:14px 16px;min-height:44px}
-.pick button[aria-pressed=true]{border-color:var(--ink)}.pick strong{font:700 clamp(16px,2.6vw,23px)/1.15 "Space Grotesk",Inter,sans-serif;display:block;overflow-wrap:anywhere}.pick span{font-size:15px}
-.when{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;padding:26px 0;border-bottom:1px solid var(--line)}
-.when header{all:unset;display:block}.when header p{font-size:15.5px;color:var(--soft);margin-top:6px}
-.t{border-radius:12px;padding:15px 17px}.t+.t{margin-top:10px}.t.all{background:none;border:2px solid var(--line)}
-.t h3{display:flex;justify-content:space-between;gap:14px}.t h3 small{font:400 14px/1.6 Inter,sans-serif;white-space:nowrap;flex:none}
-.t p{margin-top:6px;font-size:16px}
-.rules{padding-left:22px;margin-top:16px}.rules li{margin-top:9px;max-width:62ch}
-a{color:inherit;font-weight:600}
-@media(max-width:920px){.shots{grid-template-columns:1fr;gap:22px}.shots li{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:18px;align-items:center}.ui{height:180px}.shots h3{margin-top:0}
-.box{grid-template-columns:1fr;gap:30px}.box>div+div::before{left:50%;top:-22px;margin:0 0 0 -9px;transform:rotate(90deg)}}
-@media(max-width:640px){.when{grid-template-columns:1fr;gap:14px}.pick{gap:8px}.pick button{padding:11px 10px}.pick span{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body>
-<header>
-<h1>What we are building</h1>
-<p>A 1337 student connects their projects, sees which jobs fit them, and learns how to prepare from students who already applied there.</p>
-<ol class="shots">
-<li><div class="ui"><b>Connect</b><div class="on">GitHub connected</div><div class="on">42 connected</div><div>Continue</div></div><div><h3>1. Connect</h3><p>Sign in with GitHub, then add 42.</p><i class="n M">Mohamed</i><i class="n Y">Aymane</i></div></li>
-<li><div class="ui"><b>Webserv</b><div>You wrote the HTTP parser?</div><div class="two"><div class="on">Yes, me</div><div>Not me</div></div></div><div><h3>2. Confirm skills</h3><p>We guess skills from projects. The student says what is really theirs.</p><i class="n M">Mohamed</i></div></li>
-<li><div class="ui"><b>Jobs for you</b><div class="on">Backend intern, Atlas Labs<br>3 from 1337 worked here</div><div>Backend intern, Company B</div></div><div><h3>3. See jobs</h3><p>Best fit first. If two jobs are close, the one where 1337 students worked wins.</p><i class="n Y">Aymane</i><i class="n M">Mohamed</i></div></li>
-<li><div class="ui"><b>Atlas Labs</b><div>"Two interviews. They asked about SQL joins."<small>1337 student, 2026</small></div><div>Share your story</div></div><div><h3>4. Read stories</h3><p>Students tell how the interview went. No names shown.</p><i class="n Y">Aymane</i></div></li>
-<li><div class="ui"><b>Chat</b><div class="on me">How do I prepare?</div><div>Practise SQL joins.<small>From: a student's story</small></div></div><div><h3>5. Prepare</h3><p>The chat gives one thing to practise and shows where it comes from.</p><i class="n M">Mohamed</i><i class="n Y">Aymane</i></div></li>
-</ol>
-<p style="font-size:15px">Example screens with invented companies.</p>
-</header>
-<section>
-<h2>How it works inside</h2>
-<p>The app has four parts. Tap a step to see which part is working.</p>
-<div class="box" id="box">
-<div><h3>Screens</h3><p>What the student sees and clicks.</p><i class="n M">Mohamed</i><i class="n Y">Aymane</i></div>
-<div><h3>Chat agent</h3><p>Uses an AI model to understand the question. It can read, never change anything.</p><i class="n M">Mohamed</i></div>
-<div><h3>Our functions</h3><p>The real work: find jobs, score them, get stories.</p><i class="n Y">Aymane</i><i class="n M">Mohamed</i></div>
-<div><h3>Database</h3><p>Keeps everything, and blocks people from data that isn't theirs.</p><i class="n Y">Aymane</i></div>
-</div>
-<ol class="steps" id="steps"></ol>
-<p>Normal buttons skip the chat agent and go straight to our functions. So if the AI breaks, the app still works.</p>
-</section>
-<section style="padding-top:0">
-<h2>What do I do?</h2>
-<p>Pick your name. Start at the top and go down. The small code is the card on the <a href="https://trello.com/b/SutI1Jr4/gethired-hackathon">Trello board</a>.</p>
-<div class="pick" id="pick"></div>
-<div id="list" aria-live="polite"></div>
-</section>
-<section style="padding-top:0">
-<h2>Three rules</h2>
-<ol class="rules"><li><b>One task at a time.</b> Finish it before you open the next one.</li><li><b>Waiting for someone? Use fake data and continue.</b> Swap in the real thing later.</li><li><b>Done means it works online,</b> not only on your laptop, and the other one checked it.</li></ol>
-</section>
-<script>{
-const $=i=>document.getElementById(i),N={Y:['Aymane','Database, job ranking, stories, app frame'],M:['Mohamed','Sign-in, 42, jobs, skills, chat']};
-const steps=[['The student types "Prepare me for this job".',[0]],['The agent works out what is needed: this job, the student\'s skills, and stories about the company.',[1]],['It asks our functions to get them.',[2]],['The database gives back only what this student is allowed to see.',[3]],['The student gets one tip, with a link to where it came from.',[0]]];
-const when=[['Tuesday','before 20:00','The empty site is online.'],['Tuesday night','before 01:00','You can sign in and see a job list with fake data.'],['Wednesday','before 14:00','The student\'s own skills change the job list.'],['Wednesday','before 21:00','Stories and the full chat work.'],['Wednesday night','before 01:00','Everything was tested once. No new features after this.'],['Thursday','before 10:00','The demo is ready.'],['Thursday','before 12:00','Sent. The real deadline is 14:00.']];
-// person, when, code, task, done when, wait for
-const tasks=[
-['Y',0,'S1','Create the empty app and put it online','we both can push code and see the site change'],
-['Y',1,'S2','Create the database with privacy rules','one user cannot read another user\'s data'],
-['Y',1,'Y1','Build the frame: menu, sign-in page, connections page','every menu item opens, on laptop and phone','the empty app'],
-['Y',1,'A2','Write the score: how well a job fits a student','the tests pass'],
-['Y',2,'Y2','Form: "Did you work or apply somewhere?"','saving works, skipping works, and nobody else can see the answer'],
-['Y',2,'Y3','Count how many 1337 students worked at each company','the number stays hidden until 3 people agree to be counted'],
-['Y',2,'A7','Show the real job list, best fit first','removing a skill changes the list','Mohamed\'s skills and jobs'],
-['Y',3,'Y4','Stories: write, review, publish, take back','readers never see who wrote it, and taking it back removes it at once'],
-['Y',3,'Y6','AI tip: what to practise for this job','every tip links to the story or job it came from'],
-['Y',3,'Y5','Company page with the student stories','it also looks right when there are no stories yet'],
-['Y',4,'A8','Try to break the privacy with two accounts','the wrong account gets nothing'],
-['Y',4,'Y10','Real offers and companies, and skills suggested from projects','a new student gets suggestions without typing'],
-['Y',4,'Y11','Add an offer by pasting its text, and a page with all stories','a person checks a pasted offer before others see it'],
-['Y',4,'Y12','Career map: 23 roles with a score, and add a company','each role says why you got that score and what to learn next'],
-['Y',4,'Y13','Offers stay up to date: 14 employer sites read 4 times a day','the timer runs alone and Review shows the unsure ones'],
-['Y',4,'Y14','Company facts and logos, 1337 at this company, events','an event shows to others only after a reviewer publishes it'],
-['Y',4,'Y15','Manage GetHired from Claude or ChatGPT','a reviewer adds and closes an offer from a phone'],
-['Y',4,'Y16','A roadmap that teaches: what to learn, practise and build, and how to get in','the next skill and its reason are the same on every page'],
-['M',4,'M7','Agent home with the mission, applications, action plan and landing page','it opens on one next action'],
-['M',4,'Y9','Full design pass: make every screen look and feel like one product','the demo path looks right on laptop and phone'],
-['Y',4,'Y7','AI helper that sorts a messy story into the form','it never invents a sentence. If we are late, drop this one first'],
-['Y',5,'Y8','Demo data, demo script and a backup video','the demo works twice in a row'],
-['M',0,'S3','Get the AI key and test the 42 API','we know if we can read 42 job offers, yes or no'],
-['M',1,'M1','Chat box that answers one question live','the answer appears word by word on the online site','Aymane\'s empty app'],
-['M',1,'A1','Sign in with GitHub','refreshing the page keeps you signed in','Aymane\'s database'],
-['M',1,'M2','Job list and job page','it works with fake data tonight, and with real data by Wednesday 21:00','Aymane\'s job ranking, for the real data'],
-['M',2,'A3','Connect 42 and bring in the projects','it works with a real 42 account'],
-['M',2,'A5','Load at least 12 jobs','expired jobs and outside jobs that are not in Morocco are refused'],
-['M',2,'M3','Read a project, suggest skills, let the student say yes or no','it never invents a file, and adding a skill by hand works too'],
-['M',3,'A6','Suggest career paths: backend, systems, DevOps','it still answers for a student with no skills yet'],
-['M',3,'M4','Page to choose a career path and a city','choosing another path changes the job list'],
-['M',3,'M5','Full chat: it can look up skills, jobs, companies and stories','"Prepare me for the second job" picks the right job and shows its source','Aymane\'s job ranking and AI tip'],
-['M',4,'A4','Bring in GitHub projects','doing it twice makes no doubles. If we are late, drop this one'],
-['M',4,'M6','Test the chat with 20 questions','at least 18 are right, and it ignores the 3 trick ones'],
-['T',0,'S4','Agree on one plan: read the merge and the shared types, 20 minutes','we both approved it and it is on main'],
-['T',4,'T1','Test each other\'s work, never your own','every problem is written down'],
-['T',5,'T2','Fix problems, add nothing new','the list of problems is empty or accepted'],
-['T',6,'T3','Submit together','it opens on another phone or laptop']];
-const step=i=>{[...$('box').children].forEach((b,k)=>b.classList.toggle('hit',steps[i][1].includes(k)));[...$('steps').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',k==i))};
-$('steps').innerHTML=steps.map((s,i)=>`<li><button type="button" id="step${i}"><b>${i+1}</b><span>${s[0]}</span></button></li>`).join('');
-steps.forEach((s,i)=>$('step'+i).addEventListener('click',()=>step(i)));step(0);
-$('pick').innerHTML=Object.entries(N).map(([k,v])=>`<button type="button" id="p${k}" class="${k}"><strong>${v[0]}</strong><span>${v[1]}</span></button>`).join('');
-const show=p=>{for(const k in N)$('p'+k).setAttribute('aria-pressed',k==p);
-$('list').innerHTML=when.map((w,i)=>{const mine=tasks.filter(t=>t[1]==i&&(t[0]==p||t[0]=='T'));
-return `<div class="when"><header><h3>${w[0]}<br>${w[1]}</h3><p>${w[2]}</p></header><div>${mine.map(t=>`<div class="t ${t[0]=='T'?'all':p}"><h3>${t[3]}<small>${t[0]=='T'?'Both, ':''}${t[2]}</small></h3><p><b>Done when</b> ${t[4]}.</p>${t[5]?`<p><b>Wait for</b> ${t[5]}.</p>`:''}</div>`).join('')}</div></div>`}).join('')};
-for(const k in N)$('p'+k).addEventListener('click',()=>{show(k);try{localStorage.setItem('gh-who',k)}catch{}});
-let who='Y';try{who=localStorage.getItem('gh-who')||'Y'}catch{}show(N[who]?who:'Y');
-addEventListener('claude:export',e=>e.detail.setRows('#list',tasks.map(t=>({Who:t[0]=='T'?'Both':N[t[0]][0],When:when[t[1]][0]+' '+when[t[1]][1],Card:t[2],Task:t[3],'Done when':t[4],'Wait for':t[5]||''}))));
-}</script></body></html>
+body{font:1rem/1.55 system-ui;margin:4vw auto;max-width:65rem;padding:1rem;color:#282828;background:#f3f2ec}
+h1{font-size:clamp(2rem,6vw,4rem);line-height:1;letter-spacing:-.05em;border-top:6px solid #f15534;padding-top:.5em}
+h2{margin-top:2em}article{display:grid;gap:1em;grid-template-columns:12rem 1fr 8rem;padding:1em 0;border-top:1px solid #b3b3af}
+a{color:inherit}small{font: .85rem monospace}.Open small{font-weight:bold}#filter:checked~.Implemented{display:none}
+@media(max-width:650px){article{grid-template-columns:1fr;gap:.35em}}
+</style><main><a href="../TASKS.md">GetHired / Task board</a><h1>From projects to a first job</h1>
+<input type="checkbox" id="filter"><label for="filter"> Show open tasks only</label>
+<p>Start with the <a href="../PRODUCT.md">product brief</a>. Each task should change a decision a student can make. This board describes work in the repository. Local tests, deployment and student validation are separate milestones.</p>
+<h2>Who owns what</h2>
+<p>Mohamed owns profile evidence, OAuth, agent tools, decision explanations and the workspace. Aymane owns matching, community data, shared UI, database and delivery. Review shared contracts together. Follow <a href="../.github/CODEOWNERS">.github/CODEOWNERS</a> for file-level review. Earlier A, M, Y and S identifiers remain in Git history for traceability.</p>
+<h2>1 · Which direction fits my work?</h2>
+<article class="Implemented"><strong>D1 · Mohamed</strong><span>Connect GitHub and 42, support manual evidence and require confirmation before a skill counts.</span><small>Implemented</small></article>
+<article class="Implemented"><strong>D2 · Both</strong><span>Compare directions with evidence and let the student choose or revise a mission.</span><small>Implemented</small></article>
+<article class="Open"><strong>D3 · Mohamed</strong><span>Validate with three students who have no work history. Each should explain one suggested role and choose a different one without losing evidence.</span><small>Open</small></article>
+<h2>2 · What can I show instead of professional experience?</h2>
+<article class="Implemented"><strong>P1 · Mohamed</strong><span>Surface the relevant project and separate confirmed work from a suggested skill.</span><small>Implemented</small></article>
+<article class="Implemented"><strong>P2 · Both</strong><span>Offer role-specific practice and editable drafts. Students send applications themselves.</span><small>Implemented</small></article>
+<article class="Open"><strong>P3 · Both</strong><span>Review a team project with two collaborators. Neither profile should acquire the other&#x27;s contribution by default.</span><small>Open</small></article>
+<h2>3 · Which opportunities deserve my time?</h2>
+<article class="Implemented"><strong>F1 · Aymane</strong><span>Rank authorized opportunities using fit and consented same-field placements. Suppress small groups.</span><small>Implemented</small></article>
+<article class="Implemented"><strong>F2 · Mohamed</strong><span>Distinguish applying, clarifying, preparing and deprioritizing. Keep the employer&#x27;s exact study condition available for review.</span><small>Implemented</small></article>
+<article class="Implemented"><strong>F3 · Mohamed</strong><span>Direct 42 tab with per-student authorization. No transfer to the catalogue or model.</span><small>Implemented</small></article>
+<article class="Open"><strong>F4 · Both</strong><span>Verify two real 42 accounts, access denial and empty results on the deployed app. Test what a student can actually open.</span><small>Open</small></article>
+<article class="Open"><strong>F5 · Both</strong><span>Design a verified, dated employer answer about alternative qualifications. Until then, leave eligibility unresolved. Require a source, scope and expiry before reusing an answer.</span><small>Open</small></article>
+<h2>4 · What should I work on next?</h2>
+<article class="Implemented"><strong>G1 · Both</strong><span>Connect a skill gap to roles, practice steps and evidence review. Recompute after confirmation.</span><small>Implemented</small></article>
+<article class="Implemented"><strong>G2 · Both</strong><span>Bring interviews, due follow-ups, alternatives after rejection and tracked employer updates into the briefing.</span><small>Implemented</small></article>
+<article class="Open"><strong>G3 · Mohamed</strong><span>Test a return visit after an interview and after a rejection. Verify the next action changes and no closed application is proposed as new.</span><small>Open</small></article>
+<h2>5 · Can I trust it when the network fails?</h2>
+<article class="Implemented"><strong>R1 · Mohamed</strong><span>Wait for connectivity on supported requests, protect retries with operation IDs and persist structured tracker and learning-goal saves.</span><small>Implemented</small></article>
+<article class="Open"><strong>R2 · Aymane + Mohamed</strong><span>Apply the receipt migration before the new client, run the database checks and verify reconnection on two devices. Confirm that one save yields one change.</span><small>Open</small></article>
+<article class="Open"><strong>R3 · Both</strong><span>Confirm team deployment access, run the [release checklist](docs/implementation-plan.md) on a preview and check production after promotion.</span><small>Open</small></article>
+<article class="Open"><strong>R4 · Mohamed</strong><span>Evaluate interrupted chat recovery without persisting private conversations. Require explicit retry when completion is unknown.</span><small>Open</small></article>
+<h2>Order of work</h2>
+<p>Review R2 and R3 first. Then run F4, P3, D3 and G3 with consent. Use findings to decide whether F5 or R4 deserves the next iteration.</p>
+<h2>What we are judged on</h2>
+<p>Can a student explain where to aim, what to show, what to ask and what to learn? Demonstrate a changed recommendation with the same person and new evidence. A longer job list or a prettier CV alone does not satisfy any milestone.</p></main></html>

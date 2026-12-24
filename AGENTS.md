@@ -8,7 +8,7 @@ Normative keywords follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 
 ## 1. Read before you change
 
-**Until the submission (24 Dec):** read [TASKS.md](TASKS.md) (your task and the scope), then [lib/contracts.ts](lib/contracts.ts). Open only the section of a document that your task needs. Order when they differ: TASKS.md, `lib/contracts.ts`, [docs/system-design.md](docs/system-design.md), then the documents below. This replaces "the stricter one wins" for scope and tooling. It never relaxes privacy, consent, counting or source permission rules.
+Start with the [student problem](PRODUCT.md). A change should help a student choose a direction, demonstrate their contribution, assess realistic eligibility or close a specific gap. For delivery, read [TASKS.md](TASKS.md) (your task and the scope), then [lib/contracts.ts](lib/contracts.ts). Open only the section of a document that your task needs. Order when they differ: TASKS.md, `lib/contracts.ts`, [docs/system-design.md](docs/system-design.md), then the documents below. This replaces "the stricter one wins" for scope and tooling. It never relaxes privacy, consent, counting or source permission rules.
 
 Project skills are in `.claude/skills/`: `gethired-sync` (start and end of a task, any merge), `gethired-guardrails` (before data, API, agent or matching code), `gethired-build`, `gethired-demo`, and vendor skills listed in `.claude/skills/SOURCES.md`.
 
@@ -19,7 +19,7 @@ The full specification:
 3. [docs/architecture.md](docs/architecture.md) — stack, boundaries, matching, counting, story lifecycle, security, open-source tools.
 4. [docs/job-sourcing.md](docs/job-sourcing.md) — source policy, geography, connector lifecycle.
 5. [docs/ui-ux.md](docs/ui-ux.md) — screens, states, accessibility and agent UX.
-6. [docs/implementation-plan.md](docs/implementation-plan.md) — ownership, schedule, acceptance tests `T01–T16`, release blockers.
+6. [docs/implementation-plan.md](docs/implementation-plan.md) — release sequence, acceptance tests `T01–T16`, release blockers.
 
 `GetHired-PRD.md` in the repository root is a replaced draft. It MUST NOT be used as a source of requirements.
 
@@ -135,7 +135,7 @@ A change is complete only when all of these are true:
 ## 8. When blocked or unsure
 
 - Do not guess a policy decision, a count, a schema field or a source permission. Fail closed and record the question.
-- Put open provider questions in [docs/implementation-plan.md](docs/implementation-plan.md#10-decisions-to-resolve-during-setup-informative).
+- Put open provider questions in [docs/implementation-plan.md](docs/job-sourcing.md).
 - If the request conflicts with a **MUST NOT**, refuse the conflicting part, explain which rule applies, and offer the compliant alternative.
 - For resolved edge cases, check the edge-case sections before inventing new behavior. If a case is missing, propose a new edge-case row with its required solution rather than writing a one-off fix.
 

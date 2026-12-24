@@ -1,6 +1,17 @@
-# GetHired in 34 drawings
+# Learn GetHired through one student's search
 
-One question per page, in the order of a story: the problem, what comes in, what the app decides, who checks, then how it's built. Checked against the code of the branch `feat/landing-and-reviewer` on 2026-12-24, 1 pm.
+Start with the [student story](../../PRODUCT.md). Use the drawings to explain one decision at a time.
+
+| Question | Drawings | Current reference |
+|---|---|---|
+| Which direction fits my projects? | 0–2, 10 | [Agent workflow](../agent-workflows.md) |
+| What can I personally claim? | 19–22 | [Evidence ownership](../mohamed-a1.md) |
+| Which companies are worth my time? | 3–6, 10–14 | [Matching and eligibility](../scoring-and-network.md) |
+| How can I close a gap? | 1, 19, 28 | [Practice and return visit](../demo.md) |
+
+## Illustrated archive
+
+The drawings capture the 24 December walkthrough. Release status, route names and earlier task assignments are historical. For current behavior use the references above, the [live 42 boundary](../job-sourcing.md) and [recovery rules](../connectivity.md).
 
 **How to study it:** read the question in the list, say your answer out loud, then open the page. The yellow "note to keep" at the bottom of a page has the idea, the professional words, and the trap.
 

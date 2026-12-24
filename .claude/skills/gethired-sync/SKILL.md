@@ -4,6 +4,9 @@ description: Keep GetHired's code, TASKS.md, contracts, team map and Trello boar
 ---
 # Keep GetHired in sync
 
+Keep the four student questions in PRODUCT.md aligned with the outcome IDs in TASKS.md and the team map.
+
+
 One owner per fact. Fix the copy, never the source, unless the plan itself changed.
 
 | Fact | Source | Copies |
@@ -28,10 +31,10 @@ Run `node .claude/skills/gethired-sync/scripts/check.mjs`. It fetches, then list
 ## 3. Update the copies
 - Trello through its connector, if this machine has it: match cards by the ID in the title (`A7`). Fix title, description, due time, label. Without the connector, list the changes for whoever has it.
 - Card moves: branch started = Doing, pull request open = Review, box ticked on `main` = Done. Never move a card to Done from a claim: check its "Done when" on the deployed app.
-- A task added, removed or moved: `TASKS.md` first (task list, order table, feature table), then the map's `tasks` list, then Trello.
+- A task added, removed or moved: `TASKS.md` first (outcomes and order of work), then the map's task articles, then Trello.
 - Changed `lib/contracts.ts`: the other owner approves; say in the pull request which functions their code must adapt.
 
 ## 4. Report
-Four lines: what came in, what was out of step and is now fixed, what needs a decision and from whom, the next task for each person (first unticked in the order table whose needs are done).
+Four lines: what came in, what was out of step and is now fixed, what needs a decision and from whom, the next task for each person (first open item in the stated order with prerequisites met).
 
 Pushing, opening or merging a pull request, and inviting people need the user's yes each time.
