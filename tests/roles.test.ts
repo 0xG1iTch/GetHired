@@ -36,6 +36,7 @@ test("every role uses known skills, says what it is in one short sentence, and h
 test("every line on the map joins two roles that share skills, and no role stands alone", () => {
   for (const [a, b] of roleLinks) {
     const link = roleLink(roleById(a)!, roleById(b)!, new Map());
+    expect(link.keep.filter((skill) => link.add.includes(skill)), `${a} to ${b}: both used and still to add`).toEqual([]);
     expect(link.keep.length, `${a} - ${b}`).toBeGreaterThanOrEqual(2);
   }
   for (const role of roles) expect(roleLinks.flat(), role.id).toContain(role.id);

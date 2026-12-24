@@ -198,7 +198,8 @@ html,body,.landing,.access,h1,h2{font-family:var(--geist),Arial,Helvetica,sans-s
 
 /* The workspace carries the same paper, drawing labels and plum registration marks. */
 .desk{min-height:100dvh;display:flex;background:var(--background);color:var(--foreground);font-size:15px}
-html[data-theme=night]{--paper:#191a18;--rule:#565652;color-scheme:dark;--hot:#f15534;--foreground:#f7f6ec;--background:#191a18;--card:#21231f;--card-foreground:var(--foreground);--muted:#30322e;--muted-foreground:#c4c3ba;--accent:#40322d;--accent-foreground:#ffc3ae;--border:#44453f;--primary:#ff987e;--primary-foreground:#1a1916;--input:#696a63;--secondary:var(--muted);--secondary-foreground:var(--foreground)}
+html[data-theme=night]{--paper:#191a18;--rule:#565652;color-scheme:dark;--hot:#f15534;--foreground:#f7f6ec;--background:#191a18;--card:#21231f;--card-foreground:var(--foreground);--muted:#30322e;--muted-foreground:#c4c3ba;--accent:#40322d;--accent-foreground:#ffc3ae;--border:#44453f;--primary:#ff987e;--primary-foreground:#1a1916;--input:#696a63;--secondary:var(--muted);--secondary-foreground:var(--foreground);--popover:var(--card);--popover-foreground:var(--foreground)}
+html[data-theme=night] .work-area a.text-primary{color:var(--foreground)} /* one link colour, as in the day theme */
 .rail{position:sticky;top:0;display:flex;flex-direction:column;padding:24px 16px 14px;width:218px;flex:none;height:100dvh;overflow:auto;background:var(--muted);border-right:1px solid var(--border)}
 .rail .wordmark{font-size:21px;padding-left:9px}
 .rail .wordmark svg:first-of-type{width:27px;height:27px}

@@ -25,7 +25,7 @@ export function MapBoard({ roles, chosen, selected, select }: {
   select: (id: string) => void;
 }) {
   const near = new Set(roleLinks.flatMap(([a,b]) => a === selected ? [b] : b === selected ? [a] : []));
-  return (
+  return <>
     <div className="map-board">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{roleLinks.map(([a, b]) => {
         const from = at(a), to = at(b);
@@ -34,9 +34,9 @@ export function MapBoard({ roles, chosen, selected, select }: {
       <ul>{roles.map((r) => <li key={r.id} style={{ left: `${at(r.id).x}%`, top: `${at(r.id).y}%` }}>
         <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)} out of 100${r.id === chosen ? ", your path" : ""}`} onClick={() => select(r.id)}>
           <span>{short(r.title)}</span><b>{rounded(r.score)}</b></button></li>)}</ul>
-      <p className="map-key">A line means the two roles share skills.</p>
     </div>
-  );
+    <p className="map-key">A line means the two roles share skills.</p>
+  </>;
 }
 
 /** With `choose`, the map is a way to pick a direction. Without it, a way to explore. */
@@ -51,7 +51,7 @@ export function RoleMap({ roles, chosen, choose }: { roles: RoleStanding[]; chos
       <div className="map-skills"><h4>{role.shown.length ? `You show ${role.shown.length} of its skills` : "None of its skills is confirmed yet"}</h4>{role.shown.slice(0, 6).map(({ skill }) => <span key={skill} data-on="">{skillLabel(skill)}</span>)}{role.shown.length > 6 && <small>and {role.shown.length - 6} more</small>}</div>
       <div className="map-skills"><h4>{fresh.length ? "Add next" : "Everything we can check is there. The rest comes from the job."}</h4>{fresh.map((step) => <span key={step.skill}>{skillLabel(step.skill)} +{Math.max(1, rounded(step.score) - rounded(role.score))}</span>)}</div>
       <h4 className="mt-5 text-sm font-semibold">One step away</h4>
-      <div className="map-near">{role.links.map((link) => <button key={link.id} type="button" onClick={() => select(link.id)}><strong>{link.title}</strong><b>{rounded(link.score)}</b><small>{link.add.length ? `${link.add.length} new ${link.add.length === 1 ? "skill" : "skills"}` : "No extra skill needed"}</small></button>)}</div>
+      <div className="map-near">{role.links.map((link) => <button key={link.id} type="button" onClick={() => select(link.id)}><strong>{link.title}</strong><b>{rounded(link.score)}</b><small>{link.add.length ? `${link.add.length} new ${link.add.length === 1 ? "skill" : "skills"}` : link.have.length ? "You show its new skills" : "Same main skills"}</small></button>)}</div>
       <div className="controls">{choose ? <button type="button" className="solid" disabled={role.id === chosen} onClick={() => choose(role.id)}>{role.id === chosen ? "Your direction" : "Choose this direction"}</button> : <><Link className="solid" href={`/roadmap/${role.id}`}>Open this role</Link><AskAgent question={askAbout(role.title)}>Ask the agent about it</AskAgent></>}</div>
     </section>
   </div>;

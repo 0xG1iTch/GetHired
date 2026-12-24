@@ -22,7 +22,7 @@
 .map-board button[data-near]{border-color:var(--hot)}
 .map-board button[aria-pressed=true]{background:var(--foreground);color:var(--background);border-color:var(--foreground)}
 .map-board b{font-size:15px;font-weight:570;font-variant-numeric:tabular-nums}
-.map-key{position:absolute;right:0;bottom:6%;width:36%;font-size:14px;color:var(--muted-foreground);text-align:right}
+.map-key{margin-top:10px;font-size:14px;color:var(--muted-foreground)}
 .map-panel{border:1px solid var(--border);border-radius:4px;padding:18px 20px;margin-top:20px;background:var(--card)}
 .map-panel h3{font-size:24px;font-weight:570;letter-spacing:-.02em}
 .map-panel dl{display:grid;gap:10px;margin:16px 0}
@@ -98,7 +98,13 @@
 .ideas strong{font-weight:570}
 .ideas small{display:block;margin-top:8px;font-size:14px;color:var(--muted-foreground)}
 .books{display:grid;gap:8px;margin-top:10px}
-@container(max-width:560px){.learn>div{grid-template-columns:1fr}}
+@container(max-width:560px){.learn>div{grid-template-columns:1fr}.skill-board{gap:6px;grid-template-columns:1fr}.skill-board li>:last-child{display:flex;flex:1;flex-wrap:wrap;justify-content:space-between;gap:0 12px}}
+/* A long part of a page that opens on demand, with its title always visible. */
+.fold{border-top:1px solid var(--border)}
+.fold>summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px;padding:12px 0;cursor:pointer}
+.fold>summary::after{content:"+";font-size:24px;color:var(--muted-foreground)}
+.fold[open]>summary::after{content:"−"}
+.fold>summary h2{font-size:24px;font-weight:600}
 .basics{margin-top:10px;border-bottom:1px solid var(--border)}
 .basics details{border-top:1px solid var(--border)}
 .basics summary{display:grid;gap:1px;min-height:44px;padding:11px 4px;cursor:pointer}

@@ -152,7 +152,7 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
                 {isEmail(mail.trim()) && !isSharedMailbox(mail.trim()) && <span role="status" className="mt-1 block text-sm">This looks like one person&apos;s address. You can keep the offer for yourself, but we don&apos;t publish it.</span>}</label>
               <label>Subject they ask for {optional}<input maxLength={150} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={`Candidature : ${title || "job title"}`} className={input} /></label></div>}
 
-          <Skills key={`must-${round}`} id="skills" name="requiredSkills" own="otherSkills" label="Skills it requires" hint="Tick only what the offer names. Your fit score compares these with your profile." start={[...draft.requiredSkills, ...draft.otherSkills]} onChange={setSkills}
+          <Skills key={`must-${round}`} id="skills" name="requiredSkills" own="otherSkills" label="Skills it requires" hint="Add only what the offer names. Your fit score compares these with your profile." start={[...draft.requiredSkills, ...draft.otherSkills]} onChange={setSkills}
             ideas={[{ title: "Also named in the text you pasted:", skills: inText.filter((skill) => !draft.preferredSkills.includes(skill)) }, ...(role ? [{ title: `Often asked for ${role.title.toLowerCase()} roles. Tick one only if the offer says it:`, skills: role.coreSkills }] : [])]} />
           {type !== "internship" && <Choices legend="Experience it asks for" hint="A job that asks for more years than you have can't score high." small>{years.map(([value, label]) => <Choice key={value} name="minYears" value={value} title={label} defaultChecked={nearest(draft.minYears) === value} />)}</Choices>}
 

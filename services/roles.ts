@@ -48,8 +48,8 @@ export function inOrder(steps: readonly RoleStep[], first: readonly string[] = [
 export const startWith = (standings: readonly RoleStanding[], first: readonly string[], asked?: Parameters<typeof inOrder>[2]): RoleStanding[] => standings.map((role) => ({ ...role, next: inOrder(role.next, first, asked) }));
 /** Moving from one role to a close one: what you keep using, and which of its main skills are new. */
 export function roleLink(from: Role, to: Role, shows: Shows): RoleLink {
-  const kept = new Set(uses(from)), fresh = to.coreSkills.filter((skill) => !needs(from).includes(skill));
-  return { id: to.id, title: to.title, score: roleScore(to, shows), keep: uses(to).filter((skill) => kept.has(skill)), have: fresh.filter((skill) => shows.has(skill)), add: fresh.filter((skill) => !shows.has(skill)) };
+  const kept = new Set(uses(from)), fresh = to.coreSkills.filter((skill) => !needs(from).includes(skill)), add = fresh.filter((skill) => !shows.has(skill));
+  return { id: to.id, title: to.title, score: roleScore(to, shows), keep: uses(to).filter((skill) => kept.has(skill) && !add.includes(skill)), have: fresh.filter((skill) => shows.has(skill)), add };
 }
 
 export function roleStandings(evidence: readonly Evidence[], projects: readonly Pick<Project, "id" | "name">[], interested: readonly Field[] = []): RoleStanding[] {

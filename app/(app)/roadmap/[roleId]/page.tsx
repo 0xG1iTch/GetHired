@@ -61,6 +61,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="add">
         <h2 id="add" className="text-2xl font-semibold">What to add next</h2>
+        {role.next.length > 0 && <p className="mt-1 text-muted-foreground">What your own offers ask for comes first, then the skills that add the most points.</p>}
         {role.next.slice(0, 3).map((step, i) => { const plan = planned.find((item) => item.skill === step.skill);
           return <details key={step.skill} className="learn-card" open={i === 0}><summary><strong>{i + 1}. {skillLabel(step.skill)}{step.again && " in a second project"}</strong><span>Your score goes from {rounded(role.score)} to {rounded(step.score)}. {plan && whyNext(plan)}</span></summary><LearnSkill skill={step.skill} roleId={role.id} /></details>; })}
         {fresh.length > 0 && <p className="mt-4">After that: {fresh.map(skillLabel).join(", ")}.</p>}

@@ -53,17 +53,16 @@ export default async function RoadmapPage() {
   return <>
     <PageHeader title="Career roadmap">What to learn, what to build and how to get into a company, from where you are today.</PageHeader>
     <Stages stages={stages({ skills: shown.size, path: chosen?.title, goal: goal?.skill, suggested: plan[0]?.skill,
-      applications: applications.length, worked: experiences.filter((e) => e.startedWork).length })} />
+      applications: applications.length, sent: applications.filter((a) => a.stage !== "saved").length, worked: experiences.filter((e) => e.startedWork).length })} />
     <section id="next" aria-labelledby="next-title" className="mt-10 scroll-mt-5">
       <h2 id="next-title" className="text-2xl font-semibold">Learn what is missing</h2>
-      <p className="mt-1 text-muted-foreground">One skill at a time. The first one raises your best matches most.</p>
+      <p className="mt-1 text-muted-foreground">One skill at a time, the most useful for you first.</p>
       {goalMet && <p className="mt-2">Goal reached. You have confirmed evidence for {skillLabel(goal?.skill ?? "")}.</p>}
       {!plan.length && <Note title="No skill to suggest yet" href="/settings/projects" action="Check my skills">Confirm the skills your projects show, and we choose the most useful ones for you.</Note>}
       {plan.map((item, i) => <details key={item.skill} className="learn-card" open={i === 0}>
         <summary><strong>{i + 1}. {skillLabel(item.skill)}</strong><span>{whyNext(item)}</span></summary>
         <LearnSkill skill={item.skill} roleId={chosen?.id}>
           {item.sources.length > 0 && <div><dt>Who asks for it</dt><dd className="learn-links">{item.sources.map((s) => <Link key={s.jobId} href={s.href}>{s.title}{s.isFictional ? " (demo)" : ""}</Link>)}</dd></div>}
-          <div><dt>Then show it</dt><dd>Add the project and <Link href="/settings/projects" className={link}>confirm the skill</Link>. Your scores change at once.</dd></div>
         </LearnSkill>
       </details>)}
       <details className="mt-4"><summary className="w-fit cursor-pointer py-2 underline underline-offset-4">{goal ? "Change my priority skill" : "Choose another skill myself"}</summary><GoalForm skills={[...allowedSkills].sort()} goal={goal} /></details>
@@ -80,17 +79,14 @@ export default async function RoadmapPage() {
       <p>{started ? "Each score says how close your confirmed skills are to that work. Choose a role to see the way there." : "Every score starts at 0. Confirm your skills and the map shows which roles you are closest to."} <Link href="/settings/career" className={link}>Change my preferences</Link></p>
       <RoleMap roles={ordered} chosen={choice.pathId} />
     </section>
-    {market.length > 0 && <section aria-labelledby="market" className="mt-12">
-      <h2 id="market" className="text-2xl font-semibold">What the market asks for now</h2>
-      <p className="mt-1 text-muted-foreground">Counted from {market.length} real tech offers in Morocco. Choose a skill to see who asks for it.</p>
+    {market.length > 0 && <details className="fold mt-12"><summary><h2>What the market asks for now</h2></summary>
+      <p className="text-muted-foreground">Counted from {market.length} real tech offers in Morocco. Choose a skill to see who asks for it.</p>
       <AskBars asks={asks(market)} of={market.length} shown={new Set(shown.keys())} max={10} />
-      {up.length > 0 && <p className="mt-4"><strong>Asked for more in the last 3 weeks:</strong> {up.map((a) => skillLabel(a.skill)).join(", ")}.</p>}
-    </section>}
-    <section id="all" aria-labelledby="all-title" className="mt-12 scroll-mt-5">
-      <h2 id="all-title" className="text-2xl font-semibold">All {standings.length} roles, {started ? "closest first" : "in no special order"}</h2>
-      <p className="mt-1 text-muted-foreground">Nobody reaches 100, because the last points come from doing the job.</p>
+      {up.length > 0 && <p className="mt-4"><strong>Asked for more in the last 3 weeks:</strong> {up.map((a) => skillLabel(a.skill)).join(", ")}.</p>}</details>}
+    <details id="all" className={`fold scroll-mt-5 ${market.length ? "" : "mt-12"}`} open={!chosen}><summary><h2>All {standings.length} roles, {started ? "closest first" : "in no special order"}</h2></summary>
+      <p className="text-muted-foreground">Nobody reaches 100, because the last points come from doing the job.</p>
       <ol className="role-list">{ordered.slice(0, FIRST).map(row)}</ol>
       <details><summary className="w-fit cursor-pointer py-3 underline underline-offset-4">Show the other {ordered.length - FIRST} roles</summary><ol className="role-list" start={FIRST + 1}>{ordered.slice(FIRST).map(row)}</ol></details>
-    </section>
+    </details>
   </>;
 }

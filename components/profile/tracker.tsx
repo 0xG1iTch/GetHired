@@ -14,10 +14,17 @@ export function Tracker({jobId,entry}:{jobId:string;entry?:Decision}){
       {["saved","applied","interview","offer","accepted","rejected","withdrawn"].map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}
     </select></label>
     {["saved","applied","interview","offer"].includes(stage)&&<label>Follow up<input type="date" name="followUp" defaultValue={entry?.followUp??""}/></label>}
-    <button disabled={busy} className="solid">{busy?"Saving…":entry?"Update":"Track this offer"}</button>
+    <button disabled={busy} className="solid">{busy?"Saving…":entry?"Save changes":"Track this offer"}</button>
     {entry&&<button disabled={busy} name="operation" value="remove" className="underline">Stop tracking</button>}
-    <span role="status">{message==="Saved"?<Link className="underline" href="/applications">View applications</Link>:message}</span>
+    <span role="status">{message==="Saved"?<>Saved. Only you see it. <Link className="underline" href="/applications">View applications</Link></>:message}</span>
   </form>;
+}
+/** One tap saves the offer. The stage and the day to follow up are further down the page. */
+export function TrackButton({jobId,tracked}:{jobId:string;tracked:boolean}){
+  const [message,submit,busy]=useActionState(recordChoice,"");
+  if(tracked)return <span role="status"><strong className="font-semibold">Saved.</strong> <a href="#application" className="underline underline-offset-4">Set the stage</a></span>;
+  return <form action={submit}><input type="hidden" name="jobId" value={jobId}/><input type="hidden" name="stage" value="saved"/>
+    <button disabled={busy} className="min-h-11 underline underline-offset-4">{busy?"Saving…":"Track this offer"}</button>{message&&message!=="Saved"&&<span role="alert"> {message}</span>}</form>;
 }
 export function GoalForm({skills,goal}:{skills:string[];goal:Goal|null}){
   const [message,submit,busy]=useActionState(recordChoice,"");

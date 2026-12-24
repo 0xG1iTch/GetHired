@@ -9,7 +9,7 @@ import { ApplyGuide } from "@/components/opportunities/apply-guide";
 import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { PracticeCard } from "@/components/opportunities/practice-card";
 import { ProofList } from "@/components/opportunities/proof-list";
-import { Tracker } from "@/components/profile/tracker";
+import { TrackButton, Tracker } from "@/components/profile/tracker";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import { BackLink } from "@/components/shell/trail";
@@ -89,7 +89,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     {mine && <div className="mb-6"><OfferStatus jobId={jobId} submission={mine} /></div>}
     <dl className="role-facts">{known.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     {unknown.length > 0 && <p className="mt-3 text-sm text-muted-foreground">The listing doesn&apos;t give: {unknown.join(", ")}.</p>}
-    {!job.isFictional && <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">{email ? <a href="#apply" className="solid">Apply by email</a> : <a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer</a>}<a href="#application" className={link}>Track this offer</a></p>}
+    {!job.isFictional && <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">{email ? <a href="#apply" className="solid">Apply by email</a> : <a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer</a>}<TrackButton jobId={jobId} tracked={!!entry} /></div>}
 
     <div className="mt-8 grid gap-6">
       <section className="rounded-lg border p-5" aria-labelledby="fit">
@@ -99,18 +99,6 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         {provisional(match) && <Note title="This score is provisional" href="/roadmap" action="Choose a career path">It only compares your skills with the listing. Your career path counts for almost a third of the score.</Note>}
         <p className="mt-4 text-sm text-muted-foreground">Fit compares your profile with the listing. It is not your chance of being hired. It stops at {MAX_FIT}, because no listing says everything the work needs.</p>
       </section>
-
-      {(gains.length > 0 || role) && <section className="rounded-lg border p-5" aria-labelledby="stronger">
-        <h2 id="stronger" className="text-2xl font-semibold">{gains.length ? "What would raise your score here" : "What would make you stand out"}</h2>
-        {gains.length > 0 && career.plan[0] && <p className="mt-1 text-muted-foreground">For this offer only. Across all your offers, {skillLabel(career.plan[0].skill)} would help you most. <Link href="/roadmap#next" className={link}>See the plan</Link></p>}
-        {gains.length > 0 && <ol className="steps">{gains.slice(0, 3).map((step) => <li key={step.skill}><strong>{skillLabel(step.skill)}</strong><span>Your fit goes from {match.fit} to {step.fit}.</span></li>)}</ol>}
-        {capped && <p className="mt-3">Skills alone can&apos;t raise this score above {match.experience!.limit}, because of the experience it asks for. Internships and jobs you add in <Link href="/settings/experiences" className={link}>My experiences</Link> count.</p>}
-        {!gains.length && !capped && further.length > 0 && <p className="mt-3">{match.insufficientDetail ? "The listing names no skill" : "You show every skill the listing names"}. In this kind of role, {listed(further)} would also help you.</p>}
-        {role && <p className="mt-4">This is {aRole(role.title)} role. {role.about} <Link href={`/roadmap/${role.id}`} className={link}>See how close you are to it</Link></p>}
-        <AskAgent className="mt-2 min-h-11 underline underline-offset-4" question={role ? askAbout(role.title) : "What should I do next?"}>Ask the agent</AskAgent>
-      </section>}
-
-      {company && <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" />}
 
       <section className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Employer asks</h2>
@@ -125,6 +113,18 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         </div>}
         <p className="mt-5 text-sm text-muted-foreground">Source: {source}. Last checked {day(job.lastCheckedAt)}.</p>
       </section>
+
+      {(gains.length > 0 || role) && <section className="rounded-lg border p-5" aria-labelledby="stronger">
+        <h2 id="stronger" className="text-2xl font-semibold">{gains.length ? "What would raise your score here" : "What would make you stand out"}</h2>
+        {gains.length > 0 && career.plan[0] && <p className="mt-1 text-muted-foreground">For this offer only. Across all your offers, {skillLabel(career.plan[0].skill)} would help you most. <Link href="/roadmap#next" className={link}>See the plan</Link></p>}
+        {gains.length > 0 && <ol className="steps">{gains.slice(0, 3).map((step) => <li key={step.skill}><strong>{skillLabel(step.skill)}</strong><span>Your fit goes from {match.fit} to {step.fit}.</span></li>)}</ol>}
+        {capped && <p className="mt-3">Skills alone can&apos;t raise this score above {match.experience!.limit}, because of the experience it asks for. Internships and jobs you add in <Link href="/settings/experiences" className={link}>My experiences</Link> count.</p>}
+        {!gains.length && !capped && further.length > 0 && <p className="mt-3">{match.insufficientDetail ? "The listing names no skill" : "You show every skill the listing names"}. In this kind of role, {listed(further)} would also help you.</p>}
+        {role && <p className="mt-4">This is {aRole(role.title)} role. {role.about} <Link href={`/roadmap/${role.id}`} className={link}>See how close you are to it</Link></p>}
+        <AskAgent className="mt-2 min-h-11 underline underline-offset-4" question={role ? askAbout(role.title) : "What should I do next?"}>Ask the agent</AskAgent>
+      </section>}
+
+      {company && <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" />}
 
       {company && !job.isFictional && <section className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">About {company.name}</h2>

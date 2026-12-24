@@ -41,6 +41,7 @@ const lists = {
 } as const;
 
 const PAGE = 20;
+const old = (iso: string) => Date.now() - Date.parse(iso) > 60 * 864e5; // an offer can stay open for months, so an old date says when we last saw it
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
 
@@ -58,7 +59,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const returnTo = `/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), ...(visible > PAGE && { show: String(visible) }) })}`;
   const text = lists[scope];
   const confirmed = rows.some(r => r.status === "confirmed");
-  return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <Button asChild className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button>}>{text.about}</PageHeader>
+  return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <Button asChild variant="outline" className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button>}>{text.about}</PageHeader>
     <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} label={`${matches.length} ${matches.length === 1 ? "offer" : "offers"} on this page`} />
     <nav aria-label="Lists" className="tabs">{(["live", "mine", "demo", "42"] as const).map(key =>
       <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}>{lists[key].label}<Pending /></Link>)}</nav>
@@ -68,7 +69,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <label className="offer-query"><span className="sr-only">Search</span><Search size={17} aria-hidden="true" /><input name="q" type="search" defaultValue={q} placeholder="Role, company, skill, city" /></label>
       <label><span className="sr-only">Order</span><select name="sort" defaultValue={sort}><option value="history">Fit, then shared history</option><option value="fit">Fit only</option></select></label>
     </FilterForm>
-    <p className="offer-status">{!q && matches.length > 0 && <>{matches.length} {matches.length === 1 ? "offer" : "offers"}, ranked for your <Link href="/settings/career">career preferences</Link>. Each bar shows your path, skills, tasks and preferences.</>}</p>
+    <p className="offer-status">{!q && matches.length > 0 && <>{matches.length} {matches.length === 1 ? "offer" : "offers"}, ranked for your <Link href="/settings/career">career preferences</Link>. The bar shows, in order: path, skills, tasks and preferences. Stripes mean we had nothing to compare.</>}</p>
     {q && <p role="status" className="mt-4">{matches.length} of {listed.length} {listed.length === 1 ? "offer matches" : "offers match"} “{q}”. <Link href={`/opportunities?scope=${scope}&sort=${sort}`} className="text-primary underline">Clear the search<Pending /></Link></p>}
     {!matches.length && !q && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ "42": "/opportunities", mine: "/opportunities/new", live: "/settings/career", demo: "/settings/career" }[scope]} action={{ "42": "See the live offers", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
     {matches.length > 0 && !confirmed && <section className="tip">
@@ -88,7 +89,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <div className="job-main">
         <h2><Link href={`/opportunities/${encodeURIComponent(m.job.id)}?back=${encodeURIComponent(`${returnTo}#${m.job.id}`)}`}>{m.job.title}</Link></h2>
         <p className="job-meta">{at?.name} · {m.job.city??"Morocco, city not given"}</p>
-        <p className="job-meta"><span className="capitalize">{m.job.engagement}</span>{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}`}</p>
+        <p className="job-meta"><span className="capitalize">{m.job.engagement}</span>{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}${!byStudent(m.job.sourceId) && old(m.job.postedOn) ? `, still listed on ${day(m.job.lastCheckedAt)}` : ""}`}</p>
         {scope === "mine" && <p className="font-medium">{{ private: "Only you see it", waiting: "Waiting for a reviewer", refused: "Not shared", published: "Shared with 1337 students" }[submissions.get(m.job.id)?.status ?? "private"]}</p>}
         <ProofSummary {...roleProof(m.job, rows, [])}/>
         {m.placement.visible && <PlacementLine match={m}/>}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { basics, bookFor, projectFor, resourcesFor } from "@/lib/learn";
 import { exercise } from "@/services/exercises";
@@ -11,6 +12,7 @@ export function LearnSkill({ skill, roleId, children }: { skill: string; roleId?
     <div><dt>Practise it</dt><dd>{exercise(skill)}</dd></div>
     {idea && <div><dt>Build with it</dt><dd><strong>{idea.title}.</strong> {idea.what}</dd></div>}
     {book && !links.some((l) => l.url === book.free) && <div><dt>Read about it</dt><dd>{book.title}, by {book.by}. {book.free && out(book.free, "Free online")}</dd></div>}
+    <div><dt>Then show it</dt><dd>Add the project and <Link href="/settings/projects">confirm the skill</Link>. Your scores change at once.</dd></div>
     {children}
   </dl>;
 }
