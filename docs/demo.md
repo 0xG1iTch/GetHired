@@ -4,12 +4,12 @@ One student sees which role fits their projects, and one new contribution change
 
 ## Target rehearsal after the workspace ships
 
-Use the fictional setup below. Only demonstrate completed interactions. Keep an education example separate from the close pair so changing eligibility does not invalidate the tie-break.
+Use the fictional setup below. Only demonstrate completed interactions.
 
 | Time | Student action | What to establish |
 |---|---|---|
 | 0:00–0:30 | Show Webserv evidence and confirm a backend internship mission | The student owns the contribution and chooses the direction |
-| 0:30–1:00 | Open the briefing without a prompt and inspect a degree clause | Technical fit and qualification uncertainty are separate |
+| 0:30–1:00 | Open the briefing without a prompt and read why the first role comes first | The score comes from confirmed skills. A degree in a listing never hides a role |
 | 1:00–1:40 | In **Live offers → Demo listings**, show the close pair, then use the consenting started-work contribution below and refresh | The order changes within the band while both fit scores stay fixed |
 | 1:40–2:15 | Ask for preparation on the second displayed role | Verify the ID after reordering and show a permitted source. Use listing-only advice if there is no story |
 | 2:15–2:45 | Record a fictional application with a follow-up due today and reload | The next action changes without a new prompt |
@@ -62,9 +62,22 @@ Then run `scripts/demo-reset.sql` in the Supabase SQL editor. It should answer `
 
 **Backup video:** record one clean run after the design pass, so it matches the final screens. Keep the file on the laptop and on a phone.
 
+## Numbers we can say
+
+From our student form, 14 answers on 23 December. The app shows them in **Student stories**.
+
+| Number | Use it for |
+|---|---|
+| 5 of the 10 who applied got no real reply | The problem |
+| 5 of 12 sent more than 50 applications | The problem |
+| 10 of 13 want to know what interviews really ask, or how other students got in | Why stories matter |
+| 7 of 10 say nobody asked about a diploma | Why a degree line never hides an offer |
+| 4 of the 7 who worked somewhere say they got it by how they explained their work | Why we ask for proof, and prepare the student to explain it |
+
 ## Never say
 
 - That Atlas Labs, Cedar Tech, North Stack, their counts or the demo story are real.
 - That we work with the real companies we list. We only read their public pages.
 - That the 42 network has live offers, or that the app predicts hiring.
-- A number of users or a student quote without its source. Form answers count only for people who allowed quotes.
+- A number of users or a student quote without its source. Say "14 students answered our form on 23 December", and quote only the 10 who allowed it.
+- That the 14 answers stand for all of 1337. They are one evening of answers from our own groups.

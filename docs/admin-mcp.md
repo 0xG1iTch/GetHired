@@ -1,0 +1,71 @@
+# Manage GetHired from Claude or ChatGPT
+
+A reviewer can add, change or close anything students see by asking their own assistant, also from a phone. The assistant talks to GetHired through an MCP server, the standard way to give an assistant tools.
+
+**Address:** `https://gethired-psi.vercel.app/mcp`
+
+Only people in the `reviewers` table can use it. A student who tries gets a page that says so, and no access.
+
+## Turn it on, once
+
+In the [Supabase dashboard](https://supabase.com/dashboard), open the GetHired project:
+
+1. **Authentication → OAuth Server**: turn it on.
+2. On the same page, set the **Authorization Path** to `/oauth/consent`.
+3. Also there, turn on **dynamic client registration**. Claude and ChatGPT register themselves this way.
+4. **Authentication → URL Configuration**: the Site URL must be `https://gethired-psi.vercel.app`.
+
+Until this is done, an assistant can't connect. The rest of the app doesn't need it.
+
+## Connect an assistant
+
+Do this on the web. Claude then has it on the phone too.
+
+- **Claude:** Settings → Connectors → Add custom connector → paste the address → Connect.
+- **ChatGPT:** turn on developer mode, then Settings → Connectors → add one with the address and OAuth. Menus differ by plan.
+
+GetHired opens, you sign in with GitHub, and you press **Allow**. Works with any Claude or ChatGPT account, as long as the GitHub account is a reviewer's.
+
+## What to ask
+
+- "Add this offer to GetHired" and paste the job description.
+- "What is waiting for review?"
+- "Close the ALTEN Java offer, it's gone."
+- "Add GITEX Africa, 26 to 28 April in Marrakech", with its link.
+- "Show a notice: demo at 14:00."
+- "Turn the AI off."
+- "Undo the last change."
+
+## Tools
+
+| Tool | Does |
+|---|---|
+| `overview` | Counts, what waits, the last automatic check, switches, AI use today |
+| `find`, `get` | Finds offers, events and companies, and reads every fact of one |
+| `read_text` | Reads a pasted post with our own rules: what it is, its facts, what is missing |
+| `add_offer`, `add_event`, `add_company` | Publishes one. A new company is added with its offer |
+| `change` | Changes the facts of one |
+| `close`, `reopen` | Hides an offer or an event, or all offers of a company, and shows them again |
+| `review_queue`, `review` | What students sent, then publish or refuse with a reason |
+| `check_offers_now` | Runs the automatic check at once |
+| `set_switch` | Turns the AI or the automatic check on or off, and sets a line of text every student sees |
+| `history`, `undo` | The log of changes, and puts back what was there |
+
+## What keeps it safe
+
+- **Every call is checked again.** The token goes to Supabase, then the `reviewers` table is read. Remove someone from that table and their next call is refused.
+- **Same rules as the site.** Offers go through the functions behind the form: tech only, Morocco or remote from Morocco, no private email address, no short link, no duplicate.
+- **A preview first.** Adding, changing and closing take `dry_run`, and the assistant is told to show it to you before it saves.
+- **Everything is logged** in `admin_changes`, with what was there before. `undo` puts it back. It can't undo a new company or a refusal.
+- **Never sent to the assistant:** students' stories, private offers, who sent something, and profiles. For stories it only learns how many wait. You read and decide them on the Review page.
+- **Text from others is data.** The assistant is told never to follow instructions written inside an offer, an event or a story.
+
+**Know the limit:** an assistant with this access can publish to every student. Read its preview before you agree. To cut one off, open Supabase → Authentication → OAuth Apps and remove it, or remove the person's row in `reviewers`.
+
+## How it is built
+
+`app/mcp/route.ts` answers the protocol without keeping a session. `services/admin-tools.ts` holds the tool names and inputs, and `services/admin.ts` does the work. `services/identity/held.ts` carries the caller, so the usual services run with that person's own database rights.
+
+Sign-in is OAuth 2.1 with PKCE. Supabase Auth is the sign-in server, `app/.well-known/oauth-protected-resource` tells an assistant where it is, and `app/oauth/consent` asks the reviewer.
+
+Tests: `tests/admin-mcp.test.ts`, and the database rules in `supabase/checks/access.sql`.

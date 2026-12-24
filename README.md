@@ -5,11 +5,11 @@
 **Try it:** [gethired-psi.vercel.app](https://gethired-psi.vercel.app). You sign in with GitHub.
 **Built by** [@shank187](https://github.com/shank187) and [@0xG1iTch](https://github.com/0xG1iTch) for a hackathon, submission on 24 December 2026.
 
-A student who wrote an HTTP server can still spend hours applying to roles that require a degree they do not hold. GetHired starts with their own contributions, checks the employer’s wording and brings in what 1337 students have shared about that company.
+A student who wrote an HTTP server can still spend hours applying to roles that require a degree they do not hold. GetHired starts with their own contributions, quotes the employer’s wording and brings in what 1337 students have shared about that company.
 
 The signed-in home opens a career briefing. GetHired checks current matches, interviews and follow-ups before the student types. The conversation travels with them into role details. Applications, follow-ups and skill goals survive a reload.
 
-Students can resume a draft, approve a mission and optionally share a completed degree. The agent checks education wording and helps draft a recruiter question when eligibility is unclear. Checks run on entry or refresh. Scheduled monitoring is deferred.
+Students can resume a draft and approve a mission. A degree in a listing never hides a role or lowers its score: the role page quotes it, so the student can ask the employer. New offers arrive by themselves four times a day. The briefing itself is rebuilt on entry or refresh.
 
 [Walk through the mission](docs/agent-workflows.md) · [See what changes in the build](docs/implementation-plan.md)
 
@@ -22,7 +22,7 @@ Students can resume a draft, approve a mission and optionally share a completed 
 
 ## What is real and what is a demo
 
-Sign-in, the 42 and GitHub connections, ranking, counting, stories and the AI are real. The offers in **Live offers** are real: we read the first ones on the employers' own careers pages on 23 December 2026, and students can add more, each checked by a reviewer. One can still close without us knowing. Company facts come from the companies' own sites. We have no partnership with any of them, and their logos belong to them. **Everything in Demo listings is fictional**, and so are Atlas Labs, Cedar Tech and North Stack. The app labels them and never mixes them with live offers. Real companies show no numbers until students share.
+Sign-in, the 42 and GitHub connections, ranking, counting, stories and the AI are real. The offers in **Live offers** are real: an [automatic check](docs/job-sourcing.md#41-automatic-check-normative) reads employers' own job boards four times a day, and students can add more, each checked by a reviewer. One can still close without us knowing. Company facts come from the companies' own sites. We have no partnership with any of them, and their logos belong to them. **Everything in Demo listings is fictional**, and so are Atlas Labs, Cedar Tech and North Stack. The app labels them and never mixes them with live offers. Real companies show no numbers until students share.
 
 ## How it works
 
@@ -97,8 +97,8 @@ These are journeys within one account. Sharing is optional. Students with no exp
 
 1. Sign in with GitHub, connect Intra and select projects. Optionally record prior work or interviews privately, or skip.
 2. Confirm individual contributions. Compare every role with a score, its proof and the next skill. Choose a different path freely.
-3. Review the mission, for example “Find a backend internship in Rabat starting in February.” Confirm preferences and optionally report qualifications. A missing answer stays unknown.
-4. See a recommendation and its reasons. Investigate an education condition before spending time on an application. Past placements can inform a close choice but never waive a requirement.
+3. Review the mission, for example “Find a backend internship in Rabat starting in February.” Confirm preferences.
+4. See a recommendation and its reasons. A study condition is quoted on the role page, with a question to ask the employer. Past placements can inform a close choice but never waive a requirement.
 5. Compare roles or prepare using a project example and a sourced exercise. Apply externally and record the stage and follow-up date.
 6. Return to an interview exercise, a due follow-up or another suitable role. Update a skill or change direction and see the effect. When work starts, choose independently whether to share a placement or a story.
 
@@ -123,7 +123,7 @@ The keywords **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are 
 | PROD-11 | GetHired MUST NOT provide universal company ratings, predicted acceptance odds, automated applications or confidential assessment banks. |
 | PROD-12 | Demo and fixture data MUST be visibly labeled and isolated from real statistics. |
 | PROD-13 | The signed-in home MUST offer a next action grounded in current, authorized data before any prompt. Refresh MUST preserve student decisions. |
-| PROD-14 | Education wording, technical fit and shared history MUST remain separate. Unknown qualifications MUST NOT be inferred from attendance at 1337. |
+| PROD-14 | Education wording, technical fit and shared history MUST remain separate. A study condition MUST be quoted on the role page and MUST NOT hide a role, move it or lower its score (24 December 2026). Qualifications MUST NOT be inferred from attendance at 1337. |
 
 The canonical requirement lists are in the numbered requirement tables of each document: `ARCH-nn` in [architecture](docs/architecture.md), `CON-nn` in [contracts](docs/contracts.md), `SRC-nn` in [job sourcing](docs/job-sourcing.md), `UX-nn` in [UI and UX](docs/ui-ux.md), `PLAN-nn` in the [implementation plan](docs/implementation-plan.md).
 

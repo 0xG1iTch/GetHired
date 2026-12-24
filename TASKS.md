@@ -106,6 +106,7 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 | Wed 14:00 | A3, A5, M3 | Y2, Y3, A7 | |
 | Wed 21:00 | A6, M4, M2 on real data, M5 | Y4, Y6, Y5 | |
 | Thu 01:00 | A4, M6, M7, Y9 | A8, Y10, Y11, Y12, Y7 | T1 |
+| Thu 06:00 | review of Y13 to Y15 | Y13, Y14, Y15 | |
 | Thu 10:00 | help with T2 | Y8 | T2 |
 | Thu 12:00 | | | T3 |
 
@@ -116,10 +117,10 @@ A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 co
 | Sign in and connect | A1, A3, A4, Y1 |
 | Prove skills | M3 |
 | Choose a path | A6, M4, Y12 |
-| Find a role | A2, A5, A7, M2, Y10, Y11 |
-| Learn from students | Y2, Y3, Y4, Y5, Y7 |
+| Find a role | A2, A5, A7, M2, Y10, Y11, Y13 |
+| Learn from students | Y2, Y3, Y4, Y5, Y7, Y14 |
 | Prepare with the agent | M1, M5, M6, M7, Y6 |
-| Foundation and delivery | S1 to S4, A8, Y8, Y9, T1 to T3 |
+| Foundation and delivery | S1 to S4, A8, Y8, Y9, Y15, T1 to T3 |
 
 ## A task is finished when
 
@@ -173,6 +174,9 @@ Trello **Done** means merged and live. A box here also needs its "Done when" che
 - [ ] **Y10** · Added 23 Dec: live offers and real companies in two sections, skills suggested from projects, 42 and GitHub duplicates joined, story search by meaning (PR 32). **Done when** a new account gets its skills suggested without typing, and every live offer opens the employer's page.
 - [ ] **Y11** · Added 23 Dec: add an offer from its text, review of offers, student stories, My profile (PR 34). **Done when** the real AI reads a pasted offer, and a second account sees it only after a reviewer approves it.
 - [ ] **Y12** · Added 24 Dec: career map with 17 scored roles, add a company, own skills, city picker (PR 35). **Done when** the agent explains a role with the real AI, and a company one account adds is published by the other.
+- [ ] **Y13** · Added 24 Dec: offers stay in step with 14 employers' boards 4 times a day, applying by email is explained, pasted texts are read better, experience caps the score, a degree never hides an offer. Rules: `docs/job-sourcing.md` 4.1. **Done when** the timer has run by itself on the live app, added at least one offer, and Review shows the unsure ones.
+- [ ] **Y14** · Added 24 Dec: facts and logos for the companies, "1337 at this company" and how to reach an alumni, anonymous answers from our student form, events and hackathons by interest. **Done when** a second account sees an event only after a reviewer publishes it, and no form answer is counted in "worked here".
+- [ ] **Y15** · Added 24 Dec: reviewers manage offers, events and companies from Claude or ChatGPT. Guide: `docs/admin-mcp.md`. **Done when** Aymane adds, closes and undoes one offer from a phone, and a student account is refused.
 
 ### Together, from Wed night
 
@@ -210,6 +214,10 @@ Never cut: RLS, consent and withdrawal, the tie-break, sources on every answer, 
 | 23 Dec | Job list says why a role fits and what to do next; companies are sorted for the student, no rating. Preferred skills, languages, length, contact requests and connects stay out. Details: [docs/scoring-and-network.md](docs/scoring-and-network.md) | proposed by Aymane, final when Mohamed approves |
 | 23 Dec | The AI may read the facts of real offers, never their text or the quoted study condition. A text a student pastes is sent to it once and never stored | Aymane |
 | 24 Dec | No score reaches 100: offers and roles stop at 95 and say what would raise them | Aymane |
+| 24 Dec | A degree or study year in a listing is quoted on its page, and never filters, moves or lowers an offer. Replaces the degree check (PROD-14) | Aymane |
+| 24 Dec | Missing years of experience cap the score: 80, 60, then 40. Adds `Job.minYears` and `Match.experience` to `lib/contracts.ts` | proposed by Aymane, final when Mohamed approves |
+| 24 Dec | A clear offer from an employer's own board publishes itself, by fixed rules. Unsure ones wait on Review (SRC-40, SRC-41) | Aymane |
+| 24 Dec | Reviewers can manage the catalogue from their own assistant. Students' stories are never sent to it | Aymane |
 | | Submission format, and whether judges read the repository | ? |
 
 ## Local implementation checkpoint — Mohamed, 23 Dec

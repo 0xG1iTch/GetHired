@@ -65,7 +65,8 @@ Three rules shape the boundary:
 | Model inference | Hosted inference website with an OpenAI-style chat completions endpoint | Hosted service (not a bundled tool) | Streaming, tool calling and structured output via a server-configured base URL, model and API key |
 | Database | Supabase Postgres (self-hosted) | PostgreSQL License / Apache-2.0 | Private tables, approved views, row-level security |
 | Story search | `pgvector` 0.8 (Postgres extension) | PostgreSQL License | Finds approved stories by meaning for the agent |
-| Scheduling (deferred) | `pg_cron` now, Graphile Worker later | PostgreSQL License / MIT | Periodic source fetches and saved-search refresh |
+| Scheduling | A GitHub Actions timer that calls the app, `pg_cron` later | Hosted service / PostgreSQL License | The automatic offer check, four times a day |
+| Admin MCP | `@modelcontextprotocol/server` 2.6 | Apache-2.0 | Lets a reviewer manage the catalogue from their own assistant ([guide](admin-mcp.md)) |
 | Tests | Vitest, Playwright, axe-core | MIT / Apache-2.0 / MPL-2.0 | Unit, contract, acceptance and accessibility checks |
 | Repo checks | ESLint, Prettier, dependency-cruiser, gitleaks | MIT | Style, import boundaries, secret scanning |
 
@@ -208,7 +209,7 @@ Execution loop:
 
 | Fit component | Weight | Calculation |
 |---|---:|---|
-| Career path | 30 | Full credit for the selected field, half for an explicitly mapped related field, zero otherwise |
+| Career path | 30 | Full credit for the selected role, half for another role of the same field or an explicitly mapped related field, zero otherwise |
 | Required skills | 35 | Supported required skills divided by required skills listed |
 | Project evidence | 25 | Listed responsibilities with a confirmed project example divided by responsibilities listed |
 | Soft preferences | 10 | Matched preferences divided by preferences expressed |
@@ -217,8 +218,8 @@ If there are no stated requirements or responsibilities, the role MUST appear as
 
 | ID | Requirement |
 |---|---|
-| ARCH-38 | Order of filtering MUST be: source policy and entitlement, geography and audience, active state, then explicit hard constraints. Closed roles and explicit conflicts MUST be excluded. Unknown eligibility under a hard constraint MUST appear under **Needs confirmation** with the posting's exact wording quoted. |
-| ARCH-39 | Eligibility is a gate. Publishable company history MUST NOT admit a role that fails policy, geography or a stated eligibility requirement. |
+| ARCH-38 | Order of filtering MUST be: source policy and entitlement, geography and audience, active state, then explicit hard constraints. Closed roles and explicit conflicts MUST be excluded. A study condition is not a hard constraint: it is quoted on the role page only (PROD-14). |
+| ARCH-39 | Eligibility is a gate. Publishable company history MUST NOT admit a role that fails policy, geography or another hard constraint. |
 | ARCH-40 | Fit MUST be computed by one deterministic TypeScript function used by chat and the explorer. The model MAY extract and normalize listing text into a validated schema; it MUST NOT calculate the score. |
 | ARCH-41 | Default ordering MUST be: five-point fit band first; inside a band, companies with publishable same-field 1337 placement history first; then exact fit; then listing freshness. A larger report count MUST NOT add extra weight. Unreported history MUST carry no negative label. A **Sort by fit only** control MUST remove the history influence. |
 | ARCH-42 | Every match MUST explain: selected path, relevant projects, required skills with evidence, gaps, source date and the exact company signal used. The explanation MUST NOT expose suppressed counts or raw fractions. |

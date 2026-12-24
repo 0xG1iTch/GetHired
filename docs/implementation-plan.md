@@ -8,18 +8,18 @@
 
 ## 1. Priorities (normative order)
 
-**Release outcome.** A returning 1337 student sees one defensible next action without entering a prompt. They can explain why a role is worth pursuing, identify an education barrier and resume after applying.
+**Release outcome.** A returning 1337 student sees one defensible next action without entering a prompt. They can explain why a role is worth pursuing, see what it would take to fit better and resume after applying.
 
 | Keep | Change | Replace |
 |---|---|---|
 | GitHub login, Intra linking, repository selection, manual and confirmed evidence | Ask about individual contributions and optional experience during setup | Generic first visit with a resumable assessment |
-| `services/paths.ts`, `services/preferences.ts` and `/paths` | Add a final editable mission review with qualifications | Treating defaults as an intentional search |
+| `services/paths.ts`, `services/preferences.ts` and `/paths` | Add a final editable mission review | Treating defaults as an intentional search |
 | `services/career.ts`, `lib/career.ts`, `/plan` and `/applications` | Bring current goals, stages and due dates into the briefing | Requiring students to visit separate pages to discover the next step |
 | `agent/guided.ts`, `agent/career-brief.ts`, seven read tools and streaming | Present validated actions as cards with working links | A dialog as the only entry to the agent |
-| `/opportunities`, detail pages, deterministic scoring and placement tie-break | Keep browsing as a secondary view and expose education reasons | Signed-in redirect to the catalogue and blanket education uncertainty |
+| `/opportunities`, detail pages, deterministic scoring and placement tie-break | Keep browsing as a secondary view and quote study conditions on the role page | Signed-in redirect to the catalogue |
 | Consent, moderation, source policies and existing Swiss design | Surface approved company evidence during investigation | Requiring a separate company search before preparing |
 
-**Must ship** mission review, briefing on entry and refresh, degree checks, investigation, sourced practice and a return visit with a changed action. **Later** schedule monitoring after deduplication and permission checks, then add optional alerts. **Out of scope** automatic outreach or applications, acceptance predictions, a resume editor and a multi-agent rewrite. None is required to demonstrate a better application decision.
+**Must ship** mission review, briefing on entry and refresh, investigation, sourced practice and a return visit with a changed action. **Later** schedule monitoring after deduplication and permission checks, then add optional alerts. **Out of scope** automatic outreach or applications, acceptance predictions, a resume editor and a multi-agent rewrite. None is required to demonstrate a better application decision.
 
 | ID | Requirement |
 |---|---|
@@ -45,18 +45,18 @@ Mohamed owns the entire career workspace rollout, including integration, data ch
 
 ## 3. Implementation sequence
 
-These are rough planning estimates for Mohamed. Start with the workspace and existing preferences, then add mission approval and education fixtures. Reserve the final hour for rehearsal and release checks.
+These are rough planning estimates for Mohamed. Start with the workspace and existing preferences, then add mission approval. Reserve the final hour for rehearsal and release checks.
 
 | Step | Work and files | Observable exit condition |
 |---|---|---|
 | 1 · Baseline · 20 min | Mohamed traces a fresh and a returning fictional account through `app/page.tsx`, `app/auth/callback/route.ts`, `services/career.ts` and the existing agent journey tests. Record current ranking and source availability. | Reproduce one supported role, one uncertain listing and a tracked application. Identify missing fixture coverage before UI work. |
 | 2 · Mission · 60–90 min | Mohamed composes a review in `/paths` using confirmed evidence, direction and preferences. Mohamed adds an owner-only migration for approval and optional qualifications after joint review. Validate and save together. | Existing accounts see prefilled choices once. Cancel leaves state unchanged. Approval survives sign-out and correcting qualifications updates eligibility. |
 | 3 · Briefing · 60–90 min | Mohamed adds a pure next-action selector beside `careerSummary` and a protected `/agent` page using `readCareer`. Mohamed updates entry, brand link and navigation. Route new accounts through connections and route returning approved accounts home, preserving import retry notices. | No prompt or inference needed. Show one primary action, up to three relevant roles, source dates and an edit link. Deep links still work. |
-| 4 · Eligibility · 60–90 min | Mohamed supplies reviewed wording fixtures and the reason card. Mohamed updates `services/ranking.ts` and matching using the [education matrix](system-design.md#education-decisions-before-ranking). Keep access checks first. | Same technical evidence gives the same fit. Only a verified hard conflict excludes a role on education grounds. Unknowns remain reviewable. |
+| 4 · Experience · replaced on 24 Dec | The degree check was built, then removed by decision: [study conditions and experience](system-design.md#study-conditions-and-experience). Keep access checks first. | The same skills give the same fit whatever degree a listing names. Missing years of experience cap the score and say so. |
 | 5 · Investigation · 60 min | Mohamed reuses the chat component and guided handlers with the exact displayed IDs. Use the existing authorized placement and practice results. Reuse role detail and tracker actions. | Compare the first two, prepare for the second, mark applied and return to a due follow-up. A dismissed role stays dismissed after refresh. |
 | 6 · Verify · 60 min | Mohamed runs `make check`, affected SQL access checks, guided journeys and model evaluations when configured. Run section 7 and rehearse section 8 on phone and desktop. | Record build, environment and pass/fail/unavailable per check. Label demo sources and report untested integrations. |
 
-**Workspace progress.** Mohamed implemented the protected briefing, resumable mission and approval, education checks, role decisions and contextual conversation. Local browser checks use fictional listings and isolated accounts at phone and desktop widths. Before release apply `20261224001000_career_mission.sql` then `20261224001100_mission_review.sql`. Verify GitHub and Intra sign-in, permitted live listings and both layouts in the deployment environment. Scheduled monitoring and notifications remain deferred.
+**Workspace progress.** Mohamed implemented the protected briefing, resumable mission and approval, role decisions and contextual conversation. Local browser checks use fictional listings and isolated accounts at phone and desktop widths. Before release apply `20261224001000_career_mission.sql` then `20261224001100_mission_review.sql`. Verify GitHub and Intra sign-in, permitted live listings and both layouts in the deployment environment. Scheduled monitoring and notifications remain deferred.
 
 ## 4. Frameworks and tools for the build (normative)
 
@@ -102,7 +102,7 @@ All required tools MUST be open source under an OSI-approved license (ARCH-03). 
 
 ## 6. If time runs short
 
-Keep a single vertical flow. Put the briefing above the existing matches page if a new route is unsafe to integrate. Reuse the current path form, role detail and tracker. If approval storage is delayed, label the summary “Current preferences” and record the approval gap. If education rules are incomplete, show the original wording and keep ambiguous roles in clarification. If inference fails, demonstrate guided actions. Disclose each gap. Cut animations, extra comparisons and scheduled work first.
+Keep a single vertical flow. Put the briefing above the existing matches page if a new route is unsafe to integrate. Reuse the current path form, role detail and tracker. If approval storage is delayed, label the summary “Current preferences” and record the approval gap. If inference fails, demonstrate guided actions. Disclose each gap. Cut animations, extra comparisons and scheduled work first.
 
 ## 7. Acceptance tests (normative)
 
@@ -135,7 +135,7 @@ Run alongside T01–T16. These are pending checks, not reported results.
 |---|---|---|
 | Mission · PROD-13 | Try a fresh account, a legacy profile and a returning approved mission. Cancel an edit, reload, then save a change. | Resume correctly, keep cancelled settings intact, recompute after save. A second account cannot read or edit them. |
 | Briefing · UX-01/02 | Open with inference off, no evidence, no eligible roles, a failed source, then a populated list. | One relevant action per state without typing. Empty and unavailable differ. Test keyboard and narrow viewport. |
-| Education · PROD-14 | Run every education row with known, missing and unmet qualifications. Add qualifying placement history to a conflicting role. | Preferred stays visible, unclear stays separate, conflict stays excluded. No fit inflation or degree inference. |
+| Study condition · PROD-14 | Rank the same offer with and without a degree sentence. Then ask for 1, 2 and 5 years with no work saved. | Same order and score for both. The role page quotes the sentence. The score stops at 80, 60 and 40, and says why. |
 | Context · UX-35 | Dismiss the first card, ask about the second displayed role, then expire its source. | Resolve the displayed ID or request clarification. Never substitute another listing or quote expired content. |
 | Return · ARCH-20 | Record an application due today, reload, move to interview and then accepted. Withdraw a cited story. | Follow-up becomes preparation, then reminders stop. New reads omit withdrawn material. No automatic placement. |
 | Freshness · UX-06 | Refresh twice without new data and revoke 42 access. | No invented changes, duplicate decisions or stale restricted content. |
@@ -153,7 +153,7 @@ Run alongside T01–T16. These are pending checks, not reported results.
 
 ## 8. Three-minute demonstration (informative)
 
-Use the [rehearsal guide](demo.md) for fixture setup and the current-build fallback. The target run begins with a mission, shows a degree decision, demonstrates the placement tie-break and ends with a return visit. Ask an observer to name the next action, the evidence behind it and what remains uncertain. Treat those as rehearsal questions, not measured outcomes.
+Use the [rehearsal guide](demo.md) for fixture setup and the current-build fallback. The target run begins with a mission, demonstrates the placement tie-break and ends with a return visit. Ask an observer to name the next action, the evidence behind it and what remains uncertain. Treat those as rehearsal questions, not measured outcomes.
 
 ## 9. Expected build edge cases and best solutions (normative)
 

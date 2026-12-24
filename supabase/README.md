@@ -18,6 +18,10 @@ erDiagram
   ai_usage
   ai_days
   ai_testers
+  events ||--o{ event_submissions : "sent as"
+  offer_checks
+  admin_changes
+  settings
 ```
 
 `profiles`, `provider_identities`, `projects`, `evidence`, `experiences`, `stories` and `reviewers` belong to a signed-in user (`auth.users`).
@@ -36,6 +40,9 @@ erDiagram
 | Y4 stories | Aymane | `stories`, `story_versions`, `story_reports` | Students only write drafts. Send, approve and withdraw are the functions `submit_story`, `review_story` and `withdraw_story`; a trigger hides a reported story. Reviewers are added by hand in `reviewers`, and nobody can approve their own story. A refusal carries a reason only the author reads. One student can send 5 reports a day, because each one hides a story at once |
 | AI limits | Aymane | `ai_usage`, `ai_days`, `ai_testers` | Only the function `take_ai_turn` counts. Testers (us and the demo account) are added by hand in `ai_testers`: 40 questions a day instead of 10 |
 | Offers and companies students add | Aymane | `job_submissions`, `company_submissions` | Only the owner reads a submission. `review_offer` and `review_company` publish, join or refuse it, for reviewers only, and never say who sent it. A new company typed in an offer or an experience has no submission row: the reviewer adds its facts |
+| Automatic offer check | Aymane | `offer_checks` | `start_offer_check` hands out one slot every 6 hours. The row keeps what was found, added, closed and not sure |
+| Events | Aymane | `events`, `event_submissions` | Everyone reads published ones, a student also their own. `review_event` publishes or refuses, for reviewers only |
+| Admin MCP | Aymane | `admin_changes`, `settings` | Written by the server only. `jobs.hidden` is a reviewer's own mark, so the automatic check never reopens that offer |
 | Story search | Aymane | `story_vectors` | Server only: `closest_stories` returns ids of approved stories, then the student's own session reads the text. Vectors are made at the first search after a story is published |
 
 ## Rules

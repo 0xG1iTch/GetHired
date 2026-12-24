@@ -35,13 +35,14 @@
 | Profile review | Imported projects, possible skills, evidence locations, contribution confirmation | Confirm or remove each contribution | Ask focused questions about uncertain ownership | No public repositories → manual entry labeled student-reported |
 | Career paths | All 17 roles on a map and in a list: what the work is, a score, the projects that show it, the next skill, the roles close to it | Choose a role as the path, or ask the agent about it | Explain a role in plain words and how to move to a close one | No confirmed skill → every role still listed, with the first skill to add |
 | Search preferences | Role type, field, location, start period, compensation, acceptable unknowns | Save preferences | Turn natural language into a proposed editable search | Unknowns shown as filters, not hidden |
-| Mission review | Path, engagement, cities, remote preference, availability, pay, optional qualifications and unknowns | Confirm mission or edit | Explain path evidence | Cancel keeps prior settings |
-| Agent home | Mission, freshness, one next action, up to three ranked cards, eligibility questions, composer | Investigate, prepare or follow up | Choose a first action from current state | Retry and guided controls |
+| Mission review | Path, engagement, cities, remote preference, availability, pay and unknowns | Confirm mission or edit | Explain path evidence | Cancel keeps prior settings |
+| Agent home | Mission, freshness, one next action, the ranked offers with their score, composer | Investigate, prepare or follow up | Choose a first action from current state | Retry and guided controls |
 | Applications | Stage, next step and follow-up date | Record outcome | Suggest preparation or follow-up | Inaccessible listing retains private stage only |
 | Action plan | Priority skill and practice steps linked to roles | Confirm new evidence | Explain why this skill matters | Offer profile review |
 | Opportunities | Source filters **42 Network**, **Morocco**; source, location, freshness and explanation on cards | Open role | Search, filter and explain ordering | No matches → show which filters excluded roles and propose specific changes |
 | Role details | **Employer asks**, **You can show**, **Others encountered** | Open original offer; ask for preparation | Suggest one next action for this exact role | No story → listing-based advice, clearly labeled |
-| Company | Overview, current openings, interview experiences, work experiences, filter by field | Read story or open role | Retrieve relevant accounts and cite them | Limited shared history; no current roles |
+| Company | What it does, **1337 at this company** first (count, stories, how to reach someone), what its latest offers ask for, current openings | Read a story, open a role or write to an alumni | Retrieve relevant accounts and cite them | Limited shared history; no current roles |
+| Events | Hackathons, contests, conferences and workshops, sorted by the student's interests, each with its date, place and last day to register | Register on the organizer's page, or add an event | None | No event for these interests → show all. An unannounced date is said, never guessed |
 | Experience editor | Private draft, sharing choices, preview, submit, withdraw, delete | Preview then submit or save privately | Optional help clarifying wording without inventing events | Withdrawn → confirmation and optional retained private record |
 
 | ID | Requirement |
@@ -49,6 +50,9 @@
 | UX-09 | Field and skill IDs shown to the student MUST match the shared vocabulary. A screen MUST NOT invent a field label that differs from the career catalogue. |
 | UX-10 | The company page MUST distinguish interview-only accounts from reports of started work with text and structure, not color alone. |
 | UX-11 | Public stories MUST show role, field, broad date (year) and a self-reported label. They MUST NOT show contributor identity or contact details. |
+| UX-60 | Every company and event MUST show a picture: its logo, or a pattern drawn from its name. A drawn pattern MUST NOT look like a real logo. |
+| UX-61 | An offer that takes applications by email MUST show the address, a ready subject and letter, and what to attach. The app MUST NOT send anything. |
+| UX-62 | Text that isn't one job offer MUST be named (an event, a list, several roles, a post) and the student MUST get the next step, not an empty form. |
 | UX-12 | Company history MUST be shown only at field level where publishable. "Limited shared history" MUST replace a hidden count, never "0". |
 
 ---
@@ -80,7 +84,7 @@ After project review, show the evidence behind each direction. Ask one question 
 
 On return, show **Prepare for interview**, **Review follow-up**, **Investigate role** or **Review a gap** according to the [decision order](agent-workflows.md). Each action opens a card with a source and a direct control. Preserve the displayed list when opening details and coming back. Label an explicit refresh **Check current matches**. Show an unavailable state separately from an empty result.
 
-For a role, place the employer’s education wording beside a plain-language eligibility explanation, separately from technical fit. Show unresolved conditions under **Check with employer**. A confirmed conflict stays outside recommendations. Offer a way to correct qualifications.
+For a role, quote the employer’s study wording on its page, apart from the technical fit, with a question the student can send. It never hides or lowers a role. When the listing asks for more years of experience than the student has, say so beside the score.
 
 ## 4. Opportunity details (normative)
 
@@ -96,7 +100,7 @@ Opening a role MUST preserve the shortlist position. The role shows three visual
 | UX-19 | Clicking the offer link MUST NOT record an application as submitted or change any experience record (PROD-07). |
 | UX-20 | When company history affects ordering, the role card MUST say so. **Sort by fit only** MUST remove that influence and reorder the list. |
 | UX-21 | A fit score MUST NOT be presented as a hiring probability. Missing mandatory skills MUST remain visible even on a high-scoring role. |
-| UX-22 | A role marked **Needs confirmation** MUST quote the posting's education or eligibility wording verbatim and MUST NOT appear as fully eligible. |
+| UX-22 | A study condition MUST be quoted word for word on the role page, and MUST NOT hide the role or lower its score. A score capped by experience MUST say how many years the listing asks for and how many we count. |
 | UX-23 | A listing that names no required skills MUST show "Not scored" and "Insufficient detail" outside the scored list, even when it describes tasks. A score made without a career path MUST be labelled provisional. No fit or role score is above 95, and the page MUST say what would raise it. |
 | UX-23a | A student MUST be able to add an offer from its link and text. The AI only fills in the form; the student checks every field and the company before saving. **Save for me only** and **Share with 1337 students** MUST be separate buttons, and the page MUST show whether the offer is private, waiting, shared or refused, with the reason. Skills can be picked, found in the text or typed when we don't have them yet. A reviewer can publish at once from the same form. |
 | UX-23c | A student MUST be able to add a company we don't list. Only the student sees it until a reviewer checks its name and facts, joins it to one we have, or refuses it with a reason the student reads. |

@@ -6,17 +6,17 @@
 
 `/agent` opens on signed-in home visits and after successful GitHub sign-in with a saved path. New students and failed repository imports still go to Connections. The page uses the existing preferences, confirmed evidence, tracked stages and eligible listings. Its numbered roles set the initial chat order. Refresh recomputes the briefing. Opening a role keeps the in-memory conversation in the authenticated layout.
 
-Students can confirm contributions, resume a mission draft and approve changes inline. The briefing uses the approved search and optional qualification. Students can compare roles, investigate requirements, draft a recruiter question, dismiss a role with a reason or restore it. Chat history lasts across in-app navigation and clears on a full reload.
+Students can confirm contributions, resume a mission draft and approve changes inline. The briefing uses the approved search. Students can compare roles, read what an employer asks for, dismiss a role with a reason or restore it. Chat history lasts across in-app navigation and clears on a full reload.
 
 ## What the student experiences next
 
 The mission is a search the student has approved. The agent uses it to choose the next useful action each time the workspace opens. The student can inspect the reasons, correct the inputs or go straight to any page.
 
-**Example using fictional roles.** Mohamed confirms that he wrote the HTTP parser in Webserv. He selects backend internships in Rabat and reports that he lacks a master's degree. His first briefing could read like this.
+**Example using fictional roles.** A student confirms that they wrote the HTTP parser in Webserv and picks backend internships in Rabat. Their first briefing could read like this.
 
-> Start with the API internship. Your HTTP parser gives you a concrete example for the interview. The employer also asks for SQL, which you haven't confirmed. Another opening mentions a master's or equivalent experience. Check what the recruiter accepts before spending time on it.
+> Start with the API internship. Your HTTP parser gives you a concrete example for the interview. The employer also asks for SQL, which you haven't confirmed. Adding it would bring your fit to 76.
 
-**Investigate** opens the employer wording, the exact contribution and any approved applicant reports in separate sections. **Prepare** turns the gap into a sourced exercise. **Ask about equivalence** drafts a question for the student to copy. **Skip** dismisses the role after an explicit click. None of these actions sends a message to an employer.
+**Investigate** opens the employer wording, the exact contribution and any approved applicant reports in separate sections. **Prepare** turns the gap into a sourced exercise. When a listing names a degree, its page quotes the sentence and gives a question to copy. **Skip** dismisses the role after an explicit click. None of these actions sends a message to an employer.
 
 After Mohamed applies externally he marks the role applied and chooses a follow-up date. When he returns on that date, the briefing asks whether there was a reply. Recording an interview brings preparation forward. Recording acceptance ends reminders for that role. Only an independently confirmed start of work and separate consent can affect placement totals.
 
@@ -30,8 +30,7 @@ Evaluate in order on entry, refresh and after a confirmed change. Keep other due
 | Due follow-up for an active application | Review response or reschedule | Private stage and date. No automatic outreach |
 | Insufficient evidence or direction | Confirm one contribution or review suggested paths | Why the suggestion is tentative. Allow manual selection and browsing |
 | Mission awaits approval | Review search | Existing settings and proposed changes side by side |
-| Eligible, detailed roles without a prior decision | Investigate the closest one. The home lists every offer with its score | Match reasons, education wording, missing skills, source date and any visible hiring history |
-| Only unresolved education conditions | Clarify a requirement | Exact permitted wording, unknowns and a question to ask |
+| Eligible, detailed roles without a prior decision | Investigate the closest one. The home lists every offer with its score | Match reasons, missing skills, years of experience asked, source date and any visible hiring history |
 | No suitable unseen role | Resume a saved role, practise a recurring gap or edit preferences | Never relax a constraint silently. Show source outage separately |
 
 Exclude completed, rejected, dismissed and withdrawn roles from active prompts. A missing listing can retain a private reminder without revealing stale employer information. Recompute after a correction. Do not claim the ranking changed unless the before and after results differ.
@@ -41,7 +40,7 @@ Exclude completed, rejected, dismissed and withdrawn roles from active prompts. 
 | Student request | Service work | Interactive result |
 |---|---|---|
 | “What fits me?” | Read confirmed evidence, suggest directions, identify uncertainty | The closest roles with a score, their proof and the next skill, and an editable mission preview |
-| “Which is worth my time?” | Recheck visible IDs, compare fit, education conditions and permitted history | Side-by-side cards with one reason to prioritize or clarify |
+| “Which is worth my time?” | Recheck visible IDs, compare fit, experience asked and permitted history | Side-by-side cards with one reason to prioritize |
 | “Prepare me for the second one” | Resolve displayed ID, recheck access, read role and approved stories, retrieve practice | One exercise with sources and a link to that role |
 | “Focus on Rabat” | Preview changed preferences and their effect | Confirm or cancel. Save through the authenticated form only |
 | “I applied” | Resolve the role, ask for stage and optional follow-up | Review and save the decision, then refresh the briefing |
