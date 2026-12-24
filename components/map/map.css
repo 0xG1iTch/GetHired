@@ -3,7 +3,7 @@
 .map-desk{display:grid;overflow:hidden;border-radius:10px;background:#141312;color:#f6f3ee;--border:rgb(255 255 255/.13)}
 .map-frame{position:relative;overflow:hidden;background:radial-gradient(90% 70% at 68% 22%,#3a231b 0,#1b1817 55%,#141312 100%)}
 .map-frame>svg{display:block;width:100%;height:clamp(350px,56vh,400px);touch-action:pan-y;user-select:none}
-.map-frame>svg[data-near]{cursor:grab;touch-action:none}
+.map-frame>svg[data-near]{cursor:grab}
 .map-frame>svg[data-moving]{cursor:grabbing}
 .map-world{transition:transform 1s cubic-bezier(.3,.7,.1,1)}
 .map-city,.map-glow{transition:transform 1s cubic-bezier(.3,.7,.1,1)}

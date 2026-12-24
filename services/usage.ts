@@ -31,6 +31,15 @@ function filters(page: string, query: URLSearchParams): string[] {
   return page === "/opportunities" ? one("scope", (v) => ["42", "mine", "demo"].includes(v)) : [];
 }
 
+// What each account did today, only in this server's memory: a script that says "first time" 500 times adds one person, and 50 uses at most.
+// shortcut: each running server counts alone, move it to the database if these numbers ever decide more than what we build next.
+const done = { day: "", times: new Map<string, number>() };
+function fair(userId: string, items: Item[]): Item[] {
+  const day = new Date().toDateString();
+  if (done.day !== day) { done.day = day; done.times.clear(); }
+  return items.flatMap((i) => { const key = `${userId} ${i.kind} ${i.what}`, n = done.times.get(key) ?? 0; done.times.set(key, n + 1); return n < 50 ? [{ ...i, first: i.first && n === 0 }] : []; });
+}
+
 export async function recordUse(viewer: Viewer, raw: unknown): Promise<void> {
   const use = Use.safeParse(raw);
   if (!use.success || viewer.isReviewer) return; // our own visits would say what we do, not what students do
@@ -48,6 +57,8 @@ export async function recordUse(viewer: Viewer, raw: unknown): Promise<void> {
     if (q && ["/companies", "/opportunities"].includes(page)) for (const what of searched(q, await listCompanies(viewer))) items.push({ kind: "search", what, first: exact });
     for (const what of filters(page, query)) items.push({ kind: "filter", what, first: exact });
   }
-  const { error } = await db.rpc("count_use", { items: [...new Map(items.map((i) => [`${i.kind} ${i.what}`, i])).values()] });
+  const counted = fair(viewer.userId, [...new Map(items.map((i) => [`${i.kind} ${i.what}`, i])).values()]);
+  if (!counted.length) return;
+  const { error } = await db.rpc("count_use", { items: counted });
   if (error) console.error("a use wasn't counted", error.code); // never worth an error on somebody's screen
 }

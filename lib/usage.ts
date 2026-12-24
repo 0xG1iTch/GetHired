@@ -6,6 +6,8 @@ export const pages: Record<string, string> = {
 };
 /** The kind of page, never which student or which private item it shows. */
 export const pageOf = (path: string): string | undefined => path in pages ? path : Object.keys(pages).find((p) => p.endsWith("/*") && path.startsWith(p.slice(0, -1)));
+/** What makes this browser a new person today: a company or an offer once, whatever its tabs, and only the first search of the day. "react" then "react intern" is still one person. */
+export const onceKey = (page: string, open: string, query: string): string | null => open !== page ? open : !query ? null : ["/companies", "/opportunities"].includes(page) ? "search" : `${page}?`;
 /** Each one is a data-use on a button, a link or a form. */
 export const actions = { apply: "Open an offer on the employer's site", track: "Follow an offer", ask: "Ask the career agent", path: "Choose a career path", cv: "Print or copy a CV", message: "Copy or open a message to a company", story: "Save a story", question: "Send a question or an answer", feedback: "Send feedback" } as const;
 export type Action = keyof typeof actions;

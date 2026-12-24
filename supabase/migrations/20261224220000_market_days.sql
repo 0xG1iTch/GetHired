@@ -11,3 +11,10 @@ revoke all on public.market_days from anon, authenticated;
 grant select on public.market_days to authenticated;
 grant all on public.market_days to service_role;
 create policy "market_days: students read" on public.market_days for select to authenticated using (true);
+-- One step: a save that fails keeps the numbers of the check before.
+create function public.save_market_day(the_day date, counts jsonb) returns void language sql security definer set search_path = '' as $$
+  delete from public.market_days where day = the_day;
+  insert into public.market_days (day, kind, what, offers) select the_day, c ->> 'kind', c ->> 'what', (c ->> 'offers')::int from jsonb_array_elements(counts) c;
+$$;
+revoke all on function public.save_market_day(date, jsonb) from public, anon, authenticated;
+grant execute on function public.save_market_day(date, jsonb) to service_role;

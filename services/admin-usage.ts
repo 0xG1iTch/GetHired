@@ -10,13 +10,13 @@ import { listQuestionsToReview } from "./questions";
 import { listStoriesToReview } from "./stories";
 
 const FEW = 3; // fewer people than this could point at somebody
-type Count = { kind: string; what: string; times: number; people: number };
+type Count = { kind: string; what: string; times: number; people: number; most: number };
 const dayFrom = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 type Db = Awaited<ReturnType<typeof reviewer>>["db"];
 async function counts(db: Db, first_day: string, last_day: string): Promise<Count[]> {
   const { data, error } = await db.rpc("usage_between", { first_day, last_day });
   databaseFailure(error);
-  return ((data ?? []) as Count[]).map((c) => ({ ...c, times: Number(c.times), people: Number(c.people) }));
+  return ((data ?? []) as Count[]).map((c) => ({ ...c, times: Number(c.times), people: Number(c.people), most: Number(c.most) }));
 }
 /** The most chosen values, only those at least 3 students share. */
 function shared(values: unknown[], label: (v: string) => string = (v) => v) {
@@ -26,10 +26,12 @@ const used = [["projects", "Bring in projects"], ["cvs", "Add a CV"], ["career_d
 
 export async function usage(viewer: Viewer, days: number) {
   const { db } = await reviewer(viewer), read = (table: string, columns: string) => db.from(table).select(columns).limit(1000).then(({ data, error }) => { databaseFailure(error); return (data ?? []) as unknown as Record<string, unknown>[]; });
-  const [now, before, offers, companies, stories, profiles, waiting, history, ...tables] = await Promise.all([counts(db, dayFrom(days - 1), dayFrom(0)), counts(db, dayFrom(2 * days - 1), dayFrom(days)), rows(db, "offer"), rows(db, "company"), storiesBy(db),
-    read("profiles", "active_path_id,engagement,cities,interests"), feedbackRows(db), worked(db), ...used.map(([table]) => read(table, "user_id"))]);
+  const [now, before, offers, companies, stories, profiles, waiting, history, using] = await Promise.all([counts(db, dayFrom(days - 1), dayFrom(0)), counts(db, dayFrom(2 * days - 1), dayFrom(days)), rows(db, "offer"), rows(db, "company"), storiesBy(db),
+    read("profiles", "active_path_id,engagement,cities,interests"), feedbackRows(db), worked(db), db.rpc("students_using")]);
+  databaseFailure(using.error);
+  const students = new Map(((using.data ?? []) as { feature: string; students: number }[]).map((u) => [u.feature, Number(u.students)]));
   const company = new Map(companies.map((c) => [c.id, c])), offer = new Map(offers.map((o) => [o.id, o])), live = offers.filter((o) => state("offer", o) === "live");
-  const of = (kind: string) => now.filter((c) => c.kind === kind), enough = (kind: string) => of(kind).filter((c) => c.people >= FEW), visits = of("visit")[0] ?? { times: 0, people: 0 }, earlier = before.find((c) => c.kind === "visit") ?? { times: 0, people: 0 };
+  const of = (kind: string) => now.filter((c) => c.kind === kind), enough = (kind: string) => of(kind).filter((c) => c.most >= FEW).map((c) => ({ ...c, people: c.most })), visits = of("visit")[0] ?? { times: 0, people: 0 }, earlier = before.find((c) => c.kind === "visit") ?? { times: 0, people: 0 };
   const seen = of("page").map((c) => ({ page: pages[c.what] ?? c.what, people: c.people, times: c.times, times_per_person: Math.round((10 * c.times) / Math.max(1, c.people)) / 10 })), done = of("action").map((c) => ({ action: actions[c.what as keyof typeof actions] ?? c.what, people: c.people, times: c.times }));
   const openedCompanies = enough("company").flatMap((c) => { const row = company.get(c.what); return row ? [{ id: row.id, name: name(row), people: c.people, times: c.times, missing: missingOf(row), stories: stories.get(row.id) ?? 0 }] : []; });
   const openedOffers = enough("offer").flatMap((c) => { const row = offer.get(c.what); return row ? [{ id: row.id, title: name(row), company: company.has(String(row.company_id)) ? name(company.get(String(row.company_id))!) : null, people: c.people, times: c.times, state: state("offer", row) }] : []; });
@@ -49,9 +51,9 @@ export async function usage(viewer: Viewer, days: number) {
     pages: seen.slice(0, 20), come_back_to: seen.filter((p) => p.people >= FEW).toSorted((a, b) => b.times_per_person - a.times_per_person).slice(0, 5), actions: done,
     searches: looked.slice(0, 15), filters: enough("filter").slice(0, 15).map(({ what, people, times }) => ({ filter: what, people, times })), companies_opened: openedCompanies.slice(0, 10), offers_opened: openedOffers.slice(0, 10),
     preferences: { career_path: shared(profiles.map((p) => p.active_path_id), (id) => roleById(id)?.title ?? id), looking_for: shared(profiles.map((p) => p.engagement)), cities: shared(profiles.map((p) => p.cities)), event_topics: shared(profiles.map((p) => p.interests)) },
-    features_students_use: used.map(([, label], i) => { const n = new Set(tables[i].map((r) => r.user_id)).size; return { feature: label, students: n >= FEW ? n : n ? "fewer than 3" : 0 }; }),
+    features_students_use: used.map(([table, label]) => { const n = students.get(table) ?? 0; return { feature: label, students: n >= FEW ? n : n ? "fewer than 3" : 0 }; }),
     students_worked_at: history.map(({ id, ...h }) => ({ company: company.has(id) ? name(company.get(id)!) : id, ...h })),
-    signals, how_to_read: `Reviewers' own visits are left out. A person who comes on 3 days counts 3 times. Companies, offers, searches and filters show only from ${FEW} people. Searches that name no skill, role, city or company we know are counted as other: their words are never saved. No number here says who, and none predicts the future.`,
+    signals, how_to_read: `Reviewers' own visits are left out. For visits, pages and actions, a person who comes on 3 days counts 3 times. For companies, offers, searches and filters, people is the most on one single day, and they show only from ${FEW}. Searches that name no skill, role, city or company we know are counted as other: their words are never saved. No number here says who, and none predicts the future.`,
   };
 }
 

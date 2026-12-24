@@ -974,6 +974,14 @@ end $$;
 insert into public.feedback (user_id, kind, body, status) values ('00000000-0000-4000-8000-000000000004', 'idea', 'Another student''s idea', 'planned');
 select public.count_use('[{"kind":"page","what":"check","first":true}]'), public.count_use('[{"kind":"page","what":"check","first":false}]');
 do $$ begin assert (select (times, people) = (2::bigint, 1::bigint) from public.usage_between(current_date - 1, current_date + 1) where what = 'check'), 'two uses by one browser'; end $$;
+insert into public.usage_counts (day, kind, what, times, people) select current_date - n, 'company', 'check-days', 1, 1 from generate_series(0, 2) n;
+do $$ begin
+  assert (select (people, most) = (3::bigint, 1::bigint) from public.usage_between(current_date - 2, current_date) where what = 'check-days'), 'one student on 3 days is one person at most';
+  assert (select students from public.students_using() where feature = 'cvs') = (select count(distinct user_id) from public.cvs), 'students per feature';
+  perform public.save_market_day('2020-01-01', '[{"kind":"skill","what":"old","offers":2}]'); perform public.save_market_day('2020-01-01', '[{"kind":"skill","what":"new","offers":3}]');
+  begin perform public.save_market_day('2020-01-01', '[{"kind":"made-up","what":"x","offers":1}]'); assert false, 'a kind we do not know was saved'; exception when check_violation then null; end;
+  assert (select array_agg(what) = '{new}' from public.market_days where day = '2020-01-01'), 'a save replaces the day, and a failed one keeps it';
+end $$;
 set local role authenticated;
 do $$ begin
   perform pg_temp.act_as('5');
@@ -986,6 +994,8 @@ do $$ begin
   perform 1 from public.market_days; -- UX-99: every student reads it, only the daily check writes it
   perform pg_temp.refused($q$insert into public.market_days values (current_date, 'skill', 'made-up', 9)$q$);
   perform pg_temp.refused($q$delete from public.market_days$q$);
+  perform pg_temp.refused($q$select public.save_market_day(current_date, '[]')$q$);
+  perform pg_temp.refused($q$select * from public.students_using()$q$);
   perform pg_temp.refused($q$select public.count_use('[]')$q$);
   perform pg_temp.refused($q$select * from public.usage_between(current_date, current_date)$q$);
   insert into public.feedback (kind, body) select 'idea', 'Number ' || n from generate_series(2, 5) n;

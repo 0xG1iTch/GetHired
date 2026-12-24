@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { pageOf } from "@/lib/usage";
+import { onceKey, pageOf } from "@/lib/usage";
 
 /** What this browser already did today stays here, so we can count people without knowing them. */
 function first(key: string): boolean {
@@ -22,7 +22,8 @@ export function UsageBeacon() {
     const page = pageOf(path);
     if (!page) return;
     const open = page === "/companies/*" || page === "/opportunities/*" ? path : page; // which company or offer, never which student
-    const timer = setTimeout(() => send({ path: open, query, first: [first("day"), first(page), first(`${open}?${query}`)] }), 800); // a page only passed through isn't a visit
+    const once = onceKey(page, open, query);
+    const timer = setTimeout(() => send({ path: open, query, first: [first("day"), first(page), !!once && first(once)] }), 800); // a page only passed through isn't a visit
     return () => clearTimeout(timer);
   }, [path, query]);
   useEffect(() => {

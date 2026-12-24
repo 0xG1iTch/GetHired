@@ -51,14 +51,16 @@ export function MoroccoMap({ all, logos, start }: { all: MapOffer[]; logos: Reco
       for (const [x, y, anchor] of [[s.r + 6, 5, "start"], [-s.r - 6, 5, "end"], [inside, -s.r - 7, "middle"], [inside, s.r + 18, "middle"]] as const) { const from = s.x + x - (anchor === "end" ? long : anchor === "middle" ? long / 2 : 0), box = [from, s.y + y - 14, from + long, s.y + y + 4];
         if (free(box, s.name)) { taken.push(box); names.set(s.name, { x, y, anchor }); break; } } }
     return names; }, [cities, city?.name, near, top, frame, unit, view]);
-  const pick = (name: string, go = true) => { setPicked(name); if (go) { const [x, y] = cityPoints[name], k = Math.max(view.k, 4); setView(kept({ k, x: MAP.width / 2 - x * k, y: MAP.height / 2 - y * k })); } };
+  const pick = (name: string) => { setPicked(name); const [x, y] = cityPoints[name], k = Math.max(view.k, 4); setView(kept({ k, x: MAP.width / 2 - x * k, y: MAP.height / 2 - y * k })); };
   const point = (e: { clientX: number; clientY: number }) => { const box = svg.current!.getBoundingClientRect(), per = Math.max(MAP.width / box.width, MAP.height / box.height); return [(e.clientX - box.left - (box.width - MAP.width / per) / 2) * per, (e.clientY - box.top - (box.height - MAP.height / per) / 2) * per] as const; };
 
   useLayoutEffect(() => { const box = svg.current!, measure = () => { const { width, height } = box.getBoundingClientRect(); if (width && height) setFrame({ width, height }); }, watch = new ResizeObserver(measure);
     measure(); watch.observe(box); return () => watch.disconnect(); }, []);
   // A plain wheel keeps scrolling the page. Pinching, or Ctrl with the wheel, zooms.
   useEffect(() => { const box = svg.current!.parentElement!, wheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const at = point(e); setView((v) => zoomed(v, Math.exp(-e.deltaY / 180), at)); };
-    box.addEventListener("wheel", wheel, { passive: false }); return () => box.removeEventListener("wheel", wheel); }, []);
+    // One finger up or down keeps scrolling the page. Two fingers move and zoom the map.
+    const two = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault(); };
+    box.addEventListener("wheel", wheel, { passive: false }); box.addEventListener("touchmove", two, { passive: false }); return () => { box.removeEventListener("wheel", wheel); box.removeEventListener("touchmove", two); }; }, []);
   const down = (e: React.PointerEvent) => { touches.current.set(e.pointerId, point(e)); moved.current = false; };
   const move = (e: React.PointerEvent) => {
     const from = touches.current.get(e.pointerId); if (!from) return;
@@ -66,8 +68,8 @@ export function MoroccoMap({ all, logos, start }: { all: MapOffer[]; logos: Reco
     if (!moved.current && Math.hypot(to[0] - from[0], to[1] - from[1]) < 4) return; // a tap that trembles
     if (!moved.current) { moved.current = true; setMoving(true); svg.current!.setPointerCapture(e.pointerId); }
     touches.current.set(e.pointerId, to);
-    if (other) { const by = Math.hypot(to[0] - other[0], to[1] - other[1]) / Math.max(1, Math.hypot(from[0] - other[0], from[1] - other[1])); setView((v) => zoomed(v, by, [(to[0] + other[0]) / 2, (to[1] + other[1]) / 2])); }
-    else setView((v) => kept({ ...v, x: v.x + to[0] - from[0], y: v.y + to[1] - from[1] }));
+    if (other) { const by = Math.hypot(to[0] - other[0], to[1] - other[1]) / Math.max(1, Math.hypot(from[0] - other[0], from[1] - other[1])); setView((v) => { const z = zoomed(v, by, [(to[0] + other[0]) / 2, (to[1] + other[1]) / 2]); return kept({ ...z, x: z.x + (to[0] - from[0]) / 2, y: z.y + (to[1] - from[1]) / 2 }); }); }
+    else setView((v) => kept({ ...v, x: v.x + to[0] - from[0], y: e.pointerType === "touch" ? v.y : v.y + to[1] - from[1] })); // up and down with one finger is the page's
   };
   const up = (e: React.PointerEvent) => { touches.current.delete(e.pointerId); if (!touches.current.size) setMoving(false); };
 

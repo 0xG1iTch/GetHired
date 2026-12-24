@@ -5,7 +5,7 @@ const { saved, found } = vi.hoisted(() => ({ saved: [] as { kind: string; what: 
 vi.mock("@/services/identity/admin", () => ({ importClient: () => { const q: Record<string, unknown> = {}; for (const same of ["select", "eq", "neq"]) q[same] = () => q; q.maybeSingle = async () => ({ data: found.row });
   return { from: () => q, rpc: async (_: string, { items }: { items: typeof saved }) => { saved.push(...items); return { error: null }; } }; } }));
 vi.mock("@/services/companies", () => ({ listCompanies: async () => [{ id: "sqli", name: "SQLI", aliases: [], isFictional: false }] }));
-import { pageOf } from "@/lib/usage";
+import { onceKey, pageOf } from "@/lib/usage";
 import { recordUse } from "@/services/usage";
 
 const viewer = { ...student, isReviewer: false }, open = (path: string, query = "") => ({ path, query, first: [true, true, false] });
@@ -26,4 +26,13 @@ test("a reviewer, a page we don't list, an unknown button and broken input count
   await recordUse({ ...viewer, isReviewer: true }, open("/cv")); await recordUse(viewer, open("/review")); await recordUse(viewer, { action: "withdraw the story", first: true }); await recordUse(viewer, null); await recordUse(viewer, { ...open("/cv"), user: "x" });
   expect(saved).toEqual([]);
   await recordUse(viewer, { action: "apply", first: true }); expect(saved).toEqual([{ kind: "action", what: "apply", first: true }]);
+});
+test("one account that says first again and again is one person, and stops counting after 50", async () => {
+  for (let i = 0; i < 60; i++) await recordUse({ ...viewer, userId: "00000000-0000-4000-8000-0000000000aa" }, { action: "track", first: true });
+  expect(saved).toHaveLength(50); expect(saved.filter((i) => i.first)).toHaveLength(1);
+});
+test("tabs of one company and several searches in a day are one person", () => {
+  expect(onceKey("/companies/*", "/companies/acme", "tab=stories")).toBe(onceKey("/companies/*", "/companies/acme", ""));
+  expect(onceKey("/companies", "/companies", "q=react")).toBe(onceKey("/opportunities", "/opportunities", "q=react+intern"));
+  expect(onceKey("/companies", "/companies", "")).toBeNull();
 });

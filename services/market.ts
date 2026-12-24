@@ -4,7 +4,7 @@ import { OWN_SOURCE } from "@/lib/offers";
 import { countMarket, type Count } from "@/lib/market";
 import type { importClient } from "./identity/admin";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
-import { canReadJob, parseJobRow, sourcePolicies } from "./jobs";
+import { canReadJob, parseJobRow, parsePolicies, sourcePolicies } from "./jobs";
 
 /** Row rules hide what a source doesn't allow and anything not checked for a month. A student's private offers never count as the market. */
 export async function recentOffers(viewer: Viewer, companyId?: string): Promise<Job[]> {
@@ -18,12 +18,12 @@ export async function recentOffers(viewer: Viewer, companyId?: string): Promise<
 
 /** After each check of the job sites, today's counts replace the ones saved earlier today (UX-99). Offers of 42 and private ones never enter. */
 export async function saveMarketDay(admin: ReturnType<typeof importClient>, today = new Date().toISOString().slice(0, 10)): Promise<number> {
-  const [jobs, sources] = await Promise.all([admin.from("jobs").select("source_id,expires_on,title,field,engagement,city,required_skills,tasks,posted_on").eq("is_fictional", false).eq("hidden", false).neq("source_id", OWN_SOURCE).limit(1000), admin.from("sources").select("id").eq("scope", "morocco").eq("allow_display", true)]);
+  const [jobs, sources] = await Promise.all([admin.from("jobs").select("*").eq("is_fictional", false).eq("hidden", false).neq("source_id", OWN_SOURCE).order("last_checked_at", { ascending: false }).limit(1000), admin.from("sources").select("*")]);
   databaseFailure(jobs.error); databaseFailure(sources.error);
-  const open = new Set((sources.data ?? []).map((s) => s.id)), counts = countMarket((jobs.data ?? []).filter((j) => open.has(j.source_id) && (!j.expires_on || j.expires_on >= today)).map((j) => ({ title: j.title, field: j.field, engagement: j.engagement, city: j.city, requiredSkills: j.required_skills ?? [], tasks: j.tasks ?? [], postedOn: j.posted_on })));
+  const policies = new Map(parsePolicies(sources.data ?? []).map((p) => [p.id, p])); // the page's own rule, so a saved day and the page never disagree
+  const counts = countMarket((jobs.data ?? []).map(parseJobRow).filter((job) => { const policy = policies.get(job.sourceId); return policy?.scope === "morocco" && canReadJob(job, policy, false, today); }));
   if (!counts.length) return 0;
-  databaseFailure((await admin.from("market_days").delete().eq("day", today)).error);
-  databaseFailure((await admin.from("market_days").insert(counts.map((c) => ({ day: today, ...c })))).error);
+  databaseFailure((await admin.rpc("save_market_day", { the_day: today, counts })).error);
   return counts.length;
 }
 /** The saved day to compare with: the last one on or before `day`. `since` is the first day we ever saved. */
