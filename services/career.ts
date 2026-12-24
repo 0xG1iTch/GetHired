@@ -28,10 +28,8 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
   student: Parameters<typeof nextSkills>[1], today: string) {
   const byId = new Map(matches.map(m => [m.job.id, m]));
   const history = new Map(decisions.map(d => [d.jobId, d.stage]));
-  const open = liveFirst(matches).filter(m => !m.insufficientDetail &&
+  const active = liveFirst(matches).filter(m => !m.insufficientDetail &&
     !["dismissed","rejected","withdrawn","accepted"].includes(history.get(m.job.id) ?? ""));
-  // Most real internships ask for a final-year student. When every role needs that confirmation, still learn from them, but never recommend one.
-  const active = open.some(m => m.eligibility === "eligible") ? open.filter(m => m.eligibility === "eligible") : open;
   const confirmed = new Set(student.evidence.filter(e => e.status === "confirmed").flatMap(e => skillsShownBy(e.skill)));
   const goalMet = !!goal && confirmed.has(goal.skill);
   const targets = active.filter(m => ["saved","interview","applied"].includes(history.get(m.job.id) ?? ""));
@@ -53,7 +51,7 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
     return { ...d, role: match ? role(match) : null, due: !!d.followUp && d.followUp <= today,
       next: d.stage in advice ? advice[d.stage as keyof typeof advice] : null };
   }).sort((a,b) => (a.followUp ?? "9999").localeCompare(b.followUp ?? "9999"));
-  const recommendations = active.filter(m => m.eligibility === "eligible" && !history.has(m.job.id) && m.parts.path !== 0 &&
+  const recommendations = active.filter(m => !history.has(m.job.id) && m.parts.path !== 0 &&
     (m.met.length || m.parts.path || (goal && m.job.requiredSkills.includes(goal.skill))))
     .map(m => ({ ...role(m), matched: m.met.map(e => e.skill), missing: m.missing,
       reason: m.met.length ? "You show " + m.met.map(e => skillLabel(e.skill)).join(", ") :

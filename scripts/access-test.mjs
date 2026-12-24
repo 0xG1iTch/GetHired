@@ -34,6 +34,7 @@ try {
   const experience = await add("experiences", { user_id: a.id, company_id: "atlas-labs", field: "backend", engagement: "internship", role_title: "Private role", year: 2026, kind: "work", started_work: true, outcome: "started" });
   const story = await add("stories", { user_id: a.id, experience_id: experience.id, draft: { advice: "Private draft" } });
   const version = await add("story_versions", { story_id: story.id, revision: 1, status: "submitted", company_id: "atlas-labs", field: "backend", engagement: "internship", year: 2026, kind: "work", stages: [], themes: ["Private"] });
+  const event = await add("events", { title: "Private event", kind: "hackathon", url: `https://example.com/${run}`, place: "online" });
   const day = new Date().toISOString().slice(0, 10);
   const own = { user_id: a.id };
   const records = { // table: [how to find A's row, a change B might try]
@@ -49,10 +50,11 @@ try {
     career_goals: [own, { skill: "sql" }], career_decisions: [own, { stage: "applied" }],
     story_vectors: [{ version_id: version.id }, { model: "changed" }],
     job_submissions: [own, { status: "published" }], company_submissions: [own, { status: "published" }],
+    events: [{ id: event.id }, { published: true }], event_submissions: [own, { status: "published" }], admin_changes: [own, { label: "changed" }],
     ai_usage: [own, { used: 0 }], intra_offer_access: [own, { valid_until: "2030-01-01" }],
   };
   await must(admin.from("profiles").upsert(own));
-  for (const [table, row] of [["job_submissions", { ...own, job_id: job.id, status: "waiting" }], ["company_submissions", { ...own, company_id: "atlas-labs" }], ["reviewers", own], ["ai_testers", own], ["ai_usage", { ...own, day, kind: "question", used: 3 }],
+  for (const [table, row] of [["job_submissions", { ...own, job_id: job.id, status: "waiting" }], ["company_submissions", { ...own, company_id: "atlas-labs" }], ["event_submissions", { ...own, event_id: event.id }], ["admin_changes", { ...own, action: "change", kind: "offer", item_id: job.id, label: "Private change" }], ["reviewers", own], ["ai_testers", own], ["ai_usage", { ...own, day, kind: "question", used: 3 }],
     ["story_vectors", { version_id: version.id, model: "check", embedding: JSON.stringify(Array(1536).fill(1)) }],
     ["career_goals", { ...own, skill: "http", target_day: "2027-01-01" }], ["career_decisions", { ...own, job_id: job.id, stage: "saved" }],
     ["intra_offer_access", { ...own, job_id: job.id, valid_until: "2030-01-01T00:00:00Z" }]]) await must(admin.from(table).insert(row));
@@ -61,7 +63,7 @@ try {
   const spec = await (await fetch(`${url}/rest/v1/`, { headers: { apikey: secret } })).json();
   const tables = Object.keys(spec.definitions ?? {});
   check(tables.length > 0, "could not list the tables");
-  const shared = ["companies", "company_aliases", "sources", "ai_days"]; // the catalogue, and a total that is checked below
+  const shared = ["companies", "company_aliases", "sources", "ai_days", "offer_checks", "settings"]; // the catalogue, and what everyone may read but nobody may write: checked below
   for (const table of tables) check(table in records || shared.includes(table), `${table} is not covered by this test`);
 
   // The tests below prove nothing if A's rows aren't there, or if A can't read their own.
@@ -85,11 +87,14 @@ try {
       if (table !== "jobs") await db.from(table).insert({ ...JSON.parse(before[table])[0], id: undefined });
     }
     check(!(await db.from("ai_days").select()).data?.length, `${who} read the app's AI total`);
+    for (const [table, row] of [["settings", { name: "ai", value: "off" }], ["offer_checks", { slot: "2020-01-01T00:00:00Z" }]]) check(Boolean((await db.from(table).upsert(row)).error), `${who} wrote to ${table}`);
+    check(Boolean((await db.rpc("start_offer_check")).error), `${who} started an offer check`);
     for (const [name, args] of [["submit_story", { for_experience: experience.id, content: { stages: [], themes: ["B"], advice: null, applicationRoute: null, assessmentFormat: null } }],
-      ["withdraw_story", { for_experience: experience.id }], ["review_story", { version: version.id, approve: true, reason: null }], ["review_company", { company: "atlas-labs", approved_name: "changed" }], ["review_offer", { offer: job.id, approve: true, why: null }],
+      ["withdraw_story", { for_experience: experience.id }], ["review_story", { version: version.id, approve: true, reason: null }], ["review_company", { company: "atlas-labs", approved_name: "changed" }], ["review_offer", { offer: job.id, approve: true, why: null }], ["review_event", { event: event.id, facts: { title: "Private event" }, why: null }],
       ["disconnect_intra", { owner_id: a.id }], ["import_intra_projects", { owner_id: a.id, provider_id: "x", provider_login: "x", project_rows: [] }]]) await db.rpc(name, args);
     check(!(await db.rpc("companies_to_review")).data?.length, `${who} listed companies to review`);
     check(!(await db.rpc("offers_to_review")).data?.length, `${who} listed offers to review`);
+    check(!(await db.rpc("events_to_review")).data?.length, `${who} listed events to review`);
     if (who === "signed out") check(Boolean((await db.rpc("career_placements", { company_ids: ["atlas-labs"], requested_field: "backend" })).error), "signed out reached the counts");
   }
   for (const [table, [where]] of Object.entries(records)) // no change, no delete, and no copy written into A's account
@@ -103,6 +108,7 @@ try {
   console.log(failures.length ? `FAILED\n- ${failures.join("\n- ")}` : `Passed: ${Object.keys(records).length} private tables, as the wrong student and signed out. ${tables.length} tables in the API, all covered.`);
 } finally {
   for (const id of users) await admin.auth.admin.deleteUser(id);
+  await admin.from("events").delete().eq("url", `https://example.com/${run}`);
   await admin.from("jobs").delete().eq("source_id", source);
   await admin.from("sources").delete().eq("id", source);
 }

@@ -1,25 +1,21 @@
-import type { PlacementSummary, PublicStory } from "@/lib/contracts";
+import type { PublicStory } from "@/lib/contracts";
 import { fieldLabels } from "@/lib/experience";
-import { PlacementLine } from "@/components/opportunities/placement-line";
 import { Note } from "@/components/shell/note";
 import { RefreshOnReturn } from "@/components/shell/refresh-on-return";
+import { formStoriesAt } from "@/lib/survey";
+import { FormStoryCard } from "./form-story";
 import { ReportableStory } from "./reportable-story";
 import { StoryText } from "./story-text";
 
-/** Counts and approved stories, the same on the role page and the company page. `stories` is null when they can't be loaded. */
-export function OthersEncountered({ stories, placements, isFictional }: { stories: PublicStory[] | null; placements: PlacementSummary[]; isFictional: boolean }) {
-  const counted = placements.filter((p) => p.visible);
+/** Approved stories, the same on the role page and the company page. `stories` is null when they can't be loaded. The count is in People1337. */
+export function OthersEncountered({ companyId, stories, isFictional }: { companyId: string; stories: PublicStory[] | null; isFictional: boolean }) {
+  const told = isFictional ? [] : formStoriesAt(companyId);
   return (
-    <section className="rounded-lg border p-5">
+    <section id="stories" className="scroll-mt-5 rounded-lg border p-5">
       <h2 className="text-2xl font-semibold">Others encountered</h2>
-      <div className="mt-3">
-        {counted.map((p) => <PlacementLine key={p.field} match={{ job: { field: p.field, isFictional }, placement: p }} />)}
-      </div>
       {!stories ? <Note title="The stories didn't load">Reload the page to try again. The rest of this page is up to date.</Note>
-        : !counted.length && !stories.length ? <Note title="Limited shared history" href="/experiences/new" action="Worked or applied here? Share how it went">
-            We show a number only from 3 students, and a story only after its author sends it and a reviewer approves it. This says nothing about the company.</Note>
-        : !counted.length ? <p className="text-muted-foreground">1337 students here: limited shared history. We show a number only from 3 students.</p>
-        : !stories.length && <p className="mt-2 text-muted-foreground">There is no published story to read yet. <a href="/experiences/new" className="text-primary underline">Share yours</a></p>}
+        : !stories.length && !told.length && <Note title="Limited shared history" href="/experiences/new" action="Worked or applied here? Share how it went">
+            A story appears after its author sends it and a reviewer approves it. This says nothing about the company.</Note>}
       {stories && stories.length > 0 && <RefreshOnReturn />}
       {stories?.map((s) => (
         <article id={`story-${s.id}`} key={s.id} className="mt-4 scroll-mt-5 border-t pt-3">
@@ -32,6 +28,8 @@ export function OthersEncountered({ stories, placements, isFictional }: { storie
           </ReportableStory>
         </article>
       ))}
+      {told.map((s) => <article key={s.id} className="mt-4 border-t pt-4"><FormStoryCard story={s} /></article>)}
+      {told.length > 0 && <p className="mt-4 text-sm">One person&apos;s experience each. It is not an employer requirement, and it doesn&apos;t count as someone who worked here. <a href="/stories#form" className="text-primary underline">About the form</a></p>}
     </section>
   );
 }

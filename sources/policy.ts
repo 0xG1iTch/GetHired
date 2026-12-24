@@ -1,6 +1,7 @@
 // Deny-by-default source policy and Morocco geography gate (SRC-01 to SRC-12, SRC-37).
 // Pure module: never writes to the database and never imports app/, agent/, or components/.
 import { Job, SourcePolicy } from "@/lib/contracts";
+import { emailRoute, isSharedMailbox } from "@/lib/apply";
 import { knownSkills } from "@/lib/skills";
 
 export type PolicyRejectReason =
@@ -58,7 +59,8 @@ export function canStoreJob(
 
   const job = parsed.data;
   if ([...job.requiredSkills, ...job.preferredSkills, ...job.tasks].some(skill => !knownSkills.has(skill))) return { ok: false, reason: "invalid-job", jobId: job.id };
-  if (!["https:", "http:"].includes(new URL(job.applyUrl).protocol)) return { ok: false, reason: "invalid-job", jobId: job.id };
+  const email = emailRoute(job.applyUrl); // an imported offer may name a shared mailbox, never a person's address
+  if (email ? !isSharedMailbox(email.address) : !["https:", "http:"].includes(new URL(job.applyUrl).protocol)) return { ok: false, reason: "invalid-job", jobId: job.id };
   const policy = policies.get(job.sourceId);
   if (!policy) {
     return { ok: false, reason: "missing-policy", jobId: job.id };

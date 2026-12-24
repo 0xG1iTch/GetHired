@@ -400,16 +400,23 @@ body:has(.tour[open]){overflow:hidden}
 .career-dialog .chat-composer{position:static;margin:0;background:transparent}
 
 /* Loading: a star travels along the student's route. Hidden for the first moment, so quick pages never flash it. */
-.waiting{max-width:640px;padding:12vh 0;animation:appear .3s .35s both}
+.waiting{max-width:760px;padding:6vh 0;animation:appear .3s .35s both}
 .waiting-title{font-size:clamp(1.5rem,4vw,2rem);font-weight:600}
-.waiting-line{position:relative;margin-top:44px}
-.waiting-line:before{content:"";position:absolute;top:11px;left:10%;right:10%;height:2px;background:var(--border)}
-.waiting-line ol{display:grid;grid-template-columns:repeat(5,1fr);position:relative}
-.waiting-line button{width:100%;min-height:56px;padding-top:28px;font-size:14px;color:var(--muted-foreground);position:relative}
-.waiting-line button:before{content:"";position:absolute;top:7px;left:calc(50% - 5px);width:10px;height:10px;border:2px solid var(--border);background:var(--background);border-radius:50%}
-.waiting-line button[aria-pressed=true]{color:var(--foreground);font-weight:600}
-.waiting-star{position:absolute;z-index:1;top:0;left:calc(10% + var(--at)*20% - 12px);width:24px;height:24px;color:var(--primary);transition:left .7s var(--ease),rotate .7s var(--ease);rotate:calc(var(--at)*90deg)}
-.waiting-tip{margin-top:20px;min-height:3.2em;max-width:52ch}
+.wall{display:block;width:100%;height:auto;margin:28px 0 22px;cursor:pointer}
+.wall polygon{transform-box:fill-box;transform-origin:center}
+/* An eight-point star turned by 45 degrees looks the same, so every tile lands where it started. */
+.wall .tile{fill:var(--card);stroke:var(--border);stroke-width:2.5;animation:tile 3s calc(var(--d)*110ms) var(--ease) infinite}
+.wall .touch{fill:var(--hot);opacity:0;transition:opacity 1.6s ease-out}
+.wall g:is(:hover,:active) .touch{opacity:1;transition-duration:.05s}
+.waiting-tip{min-height:3.2em;max-width:56ch;font-size:1.1rem;animation:appear .5s both}
+@keyframes tile{0%{fill:var(--card);rotate:0deg;scale:1}14%{fill:var(--hot);scale:.82}34%{fill:var(--muted);rotate:45deg;scale:1}70%,100%{fill:var(--card);rotate:45deg}}
+@keyframes glow{0%,62%,100%{fill:var(--card)}22%{fill:var(--hot)}}
+/* The rule above stops every movement for people who ask for less. The wall still lives, in colour only. */
+@media(prefers-reduced-motion:reduce){.wall .tile{animation:glow 3.4s calc(var(--d)*130ms) ease-in-out infinite!important}.wall .touch{transition:opacity 1.6s ease-out!important}.wall g:is(:hover,:active) .touch{transition-duration:.05s!important}}
+.form-label{display:inline-block;margin-top:8px;border:1px solid var(--hot);padding:2px 9px;font-size:13px}
+.findings{display:grid;gap:0;margin-top:14px;border-top:1px solid var(--border)}
+.findings li{display:grid;grid-template-columns:5.2rem 1fr;gap:14px;align-items:baseline;border-bottom:1px solid var(--border);padding:11px 0}
+.findings strong{font-size:1.15rem;font-variant-numeric:tabular-nums}
 
 .profile-lines{border-top:1px solid var(--border)}
 .profile-lines>div{display:grid;grid-template-columns:180px 1fr auto;gap:4px 24px;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}

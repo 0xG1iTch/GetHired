@@ -2,21 +2,31 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/shell/page-header";
+import "@/components/events/events.css";
 import { StoryText } from "@/components/stories/story-text";
 import { Button } from "@/components/ui/button";
-import { CompanyFacts } from "@/components/companies/company-form";
+import { ReviewCompany } from "@/components/companies/review-company";
+import { EventFields } from "@/components/events/event-fields";
 import { RefuseOffer } from "@/components/offers/offer-status";
 import { day } from "@/lib/day";
 import { fieldLabels } from "@/lib/experience";
-import { companyRefusals } from "@/lib/offers";
+import { emailRoute } from "@/lib/apply";
+import { similarEvents, similarOffers } from "@/lib/duplicates";
+import { eventRefusals, whenText } from "@/lib/events";
+import { getServerEnv } from "@/lib/env";
+import { isTechOffer } from "@/lib/offers";
 import { knownSkills, skillLabel } from "@/lib/skills";
 import { refusalReasons } from "@/lib/story";
 import { listCompanies, listCompaniesToReview } from "@/services/companies";
+import { listEvents, listEventsToReview } from "@/services/events";
+import { listJobs } from "@/services/jobs";
+import { lastCheck } from "@/services/offer-check";
 import { listOffersToReview } from "@/services/offers";
 import { listStoriesToReview } from "@/services/stories";
 import { reviewStoryAction } from "../experiences/story-actions";
 import { requireViewer } from "../viewer";
-import { reviewCompanyAction, reviewOfferAction } from "./actions";
+import { reviewEventAction } from "../events/actions";
+import { reviewOfferAction } from "./actions";
 
 export const metadata: Metadata = { title: "Review" };
 
@@ -28,6 +38,9 @@ const results: Record<string, string> = {
   "offer-refused": "Not shared. The student reads your reason and keeps the offer in their own list.",
   "offer-invalid": "Not published. Confirm its company first, and check that we don't already have an offer with the same link.",
   "company-first": "Your offer is saved. Confirm its company below, then publish it.",
+  "event-published": "Published in Events. Nobody sees who added it.",
+  "event-refused": "Not published. If a student added it, they read your reason and still see it.",
+  "event-invalid": "Not published. Check its name, link and dates.",
   "company-approved": "Company confirmed. Its records can be counted, and its stories published.",
   "company-refused": "Not published. The student reads your reason, and only they still see it.",
   "company-invalid": "Nothing was saved. Check the name's length and the links, or refuse it if the student already has the same record there.",
@@ -37,61 +50,68 @@ const results: Record<string, string> = {
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
   const viewer = await requireViewer();
   if (!viewer.isReviewer) notFound();
-  const [stories, companies, offers, known, { result }] = await Promise.all([
-    listStoriesToReview(viewer), listCompaniesToReview(viewer), listOffersToReview(viewer), listCompanies(viewer), searchParams]);
+  const [stories, companies, offers, events, known, jobs, allEvents, check, { result }] = await Promise.all([
+    listStoriesToReview(viewer), listCompaniesToReview(viewer), listOffersToReview(viewer), listEventsToReview(viewer), listCompanies(viewer), listJobs(viewer), listEvents(viewer), lastCheck(viewer), searchParams]);
+  const appUrl = getServerEnv().APP_URL; // not set on every laptop
+  const public_ = jobs.filter((job) => !job.isFictional), names = new Map(known.map((c) => [c.id, c.name])), link = "text-primary underline underline-offset-4";
   return (
     <>
       <PageHeader title="Review">
         Everything students send waits here first. You never see who sent it.
       </PageHeader>
       {result && results[result] && <p role="status" className="mb-4">{results[result]}</p>}
-      <h2 className="mb-3 text-2xl font-semibold">New companies ({companies.length})</h2>
+      <nav aria-label="Waiting" className="filters mb-8">{([["companies", "Companies", companies], ["offers", "Offers", offers], ["events", "Events", events], ["stories", "Stories", stories]] as const).map(([id, label, list]) => <a key={id} href={`#${id}`}>{label}<small>{list.length}</small></a>)}{check && <a href="#automatic">Found automatically<small>{check.unsure.length}</small></a>}</nav>
+
+      <h2 id="companies" className="mb-3 scroll-mt-5 text-2xl font-semibold">New companies ({companies.length})</h2>
       {!companies.length && <p className="rounded-lg border p-6">No new company.</p>}
-      {companies.length > 0 && <p className="mb-2">Open the website first and correct what is wrong: what you confirm is what everyone reads. To join a company we already have, pick its name. We keep the facts we have already checked.</p>}
+      {companies.length > 0 && <p className="mb-2">Open the website first and correct what is wrong: what you confirm is what everyone reads. To join a company we already have, choose its name. We keep the facts we have already checked.</p>}
       <datalist id="known-companies">{known.filter((c) => !c.isFictional).map((c) => <option key={c.id} value={c.name} />)}</datalist>
-      <ul className="divide-y border-y empty:hidden">
-        {companies.map((c) => (
-          <li key={c.id} className="py-5">
-            <form action={reviewCompanyAction} className="grid gap-4 sm:grid-cols-2">
-              <input type="hidden" name="companyId" value={c.id} />
-              <label className="sm:col-span-2">Company name{c.is_mine && " (added by you)"}
-                <input name="name" list="known-companies" required minLength={2} maxLength={100} defaultValue={c.name} autoComplete="off"
-                  className="mt-1 block w-full rounded-md border bg-background p-3" />
-              </label>
-              {c.website && <p className="sm:col-span-2"><a href={c.website} target="_blank" rel="noreferrer" className="break-all text-primary underline">Open {c.website}</a></p>}
-              <CompanyFacts facts={c} />
-              <div className="sm:col-span-2"><Button type="submit" name="decision" value="approve" className="h-11 px-4">Confirm</Button></div>
-            </form>
-            <form action={reviewCompanyAction} className="mt-4 flex flex-wrap items-end gap-3">
-              <input type="hidden" name="companyId" value={c.id} />
-              <label>Reason the student reads
-                <select name="reason" required defaultValue="" className="mt-1 block max-w-full rounded-md border bg-background p-3"><option value="" disabled>Choose a reason</option>{companyRefusals.map((r) => <option key={r}>{r}</option>)}</select></label>
-              <Button type="submit" name="decision" value="refuse" variant="outline" className="h-11 px-4">Don&apos;t publish</Button>
-            </form>
-          </li>
-        ))}
-      </ul>
-      <h2 className="mt-10 mb-3 text-2xl font-semibold">Offers ({offers.length})</h2>
+      <ul className="grid gap-5 empty:hidden">{companies.map((c) => <li key={c.id}><ReviewCompany company={c} known={known.filter((k) => !k.isFictional && k.id !== c.id)} /></li>)}</ul>
+      <h2 id="offers" className="mt-10 mb-3 scroll-mt-5 text-2xl font-semibold">Offers ({offers.length})</h2>
       {!offers.length ? <p className="rounded-lg border p-6">No offer to review. You can <Link href="/opportunities/new" className="text-primary underline">add one yourself</Link>.</p>
         : <p className="mb-2">Open the link first. Publish only if it opens this offer, it is still open, and it is in Morocco or remote from Morocco.</p>}
       <ul className="divide-y border-y empty:hidden">
-        {offers.map((o) => (
+        {offers.map((o) => { const email = emailRoute(o.apply_url), twins = similarOffers({ id: o.id, title: o.title, companyId: o.company_id, city: o.city, engagement: o.engagement, applyUrl: o.apply_url }, public_); return (
           <li key={o.id} className="py-5">
             <h3 className="text-xl font-semibold break-words">{o.title}</h3>
             <p className="text-muted-foreground">{o.company_name} · {o.engagement} · {fieldLabels[o.field]} · {o.city ?? "city not given"}{o.remote === "morocco-only" && " · remote from Morocco"}{o.is_mine && " · added by you"}</p>
-            <p className="mt-2"><a href={o.apply_url} target="_blank" rel="noreferrer" className="break-all text-primary underline">{o.apply_url}</a></p>
-            <p className="mt-2">Requires: {o.required_skills.map((s) => skillLabel(s) + (knownSkills.has(s) ? "" : " (new skill, check its spelling)")).join(", ") || "no skill named"}. Work: {o.tasks.map(skillLabel).join(", ") || "not described"}.</p>
+            <p className="mt-2">{email ? <>By email: <strong className="break-all">{email.address}</strong>. Check that the employer published this address for applications.</> : <a href={o.apply_url} target="_blank" rel="noreferrer" className={`break-all ${link}`}>{o.apply_url}</a>}</p>
+            {twins.length > 0 && <p className="note"><strong>Maybe a duplicate of</strong> {twins.map((t, i) => <span key={t.id}>{i > 0 && ", "}<Link href={`/opportunities/${encodeURIComponent(t.id)}`} className={link}>{t.title}, {names.get(t.companyId)}</Link></span>)}</p>}
+            {!isTechOffer({ title: o.title, field: o.field, requiredSkills: o.required_skills, tasks: o.tasks }) && <p className="note"><strong>It doesn&apos;t look like a tech offer.</strong> No role or technical skill we know is named.</p>}
+            <p className="mt-2">Requires: {o.required_skills.map((s) => skillLabel(s) + (knownSkills.has(s) ? "" : " (new skill, check its spelling)")).join(", ") || "no skill named"}.{o.preferred_skills.length > 0 && ` Nice to have: ${o.preferred_skills.map(skillLabel).join(", ")}.`} Work: {o.tasks.map(skillLabel).join(", ") || "not described"}.</p>
             {o.education_text && <p>Study condition: “{o.education_text}”</p>}
-            <p className="text-sm text-muted-foreground">{[o.monthly_mad && `${o.monthly_mad.toLocaleString("en-GB")} MAD a month`, o.starts_on && `Starts ${day(o.starts_on)}`, o.expires_on ? `Closes ${day(o.expires_on)}` : "No closing date"].filter(Boolean).join(" · ")}</p>
+            <p className="text-sm text-muted-foreground">{[o.min_years !== null && `Asks for ${o.min_years} ${o.min_years === 1 ? "year" : "years"} of experience`, o.monthly_mad && `${o.monthly_mad.toLocaleString("en-GB")} MAD a month`, o.starts_on && `Starts ${day(o.starts_on)}`, o.expires_on ? `Closes ${day(o.expires_on)}` : "No closing date"].filter(Boolean).join(" · ")}</p>
             <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
               {o.company_ready ? <form action={reviewOfferAction}><input type="hidden" name="jobId" value={o.id} /><Button type="submit" name="decision" value="approve" className="h-11 px-4">Publish</Button></form>
                 : <p>Confirm the company first, then publish.</p>}
               <RefuseOffer jobId={o.id} label="Don&apos;t publish" />
             </div>
           </li>
-        ))}
+        ); })}
       </ul>
-      <h2 className="mt-10 mb-3 text-2xl font-semibold">Stories ({stories.length})</h2>
+
+      {check && <section id="automatic" className="scroll-mt-5" aria-labelledby="automatic-title">
+        <h2 id="automatic-title" className="mt-10 mb-3 text-2xl font-semibold">Found automatically, not sure ({check.unsure.length})</h2>
+        <p className="mb-2">The last check read {check.boards - check.failed.length} of {check.boards} company sites and {check.found} openings, on {day(check.finished_at)} at {check.finished_at.slice(11, 16)} UTC. It added {check.added} and closed {check.closed} on its own.{check.failed.length > 0 && ` No answer from ${check.failed.join(", ")}.`}</p>
+        <ul className="divide-y border-y empty:hidden">{check.unsure.map((o) => <li key={o.url} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
+          <div className="min-w-0"><a href={o.url} target="_blank" rel="noreferrer" className={link}>{o.title}</a><p className="text-sm text-muted-foreground">{o.company}. {o.why}</p></div>
+          <Link href={`/opportunities/new?link=${encodeURIComponent(o.url)}`} className="inline-flex min-h-11 items-center underline">Add it</Link></li>)}</ul></section>}
+
+      <h2 id="events" className="mt-10 mb-3 scroll-mt-5 text-2xl font-semibold">Events ({events.length})</h2>
+      {!events.length ? <p className="rounded-lg border p-6">No event to review.</p> : <p className="mb-2">Open its page first. Publish only if it is about tech or careers, it isn&apos;t over, and the dates match.</p>}
+      <ul className="grid gap-5 empty:hidden">{events.map((e) => { const twins = similarEvents(e, allEvents); return <li key={e.id} className="rounded-lg border p-5">
+        {e.isMine && <p className="mb-2 text-sm text-muted-foreground">Added by you</p>}
+        <p className="mb-4"><a href={e.url} target="_blank" rel="noreferrer" className={`break-all ${link}`}>Open {e.url}</a></p>
+        {twins.length > 0 && <p className="note mb-4"><strong>Maybe a duplicate of</strong> {twins.map((t) => `${t.title}, ${whenText(t)}`).join("; ")}</p>}
+        <form action={reviewEventAction} className="grid gap-6"><input type="hidden" name="eventId" value={e.id} />
+          <EventFields start={{ title: e.title, kind: e.kind, organizer: e.organizer ?? "", about: e.about ?? "", topics: e.topics, startsOn: e.startsOn ?? "", endsOn: e.endsOn ?? "", registerBy: e.registerBy ?? "", place: e.place, city: e.city ?? "", country: e.country ?? "", url: e.url, logo: e.logo ?? "" }} />
+          <Button type="submit" name="decision" value="approve" className="h-11 w-fit px-4">Publish</Button></form>
+        <form action={reviewEventAction} className="mt-4 flex flex-wrap items-end gap-3 border-t pt-4"><input type="hidden" name="eventId" value={e.id} />
+          <label>Reason the student reads<select name="reason" required defaultValue="" className="mt-1 block max-w-full rounded-md border bg-background p-3"><option value="" disabled>Choose a reason</option>{eventRefusals.map((r) => <option key={r}>{r}</option>)}</select></label>
+          <Button type="submit" name="decision" value="refuse" variant="outline" className="h-11 px-4">Don&apos;t publish</Button></form>
+      </li>; })}</ul>
+
+      <h2 id="stories" className="mt-10 mb-3 scroll-mt-5 text-2xl font-semibold">Stories ({stories.length})</h2>
       {stories.length > 0 && <p className="mb-2">Publish only text that names nobody and has no link, confidential question or solution.</p>}
       {!stories.length && <p className="rounded-lg border p-6">No story to review.</p>}
       <ul className="divide-y border-y empty:hidden">
@@ -126,6 +146,12 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           </li>
         ))}
       </ul>
+
+      {appUrl && <details className="mt-10 rounded-lg border p-5"><summary className="cursor-pointer font-semibold">Manage GetHired from Claude or ChatGPT</summary>
+        <p className="mt-3">Your own assistant can add, change or close offers, events and companies, also from your phone. Only reviewers can connect one.</p>
+        <ol className="mt-3 grid list-decimal gap-2 pl-5"><li>In Claude, open Settings, then Connectors, and add a custom connector. In ChatGPT, turn on developer mode first, then add it under Connectors.</li>
+          <li>Paste this address: <code className="break-all select-all rounded bg-muted px-1.5 py-0.5">{new URL("/mcp", appUrl).href}</code></li><li>Sign in here with GitHub, then press Allow.</li></ol>
+        <p className="mt-3 text-sm text-muted-foreground">Read its preview before you agree: what it publishes, every student sees. Students&apos; stories are never sent to it.</p></details>}
     </>
   );
 }

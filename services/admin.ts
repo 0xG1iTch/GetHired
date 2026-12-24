@@ -1,0 +1,252 @@
+// Owner: Aymane. What a reviewer can do from an assistant (docs/admin-mcp.md). It adds through the same functions as the site, so nothing the site
+// would refuse can get in. Every change is checked, written to a log with what was there before, and can be undone.
+import { z } from "zod";
+import { emailLink, isEmail } from "@/lib/apply";
+import { AppError, type Viewer } from "@/lib/contracts";
+import { similarEvents, similarOffers } from "@/lib/duplicates";
+import { findCompany, similarCompanies } from "@/lib/experience";
+import { OWN_SOURCE } from "@/lib/offers";
+import { knownSkills, toSkill } from "@/lib/skills";
+import { CompanyInput, listCompanies, listCompaniesToReview, reviewCompany, submitCompany } from "./companies";
+import { addEvent, EventFacts, EventInput, listEvents, listEventsToReview, reviewEvent } from "./events";
+import { importClient } from "./identity/admin";
+import { databaseFailure, requireIdentitySession } from "./identity/session";
+import { listJobs } from "./jobs";
+import { checkOffers, lastCheck } from "./offer-check";
+import { addOffer, cantPublish, listOffersToReview, OfferInput, reviewOffer } from "./offers";
+import { readSettings } from "./settings";
+import { listStoriesToReview } from "./stories";
+
+export type Kind = "offer" | "event" | "company";
+const tables = { offer: "jobs", event: "events", company: "companies" } as const;
+const shown = {
+  offer: "id,title,company_id,field,engagement,city,remote,required_skills,preferred_skills,tasks,education_text,monthly_mad,min_years,starts_on,posted_on,expires_on,last_checked_at,apply_url,source_id,hidden",
+  event: "id,title,kind,organizer,about,topics,starts_on,ends_on,register_by,place,city,country,url,published,checked_on",
+  company: "id,name,website,careers_url,sector,about,cities,hires,country,apply_email,facts_checked_on",
+} as const;
+type Row = Record<string, unknown> & { id: string };
+const name = (row: Row) => String(row.title ?? row.name ?? row.id);
+const today = () => new Date().toISOString().slice(0, 10);
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Asked again on every call: a reviewer who was removed a minute ago can do nothing. */
+async function reviewer(viewer: Viewer) {
+  const { client, user } = await requireIdentitySession(viewer);
+  const { data, error } = await client.from("reviewers").select("user_id").eq("user_id", user.id).maybeSingle();
+  databaseFailure(error);
+  if (!data) throw new AppError("forbidden", "Only GetHired reviewers can do this.");
+  return { user, db: importClient() };
+}
+type Db = ReturnType<typeof importClient>;
+/** Never a student's private offer, a company nobody confirmed, or the fictional demo. */
+async function rows(db: Db, kind: Kind, id?: string): Promise<Row[]> {
+  let query = db.from(tables[kind] as string).select(shown[kind] as string).limit(1000);
+  if (kind === "offer") query = query.neq("source_id", OWN_SOURCE).eq("is_fictional", false);
+  if (kind === "company") query = query.eq("reviewed", true).eq("is_fictional", false);
+  if (id !== undefined) query = query.eq("id", id);
+  const { data, error } = await query;
+  if (error?.code === "22P02") return []; // not even the shape of an id
+  databaseFailure(error);
+  return (data ?? []) as unknown as Row[];
+}
+async function one(db: Db, kind: Kind, id: string): Promise<Row> {
+  const [row] = await rows(db, kind, id);
+  if (!row) throw new AppError("not-found", `No ${kind} has this id. Use find to get it.`);
+  return row;
+}
+const state = (kind: Kind, row: Row) => kind === "offer" ? row.hidden ? "closed by a reviewer" : row.expires_on && String(row.expires_on) < today() ? "expired" : "live" : kind === "event" ? row.published ? "published" : "hidden" : "listed";
+
+export async function find(viewer: Viewer, kind: Kind, text: string, limit: number) {
+  const { db } = await reviewer(viewer), [all, companies] = await Promise.all([rows(db, kind), kind === "offer" ? rows(db, "company") : []]);
+  const names = new Map(companies.map((c) => [c.id, String(c.name)])), wanted = plain(text).split(/\s+/).filter(Boolean);
+  const found = all.map((row) => ({ row, company: names.get(String(row.company_id)) })).filter(({ row, company }) => { const said = plain([name(row), company, row.city, row.organizer, row.sector, row.required_skills, row.cities].flat().join(" ")); return wanted.every((w) => said.includes(w)); });
+  return { total: found.length, items: found.slice(0, limit).map(({ row, company }) => ({ id: row.id, name: name(row), ...(company && { company }), ...(kind === "offer" && { type: row.engagement, posted: row.posted_on }), ...(kind === "event" && { starts: row.starts_on }), ...(kind === "company" ? { sector: row.sector } : { city: row.city }), state: state(kind, row) })) };
+}
+export async function get(viewer: Viewer, kind: Kind, id: string) {
+  const { db } = await reviewer(viewer), row = await one(db, kind, id);
+  return { ...row, state: state(kind, row) };
+}
+
+// ---- Adding: the site's own path, then its own review ----
+
+export type NewOffer = { title: string; company: string; type: "internship" | "job"; field: string; apply: string; city?: string; remote_from_morocco?: boolean; required_skills?: string[]; nice_to_have?: string[]; tasks?: string[]; years_of_experience?: number; monthly_pay_mad?: number; starts_on?: string; closes_on?: string; study_level?: string; not_a_duplicate?: boolean };
+const problem = (error: z.ZodError) => new AppError("invalid", error.issues.slice(0, 4).map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join(" "));
+function sorted(names: readonly string[] = []) {
+  const slugs = names.map((n) => toSkill(n)), bad = names.filter((_, i) => slugs[i] === null);
+  if (bad.length) throw new AppError("invalid", `These can't be skills: ${bad.join(", ")}.`);
+  return { known: [...new Set(slugs as string[])].filter((s) => knownSkills.has(s)), fresh: [...new Set(slugs as string[])].filter((s) => !knownSkills.has(s)) };
+}
+export async function createOffer(viewer: Viewer, input: NewOffer, dryRun: boolean) {
+  await reviewer(viewer);
+  const companies = await listCompanies(viewer), company = findCompany(input.company, companies), need = sorted(input.required_skills), extra = sorted(input.nice_to_have), tasks = sorted(input.tasks);
+  const raw = { companyName: input.company, confirmedCompanyId: company?.id ?? null, title: input.title, field: input.field, engagement: input.type, city: input.city ?? "", remote: input.remote_from_morocco ?? false, inMorocco: true,
+    requiredSkills: need.known, otherSkills: need.fresh, preferredSkills: extra.known, tasks: tasks.known, educationText: input.study_level ?? "", monthlyMad: input.monthly_pay_mad ?? null, minYears: input.years_of_experience ?? null,
+    startsOn: input.starts_on ?? null, expiresOn: input.closes_on ?? null, applyUrl: isEmail(input.apply.trim()) ? emailLink(input.apply, `Candidature : ${input.title}`) : input.apply.trim(), share: true, different: input.not_a_duplicate ?? false };
+  const parsed = OfferInput.safeParse(raw);
+  if (!parsed.success) throw problem(parsed.error);
+  const refusal = cantPublish({ ...parsed.data, requiredSkills: [...need.known, ...need.fresh] });
+  if (refusal) throw new AppError("invalid", refusal);
+  const twins = similarOffers({ ...parsed.data, id: null, companyId: company?.id ?? null }, (await listJobs(viewer)).filter((j) => !j.isFictional)).map((j) => ({ id: j.id, title: j.title, city: j.city }));
+  const about = { company: company?.name ?? `${input.company} (new)`, ...(!company && { similar_companies: similarCompanies(input.company, companies).map((c) => c.name) }), maybe_duplicate_of: twins, ...(need.fresh.length && { new_skills: need.fresh }), ...(extra.fresh.length + tasks.fresh.length > 0 && { left_out_because_unknown: [...extra.fresh, ...tasks.fresh] }) };
+  if (dryRun) return { would_publish: parsed.data, ...about };
+  const { jobId, known, newCompanyId } = await addOffer(viewer, raw, { follow: false });
+  if (known) return { already_listed: jobId };
+  if (newCompanyId) await reviewCompany(viewer, newCompanyId, input.company);
+  await reviewOffer(viewer, jobId, true, null);
+  await log(viewer, "add", "offer", jobId, input.title, null, null);
+  return { published: jobId, page: `/opportunities/${jobId}`, ...about };
+}
+export async function createEvent(viewer: Viewer, input: Record<string, unknown>, dryRun: boolean) {
+  await reviewer(viewer);
+  const raw = { title: "", kind: "", organizer: "", about: "", topics: [], startsOn: "", endsOn: "", registerBy: "", place: "", city: "", country: "", url: "", logo: "", different: false, ...input }, parsed = EventInput.safeParse(raw);
+  if (!parsed.success) throw problem(parsed.error);
+  const twins = similarEvents({ ...parsed.data, id: null }, await listEvents(viewer)).map((e) => ({ id: e.id, title: e.title, starts: e.startsOn }));
+  if (dryRun) return { would_publish: { ...parsed.data, different: undefined }, maybe_duplicate_of: twins };
+  const id = await addEvent(viewer, raw);
+  await reviewEvent(viewer, id, raw);
+  await log(viewer, "add", "event", id, parsed.data.title, null, null);
+  return { published: id, page: "/events" };
+}
+export async function createCompany(viewer: Viewer, input: Record<string, unknown>, dryRun: boolean) {
+  await reviewer(viewer);
+  const raw = { name: "", website: "", careersUrl: "", sector: "", about: "", cities: [], logo: "", hires: [], country: "", applyEmail: "", ...input }, parsed = CompanyInput.safeParse(raw);
+  if (!parsed.success) throw problem(parsed.error);
+  const companies = await listCompanies(viewer), known = findCompany(parsed.data.name, companies);
+  if (dryRun) return { would_publish: parsed.data, already_known: known?.id ?? null, similar_companies: similarCompanies(parsed.data.name, companies).map((c) => c.name) };
+  const { companyId, known: full } = await submitCompany(viewer, raw);
+  if (full) return { already_listed: companyId, tip: "Use change to correct its facts." };
+  await reviewCompany(viewer, companyId, parsed.data.name, raw);
+  await log(viewer, "add", "company", known?.id ?? companyId, parsed.data.name, null, null);
+  return { published: known?.id ?? companyId, page: `/companies/${known?.id ?? companyId}` };
+}
+
+// ---- Changing, closing, undoing ----
+
+const Skills = z.array(z.string()).max(15).transform((names) => { const { known, fresh } = sorted(names); return [...known, ...fresh]; });
+const Day = z.iso.date("Write dates as YYYY-MM-DD, or null.").nullable();
+const O = OfferInput.shape, C = CompanyInput.shape, E = EventFacts.shape;
+/** What can be changed on each kind: the site's own rules for a field, then the column it lives in. */
+const editable: Record<Kind, Record<string, [z.ZodType, string]>> = {
+  offer: { title: [O.title, "title"], type: [O.engagement, "engagement"], field: [O.field, "field"], city: [z.string().trim().max(80).nullable(), "city"], remote_from_morocco: [z.boolean().transform((on) => (on ? "morocco-only" : "no")), "remote"], required_skills: [Skills, "required_skills"], nice_to_have: [Skills, "preferred_skills"], tasks: [Skills, "tasks"],
+    study_level: [z.string().trim().max(300).nullable(), "education_text"], monthly_pay_mad: [O.monthlyMad, "monthly_mad"], years_of_experience: [z.number().int().min(0).max(20).nullable(), "min_years"], starts_on: [Day, "starts_on"], closes_on: [Day, "expires_on"], apply: [O.applyUrl, "apply_url"] },
+  event: { title: [E.title, "title"], kind: [E.kind, "kind"], organizer: [E.organizer, "organizer"], about: [E.about, "about"], topics: [E.topics, "topics"], starts_on: [Day, "starts_on"], ends_on: [Day, "ends_on"], register_by: [Day, "register_by"], place: [E.place, "place"], city: [E.city, "city"], country: [E.country, "country"], url: [E.url, "url"] },
+  company: { name: [C.name, "name"], website: [C.website, "website"], careers_url: [C.careersUrl, "careers_url"], sector: [C.sector, "sector"], about: [C.about, "about"], cities: [C.cities, "cities"], hires: [C.hires, "hires"], country: [C.country, "country"], apply_email: [C.applyEmail, "apply_email"] },
+};
+export const editableFields = (kind: Kind) => Object.keys(editable[kind]);
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+async function log(viewer: Viewer, action: string, kind: Kind | "setting", itemId: string, label: string, before: object | null, after: object | null): Promise<string> {
+  const { data, error } = await importClient().from("admin_changes").insert({ user_id: viewer.userId, action, kind, item_id: itemId, label: label.slice(0, 200), before, after }).select("id").single();
+  databaseFailure(error);
+  return data!.id as string;
+}
+async function save(db: Db, kind: Kind, id: string, values: object) {
+  const { error } = await db.from(tables[kind]).update(values).eq("id", id);
+  if (error?.code === "23514" || error?.code === "23505") throw new AppError("invalid", "The database refused this value: a length, a link or a date is wrong, or another item already has it.");
+  databaseFailure(error);
+}
+export async function change(viewer: Viewer, kind: Kind, id: string, changes: Record<string, unknown>, dryRun: boolean) {
+  const { db } = await reviewer(viewer), row = await one(db, kind, id), before: Record<string, unknown> = {}, after: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(changes)) {
+    const rule = editable[kind][field];
+    if (!rule) throw new AppError("invalid", `${field} can't be changed on ${kind === "offer" ? "an offer" : kind === "event" ? "an event" : "a company"}. You can change: ${editableFields(kind).join(", ")}.`);
+    // An empty value and null both mean "we don't know".
+    const parsed = rule[0].safeParse(field === "apply" && isEmail(String(value)) ? emailLink(String(value), `Candidature : ${name(row)}`) : value ?? (rule[0].safeParse(null).success ? null : ""));
+    if (!parsed.success) throw new AppError("invalid", `${field}: ${parsed.error.issues[0]?.message ?? "not valid"}`);
+    if (!same(row[rule[1]], parsed.data)) { before[rule[1]] = row[rule[1]] ?? null; after[rule[1]] = parsed.data; }
+  }
+  if (!Object.keys(after).length) return { nothing_to_change: name(row) };
+  const next = { ...row, ...after } as Record<string, unknown>;
+  const refusal = kind === "offer" && ["title", "field", "required_skills", "tasks", "apply_url"].some((c) => c in after) && cantPublish({ title: next.title, field: next.field, requiredSkills: next.required_skills, tasks: next.tasks, applyUrl: next.apply_url } as Parameters<typeof cantPublish>[0]);
+  if (refusal) throw new AppError("invalid", refusal);
+  if (dryRun) return { would_change: name(row), before, after };
+  await save(db, kind, id, after);
+  return { changed: name(row), before, after, change_id: await log(viewer, "change", kind, id, name(row), before, after) };
+}
+/** Hides an offer or an event from everyone, or shows it again. For a company: all of its live offers. */
+export async function setOpen(viewer: Viewer, kind: Kind, id: string, open: boolean, dryRun: boolean) {
+  const { db } = await reviewer(viewer), row = await one(db, kind, id), column = kind === "event" ? "published" : "hidden", value = kind === "event" ? open : !open;
+  const targets = kind === "company" ? (await rows(db, "offer")).filter((o) => o.company_id === id && o.hidden !== value) : row[column] === value ? [] : [row];
+  const word = open ? "reopen" : "close";
+  if (!targets.length) return { nothing_to_change: name(row), state: state(kind, row) };
+  if (dryRun) return { [`would_${word}`]: targets.map((t) => ({ id: t.id, name: name(t) })) };
+  const done = [];
+  for (const target of targets) {
+    await save(db, kind === "company" ? "offer" : kind, target.id, { [column]: value });
+    done.push({ name: name(target), change_id: await log(viewer, word, kind === "company" ? "offer" : kind, target.id, name(target), { [column]: !value }, { [column]: value }) });
+  }
+  return { [open ? "reopened" : "closed"]: done };
+}
+const Change = z.object({ id: z.uuid(), at: z.string(), action: z.string(), kind: z.enum(["offer", "event", "company", "setting"]), item_id: z.string(), label: z.string(), before: z.record(z.string(), z.unknown()).nullable(), after: z.record(z.string(), z.unknown()).nullable(), undone_at: z.string().nullable() });
+export async function history(viewer: Viewer, limit: number) {
+  const { db } = await reviewer(viewer), { data, error } = await db.from("admin_changes").select("id,at,action,kind,item_id,label,before,after,undone_at").order("at", { ascending: false }).limit(limit);
+  databaseFailure(error);
+  return z.array(Change).parse(data ?? []);
+}
+/** What hides an item from students. Other pages may use a company, so it is never hidden. */
+const unseen = (kind: Kind) => kind === "offer" ? { hidden: true } : kind === "event" ? { published: false } : null;
+/** Puts back what was there. An added item is hidden, because students may already follow it. */
+export async function undo(viewer: Viewer, changeId: string) {
+  const { db } = await reviewer(viewer), id = z.uuid().safeParse(changeId);
+  const { data, error } = id.success ? await db.from("admin_changes").select("id,at,action,kind,item_id,label,before,after,undone_at").eq("id", id.data).maybeSingle() : { data: null, error: null };
+  databaseFailure(error);
+  if (!data) throw new AppError("not-found", "No change has this id. Use history to get it.");
+  const entry = Change.parse(data);
+  if (entry.undone_at) throw new AppError("invalid", "This change was already undone.");
+  if (entry.kind === "setting") databaseFailure((await db.from("settings").upsert({ name: entry.item_id, value: String(entry.before?.value ?? "on"), changed_at: new Date().toISOString() })).error);
+  else {
+    const back = entry.before ?? (entry.action === "add" ? unseen(entry.kind) : null);
+    if (!back) throw new AppError("invalid", "This can't be undone here. Correct a company with change, or ask the student to send a refused item again.");
+    await save(db, entry.kind, entry.item_id, back);
+  }
+  databaseFailure((await db.from("admin_changes").update({ undone_at: new Date().toISOString() }).eq("id", entry.id)).error);
+  return { undone: entry.label, put_back: entry.before ?? "hidden from students" };
+}
+
+// ---- Review, switches, automatic check ----
+
+const without = (item: object, ...keys: string[]) => Object.fromEntries(Object.entries(item).filter(([key]) => !keys.includes(key)));
+export async function waiting(viewer: Viewer) {
+  await reviewer(viewer);
+  const [offers, events, companies, stories, check] = await Promise.all([listOffersToReview(viewer), listEventsToReview(viewer), listCompaniesToReview(viewer), listStoriesToReview(viewer), lastCheck(viewer)]);
+  return { offers: offers.map((o) => without(o, "is_mine")), events: events.map((e) => without(e, "isMine", "logo")), companies: companies.map((c) => without(c, "is_mine", "logo")), stories: { waiting: stories.length, note: "Students' own words stay on the site. Read and decide them on the Review page." }, found_automatically_but_not_sure: check?.unsure ?? [] };
+}
+export async function decide(viewer: Viewer, kind: Kind, id: string, approve: boolean, reason?: string) {
+  const { db } = await reviewer(viewer);
+  let label = reason ?? "";
+  if (kind === "offer") {
+    await reviewOffer(viewer, id, approve, reason);
+    if (approve) label = name(await one(db, kind, id));
+  } else if (kind === "event") {
+    const e = (await listEventsToReview(viewer)).find((x) => x.id === id);
+    if (!e) throw new AppError("not-found", "This event isn't waiting any more.");
+    label = e.title;
+    await reviewEvent(viewer, id, approve ? { title: e.title, kind: e.kind, organizer: e.organizer ?? "", about: e.about ?? "", topics: e.topics, startsOn: e.startsOn ?? "", endsOn: e.endsOn ?? "", registerBy: e.registerBy ?? "", place: e.place, city: e.city ?? "", country: e.country ?? "", url: e.url, logo: e.logo ?? "", different: true } : null, reason);
+  } else {
+    const c = (await listCompaniesToReview(viewer)).find((x) => x.id === id);
+    if (!c) throw new AppError("not-found", "This company isn't waiting any more.");
+    label = c.name;
+    await reviewCompany(viewer, id, approve ? c.name : null, approve ? { name: c.name, website: c.website ?? "", careersUrl: c.careers_url ?? "", sector: c.sector ?? "", about: c.about ?? "", cities: c.cities, logo: c.logo ?? "", hires: c.hires, country: c.country ?? "", applyEmail: c.apply_email ?? "" } : undefined, reason);
+  }
+  return { [approve ? "published" : "refused"]: id, change_id: await log(viewer, approve ? "publish" : "refuse", kind, id, label, approve ? unseen(kind) : null, null) };
+}
+export async function setSetting(viewer: Viewer, setting: "ai" | "offer-check" | "notice", value: string) {
+  const { db } = await reviewer(viewer), now = await readSettings(viewer), before = setting === "notice" ? now.notice : (setting === "ai" ? now.ai : now.offerCheck) ? "on" : "off";
+  const next = setting === "notice" ? value.trim().slice(0, 200) : z.enum(["on", "off"], "Say on or off.").parse(value);
+  databaseFailure((await db.from("settings").upsert({ name: setting, value: next, changed_at: new Date().toISOString() })).error);
+  return { setting, before, now: next, change_id: await log(viewer, "switch", "setting", setting, setting, { value: before }, { value: next }) };
+}
+/** Reads the employers' boards now, even if this six-hour slot was already done. */
+export async function checkNow(viewer: Viewer) {
+  const { db } = await reviewer(viewer), slot = new Date(Math.floor((Date.now() - Date.parse("2026-01-01T00:00:00Z")) / 21_600_000) * 21_600_000 + Date.parse("2026-01-01T00:00:00Z")).toISOString();
+  databaseFailure((await db.from("offer_checks").delete().eq("slot", slot).not("finished_at", "is", null)).error);
+  return await checkOffers() ?? { not_started: "A check is running right now, or the automatic check is switched off." };
+}
+export async function overview(viewer: Viewer) {
+  const { db } = await reviewer(viewer);
+  const [offers, events, companies, queue, check, settings, ai] = await Promise.all([rows(db, "offer"), rows(db, "event"), rows(db, "company"), waiting(viewer), lastCheck(viewer), readSettings(viewer), db.from("ai_usage").select("used,kind").eq("day", today())]);
+  const count = (list: Row[], kind: Kind) => Object.fromEntries([...Map.groupBy(list, (row) => state(kind, row))].map(([s, all]) => [s, all.length]));
+  return { offers: count(offers, "offer"), events: count(events, "event"), companies: { listed: companies.length, with_facts: companies.filter((c) => c.facts_checked_on).length },
+    waiting_for_review: { offers: queue.offers.length, events: queue.events.length, companies: queue.companies.length, stories: queue.stories.waiting }, last_automatic_check: check && { finished_at: check.finished_at, sites: check.boards, openings_read: check.found, added: check.added, closed: check.closed, no_answer_from: check.failed, not_sure: check.unsure.length },
+    settings, ai_uses_today: (ai.data ?? []).reduce((sum, row) => sum + Number(row.used), 0) };
+}

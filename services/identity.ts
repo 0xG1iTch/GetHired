@@ -9,6 +9,7 @@ import {
 import type { Connection, Evidence, IdentityService, Project } from "@/lib/contracts";
 import { groupProjects } from "./project-skills";
 import { getSessionClient } from "./identity/client";
+import { heldSession } from "./identity/held";
 import { getServerEnv } from "@/lib/env";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
 
@@ -17,9 +18,9 @@ export const identity: IdentityService = {
     const env = getServerEnv();
     if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
     const client = await getSessionClient();
-    const { data, error } = await client.auth.getUser();
-    if (error || !data.user) return null;
-    const userId = data.user.id;
+    const user = heldSession()?.user ?? (await client.auth.getUser()).data.user;
+    if (!user) return null;
+    const userId = user.id;
     const [reviewer, intra] = await Promise.all([
       client.from("reviewers").select("user_id").eq("user_id", userId).maybeSingle(),
       client.from("provider_identities").select("id").eq("user_id", userId)

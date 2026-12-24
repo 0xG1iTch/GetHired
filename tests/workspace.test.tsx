@@ -56,12 +56,13 @@ test("no evidence, no path and empty searches receive distinct next steps", () =
   expect(workspace(state).action.kind).toBe("search");
 });
 
-test("unresolved education never enters a ranked card and dismissal removes the question", () => {
-  const role: Match = { ...matches[0], eligibility: "needs-confirmation" };
+test("PROD-14 a role that names a degree is recommended like any other, until it is dismissed", () => {
+  const role: Match = { ...matches[0], job: { ...matches[0].job, educationText: "Bac+5 required" } };
   const result = workspace(snapshot([], [role]));
-  expect(result.shortlist).toEqual([]);
-  expect(result.action.kind).toBe("clarify");
-  expect(workspace(snapshot([entry(0, "dismissed")], [role])).questions).toEqual([]);
+  expect(result.shortlist.map(s => s.match)).toEqual([role]);
+  expect(result.action.kind).toBe("investigate");
+  expect(result.action.detail).not.toMatch(/Bac|study|degree/);
+  expect(workspace(snapshot([entry(0, "dismissed")], [role])).shortlist).toEqual([]);
 });
 
 test("the authenticated home renders a briefing and passes only the numbered roles to chat", async () => {
@@ -76,11 +77,10 @@ test("the authenticated home renders a briefing and passes only the numbered rol
   expect(html).not.toContain(matches[0].job.id);
 });
 
-test("with live offers that all need a check, the plan still helps, nothing is recommended and demo roles stay out", () => {
-  const live = matches.slice(0, 2).map(m => ({ ...m, eligibility: "needs-confirmation" as const, job: { ...m.job, id: "live-" + m.job.id, isFictional: false } }));
+test("with live offers that all name a degree, they are recommended, the plan helps and demo roles stay out", () => {
+  const live = matches.slice(0, 2).map(m => ({ ...m, job: { ...m.job, id: "live-" + m.job.id, isFictional: false, educationText: "Bac+5 required" } }));
   const state = snapshot([], [...matches, ...live]);
   const result = workspace(state);
-  expect(result.shortlist).toEqual([]);
-  expect(result.questions.map(m => m.job.id)).toEqual(live.map(m => m.job.id));
+  expect(result.shortlist.map(s => s.match.job.id)).toEqual(live.map(m => m.job.id));
   expect(state.summary.plan.length).toBeGreaterThan(0);
 });

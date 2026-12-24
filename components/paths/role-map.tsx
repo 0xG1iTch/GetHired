@@ -4,7 +4,8 @@ import { useState } from "react";
 import { askAbout, roleLinks } from "@/lib/roles";
 import type { RoleStanding } from "@/services/roles";
 import { AskAgent } from "./ask-agent";
-import { linkText, rounded, RoleScore, shownText, stepText } from "./role-score";
+import { skillLabel } from "@/lib/skills";
+import { rounded, RoleScore } from "./role-score";
 
 /** Column and row of each role. Close roles sit next to each other, and no line crosses a third role. */
 export const places: Record<string, readonly [number, number]> = {
@@ -19,7 +20,7 @@ const short = (title: string) => title === "Data engineer" ? title : title.repla
 export function RoleMap({ roles, chosen }: { roles: RoleStanding[]; chosen: string | null }) {
   const [selected, select] = useState(chosen ?? roles[0].id);
   const role = roles.find((r) => r.id === selected) ?? roles[0];
-  const near = new Set(role.links.map((link) => link.id));
+  const near = new Set(role.links.map((link) => link.id)), fresh = role.next.filter((step) => !step.again).slice(0, 3);
   return <div className="role-map">
     <div className="map-board">
       <svg viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true">{roleLinks.map(([a, b]) => {
@@ -33,11 +34,10 @@ export function RoleMap({ roles, chosen }: { roles: RoleStanding[]; chosen: stri
     </div>
     <section className="map-panel" aria-live="polite" aria-label="Selected role">
       <div className="map-head"><div><h3>{role.title}</h3><p>{role.about}</p></div><RoleScore score={role.score} /></div>
-      <dl>
-        <div><dt>You show</dt><dd>{role.shown.length ? shownText(role.shown) : "None of its skills is confirmed yet."}</dd></div>
-        <div><dt>Add next</dt><dd>{role.next.slice(0, 2).map(stepText).join(", ") || "Everything we can check is there. The rest comes from the job."}</dd></div>
-        {role.links.map((link) => <div key={link.id}><dt><button type="button" onClick={() => select(link.id)}>{link.title}</button></dt><dd>{linkText(link)}</dd></div>)}
-      </dl>
+      <div className="map-skills"><h4>{role.shown.length ? `You show ${role.shown.length} of its skills` : "None of its skills is confirmed yet"}</h4>{role.shown.slice(0, 6).map(({ skill }) => <span key={skill} data-on="">{skillLabel(skill)}</span>)}{role.shown.length > 6 && <small>and {role.shown.length - 6} more</small>}</div>
+      <div className="map-skills"><h4>{fresh.length ? "Add next" : "Everything we can check is there. The rest comes from the job."}</h4>{fresh.map((step) => <span key={step.skill}>{skillLabel(step.skill)} +{Math.max(1, rounded(step.score) - rounded(role.score))}</span>)}</div>
+      <h4 className="mt-5 text-sm font-semibold">One step away</h4>
+      <div className="map-near">{role.links.map((link) => <button key={link.id} type="button" onClick={() => select(link.id)}><strong>{link.title}</strong><b>{rounded(link.score)}</b><small>{link.add.length ? `${link.add.length} new ${link.add.length === 1 ? "skill" : "skills"}` : "Nothing new to learn"}</small></button>)}</div>
       <div className="controls"><Link className="solid" href={`/paths/${role.id}`}>Open this role</Link><AskAgent question={askAbout(role.title)}>Ask the agent about it</AskAgent></div>
     </section>
   </div>;

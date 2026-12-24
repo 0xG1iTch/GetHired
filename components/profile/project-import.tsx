@@ -61,8 +61,8 @@ export function RepositoryPicker({ repositories, projects42 }: ImportChoices) {
 export function RefreshGithub() {
   const [state, action, pending] = useActionState(refreshGithubAction, null);
   return <form action={action}>
-    <button type="submit" className="text-primary underline" disabled={pending}>
-      {pending ? "Refreshing…" : "Refresh my chosen repositories"}
+    <button type="submit" disabled={pending}>
+      {pending ? "Refreshing…" : "Refresh the chosen ones"}
     </button>
     {state && <p role={state.ok ? "status" : "alert"}>{state.message}</p>}
   </form>;

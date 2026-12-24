@@ -1,3 +1,5 @@
+"use client";
+import { useActionState } from "react";
 import { changeOfferAction } from "@/app/(app)/opportunities/actions";
 import { reviewOfferAction } from "@/app/(app)/review/actions";
 import { Button } from "@/components/ui/button";
@@ -12,18 +14,19 @@ const text: Record<Submission["status"], [string, string]> = {
 
 /** Shown on the role page to the student who added the offer, and to nobody else. */
 export function OfferStatus({ jobId, submission }: { jobId: string; submission: Submission }) {
-  const [title, about] = text[submission.status];
+  const [title, about] = text[submission.status], [state, change, busy] = useActionState(changeOfferAction, null);
   return (
     <section className="note" aria-label="Your offer">
       <p className="font-semibold">{title}</p>
       <p className="mt-1 text-muted-foreground">{submission.reason && `The reviewer's reason: ${submission.reason}. `}{about}</p>
-      {submission.status !== "published" && <form action={changeOfferAction} className="mt-3 flex flex-wrap gap-3">
+      {submission.status !== "published" && <form action={change} className="mt-3 flex flex-wrap gap-3">
         <input type="hidden" name="jobId" value={jobId} />
-        {submission.status !== "waiting" && <Button type="submit" name="change" value="share" variant="outline" className="h-11 px-4">{submission.status === "refused" ? "Send it again" : "Share with 1337 students"}</Button>}
+        {submission.status !== "waiting" && <Button type="submit" name="change" value="share" variant="outline" className="h-11 px-4" disabled={busy}>{submission.status === "refused" ? "Send it again" : "Share with 1337 students"}</Button>}
         <details><summary className="flex min-h-11 w-fit cursor-pointer items-center underline">Delete</summary>
           <p className="py-2">This also removes it from your applications. You can&apos;t undo it.</p>
-          <Button type="submit" name="change" value="delete" variant="outline" className="h-11 px-4">Delete for good</Button></details>
+          <Button type="submit" name="change" value="delete" variant="outline" className="h-11 px-4" disabled={busy}>Delete for good</Button></details>
       </form>}
+      {state && <p role="alert" className="mt-2">{state.message}</p>}
     </section>
   );
 }

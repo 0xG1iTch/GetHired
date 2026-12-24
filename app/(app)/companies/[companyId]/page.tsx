@@ -10,10 +10,19 @@ import { Note } from "@/components/shell/note";
 import { BackLink } from "@/components/shell/trail";
 import { FitMeter } from "@/components/opportunities/fit";
 import { fitText } from "@/lib/fit";
+import { AskBars } from "@/components/companies/asks";
 import { CompanyLogo } from "@/components/companies/logo";
+import { People1337 } from "@/components/companies/people";
+import { ApplyGuide } from "@/components/opportunities/apply-guide";
 import { OthersEncountered } from "@/components/stories/others-encountered";
 import { day } from "@/lib/day";
+import { emailRoute } from "@/lib/apply";
+import { asks, isBroad, rolesAsked } from "@/lib/market";
+import { formStoriesAt } from "@/lib/survey";
 import { community } from "@/services/community";
+import { evidence } from "@/services/evidence";
+import { recentOffers } from "@/services/market";
+import { showsOf } from "@/services/roles";
 import { companyCards, myCompanies } from "@/services/companies";
 import { liveOffers } from "@/services/jobs";
 import { companyPlacements, matching } from "@/services/matching";
@@ -29,18 +38,19 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const field = Field.safeParse(wanted).data;
   let company;
   try { company = await community.getCompany(viewer, companyId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
-  const [stories, placements, openings, offers, [facts], mine] = await Promise.all([
+  const [stories, placements, openings, offers, [facts], mine, lately, rows] = await Promise.all([
     community.getExperiences(viewer, company.id, field).catch(() => null),
     companyPlacements(viewer, company, field ? [field] : Field.options),
     matching.findOpenings(viewer),
     company.isFictional ? [] : liveOffers(viewer),
-    companyCards(viewer, [company.id]), myCompanies(viewer),
+    companyCards(viewer, [company.id]), myCompanies(viewer), company.isFictional ? [] : recentOffers(viewer, company.id), evidence.listEvidence(viewer),
   ]);
   const own = mine.find((c) => c.id === company.id && c.status !== "published");
   const roles = openings.filter((m) => m.job.companyId === company.id && (!field || m.job.field === field));
   // Someone aiming at this company sees everything it has open, also outside their own preferences.
   const more = offers.filter((job) => job.companyId === company.id && (!field || job.field === field) && !roles.some((m) => m.job.id === job.id));
-  const link = "text-primary underline underline-offset-4";
+  const link = "text-primary underline underline-offset-4", shown = new Set(showsOf(rows).keys()), kinds = rolesAsked(lately), wanted_ = asks(lately);
+  const known_ = facts ? ([["Sector", facts.sector], ["Hires", [facts.hires.includes("morocco") && (facts.cities.join(", ") || "In Morocco"), facts.hires.includes("remote") && "Remotely", facts.hires.includes("abroad") && `Only in other countries${facts.country ? `: ${facts.country}` : ""}`].filter(Boolean).join(" · ") || facts.cities.join(", ") || null]] as const) : [];
   return (
     <>
       <BackLink href="/companies" label="Companies" />
@@ -50,15 +60,21 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       {known && <p role="status" className="mb-4">We already have this company, so we opened its page instead of making a copy.</p>}
       {own && <Note title={own.status === "waiting" ? "Waiting for a reviewer" : "Not shared"}>{own.reason ? `The reviewer's reason: ${own.reason}. ` : ""}You added this company. Only you see it for now.</Note>}
       {!company.isFictional && !facts?.checkedOn && !own && <p className="mb-6"><Link href={`/companies/new?name=${encodeURIComponent(company.name)}`} className={link}>Tell us more about it</Link></p>}
-      {facts?.checkedOn && <section aria-label="Facts" className="mb-6 rounded-lg border p-5">
-        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr]">
-          <dt className="text-muted-foreground">Sector</dt><dd>{facts.sector}</dd>
-          <dt className="text-muted-foreground">Cities</dt><dd>{facts.cities.join(", ") || "Not confirmed yet"}</dd>
-          <dt className="text-muted-foreground">Website</dt><dd className="break-words">{facts.website && <a href={facts.website} target="_blank" rel="noreferrer" className={link}>{new URL(facts.website).hostname.replace(/^www\./, "")}</a>}</dd>
-          <dt className="text-muted-foreground">Careers page</dt><dd>{facts.careersUrl ? <a href={facts.careersUrl} target="_blank" rel="noreferrer" className={link}>See all its openings</a> : "We found none on its site"}</dd>
-        </dl>
-        <p className="mt-4 text-sm text-muted-foreground">From the company&apos;s own site and offers, checked {day(facts.checkedOn)}. GetHired has no partnership with it.</p>
+      {facts?.checkedOn && <section aria-label="Facts" className="mb-6">
+        <dl className="role-facts">{known_.map(([name, value]) => value && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+          {facts.website && <div><dt>Website</dt><dd className="break-words"><a href={facts.website} target="_blank" rel="noreferrer" className={link}>{new URL(facts.website).hostname.replace(/^www\./, "")}</a></dd></div>}
+          <div><dt>Careers page</dt><dd>{facts.careersUrl ? <a href={facts.careersUrl} target="_blank" rel="noreferrer" className={link}>See all its openings</a> : "None found on its site"}</dd></div></dl>
+        <p className="mt-3 text-sm text-muted-foreground">From public sources, mostly its own site, checked {day(facts.checkedOn)}. GetHired has no partnership with it.</p>
       </section>}
+      <div className="mb-6 grid gap-6">
+        <People1337 company={company.name} isFictional={company.isFictional} placements={placements} stories={(stories?.length ?? 0) + (company.isFictional ? 0 : formStoriesAt(company.id).length)} href="#stories" />
+        {lately.length > 0 && <section className="rounded-lg border p-5" aria-labelledby="lately">
+          <h2 id="lately" className="text-2xl font-semibold">What it asks for lately</h2>
+          <p className="mt-2">{isBroad(lately) ? `It hires for many kinds of work, so there is no single stack to learn. Prepare for the kind you want.` : `Counted from ${lately.length === 1 ? "one offer" : `its ${lately.length} offers`} of the last weeks, so it changes when they do.`}</p>
+          {kinds.length > 0 && <div className="kinds">{kinds.slice(0, 6).map(({ role, offers: n }) => <Link key={role.id} href={`/paths/${role.id}`}>{role.title}<b>{n}</b></Link>)}</div>}
+          {wanted_.length > 0 ? <AskBars asks={wanted_} of={lately.length} shown={shown} /> : <p className="mt-3 text-muted-foreground">Its offers name no skill we know.</p>}
+        </section>}
+      </div>
       <Form action={`/companies/${encodeURIComponent(company.id)}`} replace scroll={false} className="mb-6 flex flex-wrap items-end gap-4">
         <label>Field
           <select key={field} name="field" defaultValue={field ?? ""} className="ml-2 rounded border bg-background p-2">
@@ -73,7 +89,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
           <h2 className="text-2xl font-semibold">{company.isFictional ? "Openings for you" : "Live offers"}</h2>
           {!roles.length && (more.length
             ? <Note title="Its offers are outside your preferences" href="/paths" action="Change my career preferences">They are the other type of work, internship or job. You can still open them below.</Note>
-            : <Note title={`No live offer${field ? " in this field" : ""} right now`} href={facts?.careersUrl ? undefined : "/opportunities"} action="See the live offers">{facts?.careersUrl ? "We check offers by hand, so its own careers page, linked above, may have newer ones." : "We add an offer when the employer publishes one we can check."}</Note>)}
+            : <Note title={`No live offer${field ? " in this field" : ""} right now`} href={facts?.careersUrl ? undefined : "/opportunities"} action="See the live offers">{facts?.careersUrl ? "Its own careers page, linked above, may have newer ones." : "We add an offer when the employer publishes one we can check."}</Note>)}
           <ul className="mt-3 grid gap-5">
             {roles.map((m) => (
               <li key={m.job.id}>
@@ -84,9 +100,10 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
             ))}
           </ul>
           {more.length > 0 && <><h3 className="mt-5 font-semibold">Outside your preferences</h3><ul className="mt-2 grid gap-2">{more.map((job) => (
-            <li key={job.id}><a href={job.applyUrl} target="_blank" rel="noreferrer" className={link}>{job.title}</a> · {job.engagement} · {job.city ?? "Morocco"} · posted {day(job.postedOn)}</li>))}</ul></>}
+            <li key={job.id}><a href={job.applyUrl} target="_blank" rel="noreferrer" className={link}>{job.title}</a>{emailRoute(job.applyUrl) && " (by email)"} · {job.engagement} · {job.city ?? "Morocco"} · posted {day(job.postedOn)}</li>))}</ul></>}
         </section>
-        <OthersEncountered stories={stories} placements={placements} isFictional={company.isFictional} />
+        {facts?.applyEmail && <ApplyGuide to={facts.applyEmail} subject="" title={null} company={company.name} internship tracked={false} proof={[]} />}
+        <OthersEncountered companyId={company.id} stories={stories} isFictional={company.isFictional} />
       </div>
     </>
   );

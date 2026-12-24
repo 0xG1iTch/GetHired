@@ -17,29 +17,31 @@ const connectHref: Record<Connection["provider"], string | null> = { github: "/a
 export default async function ConnectionsPage({ searchParams }: { searchParams: Promise<{ intra?: string; github?: string }> }) {
   const { intra, github } = await searchParams;
   const viewer = await requireViewer();
-  const [connections, experiences] = await Promise.all([identity.listConnections(viewer), listMyExperiences(viewer)]);
+  const [connections, experiences, projects] = await Promise.all([identity.listConnections(viewer), listMyExperiences(viewer), identity.listProjects(viewer)]);
   return (
     <>
       <PageHeader title="Connected accounts">
-        Choose which GitHub repositories to add. Connect 42 to import completed cursus projects. Piscine exercises are excluded.
+        Your projects come from here. They suggest your skills, and your skills rank the offers.
       </PageHeader>
       {github === "retry" && <p role="alert">GitHub could not refresh your repositories. Your existing projects are safe. Retry below.</p>}
       {github && /^[1-9]\d*$/.test(github) && <p role="status">Your chosen GitHub repositories are up to date.</p>}
       {intra && <p role={intra === "failed" || intra === "unavailable" ? "alert" : "status"} className="mb-4">{intra === "connected" ? "42 linked. Validated 42cursus projects synced. Review them on your profile." : intra === "disconnected" ? "42 disconnected. Its confirmed evidence needs review." : "42 could not connect. Your existing projects are safe. Try connecting again."}</p>}
-      <div className="mb-5 flex flex-wrap gap-4">
-        <Link href="/profile/import" className="text-primary underline">Choose GitHub repositories</Link>
-        {connections.some(c => c.provider === "github" && c.status === "connected") && <RefreshGithub />}
-        {connections.some(c => c.provider === "42" && c.status === "connected") && <a href="/api/connect/42" className="text-primary underline">Refresh 42cursus projects</a>}
-        {connections.some(c => c.provider === "42" && c.status === "connected") && <form action={disconnectIntraAction}><button className="text-primary underline">Disconnect 42</button></form>}
-      </div>
-      <ul className="divide-y border-y">
+      <ul className="accounts">
         {connections.map((c) => (
-          <ConnectionRow key={c.provider} connection={c} connectHref={connectHref[c.provider]} />
+          <ConnectionRow key={c.provider} connection={c} connectHref={connectHref[c.provider]} projects={c.status === "connected" ? projects.filter((p) => p.source === c.provider).length : undefined}>
+            {c.status === "connected" && (c.provider === "github"
+              ? <><Button asChild size="lg" className="h-11 px-5"><Link href="/profile/import">Choose repositories</Link></Button><RefreshGithub /></>
+              : <><Button asChild size="lg" className="h-11 px-5"><a href="/api/connect/42">Refresh my 42 projects</a></Button><form action={disconnectIntraAction}><button>Disconnect</button></form></>)}
+          </ConnectionRow>
         ))}
       </ul>
-      <Button asChild variant="outline" size="lg" className="mt-8 h-11 px-5">
-        {experiences.length ? <Link href="/profile">Continue to my profile</Link> : <Link href="/experiences/new">Continue</Link>}
-      </Button>
+      <section className="note mt-8" aria-label="Next step">
+        <p className="font-semibold">{experiences.length ? "Next: check your skills" : "Next: tell us where you worked or applied"}</p>
+        <p className="mt-1 text-muted-foreground">{experiences.length ? "Your projects suggest skills. Confirm the ones you really used, and your offers are ranked with them." : "It takes a minute, it stays private, and you can skip it."}</p>
+        <Button asChild size="lg" className="mt-3 h-11 px-5">
+          {experiences.length ? <Link href="/profile">Continue to my profile</Link> : <Link href="/experiences/new">Continue</Link>}
+        </Button>
+      </section>
       <p className="mt-12"><Link href="/privacy" className="text-primary underline">What we keep about you, and who sees it</Link></p>
       <details className="mt-5 border-t pt-5">
         <summary className="w-fit cursor-pointer py-2 underline">Delete my account</summary>

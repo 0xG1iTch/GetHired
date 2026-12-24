@@ -44,13 +44,11 @@ export function nextSteps(s: Standing): NextStep[] {
     steps.push({ title: "Choose a career path", href: "/paths", label: "Compare paths",
       why: `${s.points ? `Your work with ${names(s.points.skills)} points to ${s.points.title}. ` : ""}Until you choose, your scores are provisional.` });
   }
-  const scored = liveFirst(s.matches).filter((m) => !m.insufficientDetail && m.parts.path !== 0 && m.met.length);
-  const role = scored.find((m) => m.eligibility === "eligible") ?? scored[0];
+  const role = liveFirst(s.matches).find((m) => !m.insufficientDetail && m.parts.path !== 0 && m.met.length);
   if (role) {
     steps.push({ title: `${role.job.isFictional ? "Demo listing: " : ""}${role.job.title} at ${s.company(role.job.companyId)}`,
       href: `/opportunities/${encodeURIComponent(role.job.id)}`, label: "See why it fits",
-      why: `Your closest ${role.job.engagement} right now, fit ${role.fit} out of 100. You show ${names(role.met.map((m) => m.skill))}${role.missing.length ? `, and it also asks for ${names(role.missing)}` : ""}.${
-        role.eligibility === "needs-confirmation" ? " It has a study condition, so ask the employer first." : ""}` });
+      why: `Your closest ${role.job.engagement} right now, fit ${role.fit} out of 100. You show ${names(role.met.map((m) => m.skill))}${role.missing.length ? `, and it also asks for ${names(role.missing)}` : ""}.` });
   }
   const [skill] = s.confirmed.length ? s.learn : [];
   const grow = s.confirmed.length ? s.role?.next.find((step) => step.skill === skill?.skill) ?? (skill ? undefined : s.role?.next[0]) : undefined;

@@ -515,13 +515,71 @@ do $$ begin
   assert not exists (select from public.companies where id = 'check-gone'), 'an unconfirmed one that nobody uses goes with its submission';
 end $$;
 
+-- Events: a student's own until a reviewer publishes the facts they checked, and never signed with a name.
+insert into public.events (id, title, kind, place, url) values ('00000000-0000-4000-8000-0000000000e9', 'Check event', 'hackathon', 'online', 'https://example.com/check-event');
+insert into public.event_submissions (event_id, user_id) values ('00000000-0000-4000-8000-0000000000e9', '00000000-0000-4000-8000-00000000000a');
+set local role authenticated;
+do $$ declare one constant uuid := '00000000-0000-4000-8000-0000000000e9'; begin
+  perform pg_temp.act_as('a');
+  assert exists (select from public.events where id = one) and exists (select from public.event_submissions), 'A sees the event they added';
+  perform pg_temp.refused($q$update public.events set published = true$q$);
+  perform pg_temp.refused($q$update public.event_submissions set status = 'published'$q$);
+  perform pg_temp.refused($q$insert into public.events (title, kind, place, url, published) values ('Mine', 'meetup', 'online', 'https://example.com', true)$q$);
+  perform pg_temp.refused($q$select public.review_event('00000000-0000-4000-8000-0000000000e9', '{}')$q$);
+  perform pg_temp.act_as('b');
+  assert not exists (select from public.events where id = one) and not exists (select from public.event_submissions) and not exists (select from public.events_to_review()), 'B sees nothing of it';
+  perform pg_temp.act_as('c');
+  assert (select not is_mine from public.events_to_review() where id = one), 'the reviewer sees it, without a name';
+  perform public.review_event(one, '{"title": "Check event, checked", "kind": "hackathon", "topics": ["ai"], "place": "online", "url": "https://example.com/check-event"}');
+  perform pg_temp.act_as('b');
+  assert (select title = 'Check event, checked' and checked_on = current_date from public.events where id = one), 'everyone reads what the reviewer checked';
+  assert not exists (select from public.event_submissions), 'and nobody learns who added it';
+  perform pg_temp.act_as('c');
+  perform public.review_event(one, null, 'The event is over');
+  perform pg_temp.act_as('b');
+  assert not exists (select from public.events where id = one), 'taken down: gone for everyone else';
+  perform pg_temp.act_as('a');
+  assert (select status = 'refused' and reason = 'The event is over' from public.event_submissions), 'its author reads why';
+end $$;
+reset role;
+delete from public.event_submissions where event_id = '00000000-0000-4000-8000-0000000000e9';
+do $$ begin assert not exists (select from public.events where id = '00000000-0000-4000-8000-0000000000e9'), 'an unpublished event goes with its submission'; end $$;
+
+-- Admin: an offer a reviewer closed is gone for everyone, only reviewers read the log, and nobody writes to it or to the switches.
+insert into public.jobs (id, source_id, external_id, company_id, title, field, engagement, country, posted_on, last_checked_at, apply_url)
+  values ('00000000-0000-4000-8000-0000000000b7', 'employer-careers', 'check-7', 'check-sent', 'Check hidden', 'backend', 'job', 'MA', current_date, now(), 'https://example.com/check-hidden');
+insert into public.admin_changes (user_id, action, kind, item_id, label) values ('00000000-0000-4000-8000-00000000000c', 'close', 'offer', '00000000-0000-4000-8000-0000000000b7', 'Check hidden');
+insert into public.settings (name, value) values ('ai', 'off') on conflict (name) do update set value = 'off';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.act_as('b');
+  assert exists (select from public.jobs where title = 'Check hidden'), 'an open offer is seen';
+  assert not exists (select from public.admin_changes), 'a student can''t read the log';
+  assert not public.take_ai_turn('question'), 'no AI turn while it is switched off';
+  perform pg_temp.refused($q$update public.jobs set hidden = true$q$);
+  perform pg_temp.refused($q$insert into public.settings (name, value) values ('notice', 'hello')$q$);
+  perform pg_temp.refused($q$insert into public.admin_changes (action, kind, item_id) values ('add', 'offer', 'x')$q$);
+  perform pg_temp.act_as('c');
+  assert exists (select from public.admin_changes), 'a reviewer reads the log';
+  perform pg_temp.refused($q$delete from public.admin_changes$q$);
+  perform pg_temp.refused($q$update public.settings set value = 'on'$q$);
+end $$;
+reset role;
+update public.jobs set hidden = true where id = '00000000-0000-4000-8000-0000000000b7';
+set local role authenticated;
+do $$ begin perform pg_temp.act_as('b'); assert not exists (select from public.jobs where title = 'Check hidden'), 'a closed one is not'; end $$;
+reset role;
+
 -- Signed out: nothing at all.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
-    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions']) t;
+    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings']) t;
+select pg_temp.refused($q$select * from public.events_to_review()$q$);
+select pg_temp.refused($q$select public.review_event('00000000-0000-4000-8000-0000000000e9')$q$);
+select pg_temp.refused($q$select public.start_offer_check()$q$);
 select pg_temp.refused($q$select * from public.offers_to_review()$q$);
 select pg_temp.refused($q$select public.review_offer('00000000-0000-4000-8000-0000000000b1', true)$q$);
 select pg_temp.refused($q$select public.take_ai_turn('question')$q$);

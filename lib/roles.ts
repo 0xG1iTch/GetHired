@@ -32,12 +32,23 @@ export function rolesNamed(text: string): Role[] {
     .filter(([, at]) => at < Infinity).sort((a, b) => a[1] - b[1]).map(([role]) => role);
 }
 
+// A designer is no role in our catalogue, whatever else the title names ("UX Designer, passion IA").
+const designer = /\b(?:ux|ui|product|graphi\w+|motion|web)(?: ?\/ ?(?:ux|ui))?[ -]?design/i;
+/** The role a job title names, by the word that comes first. "Azure backend engineer" is a backend role, so cloud counts only when nothing else is named. */
+export const roleOfTitle = (title: string): Role | null => designer.test(title) ? null :
+  roles.map((role) => [role, title.search(new RegExp(role.titles, "i"))] as const).filter(([, at]) => at >= 0).sort(([a, i], [b, j]) => Number(a.id === "cloud") - Number(b.id === "cloud") || i - j)[0]?.[0] ?? null;
 /** The catalogue role an offer is for: by its title first, then by the skills it asks for. Null when neither says. */
 export function roleOfOffer(job: Pick<Job, "title" | "field" | "requiredSkills" | "tasks">): Role | null {
-  const byTitle = roles.map((role) => [role, job.title.search(new RegExp(role.titles, "i"))] as const).filter(([, at]) => at >= 0).sort((a, b) => a[1] - b[1])[0];
-  if (byTitle) return byTitle[0];
+  const byTitle = roleOfTitle(job.title);
+  if (byTitle) return byTitle;
   const asked = new Set([...job.requiredSkills, ...job.tasks]);
   const shared = (role: Role) => new Set([...role.coreSkills, ...role.tasks].filter((skill) => asked.has(skill))).size;
   const [best] = roles.filter((role) => role.field === job.field).toSorted((a, b) => shared(b) - shared(a));
   return best && shared(best) >= 2 ? best : null;
+}
+/** The role whose own skills a listing names most. Null below three: two can be a coincidence. */
+export function roleBySkills(skills: readonly string[]): Role | null {
+  const shared = (role: Role) => [...role.coreSkills, ...role.tasks, ...role.further].filter((skill) => skills.includes(skill)).length;
+  const [best] = roles.toSorted((a, b) => shared(b) - shared(a));
+  return shared(best) >= 3 ? best : null;
 }

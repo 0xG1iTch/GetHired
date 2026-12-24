@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { AppError, Company, type Viewer } from "@/lib/contracts";
+import { isSharedMailbox } from "@/lib/apply";
 import { MAX_CITIES } from "@/lib/cities";
 import { findCompany } from "@/lib/experience";
 import { companyRefusals } from "@/lib/offers";
@@ -21,14 +22,15 @@ export async function listCompanies(viewer: Viewer): Promise<Company[]> {
   return (data ?? []).map(parseCompany);
 }
 
+const Hires = z.enum(["morocco", "remote", "abroad"]);
 const CompanyCard = z.object({ id: z.string(), name: z.string(), website: z.string().nullable(), careers_url: z.string().nullable(), sector: z.string().nullable(),
-  about: z.string().nullable(), cities: z.array(z.string()), logo: z.string().nullable(), facts_checked_on: z.string().nullable() })
-  .transform(({ careers_url, facts_checked_on, ...row }) => ({ ...row, careersUrl: careers_url, checkedOn: facts_checked_on }));
+  about: z.string().nullable(), cities: z.array(z.string()), logo: z.string().nullable(), hires: z.array(Hires), country: z.string().nullable(), apply_email: z.string().nullable(), facts_checked_on: z.string().nullable() })
+  .transform(({ careers_url, apply_email, facts_checked_on, ...row }) => ({ ...row, careersUrl: careers_url, applyEmail: apply_email, checkedOn: facts_checked_on }));
 export type CompanyCard = z.infer<typeof CompanyCard>;
 /** Facts read on the company's own site, empty where we don't know. Without ids: the directory of every real company that has them. */
 export async function companyCards(viewer: Viewer, ids?: string[]): Promise<CompanyCard[]> {
   const { client } = await requireIdentitySession(viewer);
-  const query = client.from("companies").select("id,name,website,careers_url,sector,about,cities,logo,facts_checked_on");
+  const query = client.from("companies").select("id,name,website,careers_url,sector,about,cities,logo,hires,country,apply_email,facts_checked_on");
   const { data, error } = await (ids ? query.in("id", ids) : query.not("facts_checked_on", "is", null).eq("is_fictional", false)).order("name");
   databaseFailure(error);
   return z.array(CompanyCard).parse(data ?? []);
@@ -42,12 +44,24 @@ export const CompanyInput = z.object({
   sector: optional(2, 40, "Write the sector in 2 to 40 letters."),
   about: optional(5, 160, "Say what it does in 5 to 160 letters."),
   cities: z.array(z.string().trim().min(1).max(80)).max(MAX_CITIES).transform((c) => [...new Set(c)]),
+  logo: z.string().max(40_000, "This logo is too large.").refine(isLogo, "We can't read this logo. Choose the image again.").transform((l) => l || null),
+  hires: z.array(Hires).max(3).transform((h) => [...new Set(h)]).refine((h) => !(h.includes("abroad") && h.includes("morocco")), "Choose in Morocco or only in other countries, not both."),
+  country: optional(2, 40, "Write the country in 2 to 40 letters."),
+  applyEmail: z.string().trim().toLowerCase().refine((e) => !e || isSharedMailbox(e), "Give a mailbox a team shares, such as careers@ or recrutement@, never one person's address.").transform((e) => e || null),
 }).strict();
+/** Empty, one of our own files, or a small PNG made by the form. The first bytes must say PNG, whatever the text claims. */
+export function isLogo(logo: string): boolean {
+  if (!logo || /^\/logos\/[a-z0-9-]+\.png$/.test(logo)) return true;
+  const data = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(logo)?.[1];
+  const bytes = data ? Buffer.from(data, "base64") : null;
+  return !!bytes && bytes.length > 24 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && bytes.readUInt32BE(16) <= 128 && bytes.readUInt32BE(20) <= 128;
+}
 type CompanyFacts = z.infer<typeof CompanyInput>;
 /** The same fields on the student's form and on the Review page. */
 export function companyFields(form: FormData) {
   const text = (name: string) => String(form.get(name) ?? "").trim();
-  return { name: text("name"), website: text("website"), careersUrl: text("careersUrl"), sector: text("sector"), about: text("about"), cities: text("cities").split(",").map((c) => c.trim()).filter(Boolean) };
+  return { name: text("name"), website: text("website"), careersUrl: text("careersUrl"), sector: text("sector"), about: text("about"), cities: text("cities").split(",").map((c) => c.trim()).filter(Boolean),
+    logo: text("logo"), hires: form.getAll("hires").map(String), country: text("country"), applyEmail: text("applyEmail") };
 }
 const parsed = (raw: unknown): CompanyFacts => {
   const result = CompanyInput.safeParse(raw);
@@ -67,9 +81,10 @@ export async function submitCompany(viewer: Viewer, raw: unknown): Promise<{ com
   }
   const recent = await client.from("company_submissions").select("company_id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
   databaseFailure(recent.error);
-  if ((recent.count ?? 0) >= DAILY) throw new AppError("invalid", `You can add ${DAILY} companies a day. Try again tomorrow.`);
+  if (!viewer.isReviewer && (recent.count ?? 0) >= DAILY) throw new AppError("invalid", `You can add ${DAILY} companies a day. Try again tomorrow.`);
   const admin = importClient(), id = `suggested-${randomUUID()}`;
-  databaseFailure((await admin.from("companies").insert({ id, name: facts.name, reviewed: false, website: facts.website, careers_url: facts.careersUrl, sector: facts.sector, about: facts.about, cities: facts.cities })).error);
+  databaseFailure((await admin.from("companies").insert({ id, name: facts.name, reviewed: false, website: facts.website, careers_url: facts.careersUrl, sector: facts.sector, about: facts.about, cities: facts.cities,
+    logo: facts.logo, hires: facts.hires, country: facts.country, apply_email: facts.applyEmail })).error);
   const { error } = await admin.from("company_submissions").insert({ company_id: id, user_id: user.id });
   if (error) { await admin.from("companies").delete().eq("id", id); databaseFailure(error); } // leave nothing behind that nobody owns
   return { companyId: id, known: false };
@@ -93,7 +108,8 @@ export async function removeCompany(viewer: Viewer, companyId: unknown): Promise
   databaseFailure((await importClient().from("company_submissions").delete().eq("company_id", mine.id).eq("user_id", user.id).neq("status", "published")).error);
 }
 
-const Waiting = z.object({ id: z.string(), name: z.string(), website: z.string().nullable(), careers_url: z.string().nullable(), sector: z.string().nullable(), about: z.string().nullable(), cities: z.array(z.string()), is_mine: z.boolean() });
+const Waiting = z.object({ id: z.string(), name: z.string(), website: z.string().nullable(), careers_url: z.string().nullable(), sector: z.string().nullable(), about: z.string().nullable(), cities: z.array(z.string()),
+  logo: z.string().nullable(), hires: z.array(Hires), country: z.string().nullable(), apply_email: z.string().nullable(), is_mine: z.boolean() });
 /** Companies students added or typed that nobody confirmed yet. Empty for anyone who isn't a reviewer (ARCH-E6). */
 export async function listCompaniesToReview(viewer: Viewer): Promise<z.infer<typeof Waiting>[]> {
   const { client } = await requireIdentitySession(viewer);
@@ -108,7 +124,8 @@ export async function reviewCompany(viewer: Viewer, companyId: unknown, approved
   const checked = approvedName !== null && facts ? parsed(facts) : null;
   const known = checked && (checked.website || checked.about); // a bare name has no facts to call "checked"
   const { error } = await client.rpc("review_company", { company: String(companyId), approved_name: approvedName === null ? null : String(approvedName),
-    facts: known ? { website: checked.website, careers_url: checked.careersUrl, sector: checked.sector, about: checked.about, cities: checked.cities } : null,
+    facts: known ? { website: checked.website, careers_url: checked.careersUrl, sector: checked.sector, about: checked.about, cities: checked.cities,
+      logo: checked.logo, hires: checked.hires, country: checked.country, apply_email: checked.applyEmail } : null,
     why: approvedName === null ? z.enum(companyRefusals).safeParse(why).data ?? null : null });
   if (error?.code === "42501") throw new AppError("not-found", "This company isn't waiting any more.");
   // 23514: a length or a link. 23505: one student already has the same record at the known company.

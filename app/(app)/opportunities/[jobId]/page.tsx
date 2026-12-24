@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageContext } from "@/components/chat/page-context";
 import { CompanyLogo } from "@/components/companies/logo";
+import { People1337 } from "@/components/companies/people";
 import { OfferStatus, RefuseOffer } from "@/components/offers/offer-status";
 import { AskEmployer } from "@/components/opportunities/ask-employer";
+import { ApplyGuide } from "@/components/opportunities/apply-guide";
 import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { PracticeCard } from "@/components/opportunities/practice-card";
 import { ProofList } from "@/components/opportunities/proof-list";
@@ -14,14 +16,15 @@ import { BackLink } from "@/components/shell/trail";
 import { OthersEncountered } from "@/components/stories/others-encountered";
 import { AppError, type Job } from "@/lib/contracts";
 import { day } from "@/lib/day";
-import { education } from "@/lib/education";
 import { fieldLabels } from "@/lib/experience";
-import { MAX_FIT, provisional } from "@/lib/fit";
+import { emailRoute } from "@/lib/apply";
+import { experienceText, MAX_FIT, provisional } from "@/lib/fit";
 import { aRole, askAbout, roleOfOffer } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
 import { listed } from "@/components/paths/role-score";
 import { AskAgent } from "@/components/paths/ask-agent";
 import { byStudent, SHARED_SOURCE } from "@/lib/offers";
+import { formStoriesAt, interviewTopics, noDiploma } from "@/lib/survey";
 import { readCareer } from "@/services/career";
 import { companyCards } from "@/services/companies";
 import { evidence } from "@/services/evidence";
@@ -40,6 +43,7 @@ function facts(job: Job) {
   const place = [job.city, job.remote === "morocco-only" ? "remote in Morocco" : job.remote === "wider" ? "remote" : null].filter(Boolean).join(", ");
   const known: [string, string | null][] = [
     ["Type", job.engagement === "internship" ? "Internship" : "Job"], ["Field", fieldLabels[job.field]], ["City", place || null],
+    ["Experience", job.engagement === "internship" ? "None needed" : job.minYears ? `${job.minYears} ${job.minYears === 1 ? "year" : "years"} or more` : null],
     ["Starts", job.startsOn && day(job.startsOn)], ["Pay", job.monthlyMad ? `${job.monthlyMad.toLocaleString("en-GB")} MAD a month` : null],
     ["Closes", job.expiresOn && day(job.expiresOn)], [byStudent(job.sourceId) ? "Added" : "Posted", day(job.postedOn)],
   ];
@@ -64,17 +68,17 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer)]);
   const mine = submissions.get(jobId);
   const entry = career.applications.find((a) => a.jobId === jobId);
-  const rule = education(job.educationText, choice.qualification);
   const source = policies.find((p) => p.id === job.sourceId)?.attribution ?? job.sourceId;
   const proof = roleProof(job, rows, projects);
   const named = [...proof.skills, ...proof.tasks];
   const { known, unknown } = facts(job);
   const role = roleOfOffer(job);
-  const gains = improvements(match, { path: careerPaths.find((p) => p.id === choice.pathId) ?? null, evidence: rows, preferences: choice.preferences });
+  const gains = improvements(match, { path: careerPaths.find((p) => p.id === choice.pathId) ?? null, evidence: rows, preferences: choice.preferences, years: match.experience?.have });
   const confirmed = new Set(rows.filter((r) => r.status === "confirmed").map((r) => r.skill));
+  const capped = !!match.experience && match.experience.limit < MAX_FIT && match.fit >= match.experience.limit;
   const further = role?.further.filter((skill) => !confirmed.has(skill)) ?? [];
   const companyHref = `/companies/${encodeURIComponent(job.companyId)}`;
-  const link = "text-primary underline underline-offset-4";
+  const link = "text-primary underline underline-offset-4", email = emailRoute(job.applyUrl), told = job.isFictional ? 0 : formStoriesAt(job.companyId).length;
   return <>
     <BackLink href={backHref} label={backHref === "/agent" ? "Career agent" : "Live offers"} />
     <PageContext selected={{ kind: "job", id: jobId }} visibleJobIds={[]} label={`${job.title}${company ? ` at ${company.name}` : ""}`} />
@@ -84,12 +88,15 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     {mine && <div className="mb-6"><OfferStatus jobId={jobId} submission={mine} /></div>}
     <dl className="role-facts">{known.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     {unknown.length > 0 && <p className="mt-3 text-sm text-muted-foreground">The listing doesn&apos;t give: {unknown.join(", ")}.</p>}
-    {!job.isFictional && <p className="mt-5"><a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer</a></p>}
+    {!job.isFictional && <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">{email ? <a href="#apply" className="solid">Apply by email</a> : <a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer</a>}<a href="#application" className={link}>Track my application</a></p>}
 
     <div className="mt-8 grid gap-6">
+      {company && <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" />}
+
       <section className="rounded-lg border p-5" aria-labelledby="fit">
         <div className="fit-head"><h2 id="fit" className="text-2xl font-semibold">How you fit</h2><FitNumber match={match} /></div>
         <FitBreakdown match={match} />
+        {match.experience && <p className="mt-4 font-medium">{experienceText(match)}</p>}
         {provisional(match) && <Note title="This score is provisional" href="/paths" action="Choose a career path">It only compares your skills with the listing. Your career path counts for almost a third of the score.</Note>}
         <p className="mt-4 text-sm text-muted-foreground">Fit compares your profile with the listing. It is not your chance of being hired. It stops at {MAX_FIT}, because no listing says everything the work needs.</p>
       </section>
@@ -97,25 +104,23 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {(gains.length > 0 || role) && <section className="rounded-lg border p-5" aria-labelledby="stronger">
         <h2 id="stronger" className="text-2xl font-semibold">{gains.length ? "What would raise your score" : "What would make you stand out"}</h2>
         {gains.length > 0 && <ol className="steps">{gains.slice(0, 3).map((step) => <li key={step.skill}><strong>{skillLabel(step.skill)}</strong><span>Your fit goes from {match.fit} to {step.fit}.</span></li>)}</ol>}
-        {!gains.length && further.length > 0 && <p className="mt-3">{match.insufficientDetail ? "The listing names no skill" : "You show every skill the listing names"}. In this kind of role, {listed(further)} would also help you.</p>}
+        {capped && <p className="mt-3">Skills alone can&apos;t raise this score above {match.experience!.limit}, because of the experience it asks for. Internships and jobs you add in <Link href="/experiences" className={link}>My experiences</Link> count.</p>}
+        {!gains.length && !capped && further.length > 0 && <p className="mt-3">{match.insufficientDetail ? "The listing names no skill" : "You show every skill the listing names"}. In this kind of role, {listed(further)} would also help you.</p>}
         {role && <p className="mt-4">This is {aRole(role.title)} role. {role.about} <Link href={`/paths/${role.id}`} className={link}>See how close you are to it</Link></p>}
         <AskAgent className="mt-2 min-h-11 underline underline-offset-4" question={role ? askAbout(role.title) : "What should I do next?"}>Ask the agent</AskAgent>
-      </section>}
-
-      {match.eligibility === "needs-confirmation" && <section className="rounded-lg border p-5">
-        <h2 className="text-2xl font-semibold">Check this first</h2>
-        <blockquote className="quote">{job.educationText}</blockquote>
-        <p>{rule.reason}. We can&apos;t tell whether your 1337 studies count, so ask before you spend time on the application.</p>
-        <AskEmployer title={job.title} />
       </section>}
 
       <section className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Employer asks</h2>
         {proof.skills.length > 0 && <><h3 className="mt-4 font-semibold">Required skills</h3><ProofList items={proof.skills} /></>}
+        {job.preferredSkills.length > 0 && <><h3 className="mt-6 font-semibold">Nice to have, not in your score</h3><p className="mt-1">{job.preferredSkills.map(skillLabel).join(", ")}</p></>}
         {proof.tasks.length > 0 && <><h3 className="mt-6 font-semibold">{proof.skills.length ? "What you would work on" : "Work it describes"}</h3><ProofList items={proof.tasks} /></>}
         {!proof.skills.length && <Note title={named.length ? "The listing names no required skills" : "Insufficient detail"}>{named.length ? "We only recognised the work above. The original offer has the full description." : "The listing names no skills and no tasks we recognise. The original offer has the full description."}</Note>}
         {!rows.some((r) => r.status === "confirmed") && <Note title="Nothing is compared yet" href="/profile" action="Check my skills">Confirm the skills your projects show, and this page tells you which ones this role asks for.</Note>}
-        {match.eligibility !== "needs-confirmation" && <p className="mt-5">{rule.reason}{job.educationText && `: ${job.educationText}`}.</p>}
+        {job.educationText && <div className="mt-5 text-sm text-muted-foreground">
+          <p>Study level in the listing: “{job.educationText}”. It changes neither your score nor the order of your offers. {noDiploma}</p>
+          <AskEmployer title={job.title} />
+        </div>}
         <p className="mt-5 text-sm text-muted-foreground">Source: {source}. Last checked {day(job.lastCheckedAt)}.</p>
       </section>
 
@@ -126,10 +131,14 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <Link href={companyHref} className={`mt-3 inline-block ${link}`}>See the company, its other offers and student stories</Link>
       </section>}
 
-      <OthersEncountered stories={unavailable ? null : stories} placements={[match.placement]} isFictional={job.isFictional} />
+      {email && <ApplyGuide to={email.address} subject={email.subject} title={job.title} company={company?.name ?? null} internship={job.engagement === "internship"} tracked
+        proof={[...proof.skills, ...proof.tasks].flatMap((p) => p.projects ? [{ skills: skillLabel(p.skill), projects: p.projects.slice(0, 2).join(", ") }] : []).slice(0, 4)} />}
+
+      <OthersEncountered companyId={job.companyId} stories={unavailable ? null : stories} isFictional={job.isFictional} />
 
       <section id="practice" className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Practise for this role</h2>
+        <p className="mt-2">{interviewTopics} <Link href="/stories#form" className={link}>Read their stories</Link></p>
         <PracticeCard jobId={jobId} approvedIds={stories.map((s) => s.id)}>
           <p>{practice.action}</p><p className="text-muted-foreground">{practice.why}</p>
           {practice.communityTip && <p>Others encountered “{practice.communityTip.theme}”. Treat this as an example, not a requirement.</p>}
@@ -137,7 +146,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         </PracticeCard>
       </section>
 
-      <section className="rounded-lg border p-5">
+      <section id="application" className="scroll-mt-5 rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Your application</h2>
         <p className="mt-2 text-muted-foreground">Opening the offer records nothing here. Set the stage yourself, and only you can see it.</p>
         <Tracker key={jobId} jobId={jobId} entry={entry} />

@@ -1,5 +1,4 @@
 import { test, expect, vi, beforeEach } from "vitest";
-import { education } from "@/lib/education";
 import { updateMission } from "@/services/preferences";
 import { requireIdentitySession } from "@/services/identity/session";
 import { viewer } from "@/fixtures/demo";
@@ -31,17 +30,4 @@ test("mission validation rejects extra owner, invented fields and unsupported pa
     await expect(updateMission(viewer,{action:"approve",mission:{...mission,...invalid}})).rejects.toThrow();
   }
   expect(upsert).not.toHaveBeenCalled();
-});
-
-test("PROD-14 requires explicit evidence before excluding on degree grounds",()=>{
-  for (const phrase of ["Bac+5 obligatoire","Master’s degree required","Bac + 5 exigé"]) {
-    expect(education(phrase,"unknown").result).toBe("needs-confirmation");
-    expect(education(phrase,"bachelor").result).toBe("excluded");
-    expect(education(phrase,"master").result).toBe("eligible");
-  }
-  expect(education("Bachelor's degree required","bachelor").result).toBe("eligible");
-  for (const phrase of [null,"Bac+5 souhaité","Self-taught candidates welcome","No degree required"])
-    expect(education(phrase,"none").result).toBe("eligible");
-  for (const phrase of ["Bac+5 ou expérience équivalente","Bac+3 or equivalent","Degree required","Master required except for apprentices"])
-    expect(education(phrase,"none").result).toBe("needs-confirmation");
 });

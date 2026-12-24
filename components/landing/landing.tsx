@@ -60,7 +60,7 @@ export function Landing(){
         <div className="pitch">
           <div className="kicker micro"><BriefcaseBusiness size={16} color="var(--hot)"/> Jobs & internships for 1337</div>
           <h1>Finished<br/><span className="hero-word">1337?</span><br/>Now what?</h1>
-          <p>Find your first job or internship. GetHired checks your skills, degree requirements and where 1337 students have worked before.</p>
+          <p>Find your first job or internship. GetHired compares each listing with your skills and shows where 1337 students have worked before.</p>
           <div className="actions"><Link className="pill start" href="/sign-in">Build my profile <ArrowUpRight/></Link>
           <button className="watch" aria-haspopup="dialog" onClick={()=>{setPreview(true);dialog.current?.showModal()}}><span><Play size={13} fill="currentColor"/></span> Try the demo</button></div>
         </div>

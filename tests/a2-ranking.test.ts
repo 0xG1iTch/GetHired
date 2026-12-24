@@ -96,12 +96,18 @@ test("expired roles and the other engagement type are never returned; the last d
   expect(match(job("last-day", "atlas-labs", { requiredSkills: ["http"], expiresOn: today }))?.eligibility).toBe("eligible");
 });
 
-test("an unclear hard condition and a listing with no detail stay out of the ranked list", () => {
-  const degree = job("degree", "atlas-labs", { requiredSkills: ["http"], educationText: "Bac+5 in computer science" });
+test("PROD-14 a study condition changes neither the list, the score nor the order", () => {
+  const asks = (educationText: string | null) => example().map((m) => match({ ...m!.job, educationText }, m!.placement));
+  expect(asks("Bac+5 required")).toEqual(example().map((m) => ({ ...m, job: { ...m!.job, educationText: "Bac+5 required" } })));
+  expect(ids(asks("Bac+5 required"))).toEqual(ids(asks(null)));
+  const [first, ...rest] = example();
+  expect(ids([match({ ...first!.job, educationText: "Bac+5 required" }, first!.placement), ...rest])).toEqual(ids(example()));
+});
+
+test("a listing with no detail stays out of the ranked list", () => {
   const vague = job("vague", "cedar-tech", {});
-  expect(match(degree)?.eligibility).toBe("needs-confirmation");
   expect(match(vague)?.insufficientDetail).toBe(true);
-  expect(ids([match(degree), match(vague), ...example()])).toEqual(["atlas-backend", "cedar-api", "north-backend", "degree", "vague"]);
+  expect(ids([match(vague), ...example()])).toEqual(["atlas-backend", "cedar-api", "north-backend", "vague"]);
 });
 
 test("preferences: a value the listing leaves out is not met, and remoteOk widens the city", () => {

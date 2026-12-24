@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Plug,ShieldCheck,MessagesSquare,CircleUser} from "lucide-react";
+import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Plug,ShieldCheck,MessagesSquare,CircleUser,CalendarDays} from "lucide-react";
 import { SheetClose } from "@/components/ui/sheet";
 
 export const sections=[
   ["/agent","Career agent",Terminal],
   ["/opportunities","Live offers",BriefcaseBusiness],
   ["/companies","Companies",Building2],
+  ["/events","Events",CalendarDays],
   ["/stories","Student stories",MessagesSquare],
   ["/applications","Applications",PanelsTopLeft],
   ["/plan","Action plan",Route],

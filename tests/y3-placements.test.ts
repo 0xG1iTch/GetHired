@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.mocked(getSessionClient).mockResolvedValue({ rpc } as never);
   vi.mocked(getPreferences).mockResolvedValue({ pathId: "backend", preferences: { engagement: "internship", cities: [], remoteOk: false, startFrom: null, minMonthlyMad: null } });
   vi.mocked(evidence.listEvidence).mockResolvedValue([]);
+  vi.mocked(listMyExperiences).mockResolvedValue([]);
 });
 
 test("Y3 every company asked for gets an answer, and a hidden one carries no number", async () => {

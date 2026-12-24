@@ -17,14 +17,16 @@ import { evidence } from "@/services/evidence";
 import { mySubmissions } from "@/services/offers";
 import { roleProof } from "@/services/ranking";
 import { provisional } from "@/lib/fit";
+import { emailRoute } from "@/lib/apply";
 import { byStudent, OWN_SOURCE } from "@/lib/offers";
+import { lastCheck } from "@/services/offer-check";
 import { Button } from "@/components/ui/button";
 import { requireViewer } from "../viewer";
 export const metadata: Metadata = { title: "Live offers" };
 
 // Real offers and demo listings are two lists, never one (SRC-34).
 const lists = {
-  live: { label: "Live offers", about: "Real openings in Morocco. Each one was checked before it appeared here. The fit score compares your profile with the listing. It is not your chance of being hired.",
+  live: { label: "Live offers", about: "Real openings in Morocco, read from employers' own sites or added by students. The fit score compares your profile with the listing. It is not your chance of being hired.",
     empty: "You see internships or jobs, depending on your career preferences. Switch to the other one to see more." },
   mine: { label: "Added by me", about: "Offers you found somewhere else. Only you see this list, and you decide which ones to share.",
     empty: "Found an offer on LinkedIn, in a group or from a friend? Paste its text and the AI fills in the form for you." },
@@ -33,15 +35,22 @@ const lists = {
   "42": { label: "42 network", about: "Offers from the 42 network, for students with a connected 42 account.", empty: "The 42 network shares its offers with us only when it allows it. There are none for your account today." },
 } as const;
 
-export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<{ sort?: string; scope?: string; offer?: string }> }) {
+const PAGE = 20;
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
+
+export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<{ sort?: string; scope?: string; offer?: string; q?: string | string[]; show?: string }> }) {
   const viewer = await requireViewer(); const params = await searchParams;
   const scope = params.scope === "42" || params.scope === "demo" || params.scope === "mine" ? params.scope : "live";
   const sort = params.sort === "fit" ? "fit" : "history";
-  const [rows, all, sources, submissions] = await Promise.all([evidence.listEvidence(viewer), matching.findOpenings(viewer, { scope: scope === "42" ? "42" : "morocco", sortByFitOnly: sort === "fit" }), sourcePolicies(viewer), mySubmissions(viewer)]);
-  const matches = scope === "42" ? all : all.filter(m => scope === "mine" ? submissions.has(m.job.id) : m.job.isFictional === (scope === "demo") && m.job.sourceId !== OWN_SOURCE);
-  const [next, companies] = await Promise.all([suggestNextSkills(viewer, matches), companyCards(viewer, [...new Set(matches.map(m => m.job.companyId))])]);
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
+  const [check, rows, all, sources, submissions] = await Promise.all([scope === "live" ? lastCheck(viewer).catch(() => null) : null, evidence.listEvidence(viewer), matching.findOpenings(viewer, { scope: scope === "42" ? "42" : "morocco", sortByFitOnly: sort === "fit" }), sourcePolicies(viewer), mySubmissions(viewer)]);
+  const listed = scope === "42" ? all : all.filter(m => scope === "mine" ? submissions.has(m.job.id) : m.job.isFictional === (scope === "demo") && m.job.sourceId !== OWN_SOURCE);
+  const [next, companies] = await Promise.all([suggestNextSkills(viewer, listed), companyCards(viewer, [...new Set(listed.map(m => m.job.companyId))])]);
   const company = new Map(companies.map(c => [c.id, c]));
-  const returnTo = `/opportunities?scope=${scope}&sort=${sort}`;
+  const matches = q ? listed.filter(({ job }) => plain([job.title, company.get(job.companyId)?.name, job.city, ...[...job.requiredSkills, ...job.tasks, ...job.preferredSkills].map(skillLabel)].join(" | ")).includes(plain(q))) : listed;
+  const visible = Math.max(PAGE, Math.min(500, Number(params.show) || PAGE));
+  const returnTo = `/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), ...(visible > PAGE && { show: String(visible) }) })}`;
   const text = lists[scope];
   const confirmed = rows.some(r => r.status === "confirmed");
   return <><PageHeader title={text.label}>{text.about}</PageHeader>
@@ -51,13 +60,16 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         className="inline-flex min-h-11 items-center rounded-md border px-4 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground">{lists[key].label}</Link>)}</nav>
     {(scope === "live" || scope === "mine") && <p className="mt-4"><Button asChild variant={scope === "mine" ? "default" : "outline"} className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button></p>}
     {params.offer === "deleted" && <p role="status" className="mt-4">Offer deleted.</p>}{params.offer === "gone" && <p role="alert" className="mt-4">That offer changed in the meantime, so nothing was done.</p>}
+    {check && <p className="mt-4 text-sm text-muted-foreground">We check {check.boards} employers&apos; own job pages 4 times a day. Last check {day(check.finished_at)} at {clock(check.finished_at)}: {check.added} new, {check.closed} closed.</p>}
     <form className="sorting">
       <input type="hidden" name="scope" value={scope} />
+      <label>Search<input name="q" type="search" key={q} defaultValue={q} placeholder="Role, skill, company or city" className="ml-2 rounded border bg-card p-2" /></label>
       <label>Order<select key={sort} name="sort" defaultValue={sort} className="ml-2 rounded border p-2"><option value="history">Best fit, then where 1337 students worked</option><option value="fit">Best fit only</option></select></label>
-      <button className="rounded bg-primary px-4 py-2 text-primary-foreground">Sort</button>
+      <button className="rounded bg-primary px-4 py-2 text-primary-foreground">Show</button>
       <Link className="text-primary underline" href="/paths">Career preferences</Link>
     </form>
-    {!matches.length && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ "42": "/opportunities", mine: "/opportunities/new", live: "/paths", demo: "/paths" }[scope]} action={{ "42": "See the live offers", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
+    {q && <p role="status" className="mt-4">{matches.length} of {listed.length} {listed.length === 1 ? "offer matches" : "offers match"} “{q}”. <Link href={`/opportunities?scope=${scope}&sort=${sort}`} className="text-primary underline">Clear the search</Link></p>}
+    {!matches.length && !q && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ "42": "/opportunities", mine: "/opportunities/new", live: "/paths", demo: "/paths" }[scope]} action={{ "42": "See the live offers", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
     {matches.length > 0 && !confirmed && <section className="briefing">
       <h2 className="text-xl font-semibold">Start with your skills</h2>
       <p className="mt-1">Nothing is compared yet. Confirm the skills your projects show, and this list is ranked for you. <Link className="text-primary underline" href="/profile">Check my skills</Link></p>
@@ -70,21 +82,22 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <h2 className="text-xl font-semibold">{skillLabel(next[0].skill)} would help you most</h2>
       <p>{next[0].jobIds.length===1?"One role here asks":`${next[0].jobIds.length} roles here ask`} for it, and none of your projects shows it yet. <Link href="/plan" className="text-primary underline">See how to practise it</Link></p>
     </section>}
-    <ol className="job-list">{matches.map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id}>
-      <div className="micro">{String(i+1).padStart(2,"0")} / {m.job.engagement}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}`}</div>
+    <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id}>
+      <div className="micro">{String(i+1).padStart(2,"0")} / {m.job.engagement}{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}`}</div>
       {scope === "mine" && <p className="font-medium">{{ private: "Only you see it", waiting: "Waiting for a reviewer", refused: "Not shared", published: "Shared with 1337 students" }[submissions.get(m.job.id)?.status ?? "private"]}</p>}
       <h2><Link href={`/opportunities/${encodeURIComponent(m.job.id)}?back=${encodeURIComponent(`${returnTo}#${m.job.id}`)}`}>{m.job.title} ↗</Link></h2>
       <p className="flex items-center gap-3 text-muted-foreground"><CompanyLogo name={at?.name ?? "?"} logo={at?.logo} />{at?.name} · {m.job.city??"Morocco, city not given"}</p>
       <FitMeter match={m}/>
       <ProofSummary {...roleProof(m.job, rows, [])}/>
       <FitNumber match={m}/>
-      {m.eligibility==="needs-confirmation"?<p className="mt-2">Check first: “{m.job.educationText}”</p>:null}
       <PlacementLine match={m}/>
       <details><summary>What makes this score</summary><FitBreakdown match={m}/>
         {!m.placement.visible && <p className="text-muted-foreground">We show how many 1337 students worked somewhere only from 3 students.</p>}
         <p className="text-muted-foreground">{sources.find(s=>s.id===m.job.sourceId)?.attribution??m.job.sourceId} · Last checked {day(m.job.lastCheckedAt)}</p>
       </details>
-      {!m.job.isFictional && <a href={m.job.applyUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Open original offer</a>}
+      {!m.job.isFictional && (emailRoute(m.job.applyUrl) ? <Link href={`/opportunities/${encodeURIComponent(m.job.id)}#apply`} className="inline-flex min-h-11 items-center text-primary underline">Apply by email</Link>
+        : <a href={m.job.applyUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Open original offer</a>)}
     </li>; })}</ol>
+    {matches.length > visible && <p className="mt-6"><Button asChild variant="outline" className="h-11 px-5"><Link scroll={false} href={`/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), show: String(visible + PAGE * 2) })}`}>Show more, {matches.length - visible} left</Link></Button></p>}
   </>;
 }

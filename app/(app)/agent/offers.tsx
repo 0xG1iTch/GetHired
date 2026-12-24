@@ -1,19 +1,16 @@
 import Link from "next/link";
-import { AskEmployer } from "@/components/opportunities/ask-employer";
 import { FitMeter } from "@/components/opportunities/fit";
 import { listed, shownText } from "@/components/paths/role-score";
 import type { Match } from "@/lib/contracts";
-import { education } from "@/lib/education";
 import { fitText } from "@/lib/fit";
-import type { Mission } from "@/lib/mission";
 import { skillLabel } from "@/lib/skills";
 
 export type Offer = { match: Match; shown: { skill: string; projects: string[] | null }[]; gain: { skill: string; fit: number } | null };
-type Props = { offers: Offer[]; company: (id: string) => string; sources: Record<string, string>; qualification?: Mission["qualification"]; open: (mode: "investigate" | "track" | "skip", index: number) => void };
+type Props = { offers: Offer[]; company: (id: string) => string; sources: Record<string, string>; open: (mode: "investigate" | "track" | "skip", index: number) => void };
 const SHOWN = 5;
 
 /** Every offer with its score, what proves it and what is missing, so the order explains itself (ARCH-42). */
-export function Offers({ offers, company, sources, qualification, open }: Props) {
+export function Offers({ offers, company, sources, open }: Props) {
   const row = ({ match, shown, gain }: Offer, i: number) => {
     const { job } = match;
     return <li key={job.id}>
@@ -25,10 +22,8 @@ export function Offers({ offers, company, sources, qualification, open }: Props)
         <div className="max-w-sm py-1"><FitMeter match={match} /></div>
         <p>{shown.length ? <>You show {shownText(shown.map(s => ({ skill: s.skill, projects: s.projects ?? [] })), 3)}.</> : "None of the skills it names is confirmed in your profile."}</p>
         {match.missing.length > 0 && <p>Still missing: {listed(match.missing)}.{gain && ` Adding ${skillLabel(gain.skill)} brings your fit to ${gain.fit}.`}</p>}
-        <p>{match.eligibility === "needs-confirmation" && job.educationText ? <>Check first: “{job.educationText}”</> : `${education(job.educationText, qualification).reason}.`}</p>
         <small>{sources[job.sourceId]} · Checked {job.lastCheckedAt.slice(0, 10)}</small>
         <div className="controls">{(["investigate", "track", "skip"] as const).map(mode => <button key={mode} type="button" className="capitalize" onClick={() => open(mode, i)}>{mode}</button>)}</div>
-        {match.eligibility === "needs-confirmation" && <AskEmployer title={job.title} />}
       </div>
     </li>;
   };

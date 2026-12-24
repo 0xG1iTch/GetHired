@@ -12,7 +12,6 @@ import { AskAgent } from "@/components/paths/ask-agent";
 import { RoleScore, shownText, stepText } from "@/components/paths/role-score";
 import { Tracker } from "@/components/profile/tracker";
 import { placesText } from "@/lib/cities";
-import { education } from "@/lib/education";
 import { reasons, type Mission } from "@/lib/mission";
 import { askAbout, rolesNamed } from "@/lib/roles";
 import { skillLabel as skill } from "@/lib/skills";
@@ -23,7 +22,7 @@ import { RefreshBriefing } from "./refresh";
 import { Offers, type Offer } from "./offers";
 import { feedbackAction } from "./actions";
 
-type Props = Pick<ReturnType<typeof workspace>, "moves"|"active"|"due"> & { offers: Offer[]; ready: number; guide: GuideProps; feedback: {id:string; reason:string; title?:string}[];
+type Props = Pick<ReturnType<typeof workspace>, "moves"|"active"|"due"> & { offers: Offer[]; guide: GuideProps; feedback: {id:string; reason:string; title?:string}[];
   path:string|null; goal?:string; sources:Record<string,string>; names:Record<string,string> };
 type Mode = "brief"|"edit"|"compare"|"track"|"skills"|"skip"|"restore"|"investigate";
 
@@ -34,7 +33,7 @@ function Signal() {
   </svg>;
 }
 
-export function Workspace({guide,moves,offers,ready,feedback,active,due,path,goal,sources,names}:Props) {
+export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sources,names}:Props) {
   const [action, ...others] = moves;
   const company = (id:string) => names[id] ?? "This company";
   const { choice, projects, rows, standings } = guide;
@@ -110,7 +109,7 @@ export function Workspace({guide,moves,offers,ready,feedback,active,due,path,goa
                   <div className="comparison">{offers.slice(0,2).map(({match}) => <article key={match.job.id}>
                     <span className="micro">{match.job.isFictional && "Demo · "}{fitText(match)}</span><FitMeter match={match}/>
                     <h3>{company(match.job.companyId)}</h3><Link href={`/opportunities/${encodeURIComponent(match.job.id)}?back=/agent`}>{match.job.title} ↗</Link>
-                    <p>{match.job.city} · {education(match.job.educationText,choice.qualification).reason}</p>
+                    <p>{match.job.city ?? "Morocco, city not given"}</p>
                     <p>Confirmed · {match.met.map(m => skill(m.skill)).join(", ") || "None yet"}</p>
                     <p>Gaps · {match.missing.map(skill).join(", ") || "None listed"}</p><PlacementLine match={match}/>
                     <small>{sources[match.job.sourceId]} · {match.job.lastCheckedAt.slice(0,10)}</small>
@@ -120,7 +119,6 @@ export function Workspace({guide,moves,offers,ready,feedback,active,due,path,goa
                   <h2>{current.match.job.title}</h2>
                   {mode === "investigate" && <>
                     <p>Employer asks · {current.match.job.requiredSkills.map(skill).join(", ") || "See listing"}</p>
-                    <p>{education(current.match.job.educationText,choice.qualification).reason} {current.match.job.educationText}</p>
                     {rows.filter(r => r.status === "confirmed" && current.match.met.some(m => m.evidenceIds.includes(r.id))).map(r =>
                       <p key={r.id}><strong>{projects.find(p => p.id === r.projectId)?.name}</strong> · {r.claim}</p>)}
                     <PlacementLine match={current.match}/>
@@ -152,8 +150,8 @@ export function Workspace({guide,moves,offers,ready,feedback,active,due,path,goa
           {due.map(a => <Link key={a.jobId} href={"/applications#entry-" + a.jobId}>{a.role?.isFictional && "Demo · "}{a.role?.title ?? "Listing unavailable"} · {a.followUp}</Link>)}
           <section className="career-list">
             <header><h2>Offers for you</h2><Link href="/opportunities">All live offers ↗</Link></header>
-            {!ready && <Note title={ids.length ? "No offer you can apply to without checking first" : "You have seen every offer that fits"} href="/opportunities" action="See all live offers">{ids.length ? "The offers below are the closest to your skills, but each one has a study condition to confirm with the employer." : "New offers appear here when they fit your mission. You can also change your mission or restore a role you skipped."}</Note>}
-            <Offers {...{offers, company, sources, open}} qualification={choice.qualification}/>
+            {!ids.length && <Note title="You have seen every offer that fits" href="/opportunities" action="See all live offers">New offers appear here when they fit your mission. You can also change your mission or restore a role you skipped.</Note>}
+            <Offers {...{offers, company, sources, open}}/>
             <small>Fit measures alignment with the role. It does not predict hiring.</small>
           </section>
           <section className="career-list">

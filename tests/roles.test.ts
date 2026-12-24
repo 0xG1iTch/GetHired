@@ -101,7 +101,7 @@ test("a typed skill finds its known name, a new one is kept, and noise is refuse
 });
 
 test("a pasted text gives its skills in order, in French too, without everyday words", () => {
-  expect(skillsIn("Vous maîtrisez Python, les bases de données PostgreSQL et Docker. Des notions de réseaux et d'intégration continue sont un plus.")).toEqual(["python", "sql", "docker", "networking", "ci-cd"]);
+  expect(skillsIn("Vous maîtrisez Python, les bases de données PostgreSQL et Docker. Des notions de réseaux et d'intégration continue sont un plus.")).toEqual(["python", "database-queries", "sql", "docker", "networking", "ci-cd"]);
   expect(skillsIn("Tools: Go, Rust and Excel. We use C/C++ and .NET.")).toEqual(expect.arrayContaining(["go", "rust", "excel", "c", "cpp", "dotnet"]));
   expect(skillsIn("Excel at your work. We go fast and rest often in spring. Salaire net motivant, express delivery.")).toEqual([]);
 });

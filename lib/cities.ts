@@ -18,7 +18,7 @@ export const cities: readonly string[] = regions.flatMap(([, names]) => names);
 export const mainCities = ["Casablanca", "Rabat", "Tanger", "Marrakech", "Agadir", "Fès", "Tétouan", "Khouribga", "Ben Guerir", "Kénitra", "Meknès", "Oujda"];
 export const MAX_CITIES = 100;
 
-const spellings: Record<string, string> = { fez: "fes", tangier: "tanger", tangiers: "tanger", casa: "casablanca", marrakesh: "marrakech", benguerir: "benguerir", tetuan: "tetouan", mdik: "mdiq", oujdaangad: "oujda" };
+const spellings: Record<string, string> = { fez: "fes", tangier: "tanger", tangiers: "tanger", casa: "casablanca", marrakesh: "marrakech", benguerir: "benguerir", tetuan: "tetouan", mdik: "mdiq", oujdaangad: "oujda", darelbeida: "casablanca", casanearshore: "casablanca" };
 /** "Fes", "Fez" and "Fès" are one city. */
 export function cityKey(name: string): string {
   const key = name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]/g, "");
