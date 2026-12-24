@@ -21,7 +21,7 @@ const sections: { title: string; points: string[] }[] = [
     points: [
       "Your profile, skills, goals, applications and experiences are private to you.",
       "You are counted at a company only if you press Count me. A number shows only from 3 students, and never with names.",
-      "A story is public to signed-in students only after you preview it, send it and a reviewer approves it. Reviewers and readers don't see your name.",
+      "A story is public to signed-in students only after you send it and a reviewer approves it. You choose each time: show your 42 login, or stay anonymous. You can hide your login again at any time.",
       "An offer you add is private to you. If you share it, a reviewer checks it first, then signed-in students see the offer but not who added it.",
       "If you add a company we don't know, or an event, only you see it until a reviewer checks its facts. Nobody sees who added it.",
       "A reviewer can use their own AI assistant, such as Claude or ChatGPT, to manage the offers, events and companies sent for review. It never gets your stories, your profile, your private offers or who sent something.",
@@ -50,7 +50,7 @@ const sections: { title: string; points: string[] }[] = [
   {
     title: "How to remove it",
     points: [
-      "In My experiences, stop being counted, withdraw a story or delete an experience. Open an offer you added to delete it. In Companies and Events, remove one you added until a reviewer publishes it. What was already published stays, without your name; a reviewer can take it down. Withdrawn stories disappear at once, with the practice tips that used them.",
+      "In My experiences, stop being counted or delete an experience. In Student stories, hide your login or withdraw a story. Open an offer you added to delete it. In Companies and Events, remove one you added until a reviewer publishes it. What was already published stays, without your name; a reviewer can take it down. Withdrawn stories disappear at once, with the practice tips that used them.",
       "In Settings, you can disconnect 42 or delete your account. Deleting removes your profile, projects, experiences, stories and counts for good.",
     ],
   },

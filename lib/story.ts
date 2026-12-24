@@ -8,6 +8,7 @@ export const reportReasons = ["It names or identifies someone", "It shares a con
 export const refusalReasons = ["It names or identifies someone", "It shares a confidential question or solution", "It isn't about this application or job", "It is hard to understand"] as const;
 
 // ARCH-58. Names can't be caught by a pattern: the author confirms, then a reviewer reads the text.
+export const storyLength = 1200; // the database stops at 1500 for the whole story
 const contact = /https?:|www\.|(^|\s)@\w|\w\.(com|ma|fr)\b|\S@\S|(\+|\b0)\d[\d .-]{7,}\d/i;
 export const hasContact = (v: string) => contact.test(v);
 const text = (max: number) => z.string().trim().min(2).max(max).refine((v) => !hasContact(v), "Remove links, emails, @names and phone numbers.");
@@ -18,14 +19,14 @@ export const StoryInput = z.strictObject({
     .transform((all) => all.filter((t, i) => all.findIndex((other) => other.toLowerCase() === t.toLowerCase()) === i))
     .pipe(z.array(z.string()).max(5)),
   assessmentFormat: z.enum(storyFormats).nullable(),
-  advice: text(600).nullable(),
-}).refine((s) => s.themes.length > 0 || s.advice, "Share at least one topic or one piece of advice.");
+  advice: text(storyLength).nullable(),
+}).refine((s) => s.themes.length > 0 || s.advice, "Write your story first.");
 
 /** What the author reads about their own story. Null when there is nothing yet. */
-export function storyLabel(statuses: string[], hasDraft: boolean, refusal: string | null = null): string | null {
+export function storyLabel(statuses: string[], hasDraft: boolean, refusal: string | null = null, showsLogin = false): string | null {
   const has = (status: string) => statuses.includes(status);
   if (has("approved")) return has("submitted") ? "Story published. Your new version is waiting for review."
-    : `Story published, without your name.${refusal ? ` A reviewer sent your last edit back: "${refusal}".` : ""}`;
+    : `Story published, ${showsLogin ? "with your 42 login" : "without your name"}.${refusal ? ` A reviewer sent your last edit back: "${refusal}".` : ""}`;
   if (has("submitted")) return "Story waiting for review. Only you and reviewers can read it.";
   if (has("reported")) return "Story hidden after a report, until a reviewer checks it.";
   if (has("withdrawn")) return `Story not published: ${refusal ? `a reviewer sent it back because "${refusal}"` : "you withdrew it"}. You can edit it and send it again.`;

@@ -1,8 +1,9 @@
-// Owner: Aymane. Y4: write, preview, review, report and withdraw a story (ARCH-57 to 62, UX-24 to 30).
+// Owner: Aymane. Y4: write, review, report and withdraw a story (ARCH-57 to 62, UX-24 to 30).
 // The database decides who may do what: supabase/migrations/20261223180000_story_review.sql.
 import { z } from "zod";
 import { AppError, PublicStory, type StoryContent, type Viewer } from "@/lib/contracts";
-import { refusalReasons, reportReasons, StoryInput } from "@/lib/story";
+import { refusalReasons, reportReasons, storyLength, StoryInput } from "@/lib/story";
+import { deleteExperience, placeForStory, type StoryPlace } from "./experiences";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
 
 const Id = z.uuid();
@@ -11,7 +12,7 @@ function checkStory(input: unknown): StoryContent {
   const parsed = StoryInput.safeParse(input);
   if (parsed.success) return parsed.data;
   throw new AppError("invalid", parsed.error.issues.find((i) => i.code === "custom")?.message
-    ?? "Check the form: up to 5 topics of 2 to 60 characters, and up to 600 characters of advice.");
+    ?? `Write between 2 and ${storyLength} characters.`);
 }
 function refused(error: { code?: string } | null) {
   // 42501: a function or policy said no. 23503: not the student's own experience.
@@ -25,16 +26,30 @@ async function change(viewer: Viewer, name: string, id: unknown, args: (id: stri
   refused((await client.rpc(name, args(parsed.data))).error);
 }
 
-/** Saves the private draft and returns the exact text readers would get (UX-25). */
-export async function saveDraft(viewer: Viewer, experienceId: unknown, input: unknown): Promise<StoryContent> {
-  const draft = checkStory(input);
-  const { client, user } = await requireIdentitySession(viewer);
-  refused((await client.from("stories").upsert({ user_id: user.id, experience_id: experienceId, draft }, { onConflict: "experience_id" })).error);
-  return draft;
+/** Sends one text to review, with the author's choice to show their 42 login or not. */
+export async function submitStory(viewer: Viewer, experienceId: unknown, input: unknown, showLogin: boolean) {
+  const content = checkStory(input);
+  await change(viewer, "submit_story", experienceId, (id) => ({ for_experience: id, content, with_login: showLogin }));
 }
-export async function submitStory(viewer: Viewer, experienceId: unknown, previewed: unknown) {
-  const content = checkStory(previewed);
-  await change(viewer, "submit_story", experienceId, (id) => ({ for_experience: id, content }));
+/** A first story: finds or saves the private record it belongs to, then sends it. A refused story leaves no record behind. */
+export async function shareStory(viewer: Viewer, place: StoryPlace, input: unknown, showLogin: boolean) {
+  checkStory(input);
+  const { id, isNew } = await placeForStory(viewer, place);
+  try { await submitStory(viewer, id, input, showLogin); }
+  catch (e) { if (isNew) await deleteExperience(viewer, id); throw e; }
+}
+/** Takes the login off a story at once, without a new review. */
+export async function hideLogin(viewer: Viewer, experienceId: unknown) {
+  const { client, user } = await requireIdentitySession(viewer);
+  refused((await client.from("stories").update({ show_login: false }).eq("experience_id", Id.parse(experienceId)).eq("user_id", user.id)).error);
+}
+/** The 42 login of each story whose author shows it. For pages only: never pass it to the AI. */
+export async function storyAuthors(viewer: Viewer, versions: string[]): Promise<Map<string, string>> {
+  if (!versions.length) return new Map();
+  const { client } = await requireIdentitySession(viewer);
+  const { data, error } = await client.rpc("story_authors", { versions });
+  databaseFailure(error);
+  return new Map((data ?? []).map((r: { version_id: string; login: string }) => [r.version_id, r.login]));
 }
 export const withdrawStory = (viewer: Viewer, experienceId: unknown) =>
   change(viewer, "withdraw_story", experienceId, (id) => ({ for_experience: id }));

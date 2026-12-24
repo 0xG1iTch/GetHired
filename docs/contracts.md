@@ -543,7 +543,6 @@ All service functions accept an authenticated `Actor` first and an input object 
 | `company.getPage` | `{ companyId }` | `{ company: Company, summary: CompanySummary, openings: Job[] }` | Policy-filtered openings; visible summary only |
 | `company.listAliases` | `{ companyId }` | `{ aliases: { alias: string, state: AliasReviewState }[] }` | Reviewer or student confirmation helper only |
 | `story.getMine` | `{ storyDraftId }` | `StoryDraft & { versions: StoryVersion[] }` | Owner only |
-| `story.saveDraft` | `StoryInput` | `{ draft: StoryDraft }` | Saves private draft and redacted preview |
 | `story.submit` | `{ storyDraftId }` | `{ draft: StoryDraft, version: StoryVersion }` | Requires contributor preview; state → submitted |
 | `story.edit` | `{ storyDraftId, ...StoryInput }` | `{ draft: StoryDraft, version: StoryVersion }` | New version pending review; previous approval stays readable (ARCH-59) |
 | `story.withdraw` | `{ storyDraftId }` | `{ draft: StoryDraft }` | Immediate removal from reads and practice cards |
@@ -664,7 +663,6 @@ Common response: `{ ok: true, data, invalidated: string[] }` or `Problem`.
 | `experience.save` | B | `ExperienceInput` | company page, summary, shortlist ties | Private record; optional aggregate |
 | `experience.setConsent` | B | consent flags | summary, ties, company page | Separate consent choices |
 | `experience.delete` | B | `{ experienceId }` | summary, ties, story, practice cards | Record and both consents removed |
-| `story.saveDraft` | B | Story fields | owner story view | Private draft |
 | `story.submit` | B | `{ storyDraftId }` | reviewer queue | Submitted for review |
 | `story.edit` | B | Story fields | reviewer queue | New version pending; old stays readable |
 | `story.withdraw` | B | `{ storyDraftId }` | company page, practice cards, saved references | Immediate removal |
@@ -712,7 +710,7 @@ Components receive a typed artifact or view model. They MUST NOT fetch, score or
 | Role detail | `role_detail` | `{ job, match }` | `openOriginalOffer`, `shareExperience`, `askPractice` |
 | Company view | `company` | `{ company, summary, openings }` | `openJob`, `openStory`, `shareExperience` |
 | Story list / reader | `story_list` | `{ stories }` | `openStory`, `reportStory` |
-| Story editor | — | `{ draft }` | `saveDraft`, `preview`, `submitStory`, `editStory`, `withdrawStory` |
+| Story editor | — | `{ draft, login }` | `shareStory`, `submitStory`, `hideLogin`, `withdrawStory` |
 | Practice card | `practice_card` | `PracticeSuggestion & { story }` | `openSource` |
 | Agent panel | — | `{ conversationId, selectedContext?, stream }` | `sendMessage`, `confirmAction`, `cancelAction` |
 

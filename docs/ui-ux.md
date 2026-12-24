@@ -75,7 +75,7 @@ The early question runs while profile imports continue. It MUST stay short enoug
 | ID | Requirement |
 |---|---|
 | UX-13 | The early question MUST save progress so a student can leave and continue later. Skipping MUST lead to the same profile and discovery screens (PROD-01). |
-| UX-14 | An application record MUST ask only for the stage reached and outcome. Detailed interview questions MUST NOT be forced on someone who received no reply. |
+| UX-14 | My experiences MUST hold only places where the student worked. A place where they applied or interviewed belongs to its story, which asks how it ended and nothing else about the application. |
 | UX-15 | Imported skills MUST stay provisional until the student confirms the underlying contribution. Each claim MUST be removable, and the next recommendation MUST reflect the removal immediately. |
 | UX-16 | "Only someone who confirms starting work counts" MUST be implemented as an explicit confirmation control. Choosing an outcome or leaving the screen MUST NOT imply it. |
 | UX-17 | Company normalization MUST ask the student to confirm the canonical company and field. A "new company" suggestion MUST be allowed when no name fits. Ambiguous names MUST be held out of shared counts (ARCH-E6). |
@@ -126,7 +126,7 @@ Opening a role MUST preserve the shortlist position. The role shows three visual
 | ID | Requirement |
 |---|---|
 | UX-24 | Private, add to anonymous totals, and publish a story MUST be separate controls. Aggregate consent MUST be an independent checkbox, usable without publishing a story. |
-| UX-25 | The contributor MUST see a plain-language preview of the exact redacted text before submission (ARCH-57). |
+| UX-25 | A story MUST be one text, sent as typed, with a note next to it that readers see exactly this text (ARCH-57). The contributor MUST choose public (their 42 login) or anonymous each time, with nothing chosen for them, and MUST be able to hide the login later without a new review. |
 | UX-26 | Revoking aggregate consent and withdrawing a story MUST be separate actions. **Delete experience** MUST remove both permissions and the record (ARCH-53). |
 | UX-27 | After a contribution is saved, the UI MUST state that a small group may remain undisclosed. |
 | UX-28 | Reporting a story MUST be available to any signed-in reader from the story. After a report, the reader sees the story as unavailable pending review. |

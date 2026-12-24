@@ -51,7 +51,7 @@ export default function Loading() {
           </g>
         ))}
       </svg>
-      <p key={wave.count} className="waiting-tip">{tips[wave.count % tips.length]}</p>
+      <p key={`tip-${wave.count}`} className="waiting-tip">{tips[wave.count % tips.length]}</p>
       <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => next((wave.from * 7 + 13) % tiles.length)}>Tell me something else</button>
       {slow && <p className="mt-6">This is taking longer than usual. <button type="button" className="min-h-11 text-primary underline" onClick={() => location.reload()}>Reload the page</button> or open another one from the menu.</p>}
     </div>

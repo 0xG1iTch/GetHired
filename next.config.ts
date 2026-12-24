@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
     { source: "/paths/:path*", destination: "/roadmap/:path*", permanent: false },
     { source: "/settings/career/:roleId", destination: "/roadmap/:roleId", permanent: false },
     { source: "/plan", destination: "/roadmap#next", permanent: false },
+    { source: "/settings/experiences/:id/story", destination: "/stories/:id", permanent: false },
+    { source: "/experiences/:id/story", destination: "/stories/:id", permanent: false },
     { source: "/experiences/:path*", destination: "/settings/experiences/:path*", permanent: false },
   ],
   output: "standalone", // small self-contained server for the Docker image; Vercel ignores it
