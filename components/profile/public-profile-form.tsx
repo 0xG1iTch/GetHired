@@ -10,7 +10,7 @@ const input = "mt-1 block w-full rounded-md border bg-background p-3";
 export function PublicProfileForm({ saved, login, github }: { saved: PublicProfileSettings; login: string; github: string | null }) {
   const [state, action, pending] = useActionState(savePublicProfileAction, null);
   const [open, setOpen] = useState(saved.isOpen);
-  const parts: [ProfilePart, string, string][] = [["42", "42 profile", login], ["linkedin", "LinkedIn", saved.linkedin ? "The link above" : "Add the link above first"], ["github", "GitHub", github ?? "Not connected"], ["website", "Website", "The link above"],
+  const parts: [ProfilePart, string, string][] = [["42", "42 profile", login], ["linkedin", "LinkedIn", saved.linkedin ? "The link above" : "Add the link above first"], ["github", "GitHub", github ?? "Not connected"], ["website", "Website", saved.website ? "The link above" : "Add the link above first"],
     ["path", "What I look for", "Career path, internship or job, cities"], ["skills", "My skills", "Only the ones you confirmed"], ["stories", "My stories", "Only the ones under my name"]];
   // onSubmit instead of action: React clears a form after its action, and a refused link must stay to be fixed.
   return <form className="grid max-w-2xl gap-6" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => action(data)); }}>

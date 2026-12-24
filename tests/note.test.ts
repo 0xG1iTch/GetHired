@@ -17,7 +17,7 @@ it("keeps what the student chose over what the text says", () => {
   expect(filled({ ...noDetails, kind: "Job" }, detailsIn("internship in 2025", 2026))).toMatchObject({ kind: "Job", year: 2025 });
 });
 it("refuses contact details and unknown values", () => {
-  const note = { ...noDetails, body: "Good mentor, two interviews" };
+  const note = { ...noDetails, toldBy: "friend", body: "Good mentor, two interviews" };
   expect(NoteInput.safeParse(note).success).toBe(true);
   expect(NoteInput.safeParse({ ...note, body: "Ask him at someone@example.com" }).success).toBe(false);
   expect(NoteInput.safeParse({ ...note, kind: "CEO" }).success).toBe(false);

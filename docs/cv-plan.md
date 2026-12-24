@@ -1,6 +1,8 @@
 # Plan: CV check, tailoring and messages
 
-Status: **planned, not built.** It starts after the submission (PLAN-E7). Asked for by Aymane on 24 December 2026.
+Status: **built on 24 December 2026**, except AI rewriting and a Word export. Asked for by Aymane, who also moved it before the submission (PLAN-E7).
+
+Where it is: `lib/cv.ts` (reading), `lib/cv-check.ts` (score), `lib/cv-tailor.ts` (order and suggestions), `lib/messages.ts` (messages), `components/cv/` (page and file reader), `services/cv.ts` and the `cvs` table. Tests: `tests/cv.test.ts`.
 
 ## What the student gets
 
@@ -60,7 +62,7 @@ Each step is useful alone and ships in its own pull request.
 
 Messages come before the master CV because they also help students who have no CV here.
 
-Libraries to check before installing (license and size, ARCH-06): `pdfjs-dist` to read PDF, `mammoth` to read Word, `docx` to write Word.
+Library added: `pdfjs-dist` (Apache-2.0), loaded only when a student picks a PDF, in its legacy build so browsers that aren't the newest can read it. Bullets drawn as shapes (Chrome, Google Docs) are read from their indent. Word files are opened with what the browser already has.
 
 ## Done when
 
@@ -71,8 +73,13 @@ Libraries to check before installing (license and size, ARCH-06): `pdfjs-dist` t
 - Another student, a reviewer and a signed-out visitor can't read a CV.
 - Every message opens without an empty bracket left in it.
 
-## To decide
+## Decided
 
-1. **Keep the original file?** Proposal: no. We keep the text in sections and the student keeps the file.
-2. **Let the AI rewrite lines?** Proposal: yes, with a separate yes from the student and contact details removed.
-3. **Who builds what?** Shared shapes in `lib/contracts.ts` need Mohamed's approval first.
+1. **The original file is not kept.** We store its text, in the student's private row.
+2. **No AI in this version.** Reordering true lines needs none. AI rewriting would need its own consent.
+
+## Not done yet
+
+- Try it on ten real student CVs before trusting the weights of the score.
+- AI rewriting of a line, with a separate yes and contact details removed.
+- Word export. Printing or saving as PDF works today.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { FilterForm } from "@/components/shell/filter-form";
 import Link from "next/link";
-import { Briefcase, ExternalLink, Globe, MapPin } from "lucide-react";
+import { Briefcase, ExternalLink, Globe, MapPin, Send } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AppError, Field } from "@/lib/contracts";
 import { fieldLabels } from "@/lib/experience";
@@ -29,6 +29,17 @@ import { companyCards, myCompanies } from "@/services/companies";
 import { liveOffers } from "@/services/jobs";
 import { companyPlacements, matching } from "@/services/matching";
 import { storyAuthors } from "@/services/stories";
+import { MessageMaker } from "@/components/cv/message-maker";
+import "@/components/cv/cv.css";
+import { readCv } from "@/lib/cv";
+import { proofFor } from "@/lib/messages";
+import { closedProfile } from "@/lib/public-profile";
+import { roleById } from "@/lib/roles";
+import { skillLabel } from "@/lib/skills";
+import { myCv, proofOf } from "@/services/cv";
+import { identity } from "@/services/identity";
+import { getPreferences } from "@/services/preferences";
+import { myPublicProfile } from "@/services/public-profile";
 import { requireViewer } from "../../viewer";
 
 export const metadata: Metadata = { title: "Company" };
@@ -41,14 +52,16 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const field = Field.safeParse(wanted).data;
   let company;
   try { company = await community.getCompany(viewer, companyId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
-  const [stories, placements, openings, offers, [facts], mine, lately, rows, note] = await Promise.all([
+  const [stories, placements, openings, offers, [facts], mine, lately, rows, note, cv, projects, choice, profile] = await Promise.all([
     Promise.all([community.getExperiences(viewer, company.id, field), secondHandStories(viewer, company.id, field)]).then((all) => all.flat()).catch(() => null),
     companyPlacements(viewer, company, field ? [field] : Field.options),
     matching.findOpenings(viewer),
     company.isFictional ? [] : liveOffers(viewer),
     companyCards(viewer, [company.id]), myCompanies(viewer), company.isFictional ? [] : recentOffers(viewer, company.id), evidence.listEvidence(viewer),
     myNote(viewer, company.id).catch(() => undefined), // undefined = it did not load, so the page never offers to write over it
+    myCv(viewer).catch(() => null), identity.listProjects(viewer), getPreferences(viewer), myPublicProfile(viewer).catch(() => closedProfile),
   ]);
+  const me = readCv(cv?.body ?? "").contact;
   const authors = await storyAuthors(viewer, (stories ?? []).map((s) => s.id));
   const own = mine.find((c) => c.id === company.id && c.status !== "published");
   const roles = openings.filter((m) => m.job.companyId === company.id && (!field || m.job.field === field));
@@ -74,6 +87,12 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       <div className="mb-6 grid gap-6">
         <People1337 company={company.name} isFictional={company.isFictional} placements={placements} stories={(stories?.length ?? 0) + (company.isFictional ? 0 : formStoriesAt(company.id).length)} href="#stories" />
         {note !== undefined && <KnowSomeone companyId={company.id} company={company.name} note={note} asked={wanted_.map((a) => a.skill)} thisYear={new Date().getFullYear()} />}
+        {!company.isFictional && <section id="write" aria-labelledby="write-title" className="scroll-mt-5 rounded-lg border p-5">
+          <h2 id="write-title" className="flex items-center gap-3 text-2xl font-semibold"><Send size={22} className="shrink-0 text-saffron" aria-hidden="true" />Write to {company.name}</h2>
+          <p className="mb-4 mt-1 text-sm text-muted-foreground">Built from your confirmed projects{lately.length ? " and what it asks for lately" : ""}. You send it yourself.</p>
+          <MessageMaker to={facts?.applyEmail ?? ""} offers={[...roles.map((m) => m.job), ...more].slice(0, 12).map((job) => job.title)} facts={{ company: company.name, internship: choice.preferences.engagement === "internship", role: roleById(choice.pathId)?.title ?? null,
+            proof: proofFor(proofOf(rows, projects), wanted_.map((a) => a.skill)), asks: wanted_.map((a) => skillLabel(a.skill)), name: me.name, phone: me.phone, links: [...new Set([...me.links, ...[profile.linkedin, profile.website].filter((link) => link !== null)])] }} />
+        </section>}
         {lately.length > 0 && <section className="rounded-lg border p-5" aria-labelledby="lately">
           <h2 id="lately" className="text-2xl font-semibold">What it asks for lately</h2>
           <p className="mt-2">{isBroad(lately) ? `It hires for many kinds of work, so there is no single stack to learn. Prepare for the kind you want.` : `Counted from ${lately.length === 1 ? "one offer" : `its ${lately.length} offers`} of the last weeks, so it changes when they do.`}</p>

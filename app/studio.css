@@ -422,14 +422,15 @@ body:has(.tour[open]){overflow:hidden}
 .chat-mode .chat-next:hover:enabled{border-color:var(--hot)}
 .career-dialog .chat-composer{margin:0;background:transparent}
 .chat-prompts{display:flex;flex-wrap:wrap;gap:8px}
-/* The side panel in three zones: what it is about, the messages that scroll, and the box you type in. Only the middle one scrolls. */
+/* The side panel in three zones, each with its own tone: the header like the menu, the messages like the page, the input like a card. Only the messages scroll. */
+#assistant header,.side-thread>.chat-about{background:var(--muted)}
 .side-thread{display:flex;flex-direction:column;height:100%}
 .side-thread>*{flex:none;padding-inline:20px}
 .side-thread>.chat-about{padding-block:12px;margin:0}
 .side-thread>[role=log]{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-block:18px 24px;background:var(--background)}
 .side-thread>[role=log] .chat-prompt{background:var(--card)}
 .side-thread>.chat-prompts{padding-block:10px 0;background:var(--background)}
-.side-thread>.chat-composer{padding-block:14px 18px;box-shadow:0 -6px 18px #0000000f}
+.side-thread>.chat-composer{padding-block:14px 18px;border-top-color:var(--input);box-shadow:0 -8px 22px #0000001f}
 
 /* Loading: a star travels along the student's route. Hidden for the first moment, so quick pages never flash it. */
 .waiting{max-width:760px;margin-top:12px}
@@ -572,9 +573,13 @@ body:has(.tour[open]){overflow:hidden}
 .chat-also a:hover span{text-decoration:underline;text-underline-offset:3px}
 .chat-also small{display:block;font-size:13px;font-weight:400;color:var(--muted-foreground)}
 
-/* One quiet scrollbar everywhere. It gets darker while you use that area, so the page's and the panel's don't compete. */
-*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted-foreground) 38%,transparent) transparent}
-:is([data-chat-scroll],.career-side,html):is(:hover,:focus-within){scrollbar-color:var(--muted-foreground) transparent}
+/* One thin scrollbar without arrows, and one at a time: a panel's bar shows while you use the panel, and the page's bar steps back. */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:99px;background:color-mix(in srgb,var(--muted-foreground) 60%,transparent) padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:var(--muted-foreground)}
+:is([data-chat-scroll],.career-side,.rail):not(:hover,:focus-within)::-webkit-scrollbar-thumb,body:has(#assistant:hover)::-webkit-scrollbar-thumb{background-color:transparent}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted-foreground) 60%,transparent) transparent}}
 
 /* A student as others see them, and who a story is about. */
 .student-card{display:grid;gap:14px;max-width:680px}

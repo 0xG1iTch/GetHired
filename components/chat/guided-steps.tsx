@@ -25,22 +25,26 @@ export function guidedSteps({ selected, visibleJobIds }: ChatContext, focusedId?
   ];
 }
 
-type Props = { guided: boolean; setGuided: (on: boolean) => void; context: ChatContext; focusedId?: string; busy: boolean; run: (text: string) => void };
 const FIRST = 4; // one short question at a time; the rest is one tap away
-export function AnswerMode({ guided, setGuided, context, focusedId, busy, run }: Props) {
-  const [open, setOpen] = useState(true), [all, setAll] = useState(false);
-  const steps = guidedSteps(context, focusedId), shown = all ? steps : steps.slice(0, FIRST);
+type CardProps = { context: ChatContext; focusedId?: string; busy: boolean; run: (text: string) => void; onClose: () => void };
+/** The question itself. It sits with the messages, so the panel has one scroll and the input stays small. */
+export function GuidedCard({ context, focusedId, busy, run, onClose }: CardProps) {
+  const [all, setAll] = useState(false), steps = guidedSteps(context, focusedId), shown = all ? steps : steps.slice(0, FIRST);
+  return <AskCard question="What do you want to do next?" hint="No AI. I answer from your saved data, and it doesn't use your daily questions." disabled={busy}
+    options={[...shown.map((step) => ({ id: step.name, label: step.name, hint: step.does })), ...(all ? [] : [{ id: "more", label: `${steps.length - FIRST} more choices` }])]}
+    onPick={(id) => { const step = steps.find((s) => s.name === id); if (!step) return setAll(true); onClose(); run(step.ask); }}
+    onBack={all ? () => setAll(false) : undefined} onClose={onClose} />;
+}
+
+type Props = { guided: boolean; setGuided: (on: boolean) => void; asking: boolean; onAsk: () => void; busy: boolean };
+export function AnswerMode({ guided, setGuided, asking, onAsk, busy }: Props) {
   return <div className="chat-mode">
     <fieldset>
       <legend>Answer with</legend>
       {([[false, "AI"], [true, "Guided steps"]] as const).map(([on, name]) => <label key={name}>
-        <input type="radio" name="answer-mode" checked={guided === on} onChange={() => { setGuided(on); setOpen(true); }} />{name}</label>)}
+        <input type="radio" name="answer-mode" checked={guided === on} onChange={() => { setGuided(on); if (on) onAsk(); }} />{name}</label>)}
     </fieldset>
-    {guided && open && <AskCard question="What do you want to do next?" hint="No AI. I answer from your saved data, and it doesn't use your daily questions." disabled={busy}
-      options={[...shown.map((step) => ({ id: step.name, label: step.name, hint: step.does })), ...(all ? [] : [{ id: "more", label: `${steps.length - FIRST} more choices` }])]}
-      onPick={(id) => { const step = steps.find((s) => s.name === id); if (!step) return setAll(true); setOpen(false); setAll(false); run(step.ask); }}
-      onBack={all ? () => setAll(false) : undefined} onClose={() => setOpen(false)} />}
-    {guided && !open && <button type="button" className="chat-next" disabled={busy} onClick={() => setOpen(true)}>Choose the next step</button>}
+    {guided && !asking && <button type="button" className="chat-next" disabled={busy} onClick={onAsk}>Choose the next step</button>}
     {!guided && <p>AI can be wrong, so check the offer itself.</p>}
   </div>;
 }

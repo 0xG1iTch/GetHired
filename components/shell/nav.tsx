@@ -2,13 +2,14 @@
 import Link from "next/link";
 import {usePathname, useRouter} from "next/navigation";
 import { useState } from "react";
-import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Settings,ShieldCheck,MessagesSquare,CircleUser,CalendarDays,Plug,LockKeyhole,SlidersHorizontal} from "lucide-react";
+import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Settings,ShieldCheck,MessagesSquare,CircleUser,CalendarDays,FileText,Plug,LockKeyhole,SlidersHorizontal} from "lucide-react";
 import { SheetClose } from "@/components/ui/sheet";
 
 export const sections = [
   ["/agent","Career agent",Terminal],
   ["/roadmap","Career roadmap",Route],
   ["/applications","Applications",PanelsTopLeft],
+  ["/cv","My CV",FileText],
   ["/opportunities","Live offers",BriefcaseBusiness],
   ["/companies","Companies",Building2],
   ["/stories","Student stories",MessagesSquare],
@@ -31,7 +32,7 @@ export function findPages(query: string, reviewer: boolean) {
   const term = query.toLowerCase().trim();
   return [
     ...sections.filter(([url]) => url !== "/settings" && (reviewer || url !== "/review"))
-      .map(([url,label,Icon]) => [url, label, Icon, url === "/roadmap" ? "career paths map action plan roles goal practise skills next" : undefined] as const),
+      .map(([url,label,Icon]) => [url, label, Icon, url === "/roadmap" ? "career paths map action plan roles goal practise skills next" : url === "/cv" ? "resume ats score tailor messages outreach" : undefined] as const),
     ...settingsSections.map(([url,label,Icon,keywords]) => [url, url === "/settings" ? "Settings · General" : label, Icon, keywords] as const),
   ].filter(([,label,,keywords]) => (label + " " + (keywords ?? "")).toLowerCase().includes(term));
 }

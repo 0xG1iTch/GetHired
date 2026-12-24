@@ -6,7 +6,6 @@
 .ask-head small{display:block;margin-top:2px;font-size:14px;color:var(--muted-foreground)}
 .ask-card .ask-icon{display:grid;flex:none;place-items:center;width:36px;height:36px;margin-top:-6px;border-radius:8px;color:var(--muted-foreground)}
 .ask-card .ask-icon:hover{background:var(--background);color:var(--foreground)}
-.ask-card ul{max-height:min(44vh,380px);overflow-y:auto}
 .ask-card li+li{border-top:1px solid var(--border)}
 .ask-card .ask-option{display:grid;grid-template-columns:28px minmax(0,1fr) 18px;gap:0 12px;align-items:center;width:100%;min-height:52px;padding:9px 16px;text-align:left}
 .ask-option kbd{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--background);border:1px solid var(--border);color:var(--muted-foreground);font:inherit;font-size:14px;font-variant-numeric:tabular-nums}

@@ -15,6 +15,6 @@ export function People1337({ company, isFictional, placements, stories, href, no
       {noteHref && <p><strong data-none="">Heard about it?</strong><span>Keep what someone who worked here told you. <Link href={noteHref} className="underline underline-offset-4">I know someone who worked here</Link></span></p>}
       <p>{stories > 0 ? <><strong>{stories} {stories === 1 ? "story" : "stories"}</strong><span>From {stories === 1 ? "a student" : "students"} who worked or applied here. <Link href={href} className="underline underline-offset-4">Read {stories === 1 ? "the story" : "their stories"}</Link></span></> : <><strong data-none="">Tell the next student</strong><span>Worked or interviewed here? <Link href="/settings/experiences/new" className="underline underline-offset-4">Share how it went</Link></span></>}</p>
     </div>
-    {!isFictional && <ReachOut company={company} />}
+    {!isFictional && <ReachOut company={company} writeHref={(noteHref ?? "#").replace(/#.*$/, "#write")} />}
   </section>;
 }

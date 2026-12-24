@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PageContext } from "@/components/chat/page-context";
@@ -137,6 +138,13 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <p className="mt-3">{company.about ?? "We only know this company's name so far."}</p>
         {(company.sector || company.cities.length > 0) && <p className="mt-2 text-muted-foreground">{[company.sector, company.cities.join(", ")].filter(Boolean).join(" · ")}</p>}
         <Link href={companyHref} className={`mt-3 inline-block min-h-6 ${link}`}>See the company, its other offers and student stories</Link>
+      </section>}
+
+      {!job.isFictional && <section className="rounded-lg border p-5" aria-labelledby="ready">
+        <h2 id="ready" className="text-2xl font-semibold">Get ready to apply</h2>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button asChild className="h-11 px-5"><Link href={`/cv?for=${encodeURIComponent(jobId)}`}>Tailor my CV to it</Link></Button>
+          <Button asChild variant="outline" className="h-11 px-5"><Link href={`${companyHref}#write`}>Write to {company?.name ?? "the company"}</Link></Button></div>
       </section>}
 
       {email && <ApplyGuide to={email.address} subject={email.subject} title={job.title} company={company?.name ?? null} internship={job.engagement === "internship"} tracked

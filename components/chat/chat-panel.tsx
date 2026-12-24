@@ -14,7 +14,7 @@ import { useConversation } from "./conversation";
 import { usePageContext } from "./page-context";
 import { CompanyLogo } from "@/components/companies/logo";
 import { logoOf } from "@/lib/logos";
-import { AnswerMode } from "./guided-steps";
+import { AnswerMode, GuidedCard } from "./guided-steps";
 import { Button } from "@/components/ui/button";
 
 const STARTER_PROMPTS = [
@@ -137,6 +137,10 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
       : scroller.scrollHeight;
   }, [messages, status, error]);
 
+  // The guided question is the last thing in the messages. Asking for it brings it into view.
+  const [asking, setAsking] = useState(true), card = useRef<HTMLDivElement>(null), called = useRef(false);
+  useEffect(() => { if (called.current) card.current?.scrollIntoView({ block: "nearest" }); }, [guided, asking]);
+
   function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
@@ -183,14 +187,14 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
                     <Link href={step.href}>{step.companyId && <CompanyLogo name={step.title} logo={logoOf(step.companyId)} size="sm" />}{step.title}</Link><p>{step.why}</p>
                     {!!step.also?.length && <><h4>Apply to these too</h4><ul className="chat-also">{step.also.map((offer) => <li key={offer.href} className="boxed"><Link href={offer.href}><CompanyLogo name={offer.company} logo={logoOf(offer.companyId)} size="sm" /><span>{offer.title}<small>{offer.company}</small></span><b>{offer.fit}%</b></Link></li>)}</ul></>}</li>)}</ol>}
             </div>
-            <div>
+            {!guided && <div>
               <h3 className="text-sm font-semibold">Or ask me</h3>
               <div className="mt-2 flex flex-col gap-2">
                 {prompts.map((prompt) => (
                   <button key={prompt} type="button" disabled={isBusy} onClick={() => submit(prompt)} className="chat-prompt">{prompt}</button>
                 ))}
               </div>
-            </div>
+            </div>}
             <p className="text-xs text-muted-foreground">I read your confirmed skills, the offers and approved stories. The agent never edits your profile or applies for you.</p>
           </div>
         ) : (
@@ -294,6 +298,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
           </div>
         ) : null}
         {children}
+        {guided && asking && <div ref={card} aria-live="off"><GuidedCard context={context} focusedId={focusedId} busy={isBusy} run={submit} onClose={() => setAsking(false)} /></div>}
       </div>
 
       {!guided && (inline || messages.length > 0) && <div className="chat-prompts">
@@ -306,7 +311,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
         }}
         className="chat-composer"
       >
-        <AnswerMode guided={guided} setGuided={setGuided} context={context} focusedId={focusedId} busy={isBusy} run={submit} />
+        <AnswerMode guided={guided} setGuided={setGuided} asking={asking} onAsk={() => { called.current = true; setAsking(true); }} busy={isBusy} />
         <label htmlFor="assistant-input" className="sr-only">
           Ask the assistant
         </label>
