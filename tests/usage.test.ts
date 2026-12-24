@@ -27,9 +27,9 @@ test("a reviewer, a page we don't list, an unknown button and broken input count
   expect(saved).toEqual([]);
   await recordUse(viewer, { action: "apply", first: true }); expect(saved).toEqual([{ kind: "action", what: "apply", first: true }]);
 });
-test("one account that says first again and again is one person, and stops counting after 50", async () => {
+test("one account that says first again and again is one person, and every use still counts", async () => {
   for (let i = 0; i < 60; i++) await recordUse({ ...viewer, userId: "00000000-0000-4000-8000-0000000000aa" }, { action: "track", first: true });
-  expect(saved).toHaveLength(50); expect(saved.filter((i) => i.first)).toHaveLength(1);
+  expect(saved).toHaveLength(60); expect(saved.filter((i) => i.first)).toHaveLength(1);
 });
 test("tabs of one company and several searches in a day are one person", () => {
   expect(onceKey("/companies/*", "/companies/acme", "tab=stories")).toBe(onceKey("/companies/*", "/companies/acme", ""));

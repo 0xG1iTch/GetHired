@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ReviewTabs } from "@/components/review/tabs";
 import { PageHeader } from "@/components/shell/page-header";
 import "@/components/events/events.css";
 import { StoryText } from "@/components/stories/story-text";
@@ -64,6 +65,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Review">
         Everything students send waits here first. You never see who sent it.
       </PageHeader>
+      <ReviewTabs on="waiting" />
       {result && results[result] && <p role="status" className="mb-4">{results[result]}</p>}
       <nav aria-label="Waiting" className="filters mb-8">{([["companies", "Companies", companies], ["offers", "Offers", offers], ["events", "Events", events], ["stories", "Stories", stories], ["questions", "Questions", questions]] as const).map(([id, label, list]) => <a key={id} href={`#${id}`}>{label}<small>{list.length}</small></a>)}{check && <a href="#automatic">Found automatically<small>{check.unsure.length}</small></a>}</nav>
 

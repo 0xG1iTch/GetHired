@@ -31,13 +31,13 @@ function filters(page: string, query: URLSearchParams): string[] {
   return page === "/opportunities" ? one("scope", (v) => ["42", "mine", "demo"].includes(v)) : [];
 }
 
-// What each account did today, only in this server's memory: a script that says "first time" 500 times adds one person, and 50 uses at most.
-// shortcut: each running server counts alone, move it to the database if these numbers ever decide more than what we build next.
-const done = { day: "", times: new Map<string, number>() };
-function fair(userId: string, items: Item[]): Item[] {
+// What each account did today, only in this server's memory: a script that says "first time" 500 times is still one person.
+// shortcut: each running server remembers alone, move it to the database if these numbers ever decide more than what we build next.
+const done = { day: "", seen: new Set<string>() };
+function once(userId: string, items: Item[]): Item[] {
   const day = new Date().toDateString();
-  if (done.day !== day) { done.day = day; done.times.clear(); }
-  return items.flatMap((i) => { const key = `${userId} ${i.kind} ${i.what}`, n = done.times.get(key) ?? 0; done.times.set(key, n + 1); return n < 50 ? [{ ...i, first: i.first && n === 0 }] : []; });
+  if (done.day !== day) { done.day = day; done.seen.clear(); }
+  return items.map((i) => { const key = `${userId} ${i.kind} ${i.what}`, first = i.first && !done.seen.has(key); done.seen.add(key); return { ...i, first }; });
 }
 
 export async function recordUse(viewer: Viewer, raw: unknown): Promise<void> {
@@ -57,8 +57,7 @@ export async function recordUse(viewer: Viewer, raw: unknown): Promise<void> {
     if (q && ["/companies", "/opportunities"].includes(page)) for (const what of searched(q, await listCompanies(viewer))) items.push({ kind: "search", what, first: exact });
     for (const what of filters(page, query)) items.push({ kind: "filter", what, first: exact });
   }
-  const counted = fair(viewer.userId, [...new Map(items.map((i) => [`${i.kind} ${i.what}`, i])).values()]);
-  if (!counted.length) return;
+  const counted = once(viewer.userId, [...new Map(items.map((i) => [`${i.kind} ${i.what}`, i])).values()]);
   const { error } = await db.rpc("count_use", { items: counted });
   if (error) console.error("a use wasn't counted", error.code); // never worth an error on somebody's screen
 }

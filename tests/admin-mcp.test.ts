@@ -19,7 +19,7 @@ function table(name: string) {
     return { data: single ? found[0] ?? null : structuredClone(found), error: null, count: found.length };
   };
   const q: Record<string, unknown> = { then: (done: (v: unknown) => unknown) => Promise.resolve(run()).then(done) };
-  for (const same of ["select", "limit", "order", "gte", "lte"]) q[same] = () => q;
+  for (const same of ["select", "limit", "order", "range", "gte", "lte"]) q[same] = () => q;
   q.eq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] === v]; return q; };
   q.neq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] !== v]; return q; };
   q.in = (c: string, v: unknown[]) => { keep = [...keep, (r) => v.includes(r[c])]; return q; };
@@ -36,7 +36,7 @@ function table(name: string) {
 }
 const { sessionOf } = vi.hoisted(() => ({ sessionOf: vi.fn() }));
 vi.mock("@/services/identity/client", async (original) => ({ ...(await original<typeof import("@/services/identity/client")>()), sessionOf }));
-vi.mock("@/services/identity/admin", () => ({ importClient: () => ({ from: table, rpc: async (name: string) => ({ data: db[`rpc ${name}`] ?? "this-slot", error: null }) }) }));
+vi.mock("@/services/identity/admin", () => ({ importClient: () => ({ from: table, rpc: (name: string) => { const made = Promise.resolve({ data: db[`rpc ${name}`] ?? "this-slot", error: null }), q = Object.assign(made, { order: () => q, range: () => made }); return q; } }) }));
 vi.mock("@/app/auth/response", () => ({ appOrigin: () => "https://gethired.example" }));
 vi.mock("@/lib/env", () => ({ getServerEnv: () => ({ APP_URL: "https://gethired.example", SUPABASE_URL: "https://project.supabase.example", SUPABASE_PUBLISHABLE_KEY: "x" }) }));
 import { GET as metadata } from "@/app/.well-known/oauth-protected-resource/[[...path]]/route";
