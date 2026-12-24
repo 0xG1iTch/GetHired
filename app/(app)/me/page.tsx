@@ -37,7 +37,7 @@ export default async function MePage() {
     { title: "Offers I added", value: offers.size ? (["private", "waiting", "published", "refused"] as const).filter((s) => byStatus.has(s)).map((s) => `${byStatus.get(s)!.length} ${{ private: "only for me", waiting: "waiting for a reviewer", published: "shared", refused: "not shared" }[s]}`).join(", ") + "." : "None yet.", href: offers.size ? "/opportunities?scope=mine" : "/opportunities/new", action: offers.size ? "See them" : "Add an offer" },
     { title: "Experiences and stories", value: experiences.length ? `${many(experiences.length, "experience")}, ${many(stories, "story", "stories")}. You are counted at ${many(counted, "place")}.` : "None yet. Adding one is optional.", href: "/experiences", action: "My experiences" },
     { title: "Interests", value: interests.length ? interests.map((t) => topics[t]).join(", ") : "None chosen yet. They bring the right events first.", href: "/events", action: "Events" },
-    { title: "Connected accounts", value: ["GitHub", "42"].map((name) => { const l = login(name === "42" ? "42" : "github"); return `${name}: ${l ?? "not connected"}`; }).join(". ") + ".", href: "/connections", action: "Manage accounts" },
+    { title: "Connected accounts", value: ["GitHub", "42"].map((name) => { const l = login(name === "42" ? "42" : "github"); return `${name}: ${l ?? "not connected"}`; }).join(". ") + ".", href: "/settings#connections", action: "Manage accounts" },
   ];
   return <>
     <Identicon name={login("github") ?? "GetHired"} className="mb-2 size-16 rounded-md border bg-white" />

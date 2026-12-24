@@ -23,7 +23,7 @@ export function ConnectionRow({ connection, connectHref, projects, children }: {
   return (
     <li className="account" data-status={connection.status}>
       <div className="account-head"><span className="account-mark">{mark}</span>
-        <div className="min-w-0"><h2>{name}</h2>
+        <div className="min-w-0"><strong className="account-name">{name}</strong>
           <p className="account-state"><Icon aria-hidden="true" className="size-4 shrink-0" />{label}{connection.status === "connected" && connection.login && ` as ${connection.login}`}</p></div></div>
       <p className="text-muted-foreground">{gives}</p>
       {projects !== undefined && <p className="account-count"><strong>{projects}</strong> {projects === 1 ? "project" : "projects"} in your profile</p>}

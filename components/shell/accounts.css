@@ -4,7 +4,7 @@
 .account[data-status=connected]{border-top-color:var(--hot)}
 .account-head{display:flex;align-items:center;gap:14px}
 .account-mark{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:5px;background:var(--foreground);color:var(--background);font-weight:650;font-size:19px;letter-spacing:-.04em}
-.account h2{font-size:21px}
+.account-name{font-size:21px}
 .account-state{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted-foreground)}
 .account[data-status=connected] .account-state svg{color:var(--hot)}
 .account-count strong{font-size:26px;font-weight:570;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
