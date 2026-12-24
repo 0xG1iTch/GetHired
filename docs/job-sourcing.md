@@ -123,12 +123,13 @@ Decided by Aymane on 24 December 2026: a clear offer publishes itself. Before th
 | ID | Requirement |
 |---|---|
 | SRC-40 | Fixed rules MUST decide, never the AI. An offer publishes itself only when all of this is clear: the work is in Morocco, the title is a tech role, it names technical skills that fit that role, and it asks for less than 3 years or is an internship. |
-| SRC-41 | An offer that may fit but isn't clear MUST wait on the Review page with the reason. It MUST NOT be shown or dropped silently. |
+| SRC-41 | An offer that may fit but isn't clear MUST wait on the Review page with the reason. It MUST NOT be shown or dropped silently. The same title at one company in one city is asked once. An opening a reviewer skipped, or that somebody already added, MUST NOT be asked again. |
 | SRC-42 | An offer missing from its board on two checks in a row MUST close. A board that doesn't answer MUST NOT close or change anything. |
 | SRC-43 | One check per six hours, whoever asks: the database hands out each slot once. The route takes no input. |
 | SRC-44 | Only facts are stored: title, city, type, skills, years, the study sentence, dates and the link. Listing text, names, emails and phone numbers MUST NOT be stored. |
 | SRC-45 | Facts a reviewer corrected, and offers a reviewer closed, MUST NOT be changed by a later check. |
 | SRC-46 | A run where nothing was found, or where more than a third of the boards failed, MUST fail visibly. GitHub then emails the person who last changed the timer. |
+| SRC-55 | Each check MAY open again up to 6 of its own open offers that name two skills or fewer, each in its turn, because our skill list grows. It only adds skills the listing names. It MUST NOT remove one, or touch an offer that a person added, corrected or closed. |
 
 **Left out on purpose:** copies of raw listings, paid job feeds, and boards whose terms forbid reuse (SRC-16). Himalayas and Jobicy were tested: almost all of their offers are worldwide, which SRC-02 keeps out.
 

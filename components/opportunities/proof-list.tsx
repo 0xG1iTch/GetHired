@@ -18,13 +18,14 @@ export function ProofList({ items }: { items: Proof[] }) {
 }
 
 const line = (skills: string[]) => skills.slice(0, 4).map(skillLabel).join(", ") + (skills.length > 4 ? ` and ${skills.length - 4} more` : "");
-/** The same facts in two short lines, for a card. */
-export function ProofSummary({ skills, tasks }: { skills: Proof[]; tasks: Proof[] }) {
+/** The same facts in two short lines, for a card. `bonus` is what the listing calls a plus. */
+export function ProofSummary({ skills, tasks, bonus = [] }: { skills: Proof[]; tasks: Proof[]; bonus?: string[] }) {
   const all = [...skills, ...tasks];
   const shown = all.filter((p) => p.projects).map((p) => p.skill), missing = all.filter((p) => !p.projects).map((p) => p.skill);
   return <dl className="proof-summary">
     {shown.length > 0 && <div><dt data-have="">You show</dt><dd>{line(shown)}</dd></div>}
     {missing.length > 0 && <div><dt data-miss="">You don&apos;t show yet</dt><dd>{line(missing)}</dd></div>}
-    {!all.length && <div><dt>Skills</dt><dd>The listing names none</dd></div>}
+    {!all.length && (bonus.length ? <div><dt>Nice to have</dt><dd>{line(bonus)}</dd></div>
+      : <div><dt>Skills</dt><dd>This employer names no skill we know. Read the full offer before you apply.</dd></div>)}
   </dl>;
 }

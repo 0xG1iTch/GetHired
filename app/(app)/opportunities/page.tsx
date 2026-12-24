@@ -94,7 +94,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         <p className="job-meta">{at?.name} · {m.job.city??"Morocco, city not given"}</p>
         <p className="job-meta"><span className="capitalize">{m.job.engagement}</span>{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}${!byStudent(m.job.sourceId) && old(m.job.postedOn) ? `, still listed on ${day(m.job.lastCheckedAt)}` : ""}`}</p>
         {scope === "mine" && <p className="font-medium">{{ private: "Only you see it", waiting: "Waiting for a reviewer", refused: "Not shared", published: "Shared with 1337 students" }[submissions.get(m.job.id)?.status ?? "private"]}</p>}
-        <ProofSummary {...roleProof(m.job, rows, [])}/>
+        <ProofSummary {...roleProof(m.job, rows, [])} bonus={m.job.preferredSkills}/>
         {m.placement.visible && <PlacementLine match={m}/>}
       </div>
       <div className="job-fit">{confirmed && <small>No. {i+1}</small>}{confirmed ? <FitNumber match={m}/> : <small>Not compared yet</small>}</div>

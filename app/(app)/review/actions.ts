@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AppError } from "@/lib/contracts";
+import { skipOpenings } from "@/services/admin";
 import { companyFields, reviewCompany } from "@/services/companies";
 import { identity } from "@/services/identity";
 import { reviewOffer } from "@/services/offers";
@@ -26,4 +27,12 @@ export async function reviewOfferAction(form: FormData) {
   catch (e) { if (!(e instanceof AppError && ["not-found", "invalid"].includes(e.code))) throw e; result = e.code === "invalid" ? "offer-invalid" : "gone"; }
   revalidatePath("/", "layout");
   redirect(`/review?result=${result}`);
+}
+
+export async function skipOpeningAction(form: FormData) {
+  const viewer = await identity.getViewer();
+  if (!viewer) redirect("/sign-in");
+  const { skipped } = await skipOpenings(viewer, [String(form.get("url"))], "Skipped on the Review page"); // checks that this is a reviewer
+  revalidatePath("/review");
+  redirect(`/review?result=${skipped.length ? "opening-skipped" : "gone"}`);
 }

@@ -64,17 +64,46 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 |---|---|
 | `overview` | Counts, what waits, the last automatic check, switches, AI use today |
 | `insights` | Numbers for charts (offers by type, field, city, company and week, skills asked), what is closing, old or incomplete, and next steps. Nothing about students |
-| `cleanup` | Offers and events that may be out of date, each with its link. The assistant opens the link, then closes or corrects |
+| `cleanup` | Offers and events that may be out of date, and pairs that look the same, each with its link. The assistant opens the link, then closes or corrects |
 | `incomplete_companies` | Listed companies and what each one is missing, the ones with live offers first |
 | `find`, `get` | Finds offers, events and companies, and reads every fact of one |
 | `read_text` | Reads a pasted post with our own rules: what it is, its facts, what is missing |
 | `add_offer`, `add_event`, `add_company` | Publishes one. A new company is added with its offer, by name only |
 | `change` | Changes the facts of one, also the company of an offer and the logo of a company |
 | `close`, `reopen` | Hides an offer or an event, or all offers of a company, and shows them again |
-| `review_queue`, `review` | What students sent, then publish or refuse with a reason |
+| `review_queue`, `review` | What students sent, with what each item lacks and may double, then publish or refuse with a reason |
+| `skip_openings` | Takes openings off the "found automatically, not sure" list, and out of later checks |
 | `check_offers_now` | Runs the automatic check at once |
 | `set_switch` | Turns the AI or the automatic check on or off, and sets a line of text every student sees |
 | `history`, `undo` | The log of changes, and puts back what was there |
+
+## Review what's waiting
+
+Ask: "Review what is waiting." The assistant changes nothing before you say yes to its table.
+
+1. **Look.** `review_queue` lists what students sent, with what each item lacks (`missing`) and what it may double (`looks_like`). It also lists the openings the automatic check wasn't sure about.
+2. **Check the facts.** It opens each link and compares the title, company, city, dates and skills. A link that doesn't open proves nothing: it says so.
+3. **Decide, in one table.**
+   - **Keep:** true and new. `review` publishes it.
+   - **Complete:** true, with a gap. Publish it, then `change` fills only what its page says. An offer that names no skill keeps an empty list.
+   - **Remove:** a double, closed or outside our rules. `review` refuses it with a reason the student reads. For something already public, `close` hides it.
+   - **Skip for next time:** an opening the automatic check found that isn't for us. `skip_openings` takes it off the list, and later checks leave it out. The **Skip** button on the Review page does the same.
+4. **Changed your mind?** "GetHired history", then "undo" that change. A skipped opening is back after the next automatic check, if the employer still lists it.
+
+A new company that we already have under another name is joined on the Review page: choose its known name there. The assistant can't do that part.
+
+**Not possible yet:** hiding or joining a company that is already public. `close` on a company closes its offers, and `change` moves an offer to the right company, but the empty company stays in the list. The database has no safe way to hide one: published stories need their company, and students can have private records and notes there. It needs its own column first, like the one offers have.
+
+## Ready-made jobs
+
+Some assistants show these as a menu. In Claude Code they are commands, such as `/mcp__gethired__review`. Each one starts a job you could also type.
+
+| Name | Does |
+|---|---|
+| `review` | Everything in the review queue, as one table with a proposal for each item |
+| `clean-up` | Old offers, finished events and look-alikes: keep, correct or close |
+| `complete-companies` | Searches the web for what five companies are missing, with a link next to each fact |
+| `report` | The numbers as charts, and the next three things to do |
 
 ## Company and logo
 

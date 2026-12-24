@@ -5,7 +5,7 @@ import { z } from "zod";
 import { emailLink, isEmail } from "@/lib/apply";
 import { cityIn, findCity, isAnywhere } from "@/lib/cities";
 import { AppError, type Company, type Viewer } from "@/lib/contracts";
-import { sameLink, similarEvents, similarOffers } from "@/lib/duplicates";
+import { canonicalLink, type EventKey, type OfferKey, sameLink, similarEvents, similarOffers } from "@/lib/duplicates";
 import { findCompany, similarCompanies } from "@/lib/experience";
 import { logoOf } from "@/lib/logos";
 import { asks, type Offer, rising } from "@/lib/market";
@@ -16,7 +16,7 @@ import { addEvent, EventFacts, EventInput, listEvents, listEventsToReview, revie
 import { importClient } from "./identity/admin";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
 import { listJobs } from "./jobs";
-import { checkOffers, lastCheck } from "./offer-check";
+import { checkOffers, lastCheck, settle, SKIP } from "./offer-check";
 import { addOffer, cantPublish, listOffersToReview, OfferInput, reviewOffer } from "./offers";
 import { readSettings } from "./settings";
 import { listStoriesToReview } from "./stories";
@@ -84,6 +84,8 @@ export async function incomplete(viewer: Viewer, limit: number, skip: number) {
   const list = companies.map((c) => ({ id: c.id, name: name(c), website: c.website ?? null, live_offers: live.get(c.id)?.length ?? 0, missing: missingOf(c) })).filter((c) => c.missing.length > 0).toSorted((a, b) => b.live_offers - a.live_offers || a.name.localeCompare(b.name));
   return { total: list.length, companies: list.slice(skip, skip + limit) };
 }
+/** Each look-alike pair once. */
+const pairs = <T extends { id: string | null; row: Row }>(groups: T[][], like: (item: T, all: T[]) => T[]) => groups.flatMap((all) => all.flatMap((item) => like(item, all).filter((twin) => item.id! < twin.id!).map((twin) => [item, twin].map(({ row }) => ({ ...label({ row }), city: row.city ?? null, link: row.apply_url ?? row.url, posted_or_starts: row.posted_on ?? row.starts_on ?? null }))))).slice(0, 15);
 /** What may be out of date. The site already leaves out events that are over and offers past their closing day; the rest needs somebody to open the link. */
 export async function cleanup(viewer: Viewer) {
   const { db } = await reviewer(viewer), [offers, events] = await Promise.all([rows(db, "offer"), rows(db, "event")]), now = today();
@@ -96,6 +98,8 @@ export async function cleanup(viewer: Viewer) {
     offers_past_their_closing_day: { ...some(offers.filter((o) => state("offer", o) === "expired"), "expires_on", ["expires_on"]), students_see_them: false },
     events_over: { ...some(shownEvents.filter(over), "starts_on", ["starts_on", "ends_on"]), students_see_them: false },
     events_with_registration_closed: some(shownEvents.filter((e) => !over(e) && e.register_by && String(e.register_by) < now), "register_by", ["url", "register_by", "starts_on"]),
+    // The same page, or a close title at the same company in the same city. A person decides which one stays.
+    offers_that_look_the_same: pairs([...Map.groupBy(live.map(asKey), (o) => o.companyId).values()], (o, all) => similarOffers(o, all, 5)), events_that_look_the_same: pairs([shownEvents.filter((e) => !over(e)).map(asEvent)], (e, all) => similarEvents(e, all, 5)),
     events_without_a_date: some(shownEvents.filter((e) => !e.starts_on), "title", ["url"]) };
 }
 /** The site a company has to itself, or "": a LinkedIn page belongs to LinkedIn. */
@@ -170,6 +174,7 @@ export async function createOffer(viewer: Viewer, input: NewOffer, dryRun: boole
   if (newCompanyId) await reviewCompany(viewer, newCompanyId, input.company);
   await reviewOffer(viewer, jobId, true, null);
   await log(viewer, "add", "offer", jobId, input.title, null, null);
+  await settle(new Set([canonicalLink(parsed.data.applyUrl)]));
   return { published: jobId, page: `/opportunities/${jobId}`, company_id: company?.id ?? newCompanyId, ...about };
 }
 export async function createEvent(viewer: Viewer, input: Record<string, unknown>, dryRun: boolean) {
@@ -288,21 +293,38 @@ export async function undo(viewer: Viewer, changeId: string) {
   if (entry.undone_at) throw new AppError("invalid", "This change was already undone.");
   if (entry.kind === "setting") databaseFailure((await db.from("settings").upsert({ name: entry.item_id, value: String(entry.before?.value ?? "on"), changed_at: new Date().toISOString() })).error);
   else {
-    const back = entry.before ?? (entry.action === "add" ? unseen(entry.kind) : null);
+    const back = entry.action === SKIP ? {} : entry.before ?? (entry.action === "add" ? unseen(entry.kind) : null);
     if (!back) throw new AppError("invalid", "This can't be undone here. Correct a company with change, or ask the student to send a refused item again.");
-    await save(db, entry.kind, entry.item_id, back);
+    if (entry.action !== SKIP) await save(db, entry.kind, entry.item_id, back);
   }
   databaseFailure((await db.from("admin_changes").update({ undone_at: new Date().toISOString() }).eq("id", entry.id)).error);
-  return { undone: entry.label, put_back: entry.before ? light(entry.before) : "hidden from students" };
+  return { undone: entry.label, put_back: entry.action === SKIP ? "the next automatic check looks at it again" : entry.before ? light(entry.before) : "hidden from students" };
 }
 
 // ---- Review, switches, automatic check ----
 
 const without = (item: object, ...keys: string[]) => Object.fromEntries(Object.entries(item).filter(([key]) => !keys.includes(key)));
+const asKey = (o: Row): OfferKey & { row: Row } => ({ id: o.id, title: String(o.title), companyId: o.company_id as string | null, city: o.city as string | null, engagement: String(o.engagement), applyUrl: String(o.apply_url), row: o });
+const asEvent = (e: Row): EventKey & { row: Row } => ({ id: e.id, title: String(e.title), startsOn: e.starts_on as string | null, endsOn: e.ends_on as string | null, url: String(e.url), row: e });
+const label = ({ row }: { row: Row }) => ({ id: row.id, name: name(row) });
+/** The review queue. Each item comes with what it lacks and what it may double, so nobody has to look for that by hand. */
 export async function waiting(viewer: Viewer) {
+  const { db } = await reviewer(viewer);
+  const [offers, events, companies, stories, check, liveOffers, liveEvents, listed] = await Promise.all([listOffersToReview(viewer), listEventsToReview(viewer), listCompaniesToReview(viewer), listStoriesToReview(viewer), lastCheck(viewer), rows(db, "offer"), rows(db, "event"), rows(db, "company")]);
+  const allOffers = liveOffers.map(asKey), allEvents = liveEvents.map(asEvent);
+  return {
+    offers: offers.map((o) => ({ ...without(o, "is_mine"), missing: [!o.city && o.remote === "no" && "city", !o.required_skills.length && "required_skills", !o.company_ready && "the company's own review first"].filter(Boolean), looks_like: similarOffers(asKey(o as unknown as Row), allOffers).map(label) })),
+    events: events.map((e) => ({ ...without(e, "isMine", "logo"), missing: [!e.startsOn && "date", !e.about && "about", !e.organizer && "organizer"].filter(Boolean), looks_like: similarEvents(e, allEvents).map(label) })),
+    companies: companies.map((c) => ({ ...without(c, "is_mine", "logo"), missing: missingOf(c as unknown as Row), looks_like: listed.filter((x) => ownSite(c.website) && ownSite(x.website) === ownSite(c.website)).map((row) => label({ row })) })),
+    stories: { waiting: stories.length, note: "Students' own words stay on the site. Read and decide them on the Review page." }, found_automatically_but_not_sure: check?.unsure ?? [] };
+}
+/** "Not for us", for openings the automatic check found: off the list now, and never proposed again until undone. */
+export async function skipOpenings(viewer: Viewer, urls: string[], reason: string) {
   await reviewer(viewer);
-  const [offers, events, companies, stories, check] = await Promise.all([listOffersToReview(viewer), listEventsToReview(viewer), listCompaniesToReview(viewer), listStoriesToReview(viewer), lastCheck(viewer)]);
-  return { offers: offers.map((o) => without(o, "is_mine")), events: events.map((e) => without(e, "isMine", "logo")), companies: companies.map((c) => without(c, "is_mine", "logo")), stories: { waiting: stories.length, note: "Students' own words stay on the site. Read and decide them on the Review page." }, found_automatically_but_not_sure: check?.unsure ?? [] };
+  const gone = await settle(new Set(urls.map(canonicalLink))), found = new Set(gone.map((o) => canonicalLink(o.url))), skipped = [];
+  for (const opening of gone) skipped.push({ title: opening.title, company: opening.company, change_id: await log(viewer, SKIP, "offer", canonicalLink(opening.url), `${opening.title}, ${opening.company}`, null, { reason }) });
+  const unknown = urls.filter((url) => !found.has(canonicalLink(url)));
+  return { skipped, ...(unknown.length && { not_on_the_list: unknown, tip: "Only openings in found_automatically_but_not_sure can be skipped. Use close for an offer students already see." }) };
 }
 export async function decide(viewer: Viewer, kind: Kind, id: string, approve: boolean, reason?: string) {
   const { db } = await reviewer(viewer);

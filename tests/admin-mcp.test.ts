@@ -21,6 +21,7 @@ function table(name: string) {
   q.eq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] === v]; return q; };
   q.neq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] !== v]; return q; };
   q.in = (c: string, v: unknown[]) => { keep = [...keep, (r) => v.includes(r[c])]; return q; };
+  q.is = q.eq;
   q.not = () => q;
   q.maybeSingle = q.single = () => { single = true; return q; };
   q.update = (v: Row) => { mode = "update"; values = v; return q; };
@@ -31,7 +32,7 @@ function table(name: string) {
 }
 const { sessionOf } = vi.hoisted(() => ({ sessionOf: vi.fn() }));
 vi.mock("@/services/identity/client", async (original) => ({ ...(await original<typeof import("@/services/identity/client")>()), sessionOf }));
-vi.mock("@/services/identity/admin", () => ({ importClient: () => ({ from: table }) }));
+vi.mock("@/services/identity/admin", () => ({ importClient: () => ({ from: table, rpc: async () => ({ data: "this-slot", error: null }) }) }));
 vi.mock("@/app/auth/response", () => ({ appOrigin: () => "https://gethired.example" }));
 vi.mock("@/lib/env", () => ({ getServerEnv: () => ({ APP_URL: "https://gethired.example", SUPABASE_URL: "https://project.supabase.example", SUPABASE_PUBLISHABLE_KEY: "x" }) }));
 import { GET as metadata } from "@/app/.well-known/oauth-protected-resource/[[...path]]/route";
@@ -41,7 +42,7 @@ const offer = { id: "00000000-0000-4000-8000-0000000000a1", source_id: "employer
 beforeEach(() => {
   writes.length = 0; for (const name of Object.keys(db)) delete db[name];
   Object.assign(db, { reviewers: [{ user_id: viewer.userId }], jobs: [structuredClone(offer), { ...offer, id: "00000000-0000-4000-8000-0000000000a2", source_id: "my-offers", title: "Private to a student" }], companies: [{ id: "acme", name: "Acme", reviewed: true, is_fictional: false, cities: [] }, { id: "typed", name: "Typed by a student", reviewed: false, is_fictional: false }] });
-  sessionOf.mockImplementation(async (token: string) => token.startsWith("good") ? { client: { from: table, rpc: async () => ({ data: [], error: null }) }, user: { id: viewer.userId } } : null);
+  sessionOf.mockImplementation(async (token: string) => token.startsWith("good") ? { client: { from: table, rpc: async (name: string) => ({ data: db[name] ?? [], error: null }) }, user: { id: viewer.userId } } : null);
 });
 const call = (body: object, token = "good-token-of-a-reviewer") => POST(new Request("https://gethired.example/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }) }));
 async function result(response: Response) {
@@ -67,7 +68,7 @@ test("a student with a good token is refused, also when they stop being a review
 });
 test("an assistant sees every tool, with reading and writing told apart", async () => {
   const { tools } = await result(await call({ method: "tools/list" })) as { tools: { name: string; annotations: { readOnlyHint: boolean }; inputSchema: { properties?: object } }[] };
-  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "change", "check_offers_now", "cleanup", "close", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "undo"]);
+  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "change", "check_offers_now", "cleanup", "close", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "skip_openings", "undo"]);
   expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["cleanup", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "review_queue"]);
   for (const t of tools.filter((x) => /^(add_|change|close|reopen)/.test(x.name))) expect(t.inputSchema.properties, t.name).toHaveProperty("dry_run");
 });
@@ -100,6 +101,7 @@ test("cleanup separates what is over from what somebody has to open, and changes
   expect(names("offers_posted_over_60_days_ago_but_still_on_the_employers_site")).toEqual(["Backend intern"]);
   expect(names("offers_past_their_closing_day")).toEqual(["Expired"]);
   expect([names("events_over"), names("events_with_registration_closed"), names("events_without_a_date")]).toEqual([["over"], ["late"], ["undated"]]);
+  expect(seen.offers_that_look_the_same.map((pair: { name: string }[]) => pair.map((o) => o.name))).toEqual([["Backend intern", "Unchecked"]]); // one link, said once
   expect(JSON.stringify(seen)).not.toMatch(/Private to a student|Hidden/);
   expect(writes).toEqual([]);
 });
@@ -177,6 +179,42 @@ test("closing hides an offer with its own mark, and a company closes all of its 
   await tool("reopen", { kind: "offer", id: offer.id });
   expect(db.jobs[0].hidden).toBe(false);
   expect((await tool("history")).map((c: Row) => c.action).sort()).toEqual(["close", "reopen"]);
+});
+test("the review queue says what each item lacks and what it may double, and never who sent it", async () => {
+  const facts = { preferred_skills: [], tasks: [], education_text: null, monthly_mad: null, min_years: null, starts_on: null, expires_on: null, is_mine: true, user_id: "the-student" };
+  db.offers_to_review = [{ ...facts, id: "00000000-0000-4000-8000-0000000000b1", company_id: "acme", company_name: "Acme", company_ready: true, title: "Backend intern", field: "backend", engagement: "internship", city: null, remote: "no", required_skills: [], apply_url: "https://acme.example/2" },
+    { ...facts, id: "00000000-0000-4000-8000-0000000000b2", company_id: "typed", company_name: "Typed by a student", company_ready: false, title: "Network technician", field: "systems", engagement: "job", city: "Rabat", remote: "no", required_skills: ["sql"], apply_url: "https://typed.example/1" }];
+  const event = { kind: "hackathon", organizer: null, topics: [], ends_on: null, register_by: null, place: "online", city: null, country: null, logo: null, is_mine: false, user_id: "the-student" };
+  db.events = [{ id: "e1", title: "Hack the Desert", starts_on: "2027-03-01", ends_on: null, url: "https://desert.example", published: true }];
+  db.events_to_review = [{ ...event, id: "00000000-0000-4000-8000-0000000000c1", title: "Desert hackathon", starts_on: null, about: "Two days of code", url: "https://www.desert.example/" }];
+  Object.assign(db.companies[0], { website: "https://acme.example" });
+  db.companies_to_review = [{ id: "acme-2", name: "Acme Group", website: "https://www.acme.example/fr", careers_url: null, sector: "Software", about: null, cities: ["Rabat"], logo: null, hires: ["morocco"], country: null, apply_email: null, is_mine: false, user_id: "the-student" }];
+  const seen = await tool("review_queue");
+  expect(seen).toMatchObject({ offers: [{ missing: ["city", "required_skills"], looks_like: [{ id: offer.id, name: "Backend intern" }] }, { missing: ["the company's own review first"], looks_like: [] }],
+    events: [{ missing: ["date", "organizer"], looks_like: [{ id: "e1", name: "Hack the Desert" }] }], companies: [{ missing: ["careers_url", "about", "logo"], looks_like: [{ id: "acme", name: "Acme" }] }] });
+  expect(JSON.stringify(seen)).not.toMatch(/the-student|is_?mine|Private to a student/i);
+  expect(writes).toEqual([]);
+});
+test("a skipped opening leaves the list, and the automatic check brings it back only after an undo", async () => {
+  const url = "https://boards.greenhouse.io/nuitee/jobs/1234567", listed = async () => (await tool("review_queue")).found_automatically_but_not_sure.map((o: { url: string }) => o.url);
+  db.companies.push({ id: "nuitee", name: "Nuitée", reviewed: true, is_fictional: false });
+  db.offer_checks = [{ slot: "this-slot", finished_at: "2026-12-24T06:00:00Z", boards: 0, found: 0, added: 0, closed: 0, failed: [], unsure: [] }];
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ jobs: [{ id: 1234567, title: "Backend developer", absolute_url: url, updated_at: "2026-12-20T00:00:00Z", content: "Docker, SQL and Node.js" }] })));
+  await tool("check_offers_now"); expect(await listed()).toEqual([url]);
+  const { skipped, ...rest } = await tool("skip_openings", { urls: [`${url}?utm_source=mail`, offer.apply_url], reason: "Not for beginners" });
+  expect(skipped).toEqual([{ title: "Backend developer", company: "Nuitée", change_id: expect.any(String) }]);
+  expect(rest).toMatchObject({ not_on_the_list: [offer.apply_url], tip: expect.stringContaining("Use close") });
+  expect(db.admin_changes).toEqual([expect.objectContaining({ id: skipped[0].change_id, user_id: viewer.userId, action: "skip", after: { reason: "Not for beginners" }, undone_at: null })]);
+  expect(await listed()).toEqual([]);
+  await tool("check_offers_now"); expect(await listed()).toEqual([]); // their site still has it
+  await tool("undo", { change_id: skipped[0].change_id });
+  await tool("check_offers_now"); expect(await listed()).toEqual([url]);
+  vi.unstubAllGlobals(); expect(db.jobs[0]).toEqual(offer);
+});
+test("the four ready-made jobs are listed, and each one asks for a yes before it changes anything", async () => {
+  const { prompts } = await result(await call({ method: "prompts/list" })) as { prompts: { name: string }[] };
+  expect(prompts.map((p) => p.name)).toEqual(["review", "clean-up", "complete-companies", "report"]);
+  for (const name of ["review", "clean-up", "complete-companies"]) expect((await result(await call({ method: "prompts/get", params: { name } }))).messages[0].content.text, name).toMatch(/my yes/);
 });
 test("switches take only on or off, and a notice can be undone", async () => {
   expect(await tool("set_switch", { setting: "ai", value: "maybe" })).toEqual({ error: "Say on or off." });

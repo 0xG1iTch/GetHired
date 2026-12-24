@@ -26,7 +26,7 @@ import { listStoriesToReview } from "@/services/stories";
 import { reviewStoryAction } from "../experiences/story-actions";
 import { requireViewer } from "../viewer";
 import { reviewEventAction } from "../events/actions";
-import { reviewOfferAction } from "./actions";
+import { reviewOfferAction, skipOpeningAction } from "./actions";
 
 export const metadata: Metadata = { title: "Review" };
 
@@ -43,6 +43,7 @@ const results: Record<string, string> = {
   "event-invalid": "Not published. Check its name, link and dates.",
   "company-approved": "Company confirmed. Its records can be counted, and its stories published.",
   "company-refused": "Not published. The student reads your reason, and only they still see it.",
+  "opening-skipped": "Skipped. The automatic check won't show it here again.",
   "company-invalid": "Nothing was saved. Check the name's length and the links, or refuse it if the student already has the same record there.",
 };
 
@@ -92,10 +93,11 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
 
       {check && <section id="automatic" className="scroll-mt-5" aria-labelledby="automatic-title">
         <h2 id="automatic-title" className="mt-10 mb-3 text-2xl font-semibold">Found automatically, not sure ({check.unsure.length})</h2>
-        <p className="mb-2">The last check read {check.boards - check.failed.length} of {check.boards} company sites and {check.found} openings, on {day(check.finished_at)} at {check.finished_at.slice(11, 16)} UTC. It added {check.added} and closed {check.closed} on its own.{check.failed.length > 0 && ` No answer from ${check.failed.join(", ")}.`}</p>
+        <p className="mb-2">The last check read {check.boards - check.failed.length} of {check.boards} company sites and {check.found} openings, on {day(check.finished_at)} at {check.finished_at.slice(11, 16)} UTC. It added {check.added} and closed {check.closed} on its own.{check.failed.length > 0 && ` No answer from ${check.failed.join(", ")}.`}{check.unsure.length > 0 && " Open each link. Add it if it is a tech offer for beginners, or skip it so later checks leave it out."}</p>
         <ul className="divide-y border-y empty:hidden">{check.unsure.map((o) => <li key={o.url} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
           <div className="min-w-0"><a href={o.url} target="_blank" rel="noreferrer" className={link}>{o.title}</a><p className="text-sm text-muted-foreground">{o.company}. {o.why}</p></div>
-          <Link href={`/opportunities/new?link=${encodeURIComponent(o.url)}`} className="inline-flex min-h-11 items-center underline">Add it</Link></li>)}</ul></section>}
+          <div className="flex items-center gap-5"><Link href={`/opportunities/new?link=${encodeURIComponent(o.url)}`} className="inline-flex min-h-11 items-center underline">Add it</Link>
+            <form action={skipOpeningAction}><input type="hidden" name="url" value={o.url} /><Button type="submit" variant="outline" className="h-11 px-4" aria-label={`Skip ${o.title}`}>Skip</Button></form></div></li>)}</ul></section>}
 
       <h2 id="events" className="mt-10 mb-3 scroll-mt-5 text-2xl font-semibold">Events ({events.length})</h2>
       {!events.length ? <p className="rounded-lg border p-6">No event to review.</p> : <p className="mb-2">Open its page first. Publish only if it is about tech or careers, it isn&apos;t over, and the dates match.</p>}

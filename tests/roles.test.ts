@@ -109,6 +109,15 @@ test("a pasted text gives its skills in order, in French too, without everyday w
   expect(skillsIn("Excel at your work. We go fast and rest often in spring. Salaire net motivant, express delivery.")).toEqual([]);
 });
 
+test("the names employers here use are known in French and in English", () => {
+  expect(skillsIn("Vous paramétrez Dynamics 365 et la Power Platform, et vous maintenez des programmes COBOL. Projets télécoms et SuccessFactors.")).toEqual(["dynamics-365", "power-platform", "cobol", "telecom", "sap"]);
+  expect(skillsIn("You build Power Apps on Microsoft Dynamics, move COBOL jobs to S/4HANA and test 5G equipment.")).toEqual(["power-platform", "dynamics-365", "cobol", "sap", "telecom"]);
+  expect(skillsIn("Environnements Windows et Office 365, Active Directory, SCCM, tickets dans GLPI et Jira. Tests fonctionnels, tests manuels et automatisés.")).toEqual(["windows", "microsoft-365", "active-directory", "device-management", "glpi", "jira", "functional-testing", "test-automation"]);
+  expect(skillsIn("Manage Windows 11 laptops with Intune, Microsoft 365 and Active Directory. Write functional tests and test plans.")).toEqual(["windows", "device-management", "microsoft-365", "active-directory", "functional-testing", "testing"]);
+  expect(skillsIn("Windows Server only.")).toEqual(["windows-server"]);
+  expect(skillsIn("We open new windows of time to test the market.")).toEqual([]);
+});
+
 test("any role on the map can be chosen, only that field changes, and an invented one is refused before any write", async () => {
   const upsert = vi.fn(async () => ({ error: null }));
   vi.mocked(requireIdentitySession).mockResolvedValue({ user: { id: viewer.userId }, client: { from: () => ({ upsert }) } } as never);
@@ -135,4 +144,16 @@ test("every page starts with the same next skill: the student's plan, then the p
   expect(order([])).toEqual(["java", "sql", "docker"]);
   expect(order([], [{ skill: "sql", offers: 9 }])).toEqual(["sql", "java", "docker"]);
   expect(order(["docker", "react"])).toEqual(["docker", "java", "sql"]);
+});
+
+test("on the map, no line runs behind a role it doesn't join", () => {
+  for (const [a, b] of roleLinks) {
+    const [ax, ay] = places[a], [bx, by] = places[b];
+    for (const [id, [x, y]] of Object.entries(places)) {
+      if (id === a || id === b) continue;
+      // Walk the line and look for a point inside the box: 0.44 of a column wide on each side, 0.25 of a row high.
+      const hit = Array.from({ length: 101 }, (_, i) => i / 100).some((t) => Math.abs(ax + (bx - ax) * t - x) < 0.44 && Math.abs(ay + (by - ay) * t - y) < 0.25);
+      expect(hit, `${a} to ${b} runs behind ${id}`).toBe(false);
+    }
+  }
 });
