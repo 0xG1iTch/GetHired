@@ -23,7 +23,7 @@ import { day } from "@/lib/day";
 import { fieldLabels } from "@/lib/experience";
 import { emailRoute } from "@/lib/apply";
 import { experienceText, MAX_FIT, provisional } from "@/lib/fit";
-import { aRole, askAbout, roleOfOffer, titleMeans } from "@/lib/roles";
+import { aRole, askAbout, roleById, roleOfOffer, titleMeans } from "@/lib/roles";
 import "@/components/paths/job-names.css";
 import { skillLabel } from "@/lib/skills";
 import { listed } from "@/components/paths/role-score";
@@ -71,7 +71,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   const { job } = match;
   const [rows, projects, policies, [company], { stories, practice, unavailable }, career, choice, submissions] = await Promise.all([evidence.listEvidence(viewer), identity.listProjects(viewer),
     sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer)]);
-  const mine = submissions.get(jobId);
+  const mine = submissions.get(jobId), path = roleById(choice.pathId);
   const entry = career.applications.find((a) => a.jobId === jobId);
   const source = policies.find((p) => p.id === job.sourceId)?.attribution ?? job.sourceId;
   const proof = roleProof(job, rows, projects);
@@ -154,7 +154,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {(company.sector || company.cities.length > 0) && <p className="mt-2 text-muted-foreground">{[company.sector, company.cities.join(", ")].filter(Boolean).join(", ")}</p>}
       <Link href={companyHref} className={`mt-3 inline-block min-h-6 ${link}`}>Open its page</Link>
     </section>}
-    <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" writeHref={`${companyHref}#write`} tellHref={`/stories/new?company=${encodeURIComponent(job.companyId)}`} />
+    <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" writeHref={`${companyHref}#write`} tellHref={`/stories/new?company=${encodeURIComponent(job.companyId)}`} linkedin={company.linkedin} role={path && { title: path.title, names: path.names }} />
   </>;
 
   return <>

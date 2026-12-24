@@ -152,6 +152,8 @@ To add an employer, add one line to `sources/boards.ts`, with a company we alrea
 | SRC-52 | Logos belong to their owners. They identify the company, and go away when it asks. No page may suggest a partnership. |
 | SRC-53 | "What it asks for lately" MUST be counted from the company's own offers seen in the last 30 days, and say how many offers that is. |
 | SRC-54 | Answers from the student form MUST be labelled as form answers, only for people who agreed to be quoted, without year, city or campus. They MUST NOT count as placements. |
+| SRC-56 | A company's LinkedIn link is the company's own page. A person's profile MUST NOT be stored, and neither MUST a recruiter's name or phone number. |
+| SRC-57 | Before a company is added, it MUST be compared with the ones we have: name, other names, website and LinkedIn page. A match or a close name MUST be decided by a reviewer, never joined or copied by a guess (SRC-32). |
 
 ---
 

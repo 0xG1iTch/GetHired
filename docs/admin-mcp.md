@@ -47,6 +47,8 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 ## What to ask
 
 - "Add this offer to GetHired" with a screenshot or the job description. A screenshot rarely shows the link: send it too, or the shared email address.
+- "Do we have Capgemini Engineering?" It says if we know it, under which name, and what is missing.
+- "Majorel is another name of Teleperformance."
 - "This offer is at ALTEN, not Theodo."
 - "What is waiting for review?"
 - "What is out of date? Open each link and tell me what to close." Nothing is deleted: `close` hides it and `reopen` shows it again.
@@ -62,20 +64,44 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 
 | Tool | Does |
 |---|---|
-| `overview` | Counts, what waits, the last automatic check, switches, AI use today |
+| `overview` | What is new in the tools and rules, counts, what waits, the last automatic check, switches, AI use today |
 | `insights` | Numbers for charts (offers by type, field, city, company and week, skills asked), what is closing, old or incomplete, and next steps. Nothing about students |
 | `cleanup` | Offers and events that may be out of date, and pairs that look the same, each with its link. The assistant opens the link, then closes or corrects |
 | `incomplete_companies` | Listed companies and what each one is missing, the ones with live offers first |
+| `check_company` | Says if we have a company: known, known under another name, the same website or LinkedIn page, close names, refused earlier, or new. With what is missing and the next step |
 | `find`, `get` | Finds offers, events and companies, and reads every fact of one |
 | `read_text` | Reads a pasted post with our own rules: what it is, its facts, what is missing |
-| `add_offer`, `add_event`, `add_company` | Publishes one. A new company is added with its offer, by name only |
-| `change` | Changes the facts of one, also the company of an offer and the logo of a company |
+| `add_offer`, `add_event`, `add_company` | Publishes one. A new company is added with its offer, by name only. One that looks like a company we have is refused until you say it is another one |
+| `change` | Changes the facts of one, also the company of an offer, and the logo, the LinkedIn page and the other names of a company |
 | `close`, `reopen` | Hides an offer or an event, or all offers of a company, and shows them again |
 | `review_queue`, `review` | What students sent, with what each item lacks and may double, then publish or refuse with a reason |
 | `skip_openings` | Takes openings off the "found automatically, not sure" list, and out of later checks |
 | `check_offers_now` | Runs the automatic check at once |
 | `set_switch` | Turns the AI or the automatic check on or off, and sets a line of text every student sees |
 | `history`, `undo` | The log of changes, and puts back what was there |
+
+## Add a pasted job
+
+The assistant follows this order:
+
+1. **Read** the post, and ask for the link if it shows none.
+2. **Check the company** with `check_company`, and tell you what it found:
+
+| Answer | Means | Then |
+|---|---|---|
+| known | We have it. It lists what is missing, and warns when the website or the LinkedIn page isn't the one we have | Use our name, fill the gaps |
+| known under another name | A name somebody recorded before | Use our name |
+| same website or LinkedIn page, different name | A new name, a branch or a sister company | You choose |
+| similar names | Accents, SARL or Maroc, a longer or shorter name, a typing mistake | You choose |
+| refused earlier | A reviewer refused it, with the reason | Add it only if you still want it |
+| new | Nothing looks like it | Search its official pages |
+
+3. **Search the web** when it is new or incomplete: its site, careers page, LinkedIn page, sector, cities, one sentence, official hiring address. One table, with a link next to each fact.
+4. **Preview, your yes, publish:** the company first, then the offer. Then it says what is still missing.
+
+The check compares names and addresses only. It opens no page and uses no AI, so it can miss a company that changed its name completely. Record that name once with `change` (`other_names`), and it is found next time.
+
+**Hiring contacts:** only the company's own channels: careers page, shared hiring address, LinkedIn page. A recruiter's name, profile or address is never saved, and the server refuses a personal address or profile link. The assistant may give you a LinkedIn search link in the chat.
 
 ## Review what's waiting
 
@@ -100,14 +126,24 @@ Some assistants show these as a menu. In Claude Code they are commands, such as 
 
 | Name | Does |
 |---|---|
+| `add-job` | A pasted job: its company first, then the offer |
 | `review` | Everything in the review queue, as one table with a proposal for each item |
 | `clean-up` | Old offers, finished events and look-alikes: keep, correct or close |
 | `complete-companies` | Searches the web for what five companies are missing, with a link next to each fact |
 | `report` | The numbers as charts, and the next three things to do |
 
+## When rules and tools change
+
+An assistant may remember an older version from another chat. So `overview` starts with `whats_new`, and the instructions say to call it first, to trust the tools it receives now, and to read a refusal it didn't expect.
+
+**For developers:** a new tool, field or rule needs a line in `WHATS_NEW` (`services/admin-tools.ts`), its row under "Tools" here, and its test. A test fails when a tool or a ready-made job isn't in this guide.
+
+A tool from this page that the assistant doesn't have: the live site has the older version, or the assistant kept its old list. Disconnect the connector and connect it again.
+
 ## Company and logo
 
 - **A company we know:** the offer shows its name and its logo. "ALTEN Maroc" isn't joined to ALTEN by a guess: the assistant is told which names are close, and asks you.
+- **Another name:** `change` with `other_names` records it, and `undo` takes it back. It is the whole list, so the preview shows the old one too. Two companies can't share a name.
 - **A new company:** it gets a pattern made from its name. `add_company` with the same name then adds its website, its facts and its logo.
 - **A logo** is a PNG of at most 128 by 128 pixels, sent as text. Claude Code can make one from a file. Nobody has tried it from the phone app yet, so use a computer for that part.
 - **Where it shows:** the offers, the offer's page and the company's page. Smaller places, such as the agent and the stories, only know the logos in `public/logos`.
@@ -115,7 +151,7 @@ Some assistants show these as a menu. In Claude Code they are commands, such as 
 ## What keeps it safe
 
 - **No silent overwrite.** Filling an empty fact is saved at once. Replacing one is refused unless the assistant sends back the old value it saw. If somebody changed it in between, nothing is saved.
-- **No doubles.** The same offer link, a company with a close name or the same website, and a name another company has are refused, or need the person's word.
+- **No doubles.** The same offer link, a company with a close name, the same website or the same LinkedIn page, and a name another company has are refused, or need the person's word.
 - **The assistant searches, GetHired checks.** The assistant uses its own web tools. The instructions ask for the company's own site first, a link next to each fact, and nothing it couldn't confirm. The server can't check that a fact is true: look at the links.
 - **Logos.** `auto` takes the icon of the company's own website through Google's icon service, which only gets that website's name. Look at it before you say yes.
 - **Stack.** It is counted from the company's live offers. Nobody can type one.
