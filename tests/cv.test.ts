@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { entryText, readCv, splitDate } from "@/lib/cv";
-import { rowsOf, withLink } from "@/components/cv/read-file";
+import { addContact, entryText, missingContact, readCv, splitDate } from "@/lib/cv";
+import { nameFirst, rowsOf, withHidden, withLink } from "@/components/cv/read-file";
 import { checkCv, type CvFile } from "@/lib/cv-check";
 import { cvText, tailorCv } from "@/lib/cv-tailor";
 import { blanksIn, message, type MessageFacts, situations } from "@/lib/messages";
@@ -70,7 +70,10 @@ test("tailoring moves the student's own lines and adds only what they confirmed 
   expect(cvText(plain)).toContain("SQL, C, JavaScript");
   expect(plain.suggestions.map((s) => s.id)).toEqual(["project-Inception"]);
   expect(cvText(plain)).not.toContain("Inception");
-  expect(cvText(tailorCv(cv, wanted, proof, ["project-Inception"]))).toContain("Inception\n- Docker");
+  expect(cvText(tailorCv(cv, wanted, proof, ["project-Inception"])), "a project without a word on it proves nothing").toBe(cvText(plain));
+  const added = tailorCv(cv, wanted, proof, [], [], null, { Inception: "Runs 3 services behind Nginx " }).sections[0].entries;
+  expect(added.map((entry) => entry.head[0]), "after the student's own projects").toEqual(["ft_transcendence, 2026", "Minishell, 2025", "Inception"]);
+  expect(entryText(added[2])).toContain("Runs 3 services behind Nginx");
   expect(cvText(tailorCv(cv, wanted, proof, ["made-up"]))).toBe(cvText(plain));
 });
 test("every message is complete with the facts we have: only what the student alone knows stays blank", () => {
@@ -154,4 +157,45 @@ test("a link hidden behind a word is read, and other words are left alone", () =
   expect(withLink("Fitlog: a website for gyms · source", 58, 502, 175, marks)).toBe("Fitlog: a website for gyms · github.com/youssef/fitlog");
   expect(withLink("Fitlog: a website for gyms · source", 58, 540, 175, marks)).toBe("Fitlog: a website for gyms · source");
   expect(withLink("github.com/youssef", 200, 502, 32, marks)).toBe("github.com/youssef");
+});
+test("one link per site: the profile's LinkedIn is never added next to the one in the CV", () => {
+  const profile = ["https://linkedin.com/in/other", "https://sara.example.com"], ids = (text: string) => tailorCv(readCv(text), wanted, [], [], profile).suggestions.map((one) => one.id).filter((id) => id.startsWith("link-"));
+  expect(ids(en)).toHaveLength(2);
+  expect(ids(en.replace("github.com/sara-example", "github.com/sara-example | www.linkedin.com/in/sara"))).toEqual(["link-sara.example.com"]);
+});
+test("missing contact details are named, and go on the contact line of the CV", () => {
+  expect(missingContact(readCv(en))).toEqual(["linkedin"]);
+  expect(missingContact(readCv(fr))).toEqual(["phone", "linkedin", "github"]);
+  expect(missingContact(readCv(en.replace("github.com/sara-example", "github.com/sara-example/minishell"))), "a repository is no profile").toContain("github");
+  const after = addContact(en, ["linkedin.com/in/sara"]);
+  expect(after.split("\n")[1]).toBe("sara@example.com | +212 600 000 000 | github.com/sara-example | linkedin.com/in/sara");
+  expect(missingContact(readCv(after))).toEqual([]);
+  expect(addContact("Sara Example\nPROJECTS", ["sara@example.com"])).toBe("Sara Example\nsara@example.com\nPROJECTS");
+});
+test("a profile behind a name or an icon is read from the file, once", () => {
+  const lines = ["Sara Example", "sara@example.com", "PROJECTS"], urls = ["https://www.linkedin.com/in/sara/?locale=en", "mailto:sara@example.com", "https://github.com/sara/minishell", "https://www.linkedin.com/in/sara/", "https://bad.example/%E0"];
+  expect(withHidden(lines, urls)).toEqual(["Sara Example", "sara@example.com", "linkedin.com/in/sara", "PROJECTS"]);
+  expect(withHidden(["Sara Example", "linkedin.com/in/sara"], urls.slice(0, 1))).toHaveLength(2);
+  expect(withHidden(["Sara Example", "linkedin.com/in/sara", "Thesis with a teacher"], ["https://linkedin.com/in/teacher"]), "someone else's profile").toHaveLength(3);
+  expect(readCv("Sara Example Email: sara@example.com\nPROJECTS").contact.name).toBe("Sara Example");
+});
+test("the target role replaces the role under the name, and never a city", () => {
+  const goal = { role: "Backend developer", company: null, internship: true }, top = (line: string) => tailorCv(readCv(en.replace("sara@", `${line}\nsara@`)), wanted, [], ["title"], [], goal).contact.slice(1, 3);
+  expect(top("Applied AI Engineer | LLMs, RAG & Agentic Systems")).toEqual(["Internship: Backend developer", expect.stringContaining("sara@example.com")]);
+  expect(top("Khouribga, Morocco").join()).toContain("Khouribga, Morocco");
+});
+test("a dated line that describes the project above it is no new project, and no section title", () => {
+  const cv = readCv("Sara Example\nPROJECTS\nFitlog: workouts for gym users · fitlog.example.com · github.com/sara/fitlog Nov 2025\nSchool project, team of 5 (May 2026)\n• Built the API\nft_irc, 2025\n• Chat server");
+  expect(cv.sections[0].entries.map((entry) => [entry.head.length, entry.lines.length])).toEqual([[2, 1], [1, 1]]);
+});
+test("a line that already starts with what they did is not told to, and reads well with what is missing", () => {
+  const [line] = checkCv(en.replace("- Built a small shell in C with 2 teammates\n- Passed 120 tests", "- Delivered a new way of working."), pdf, wanted).lines;
+  expect(line).toMatchObject({ better: "Delivered a new way of working with [which tool?], [result: how many users, seconds or tests?]", why: "No tool is named. No result is given." });
+});
+test("a CV with a side column keeps its name on top, and a label is never the name", () => {
+  const lines = ["CONTACT", "sara@example.com", "SKILLS", "Java", "Sara Example", "PROJECTS"], pieces = [{ text: "CONTACT", y: 700, size: 13 }, { text: "Sara", y: 720, size: 26 }, { text: "Example", y: 720, size: 26 }];
+  expect(nameFirst(lines, pieces)[0]).toBe("Sara Example");
+  expect(readCv(nameFirst(lines, pieces).join("\n")).contact).toMatchObject({ name: "Sara Example", lines: ["Sara Example", "sara@example.com"] });
+  expect(nameFirst(["Sara Example", "Java"], pieces)).toEqual(["Sara Example", "Java"]);
+  expect(nameFirst(["CV", "Java 17"], [{ text: "Java 17", y: 1, size: 30 }]), "only words can be a name").toEqual(["CV", "Java 17"]);
 });

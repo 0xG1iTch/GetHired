@@ -18,7 +18,7 @@ const shared = {
 };
 // Strict: an application can't carry "I started", and work can't be saved without it (UX-14, UX-16).
 const ExperienceInput = z.discriminatedUnion("kind", [
-  z.strictObject({ ...shared, kind: z.literal("work"), startedWork: z.literal(true), currentlyWorking: z.boolean() }),
+  z.strictObject({ ...shared, kind: z.literal("work"), startedWork: z.literal(true), currentlyWorking: z.boolean(), startedOn: z.iso.date().nullable().default(null), endedOn: z.iso.date().nullable().default(null) }),
   z.strictObject({ ...shared, kind: z.literal("application"), stageReached: z.enum(stages).nullable(), outcome: z.enum(applicationOutcomes) }),
   // A friend's place, or something heard. It carries no "I started", and the database refuses one that would count (PROD-03).
   z.strictObject({ ...shared, kind: z.literal("told"), about: z.enum(["work", "application"]), toldBy: z.enum(toldBys).exclude(["me"]) }),
@@ -50,7 +50,7 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<st
     id, user_id: user.id, company_id: companyId, field: e.field, engagement: e.engagement, role_title: e.roleTitle, year: e.year, kind: e.kind === "told" ? e.about : e.kind,
     ...(e.kind === "told" ? { told_by: e.toldBy, started_work: false, outcome: "pending" }
       : e.kind === "work"
-      ? { started_work: true, currently_working: e.currentlyWorking, outcome: "started" }
+      ? { started_work: true, currently_working: e.currentlyWorking, outcome: "started", started_on: e.startedOn, ended_on: e.endedOn }
       : { started_work: false, stage_reached: e.stageReached, outcome: e.outcome }),
   });
   if (error && !known) await importClient().from("companies").delete().eq("id", companyId);
@@ -85,13 +85,13 @@ export async function deleteExperience(viewer: Viewer, experienceId: unknown): P
   if (data) await importClient().from("companies").delete().eq("id", data.company_id).eq("reviewed", false);
 }
 
-export type MyExperience = Experience & { toldBy: ToldBy; skillsConsent: boolean; companyName: string; companyReviewed: boolean; companyFictional: boolean;
+export type MyExperience = Experience & { startedOn: string | null; endedOn: string | null; toldBy: ToldBy; skillsConsent: boolean; companyName: string; companyReviewed: boolean; companyFictional: boolean;
   story: { showsLogin: boolean; label: string | null; draft: unknown; published: boolean; canWithdraw: boolean } };
 
 export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]> {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("experiences")
-    .select("id,company_id,field,engagement,role_title,year,kind,told_by,started_work,currently_working,stage_reached,outcome,aggregate_consent,skills_consent,companies(name,reviewed,is_fictional),stories(draft,show_login,story_versions(status,revision,refusal))")
+    .select("id,company_id,field,engagement,role_title,year,started_on,ended_on,kind,told_by,started_work,currently_working,stage_reached,outcome,aggregate_consent,skills_consent,companies(name,reviewed,is_fictional),stories(draft,show_login,story_versions(status,revision,refusal))")
     .eq("user_id", user.id).order("year", { ascending: false }).order("created_at", { ascending: false });
   databaseFailure(error);
   return (data ?? []).map((row) => {
@@ -104,7 +104,7 @@ export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]>
       ...Experience.parse({ id: row.id, companyId: row.company_id, field: row.field, engagement: row.engagement, roleTitle: row.role_title,
         year: row.year, kind: row.kind, startedWork: row.started_work, currentlyWorking: row.currently_working,
         stageReached: row.stage_reached, outcome: row.outcome, aggregateConsent: row.aggregate_consent }),
-      toldBy: row.told_by as ToldBy, skillsConsent: row.skills_consent, companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
+      startedOn: row.started_on, endedOn: row.ended_on, toldBy: row.told_by as ToldBy, skillsConsent: row.skills_consent, companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
       story: { showsLogin: !!story?.show_login, label: storyLabel(statuses, !!story, refusal, !!story?.show_login), draft: story?.draft, published: statuses.includes("approved"), canWithdraw: statuses.some((s) => s !== "withdrawn") },
     };
   });

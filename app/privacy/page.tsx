@@ -13,7 +13,7 @@ const sections: { title: string; points: string[] }[] = [
       "The names and links of the public repositories you choose, and of your finished 42 projects if you connect 42.",
       "The skills, career path, preferences, event interests, goals and applications you add.",
       "The experiences and stories you write, private or shared, the links and the one-line text of your public profile, and the offers, companies and events you add.",
-      "The text of your CV, if you add one. Your browser reads the file, so we never receive the file itself. We look for the jobs in that text to fill your forms, and save one only when you confirm it.",
+      "The text of your CV, if you add one. Your browser reads the file, so we never receive the file itself. We save the jobs in that text to My experiences, with their dates, for you only. They are counted or shown to others only if you choose it.",
       "How many times you used the AI each day, to keep the daily limit. The questions themselves are not saved.",
     ],
   },

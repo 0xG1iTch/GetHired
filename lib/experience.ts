@@ -51,3 +51,11 @@ export function companyIn(text: string, companies: Company[]): Company | undefin
 /** Work experience in years, for listings that ask for some: an internship counts half a year, a job at least one. */
 export const yearsOfWork = (rows: readonly Pick<Experience, "engagement" | "startedWork" | "currentlyWorking" | "year">[], thisYear = new Date().getFullYear()): number =>
   rows.filter((e) => e.startedWork).reduce((sum, e) => sum + (e.engagement === "internship" ? 0.5 : e.currentlyWorking ? Math.max(1, thisYear - e.year) : 1), 0);
+
+const monthYear = (day: string, year = true) => new Date(day).toLocaleDateString("en-US", { month: "short", ...(year && { year: "numeric" }), timeZone: "UTC" });
+/** "Jun to Sep 2025", "Feb 2026 to now", or the year when we don't know the months. */
+export function periodText({ startedOn: from, endedOn: to, currentlyWorking, year }: { startedOn: string | null; endedOn: string | null; currentlyWorking: boolean; year: number }): string {
+  if (!from) return String(year);
+  if (!to) return currentlyWorking ? `${monthYear(from)} to now` : monthYear(from);
+  return from === to ? monthYear(from) : `${monthYear(from, from.slice(0, 4) !== to.slice(0, 4))} to ${monthYear(to)}`;
+}

@@ -1,9 +1,11 @@
 // Owner: Aymane. The student's own CV text. Nothing here reads anyone else's, and no agent tool imports this file.
 import { z } from "zod";
-import { AppError, type Company, type Evidence, type Project, type Viewer } from "@/lib/contracts";
+import { AppError, type Company, type Evidence, type Field, type Project, type Viewer } from "@/lib/contracts";
 import { cvLength } from "@/lib/cv";
-import { type CvJob, jobsIn } from "@/lib/cv-jobs";
+import { type CvJob, jobsIn, jobsToSave } from "@/lib/cv-jobs";
 import type { Proof } from "@/lib/cv-tailor";
+import { listCompanies } from "./companies";
+import { listMyExperiences, saveExperience } from "./experiences";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
 
 const Input = z.strictObject({ body: z.string().trim().min(40, "That is too short to be a CV. Paste all of it.").max(cvLength, "That is longer than a CV. Keep it to a few pages."),
@@ -32,3 +34,13 @@ export const proofOf = (rows: readonly Evidence[], projects: readonly Pick<Proje
 
 /** The jobs in the student's own CV, in its order. A page opens one by its place in this list. */
 export const cvJobs = async (viewer: Viewer, companies: Company[]): Promise<CvJob[]> => jobsIn((await myCv(viewer))?.body ?? "", companies, new Date().getFullYear());
+/** Saves the jobs of the CV in My experiences: private, never counted and never shared (UX-75). A name we don't know may be read wrong,
+ *  so the student adds that one, with its place in the list. */
+export async function addCvJobs(viewer: Viewer, only: number | null = null, field: Field | null = null): Promise<void> {
+  const [companies, worked] = await Promise.all([listCompanies(viewer), listMyExperiences(viewer)]);
+  for (const job of jobsToSave((await cvJobs(viewer, companies)).map((job, at) => at === only ? { ...job, field: job.field ?? field } : job), worked, new Date().toISOString().slice(0, 10), only)) {
+    try {
+      await saveExperience(viewer, { kind: "work", startedWork: true, companyName: job.company, confirmedCompanyId: job.companyId, field: job.field, engagement: job.engagement, roleTitle: job.role, year: job.year, currentlyWorking: job.current, startedOn: job.from, endedOn: job.current ? null : job.to });
+    } catch (e) { if (only !== null || !(e instanceof AppError)) throw e; } // one job we can't save never stops the others
+  }
+}

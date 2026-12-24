@@ -17,6 +17,8 @@ export type CvCheck = { score: number; parts: { part: CvPart; level: number; goo
 type Rule = { id: string; part: CvPart; points: number; got: number; ok: string; fix: string; example?: string; skill?: string };
 
 const verbs = /^(built|build|created?|develop(ed|ing)|design(ed|ing)|implement(ed|ing)|wrote|led|deploy(ed|ing)|automated|improved|reduced|increased|optimi[sz]ed|tested|integrated|configured|managed|set up|added|fixed|migrated|launched|analy[sz]ed|trained|containeri[sz]ed|refactored|maintained|collaborated|solved|made|d[ée]velopp(é|er|ement)|con[çc](u|eption|evoir)|cr[ée](é|e|er|ation)|r[ée]alis(é|er|ation)|mis(e)? en|mettre en|impl[ée]ment(é|er|ation)|d[ée]ploy(é|er)|d[ée]ploiement|automatis(é|er|ation)|am[ée]lior(é|er|ation)|optimis(é|er|ation)|r[ée]dui(t|re)|int[ée]gr(é|er|ation)|configur(é|er|ation)|test(é|er|s)|analys(é|er|e)|g[ée]r(é|er)|gestion|ajout(é|er)?|corrig(é|er)|migr(é|er|ation)|[ée]crit|r[ée]dig(é|er)|encadr(é|er)|particip(é|er|ation)|collabor(é|er|ation))(?!\p{L})/iu;
+/** Any past verb is a good start: Delivered, Translated, Encadré. */
+const startsWithVerb = (text: string) => verbs.test(text) || /^\p{L}{3,}(?:ed|ée?s?)(?!\p{L})/iu.test(text);
 const months = /\b(jan|feb|f[ée]v|mar|apr|avr|may|mai|jun|juin|jul|juil|aug|ao[uû]|sep|oct|nov|dec|d[ée]c)\p{L}*\.? (19|20)\d\d\b/iu, numeric = /\b(0?[1-9]|1[0-2])[/.-](19|20)?\d\d\b/;
 const weak = /^(?:worked (?:on|with)|help(?:ed|ing)?(?: to| with| on)?|participated in|(?:was )?responsible for|(?:was )?in charge of|(?:was )?involved in|contributed to|travail(?:l[ée])? sur|particip(?:ation|[ée]) (?:[àa]|aux?)|aid[eé] (?:[àa]|aux?)|responsable d[eu]|charg[ée]e? d[eu]|en charge d[eu])\s+/i;
 const person = /^(?:i(?:'ve| have| am|'m)?|we(?: have)?|j['’]ai|je(?: suis)?|nous avons|on a)\s+/i;
@@ -37,8 +39,9 @@ function betterLine(line: string, entry: Entry, first: boolean): Omit<BetterLine
   if (better !== line) { better = upper(better); why.push("Leave out I and we."); }
   // "Worked with the team": the team is not what was built, so ask what was.
   if (weak.test(better)) { better = `${ask} ${/^work\w* with /i.test(better) ? "[what?] with " : ""}${better.replace(weak, "")}`; why.push("It hides what you did yourself."); }
-  else if (!verbs.test(better)) { better = `${ask} ${lower(better)}`; why.push("Start with what you did."); }
+  else if (!startsWithVerb(better)) { better = `${ask} ${lower(better)}`; why.push("Start with what you did."); }
   const whole = entryText(entry);
+  if (first && !(withTool(whole) && withResult(entry.lines.join(" ")))) better = better.replace(/[\s.;,]+$/, "");
   if (first && !withTool(whole)) { better += fr ? " avec [quel outil ?]" : " with [which tool?]"; why.push("No tool is named."); }
   if (first && !withResult(entry.lines.join(" "))) { better += fr ? ", [résultat : combien d'utilisateurs, de secondes, de tests ?]" : ", [result: how many users, seconds or tests?]"; why.push("No result is given."); }
   if (count(line) > LONG) why.push("Too long: cut it in two.");
@@ -86,7 +89,7 @@ export function checkCv(text: string, file: CvFile, wanted: readonly string[], c
     { id: "proven", part: "skills", points: 3, got: listed.length ? Math.min(1, (listed.length - unproven.length) / listed.length / 0.6) : 0, ok: "Your projects prove most of them", fix: unproven.length ? `You list ${some(unproven.map(skillLabel))}, but no project shows ${unproven.length > 1 ? "them" : "it"}. Add a line that does, or remove ${unproven.length > 1 ? "them" : "it"}.` : "List the tools your projects use." },
     { id: "groups", part: "skills", points: 1, got: listed.length <= 8 || (skillText.match(/:/g) ?? []).length >= 2 ? 1 : 0, ok: "It is easy to scan", fix: "Put your skills in groups: Languages, Web, Databases, Tools." },
     { id: "ratings", part: "skills", points: 1, got: ratings.test(skillText) ? 0 : 1, ok: "No stars or percentages", fix: "Leave out stars, percentages and words like beginner. Nobody can check them." },
-    { id: "verbs", part: "writing", points: 3, got: share(lines, (line) => verbs.test(line), 0.6), ok: "Your lines start with what you did", fix: "Start more lines with what you did: built, tested, deployed.", example: lines.find((line) => !verbs.test(line)) },
+    { id: "verbs", part: "writing", points: 3, got: share(lines, (line) => startsWithVerb(line), 0.6), ok: "Your lines start with what you did", fix: "Start more lines with what you did: built, tested, deployed.", example: lines.find((line) => !startsWithVerb(line)) },
     { id: "weak", part: "writing", points: 2, got: weakLine ? 0 : 1, ok: "No weak starts like worked on", fix: "Replace worked on, helped and responsible for with what you did yourself.", example: weakLine },
     { id: "person", part: "writing", points: 1, got: meLine ? 0 : 1, ok: "No I or we", fix: "Leave out I and we. Start with the verb.", example: meLine },
     { id: "cliches", part: "writing", points: 2, got: cliche ? 0 : 1, ok: "No empty words", fix: `Remove “${cliche}”. Everyone writes it. A fact from a project says it better.` },

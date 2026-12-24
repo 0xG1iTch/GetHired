@@ -3,7 +3,8 @@ import { CvPlaces } from "@/components/cv/cv-places";
 import { CvWorkspace, type CvTarget } from "@/components/cv/cv-workspace";
 import { PageHeader } from "@/components/shell/page-header";
 import { emailRoute } from "@/lib/apply";
-import { jobsIn } from "@/lib/cv-jobs";
+import { isComplete, jobsIn, lacksOnlyField, sameJob } from "@/lib/cv-jobs";
+import { fieldLabels, periodText } from "@/lib/experience";
 import { asks, rolesAsked } from "@/lib/market";
 import { roleOfOffer, roles } from "@/lib/roles";
 import { readCareer } from "@/services/career";
@@ -39,9 +40,9 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<{
     ...roles.map((role): CvTarget => ({ id: role.id, group: "role", label: role.title, role: role.title, skills: role.coreSkills, company: null, offer: null })),
   ];
   const start = targets.find((one) => one.id === wanted) ?? targets.find((one) => at && one.id === `company:${at}`) ?? targets.find((one) => one.tracked) ?? targets.find((one) => one.id === path?.id) ?? targets[0];
-  const jobs = jobsIn(cv?.body ?? "", companies, new Date().getFullYear()).map((job, at) => ({ ...job, at }))
-    .filter((job) => !worked.some((one) => one.startedWork && one.companyName.toLowerCase() === job.company.toLowerCase() && (!job.year || Math.abs(one.year - job.year) < 2)));
+  const today = new Date().toISOString().slice(0, 10), jobs = jobsIn(cv?.body ?? "", companies, new Date().getFullYear()).map((job, at) => { const row = worked.find((one) => sameJob(job, one));
+    return { at, role: job.role, company: job.company, companyId: job.companyId, period: job.year ? periodText({ startedOn: job.from, endedOn: job.to, currentlyWorking: job.current, year: job.year }) : "", field: job.field && fieldLabels[job.field], ready: isComplete(job, today) || lacksOnlyField(job, today), saved: row ? { id: row.id, counted: row.aggregateConsent, hasStory: !!row.story.label } : null }; });
   return <><PageHeader title="My CV">{cv ? "Check it, fix it, send it. Everything follows the place you apply to." : "Add it once. You get a score, better lines, and a version for every offer and company."}</PageHeader>
     <CvWorkspace cv={cv} targets={targets} first={start.id} proof={proofOf(rows, projects)} role={path?.title ?? null} internship={choice.preferences.engagement === "internship"}
-      links={[profile.linkedin, profile.website].filter((link): link is string => !!link)} /><CvPlaces jobs={jobs} /></>;
+      links={[profile.linkedin, profile.website].filter((link): link is string => !!link)} /><CvPlaces jobs={jobs} has42={viewer.has42} /></>;
 }

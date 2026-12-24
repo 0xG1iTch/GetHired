@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
-import { fieldLabels } from "@/lib/experience";
+import { fieldLabels, periodText } from "@/lib/experience";
 import { listMyExperiences } from "@/services/experiences";
 import { requireViewer } from "@/app/(app)/viewer";
 import { deleteExperienceAction, setCountedAction } from "@/app/(app)/experiences/actions";
@@ -35,7 +35,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
           <li key={e.id} className="flex flex-col gap-1 py-5">
             {e.companyFictional && <p className="text-xs font-semibold uppercase text-muted-foreground">Fictional demo company</p>}
             <h2 className="text-xl font-semibold break-words">{e.roleTitle}, {e.companyName}</h2>
-            <p>{e.engagement === "job" ? "Job" : "Internship"}, {fieldLabels[e.field]}, {e.year}</p>
+            <p>{e.engagement === "job" ? "Job" : "Internship"}, {fieldLabels[e.field]}, {periodText(e)}</p>
             <p className="text-muted-foreground">
               {e.currentlyWorking ? "Working there now" : "Worked there"}
             </p>
