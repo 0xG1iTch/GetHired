@@ -297,11 +297,12 @@ For partners without an API, request a feed or export first. An approved careers
 
 Project documents: [Product overview](../README.md) · [Architecture](architecture.md) · [Contracts](contracts.md) · [UI and UX](ui-ux.md) · [Build plan](implementation-plan.md)
 
-### 42 Intra activation (S3, SRC-04, SRC-05)
+### 42 Intra live view
 
-Application OAuth and a read of the offers endpoint returned HTTP 200 during the 24 Dec connectivity check. That test did not verify a student's visibility or reuse rights. No application-wide token is used by the feed.
+Enable `FORTYTWO_OFFERS_ENABLED=true` on the server for student-requested API retrieval and display under the applicable 42 terms. Set the 42 OAuth credentials and APP_URL, then restart or redeploy. This switch does not authorize catalogue reuse.
 
-1. Confirm student-specific entitlement, scope, redisplay, storage, ranking and retention with 42. Record the approval reference, review date, attribution and finite retention on the real `intra-offers` source with scope `42`. Keep model access off unless separately allowed. Configure removal of expired data within the agreed retention window before enabling.
-2. Apply the `intra_employers` migration. Map verified numeric 42 employer IDs to real reviewed GetHired companies in this service-only table. A reviewer can also provide a normalized job through the catalogue endpoint with the numeric offer ID as its external ID. Do not publish raw descriptions, contacts or addresses.
-3. Enable `FORTYTWO_OFFERS_ENABLED=true` on the server. From Live offers → 42 Intra, connect or refresh. The callback uses the student's temporary token to check up to 500 recent IDs. Only recognized active roles from mapped employers are imported automatically. Existing catalogue entries are preserved. A verified offer ID grants that student up to 15 minutes of access. Disconnecting clears access. A new check replaces the previous grant.
-4. Verify with two student accounts that a restricted role is absent from the other account, including detail pages and chat. Verify that restricted model results have only ID and fit. External jobs remain Morocco-only. With the flag off, the direct 42 Companies link remains available.
+1. Open Live offers → 42 Intra. Connect 42 if needed. This normal connection imports projects only.
+2. Choose **Load from 42**. After state and PKCE checks, the callback hands the one-use authorization code to a same-origin POST via a 90-second HttpOnly cookie. The server checks the signed-in user and compares /v2/me with the linked 42 ID before requesting /v2/offers.
+3. The tab displays titles and contract types from up to 100 recent results, excluding expired and future-dated offers. Search runs locally. Each card opens the original on Intra.
+4. Refresh from 42 repeats OAuth. No access token or listing is persisted. The API response is private and non-cacheable. The live view does not use employer mappings, catalogue permissions, shared jobs, scoring, or model context. Saving or ranking 42 listings would require separate permissions.
+5. Verify with two linked accounts before deployment. A different 42 identity must fail before fetching any offers. A user without API access can still open Intra directly.

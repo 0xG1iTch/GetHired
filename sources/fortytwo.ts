@@ -22,7 +22,8 @@ function normalizeProjects(data: z.infer<typeof IntraProfile>) {
         url: `https://projects.intra.42.fr/projects/${encodeURIComponent(p.project.slug)}` }])).values()],
   };
 }
-export async function fetchIntraProfile(input: { code: string; verifier: string; clientId: string; clientSecret: string; redirectUri: string }, onVerified?: (profile: ReturnType<typeof normalizeIntraProfile>, token: string) => Promise<void>) {
+type OAuthInput = { code: string; verifier: string; clientId: string; clientSecret: string; redirectUri: string };
+export async function withIntraAccount<T>(input: OAuthInput, read: (account: unknown, token: string) => Promise<T>) {
   const response = await fetch("https://api.intra.42.fr/oauth/token", { method: "POST", cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(10_000), headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "authorization_code", client_id: input.clientId,
@@ -33,13 +34,18 @@ export async function fetchIntraProfile(input: { code: string; verifier: string;
   const profile = await fetch("https://api.intra.42.fr/v2/me", { cache: "no-store", redirect: "error",
     signal: AbortSignal.timeout(10_000), headers: { Authorization: `Bearer ${token.access_token}` } });
   if (!profile.ok) throw new AppError("provider-unavailable", "42 projects could not be loaded. Reconnect to retry.");
-  const raw = IntraProfile.parse(await profile.json());
-  // Avoid replacing a good snapshot if the provider stops returning cursus metadata.
-  const passed = raw.projects_users.filter(p => p.status === "finished" && p["validated?"] === true);
-  if (passed.length && !passed.some(p => p.cursus_ids?.length)) {
-    throw new AppError("provider-unavailable", "42 did not return course memberships. Try reconnecting later.");
-  }
-  const normalized = normalizeProjects(raw);
-  await onVerified?.(normalized, token.access_token);
-  return normalized;
+  return read(await profile.json(), token.access_token);
+}
+export async function fetchIntraProfile(input: OAuthInput, onVerified?: (profile: ReturnType<typeof normalizeIntraProfile>, token: string) => Promise<void>) {
+  return withIntraAccount(input, async (account, token) => {
+    const raw = IntraProfile.parse(account);
+    // Avoid replacing a good snapshot if the provider stops returning cursus metadata.
+    const passed = raw.projects_users.filter(p => p.status === "finished" && p["validated?"] === true);
+    if (passed.length && !passed.some(p => p.cursus_ids?.length)) {
+      throw new AppError("provider-unavailable", "42 did not return course memberships. Try reconnecting later.");
+    }
+    const normalized = normalizeProjects(raw);
+    await onVerified?.(normalized, token);
+    return normalized;
+  });
 }

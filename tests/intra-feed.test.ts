@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { viewer, matches } from "@/fixtures/demo";
-import { jobRow, listJobs } from "@/services/jobs";
+import { intraStatus, jobRow, listJobs } from "@/services/jobs";
 import { requireIdentitySession } from "@/services/identity/session";
 import { getServerEnv } from "@/lib/env";
 
@@ -25,6 +25,7 @@ test("worldwide Intra listings require a connection, source approval and a visib
   }};
   vi.mocked(requireIdentitySession).mockResolvedValue({client,user:{id:viewer.userId}} as never);
   vi.mocked(getServerEnv).mockReturnValue({FORTYTWO_OFFERS_ENABLED:"true"});
+  expect(intraStatus([])).toBe("policy");
   expect(await listJobs(viewer)).toHaveLength(1);
   expect(await listJobs(viewer,"42")).toMatchObject([{city:"Paris"}]);
   expect(await listJobs(viewer,"morocco")).toEqual([]);
@@ -36,5 +37,6 @@ test("worldwide Intra listings require a connection, source approval and a visib
   expect(await listJobs(viewer)).toEqual([]);
   source.allow_display=true;
   vi.mocked(getServerEnv).mockReturnValue({FORTYTWO_OFFERS_ENABLED:"false"});
+  expect(intraStatus([])).toBe("off");
   expect(await listJobs(viewer)).toEqual([]);
 });

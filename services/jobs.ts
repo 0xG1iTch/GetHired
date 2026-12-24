@@ -40,8 +40,12 @@ export function canReadJob(job: Job, policy: SourcePolicy | undefined, has42: bo
   if (policy.retentionDays !== null && Date.parse(`${today}T00:00:00Z`) - Date.parse(job.lastCheckedAt) > policy.retentionDays * 86_400_000) return false;
   return true;
 }
+export function intraStatus(policies: SourcePolicy[]) {
+  if (getServerEnv().FORTYTWO_OFFERS_ENABLED !== "true") return "off";
+  return policies.some(permitsIntra) ? "ready" : "policy";
+}
 export function intraEnabled(policies: SourcePolicy[]) {
-  return policies.some(permitsIntra) && getServerEnv().FORTYTWO_OFFERS_ENABLED === "true";
+  return intraStatus(policies) === "ready";
 }
 export async function listJobs(viewer: Viewer, scope?: "42" | "morocco") {
   const { client, user } = await requireIdentitySession(viewer);
