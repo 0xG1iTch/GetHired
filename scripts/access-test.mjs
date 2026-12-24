@@ -69,7 +69,7 @@ try {
   const spec = await (await fetch(`${url}/rest/v1/`, { headers: { apikey: secret } })).json();
   const tables = Object.keys(spec.definitions ?? {});
   check(tables.length > 0, "could not list the tables");
-  const shared = ["companies", "company_aliases", "sources", "ai_days", "offer_checks", "settings"]; // the catalogue, and what everyone may read but nobody may write: checked below
+  const shared = ["companies", "company_aliases", "sources", "ai_days", "offer_checks", "settings", "market_days"]; // the catalogue, and what everyone may read but nobody may write: checked below
   for (const table of tables) check(table in records || shared.includes(table), `${table} is not covered by this test`);
 
   // The tests below prove nothing if A's rows aren't there, or if A can't read their own.

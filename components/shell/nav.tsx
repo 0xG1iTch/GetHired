@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {usePathname, useRouter} from "next/navigation";
 import { useState } from "react";
-import {Terminal,BriefcaseBusiness,Building2,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Settings,ShieldCheck,MessagesSquare,CircleUser,CalendarDays,FileText,Plug,LockKeyhole,SlidersHorizontal,MessageSquareHeart} from "lucide-react";
+import {Terminal,BriefcaseBusiness,Building2, ChartNoAxesColumn,Milestone,PanelsTopLeft,Route,FolderGit2,BookOpen,Settings,ShieldCheck,MessagesSquare,CircleUser,CalendarDays,FileText,Plug,LockKeyhole,SlidersHorizontal,MessageSquareHeart} from "lucide-react";
 import { SheetClose } from "@/components/ui/sheet";
 
 export const sections = [
@@ -11,6 +11,7 @@ export const sections = [
   ["/applications","Applications",PanelsTopLeft],
   ["/cv","My CV",FileText],
   ["/opportunities","Live offers",BriefcaseBusiness],
+  ["/market","Job market",ChartNoAxesColumn],
   ["/companies","Companies",Building2],
   ["/stories","Student stories",MessagesSquare],
   ["/events","Events",CalendarDays],
@@ -39,7 +40,7 @@ export function findPages(query: string, reviewer: boolean) {
 }
 
 // Pages the browser may keep for 30 seconds: they load when you point at the link, so the click opens them at once.
-const quick = new Set<string>(["/roadmap","/applications","/opportunities","/companies","/events",...settingsSections.map(([url]) => url)]);
+const quick = new Set<string>(["/roadmap","/applications","/opportunities","/market","/companies","/events",...settingsSections.map(([url]) => url)]);
 function QuickLink({ href, ...props }: React.ComponentProps<typeof Link> & { href: string }) {
   const [soon, setSoon] = useState(false);
   const load = () => setSoon(quick.has(href)), forget = () => setSoon(false);

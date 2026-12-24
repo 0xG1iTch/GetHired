@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageContext } from "@/components/chat/page-context";
 import { MoroccoMap, type MapOffer } from "@/components/map/morocco-map";
 import { PageHeader } from "@/components/shell/page-header";
 import { Note } from "@/components/shell/note";
 import { findCity } from "@/lib/cities";
 import { logoOf } from "@/lib/logos";
-import { net } from "@/lib/morocco";
 import { placeOffer } from "@/lib/offer-map";
 import { companyCards } from "@/services/companies";
 import { liveOffers } from "@/services/jobs";
@@ -25,7 +25,7 @@ export default async function MapPage() {
   return <>
     <PageHeader title="Offers on the map">Tap a city to see its live offers. Drag, pinch or use the buttons to zoom.</PageHeader>
     <PageContext selected={null} visibleJobIds={all.slice(0, 50).map((o) => o.id)} label={`${all.length} offers on the map`} />
-    {all.length ? <MoroccoMap all={all} logos={logos} net={net()} start={mine} /> : <Note title="No live offer right now" href="/opportunities" action="Back to Live offers" />}
-    <p className="mt-4 text-sm text-muted-foreground">A bigger circle has more offers. The lines only join the cities, they are not roads. Outline from Natural Earth.</p>
+    {all.length ? <MoroccoMap all={all} logos={logos} start={mine} /> : <Note title="No live offer right now" href="/opportunities" action="Back to Live offers" />}
+    <p className="mt-4 text-sm text-muted-foreground">A brighter city has more offers. The links only join the cities. Map shape from Natural Earth. <Link href="/opportunities" className="underline underline-offset-4">See the same offers as a list</Link>.</p>
   </>;
 }

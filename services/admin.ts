@@ -9,7 +9,8 @@ import { AppError, type Company, type Viewer } from "@/lib/contracts";
 import { canonicalLink, type EventKey, type OfferKey, sameLink, similarEvents, similarOffers } from "@/lib/duplicates";
 import { findCompany, similarCompanies } from "@/lib/experience";
 import { logoOf } from "@/lib/logos";
-import { asks, type Offer, rising } from "@/lib/market";
+import { asks, countMarket, daysBefore, moves, type Offer, periods, rising } from "@/lib/market";
+import { marketOn } from "./market";
 import { OWN_SOURCE } from "@/lib/offers";
 import { companyPage } from "@/lib/people-links";
 import { knownSkills, toSkill } from "@/lib/skills";
@@ -81,7 +82,7 @@ export async function get(viewer: Viewer, kind: Kind, id: string) {
   const live = (await rows(db, "offer")).filter((o) => o.company_id === id && state("offer", o) === "live");
   return { ...light(row), state: state(kind, row), missing: missingOf(row), stories: (await storiesBy(db)).get(id) ?? 0, live_offers: live.length, stack_from_live_offers: asks(live.map(asOffer)) };
 }
-const asOffer = (o: Row) => ({ title: o.title, field: o.field, engagement: o.engagement, requiredSkills: o.required_skills ?? [], tasks: o.tasks ?? [], postedOn: o.posted_on ?? "" }) as Offer;
+const asOffer = (o: Row) => ({ title: o.title, field: o.field, engagement: o.engagement, requiredSkills: o.required_skills ?? [], tasks: o.tasks ?? [], postedOn: o.posted_on ?? "", city: o.city ?? null }) as Offer & { city: string | null };
 const empty = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
 export const missingOf = (c: Row) => ["website", "careers_url", "linkedin", "sector", "about", "cities", "hires", "logo"].filter((fact) => empty(c[fact]) && !(fact === "logo" && logoOf(c.id)));
 /** What a collected story doesn't say. The person who told it may know. */
@@ -524,6 +525,8 @@ export async function insights(viewer: Viewer) {
     skills_asked_most: asks(read).slice(0, 12), skills_rising: rising(read, now),
     // By the day the employer posted it, closed ones too.
     posted_per_week: Array.from({ length: 8 }, (_, i) => ({ from: inDays(-7 * (8 - i) + 1), offers: offers.filter((o) => String(o.posted_on ?? "") >= inDays(-7 * (8 - i) + 1) && String(o.posted_on ?? "") <= inDays(-7 * (7 - i))).length })),
+    // The saved days of the Job market page, against the live offers now.
+    changes: Object.fromEntries(await Promise.all((["day", "week", "month"] as const).map(async (by) => { const then = await marketOn(db, daysBefore(now, periods[by].days)); return [by, then.day ? { compared_with: then.day, ...Object.fromEntries((["all", "skill", "field", "city"] as const).map((kind) => [kind, moves(countMarket(read), then.counts, kind).slice(0, 6)])) } : `no saved day yet, the first one is ${then.since ?? "after the next check"}`]; }))),
     closing_in_7_days: some(closing), not_checked_for_14_days: some(old), offers_without_skills: some(noSkills), hiring_companies_without_facts: some(noFacts), hiring_companies_without_logo: some(noLogo), hiring_companies_without_linkedin: some(noLinkedin), hiring_companies_without_a_story: some(noStory),
     events_coming: some(coming), events_registration_ends_in_14_days: some(register), waiting_for_review: waits, next_steps: next, not_included: "Nothing about students: no visits, profiles, applications or CVs." };
 }

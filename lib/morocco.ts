@@ -1,8 +1,10 @@
 // UX-97: Morocco as a net of points, and where our cities are on it. No border is drawn: the net covers the 12 regions of lib/cities.ts.
 // The outline comes from Natural Earth (1:50m, public domain), the positions are rounded to about 1 km. One degree is 40 units.
-export const MAP = { width: 580, height: 620, step: 11, rowHeight: 9.5263 } as const;
+export const MAP = { width: 580, height: 620, step: 8, rowHeight: 6.9282 } as const;
+/** The land, to fill. Two parts that touch: never stroke it, a stroke would draw a line between them. */
+export const LAND = "M530.1 39.8L531.1 42.8L533.2 45.2L545.0 53.9L543.1 59.7L547.2 65.3L545.2 69.3L548.1 77.0L548.6 84.4L547.9 92.7L550.8 101.3L549.1 111.3L553.6 121.1L555.1 128.9L557.2 132.6L569.1 141.9L570.7 145.3L564.5 150.5L563.8 153.2L565.0 159.7L563.3 160.4L522.1 158.8L507.5 161.0L505.1 162.3L502.1 170.6L487.2 175.8L478.1 176.0L473.6 177.5L472.8 181.3L474.9 189.5L473.4 196.1L480.7 201.4L480.6 204.0L479.2 205.4L468.0 207.5L456.2 216.0L440.2 221.9L433.5 225.4L426.0 237.4L416.6 245.7L397.1 250.8L389.7 251.6L380.4 251.2L379.4 252.6L378.9 257.6L377.3 259.8L374.9 261.2L358.7 259.0L356.4 259.5L345.0 268.3L338.0 270.0L303.7 295.3L302.9 299.2L302.9 337.7L298.2 337.7L299.7 345.6L298.9 351.7L300.4 356.4L300.4 358.0L299.0 359.2L291.7 360.4L277.2 360.5L265.9 369.6L263.0 370.0L260.1 370.0L255.5 367.6L247.8 369.6L237.2 364.4L230.0 363.2L224.2 363.6L207.7 368.7L210.3 374.2L209.6 378.7L203.5 385.2L197.4 395.5L196.2 399.8L185.2 402.8L183.5 409.2L180.3 418.4L175.4 439.6L171.2 450.8L164.1 456.8L151.5 465.2L149.0 468.0L140.2 484.8L124.1 492.4L119.8 496.4L115.3 507.6L112.5 520.0L110.0 533.6L108.2 551.6L93.8 569.6L94.5 574.0L92.4 580.0L89.6 584.0L86.4 586.0L81.9 586.4L64.6 586.0L54.5 584.4L44.3 584.0L20.0 585.2L10.4 587.2L13.0 568.0L17.8 557.6L21.7 553.0L27.6 550.7L33.1 540.2L35.0 530.6L38.6 526.2L39.7 522.7L38.3 520.1L53.1 492.3L52.7 490.3L46.4 497.2L49.2 490.2L53.5 485.9L60.2 481.1L74.2 464.8L79.5 462.0L84.2 455.2L85.9 449.1L86.4 435.2L88.1 427.8L97.6 407.0L99.5 397.5L101.5 393.9L105.0 392.1L110.1 387.4L117.7 384.4L130.9 374.6L133.7 369.1L136.8 358.1L142.2 346.6L145.0 337.8L149.7 333.2L153.0 327.4L158.4 324.9L169.8 323.6L186.8 318.8L202.0 311.6L206.3 308.7L218.6 295.4L239.5 281.4L249.6 268.8L265.6 245.7L268.3 239.6L269.8 229.9L268.8 226.1L264.6 219.9L261.8 218.2L261.0 215.3L262.5 210.1L263.3 187.0L268.0 175.6L279.6 160.5L281.7 154.4L283.1 141.1L297.5 127.2L308.9 113.9L316.3 109.0L342.3 98.4L357.0 90.8L365.6 85.2L370.7 78.7L384.8 53.0L399.9 12.6L410.5 10.8L418.4 6.8L422.6 7.9L420.5 9.7L420.5 14.2L423.5 19.4L428.7 25.3L438.1 32.7L445.4 35.7L455.9 37.5L468.1 34.3L475.0 34.2L478.3 32.8L481.9 34.9L488.8 35.5L495.4 34.4L500.5 31.3L503.7 27.7L504.3 31.4L508.3 38.9ZM298.2 337.8L302.9 337.7L302.9 404.2L185.7 404.2L185.5 505.3L173.2 511.3L164.5 513.1L150.0 524.0L145.8 531.2L145.7 536.4L147.8 544.2L150.6 590.6L11.8 590.8L8.3 608.0L8.9 611.8L7.1 609.7L10.4 587.2L20.0 585.2L44.3 584.0L54.5 584.4L64.6 586.0L86.4 586.0L89.6 584.0L92.4 580.0L94.5 574.0L93.8 569.6L108.2 551.6L110.0 533.6L112.5 520.0L115.3 507.6L119.8 496.4L124.1 492.4L140.2 484.8L149.0 468.0L151.5 465.2L164.1 456.8L171.2 450.8L175.4 439.6L184.2 404.4L185.2 402.8L196.2 399.8L197.4 395.5L203.5 385.2L209.6 378.7L210.3 374.2L207.7 368.7L224.2 363.6L230.0 363.2L237.2 364.4L247.8 369.6L255.5 367.6L260.1 370.0L263.0 370.0L265.9 369.6L277.2 360.5L291.7 360.4L299.0 359.2L300.4 358.0L300.4 356.4L298.9 351.7L299.7 345.6Z";
 /** For each row of the net, where it starts and ends: first, last, first, last… Odd rows are half a step to the right. */
-const rows: readonly (readonly number[])[] = [[],[],[37,38],[36,38],[36,46],[35,48],[35,49],[34,49],[34,49],[33,49],[32,49],[30,49],[29,50],[27,49],[27,50],[26,51],[26,51],[25,45],[25,45],[24,42],[24,43],[24,43],[24,42],[24,40],[25,39],[24,38],[25,37],[23,33],[23,31],[22,29],[22,28],[20,27],[20,27],[18,27],[16,27],[14,27],[14,27],[13,27],[13,27],[12,27],[12,27],[10,27],[9,27],[9,16],[9,16],[8,16],[8,16],[8,16],[8,16],[7,16],[6,16],[5,16],[5,16],[4,16],[4,14],[4,13],[4,13],[3,12],[3,13],[1,13],[2,13],[1,13],[1,13]];
+const rows: readonly (readonly number[])[] = [[],[],[50,52],[50,52],[50,53],[49,54,58,59,62,62],[49,66],[48,66],[48,68],[47,67],[47,68],[47,67],[46,68],[45,67],[44,68],[41,68],[40,68],[38,68],[38,69],[37,69],[36,70],[35,70],[36,70],[35,64,67,70],[35,62],[34,61],[34,59],[33,58],[33,59],[33,59],[33,58],[33,56],[34,55],[34,53],[34,53],[33,52],[33,50],[32,46],[32,43],[31,41],[31,41],[30,39],[29,38],[27,37],[27,37],[25,37],[24,37],[20,37],[19,37],[18,37],[18,37],[17,37],[18,37],[17,37],[17,37],[15,37],[14,37],[13,37],[13,37],[12,22],[12,23],[11,22],[11,23],[11,22],[11,23],[11,22],[11,23],[9,22],[9,23],[8,22],[7,23],[7,22],[7,23],[6,22],[6,20],[5,18],[5,18],[4,17],[5,18],[4,18],[3,18],[2,18],[2,18],[2,18],[2,18],[1,18],[],[],[1,1]];
 export const cityPoints: Record<string, readonly [x: number, y: number]> = {
   "Casablanca": [341.3, 101.1], "Mohammedia": [348.6, 96.6], "El Jadida": [309.1, 113.8], "Settat": [340.4, 124.0], "Berrechid": [341.4, 113.4],
   "Nouaceur": [341.9, 109.3], "Bouskoura": [339.3, 106.0], "Benslimane": [357.8, 99.2], "Bouznika": [356.4, 92.4], "Médiouna": [343.9, 105.8],
@@ -26,20 +28,16 @@ export const cityPoints: Record<string, readonly [x: number, y: number]> = {
 const round = (n: number) => Math.round(n * 10) / 10;
 const has = (row: number, i: number) => { const runs = rows[row] ?? []; for (let r = 0; r < runs.length; r += 2) if (i >= runs[r] && i <= runs[r + 1]) return true; return false; };
 const at = (row: number, i: number) => [round(i * MAP.step + (row % 2) * MAP.step / 2), round(row * MAP.rowHeight)] as const;
-/** The threads and the knots of the net, each as one path. A straight thread is one line, however many knots it crosses. */
-export function net(): { threads: string; knots: string } {
-  let threads = "", knots = "";
-  const next = [(row: number, i: number) => [row, i + 1], (row: number, i: number) => [row + 1, i + (row % 2)], (row: number, i: number) => [row + 1, i - 1 + (row % 2)]] as const;
-  const back = [(row: number, i: number) => [row, i - 1], (row: number, i: number) => [row - 1, i - 1 + (row % 2)], (row: number, i: number) => [row - 1, i + (row % 2)]] as const;
+const steps = [[MAP.step, 0], [MAP.step / 2, MAP.rowHeight], [-MAP.step / 2, MAP.rowHeight]] as const;
+/** The net in layers: 0 to LEVELS-1 are lit, from the heart of a city outwards, and the last one is the rest. A heart is x, y and how far it lights. */
+export const LEVELS = 6;
+export function net(hearts: readonly (readonly [x: number, y: number, reach: number])[]): string[] {
+  const layers = Array.from({ length: LEVELS + 1 }, () => "");
   rows.forEach((runs, row) => { for (let r = 0; r < runs.length; r += 2) for (let i = runs[r]; i <= runs[r + 1]; i++) {
-    knots += `M${at(row, i).join(" ")}h0`;
-    next.forEach((go, d) => {
-      const [pr, pi] = back[d](row, i);
-      if (has(pr, pi)) return; // the thread started earlier
-      let [er, ei]: readonly number[] = [row, i];
-      for (let [nr, ni] = go(er, ei); has(nr, ni); [nr, ni] = go(er, ei)) [er, ei] = [nr, ni];
-      if (er !== row || ei !== i) threads += `M${at(row, i).join(" ")}L${at(er, ei).join(" ")}`;
-    });
+    const [x, y] = at(row, i), there = [has(row, i + 1), has(row + 1, i + (row % 2)), has(row + 1, i - 1 + (row % 2))];
+    steps.forEach(([dx, dy], d) => { if (!there[d]) return;
+      const far = Math.min(1, ...hearts.map(([hx, hy, reach]) => Math.hypot(x + dx / 2 - hx, y + dy / 2 - hy) / reach));
+      layers[Math.floor(far * LEVELS)] += `M${x} ${y}l${round(dx)} ${round(dy)}`; });
   } });
-  return { threads, knots };
+  return layers;
 }

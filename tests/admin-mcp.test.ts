@@ -19,7 +19,7 @@ function table(name: string) {
     return { data: single ? found[0] ?? null : structuredClone(found), error: null, count: found.length };
   };
   const q: Record<string, unknown> = { then: (done: (v: unknown) => unknown) => Promise.resolve(run()).then(done) };
-  for (const same of ["select", "limit", "order", "gte"]) q[same] = () => q;
+  for (const same of ["select", "limit", "order", "gte", "lte"]) q[same] = () => q;
   q.eq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] === v]; return q; };
   q.neq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] !== v]; return q; };
   q.in = (c: string, v: unknown[]) => { keep = [...keep, (r) => v.includes(r[c])]; return q; };

@@ -983,6 +983,9 @@ do $$ begin
   perform pg_temp.refused($q$insert into public.feedback (user_id, kind, body) values ('00000000-0000-4000-8000-000000000004', 'idea', 'As somebody else')$q$);
   perform pg_temp.refused($q$update public.feedback set status = 'done'$q$);
   perform pg_temp.refused($q$select * from public.usage_counts$q$);
+  perform 1 from public.market_days; -- UX-99: every student reads it, only the daily check writes it
+  perform pg_temp.refused($q$insert into public.market_days values (current_date, 'skill', 'made-up', 9)$q$);
+  perform pg_temp.refused($q$delete from public.market_days$q$);
   perform pg_temp.refused($q$select public.count_use('[]')$q$);
   perform pg_temp.refused($q$select * from public.usage_between(current_date, current_date)$q$);
   insert into public.feedback (kind, body) select 'idea', 'Number ' || n from generate_series(2, 5) n;
@@ -1000,7 +1003,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
-    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings', 'company_questions', 'question_reports', 'collected_stories', 'feedback', 'usage_counts']) t;
+    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings', 'company_questions', 'question_reports', 'collected_stories', 'feedback', 'usage_counts', 'market_days']) t;
 select pg_temp.refused('select ' || call) from unnest(array[$q$public.company_people('check-ask')$q$, $q$public.company_board('check-ask')$q$, $q$public.missed_skills('check-ask')$q$, 'public.questions_to_review()',
   $q$public.send_question('check-ask', 'A signed-out question')$q$, $q$public.withdraw_question(gen_random_uuid())$q$, $q$public.report_question(gen_random_uuid(), 'x')$q$, 'public.review_question(gen_random_uuid(), true)']) call;
 select pg_temp.refused($q$select * from public.events_to_review()$q$);
