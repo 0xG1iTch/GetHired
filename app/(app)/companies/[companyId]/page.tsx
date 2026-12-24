@@ -71,7 +71,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
         {lately.length > 0 && <section className="rounded-lg border p-5" aria-labelledby="lately">
           <h2 id="lately" className="text-2xl font-semibold">What it asks for lately</h2>
           <p className="mt-2">{isBroad(lately) ? `It hires for many kinds of work, so there is no single stack to learn. Prepare for the kind you want.` : `Counted from ${lately.length === 1 ? "one offer" : `its ${lately.length} offers`} of the last weeks, so it changes when they do.`}</p>
-          {kinds.length > 0 && <div className="kinds">{kinds.slice(0, 6).map(({ role, offers: n }) => <Link key={role.id} href={`/settings/career/${role.id}`}>{role.title}<b>{n}</b></Link>)}</div>}
+          {kinds.length > 0 && <div className="kinds">{kinds.slice(0, 6).map(({ role, offers: n }) => <Link key={role.id} href={`/roadmap/${role.id}`}>{role.title}<b>{n}</b></Link>)}</div>}
           {wanted_.length > 0 ? <AskBars asks={wanted_} of={lately.length} shown={shown} /> : <p className="mt-3 text-muted-foreground">Its offers name no skill we know.</p>}
         </section>}
       </div>

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Check, Circle } from "lucide-react";
 import { PageHeader } from "@/components/shell/page-header";
 import { Identicon } from "@/components/ui/identicon";
+import { placesText } from "@/lib/cities";
 import { topics } from "@/lib/events";
 import { getInterests } from "@/services/events";
 import paths from "@/fixtures/paths.json";
@@ -28,29 +30,41 @@ export default async function MePage() {
   const waiting = board.filter((c) => c.waiting).length;
   const path = paths.find((p) => p.id === choice.pathId)?.title;
   const stories = experiences.filter((e) => e.story.label).length, counted = experiences.filter((e) => e.aggregateConsent).length;
-  const completed = [projects.length > 0, skills.length > 0, !!path].filter(Boolean).length;
-  const summary = [path, skills.slice(0, 4).map(skillLabel).join(", "), many(projects.length, "project")].filter(Boolean).join(" · ");
+  const setup = [
+    { done: projects.length > 0, title: "Add a project", href: "/settings/projects/import" },
+    { done: skills.length > 0, title: "Confirm a skill", href: "/settings/projects" },
+    { done: !!path, title: "Choose a career path", href: "/roadmap" },
+  ];
+  const { engagement, cities, remoteOk, startFrom } = choice.preferences;
   const byStatus = Map.groupBy(offers.values(), (o) => o.status);
-  const lines: { title: string; value: React.ReactNode; href: string; action: string }[] = [
-    { title: "Career path", value: path ?? "Not chosen yet, so your fit scores are provisional.", href: "/settings/career", action: path ? "Change it" : "Choose a path" },
-    { title: "Skills", value: <>{skills.length ? `${many(skills.length, "confirmed skill")}: ${skills.slice(0, 8).map(skillLabel).join(", ")}${skills.length > 8 ? " and more" : ""}.` : "None confirmed yet."}{waiting > 0 && ` ${waiting === 1 ? "One project suggests" : `${waiting} projects suggest`} skills for you to check.`}</>, href: "/settings/projects", action: "Projects and skills" },
-    { title: "Projects", value: projects.length ? many(projects.length, "project") : "None yet. Import them from GitHub or 42.", href: projects.length ? "/settings/projects" : "/settings/projects/import", action: projects.length ? "See them" : "Choose GitHub repositories" },
-    { title: "Applications", value: career.applications.length ? `${many(career.applications.length, "offer")} tracked.` : "Nothing tracked yet.", href: "/applications", action: "Applications" },
-    { title: "Offers I added", value: offers.size ? (["private", "waiting", "published", "refused"] as const).filter((s) => byStatus.has(s)).map((s) => `${byStatus.get(s)!.length} ${{ private: "only for me", waiting: "waiting for a reviewer", published: "shared", refused: "not shared" }[s]}`).join(", ") + "." : "None yet.", href: offers.size ? "/opportunities?scope=mine" : "/opportunities/new", action: offers.size ? "See them" : "Add an offer" },
-    { title: "Experiences and stories", value: experiences.length ? `${many(experiences.length, "experience")}, ${many(stories, "story", "stories")}. You are counted at ${many(counted, "place")}.` : "None yet. Adding one is optional.", href: "/settings/experiences", action: "My experiences" },
-    { title: "Interests", value: interests.length ? interests.map((t) => topics[t]).join(", ") : "None chosen yet. They bring the right events first.", href: "/events", action: "Events" },
-    { title: "Connected accounts", value: ["GitHub", "42"].map((name) => { const l = login(name === "42" ? "42" : "github"); return `${name}: ${l ?? "not connected"}`; }).join(". ") + ".", href: "/settings/connections", action: "Manage accounts" },
+  type Line = { title: string; value: React.ReactNode; href: string; action: string };
+  const groups: { title: string; about: string; lines: Line[] }[] = [
+    { title: "What ranks your offers", about: "Every fit score comes from these four.", lines: [
+      { title: "Career path", value: path ?? "Not chosen yet, so your fit scores are provisional.", href: "/roadmap", action: path ? "Change it" : "Choose a path" },
+      { title: "Looking for", value: `${engagement === "internship" ? "An internship" : "A job"}. ${placesText(cities)}${remoteOk ? ", or remote" : ""}${startFrom ? `, from ${startFrom}` : ""}.`, href: "/settings/career", action: "Change it" },
+      { title: "Skills", value: <>{skills.length ? <span className="tags">{skills.slice(0, 12).map((s) => <span key={s}>{skillLabel(s)}</span>)}{skills.length > 12 && <small>and {skills.length - 12} more</small>}</span> : "None confirmed yet."}{waiting > 0 && <span className="mt-2 block">{waiting === 1 ? "One project suggests" : `${waiting} projects suggest`} skills for you to check.</span>}</>, href: "/settings/projects", action: skills.length ? "Edit skills" : "Check my skills" },
+      { title: "Projects", value: projects.length ? many(projects.length, "project") : "None yet. Import them from GitHub or 42.", href: projects.length ? "/settings/projects" : "/settings/projects/import", action: projects.length ? "See them" : "Choose GitHub repositories" },
+    ] },
+    { title: "What you are doing", about: "Your own record. Nothing here changes a score.", lines: [
+      { title: "Applications", value: career.applications.length ? `${many(career.applications.length, "offer")} tracked.` : "Nothing tracked yet.", href: "/applications", action: "Applications" },
+      { title: "Offers I added", value: offers.size ? (["private", "waiting", "published", "refused"] as const).filter((s) => byStatus.has(s)).map((s) => `${byStatus.get(s)!.length} ${{ private: "only for me", waiting: "waiting for a reviewer", published: "shared", refused: "not shared" }[s]}`).join(", ") + "." : "None yet.", href: offers.size ? "/opportunities?scope=mine" : "/opportunities/new", action: offers.size ? "See them" : "Add an offer" },
+      { title: "Experiences and stories", value: experiences.length ? `${many(experiences.length, "experience")}, ${many(stories, "story", "stories")}. You are counted at ${many(counted, "place")}.` : "None yet. Adding one is optional.", href: "/settings/experiences", action: "My experiences" },
+    ] },
+    { title: "What we connect", about: "Where your projects come from, and what picks your events.", lines: [
+      { title: "Connected accounts", value: ["GitHub", "42"].map((name) => { const l = login(name === "42" ? "42" : "github"); return `${name}: ${l ?? "not connected"}`; }).join(". ") + ".", href: "/settings/connections", action: "Manage accounts" },
+      { title: "Interests", value: interests.length ? interests.map((t) => topics[t]).join(", ") : "None chosen yet. They bring the right events first.", href: "/events", action: "Events" },
+    ] },
   ];
   return <>
-    <Identicon name={login("github") ?? "GetHired"} className="mb-2 size-16 rounded-md border bg-white" />
-    <PageHeader title={login("github") ?? "My profile"}>{viewer.isReviewer ? "Student and reviewer. " : ""}Only you see this page. Other students never see your profile.</PageHeader>
-    <p className="mb-4 text-lg font-medium">{summary}</p>
-    <div className="flex flex-wrap justify-between gap-2 text-sm">
-      <strong>Profile setup · {completed}/3</strong>
-      <span className="text-muted-foreground">Add a project, confirm a skill and choose a career path.</span>
-    </div>
-    <div className="account-progress" aria-hidden="true"><span style={{width: completed / 3 * 100 + "%"}} /></div>
-    <dl className="profile-lines">{lines.map((l) => <div key={l.title}><dt>{l.title}</dt><dd>{l.value}</dd><dd><Link href={l.href} className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">{l.action}</Link></dd></div>)}</dl>
+    <div className="profile-top"><Identicon name={login("github") ?? "GetHired"} className="size-16 shrink-0 rounded-md border bg-white" />
+      <PageHeader title={login("github") ?? "My profile"}>{viewer.isReviewer ? "Student and reviewer. " : ""}Only you see this page. Other students never see your profile.</PageHeader></div>
+    {setup.some((step) => !step.done) && <section aria-labelledby="setup" className="setup">
+      <h2 id="setup">Finish your setup, {setup.filter((step) => step.done).length} of {setup.length} done</h2>
+      <ol>{setup.map((step) => <li key={step.title}>{step.done ? <><Check size={18} aria-hidden="true" /><span>{step.title}<span className="sr-only">, done</span></span></>
+        : <><Circle size={18} aria-hidden="true" /><Link href={step.href}>{step.title}</Link></>}</li>)}</ol>
+    </section>}
+    {groups.map((group) => <section key={group.title} className="profile-group"><h2>{group.title}</h2><p>{group.about}</p>
+      <dl className="profile-lines">{group.lines.map((l) => <div key={l.title}><dt>{l.title}</dt><dd>{l.value}</dd><dd><Link href={l.href} aria-label={`${l.action}: ${l.title}`} className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">{l.action}</Link></dd></div>)}</dl></section>)}
     <p className="mt-8"><Link href="/settings/privacy" className="text-primary underline">What we keep about you, and who sees it</Link></p>
   </>;
 }

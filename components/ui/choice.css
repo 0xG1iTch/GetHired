@@ -24,7 +24,7 @@
 .preview p{margin-top:2px;font-size:14px;color:var(--muted-foreground)}
 .preview strong{font-size:18px;font-weight:570;letter-spacing:-.02em}
 /* What is still missing, and one step to each field. */
-.missing{display:grid;gap:8px;padding:16px;border:1px solid var(--border);border-left:3px solid var(--hot);border-radius:4px;background:var(--card)}
+.missing{display:grid;gap:8px;padding:16px;border:1px solid var(--hot);border-radius:4px;background:var(--card)}
 .missing li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;font-size:15px}
 .missing li>svg{margin-top:3px;color:var(--hot)}
 .missing a{font-weight:570;text-decoration:underline;text-underline-offset:4px}

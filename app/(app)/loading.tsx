@@ -12,13 +12,12 @@ const pages: [string, string, string][] = [
   ["/companies/", "Opening this company", "Collecting its facts, its offers and what students shared."],
   ["/companies", "Opening the companies", "Putting the ones that hire now first."],
   ["/stories", "Opening student stories", "Reading what other 1337 students shared."],
-  ["/settings/career/", "Opening this role", "Measuring how close you are to it."],
-  ["/settings/career", "Opening career paths", "Scoring every role from your confirmed skills."],
+  ["/roadmap/", "Opening this role", "Measuring how close you are to it."],
+  ["/roadmap", "Opening your roadmap", "Scoring every role from your confirmed skills."],
   ["/settings/projects", "Opening your projects", "Matching each project with the skills it shows."],
   ["/settings", "Opening settings", "Loading your account and preferences."],
   ["/agent", "Preparing your next move", "Reading your skills, offers and applications."],
   ["/applications", "Opening your applications", "Checking which follow-ups are due."],
-  ["/plan", "Opening your action plan", "Picking the skills that would help you most."],
 ];
 const tips = [
   ...findings.map(({ said: [some, all], text }) => `From our student form: ${some} of ${all} ${text}`),

@@ -6,7 +6,8 @@ import { ArrowRight, Check } from "lucide-react";
 import type { Evidence, Project } from "@/lib/contracts";
 import type { PathPreferences } from "@/services/preferences";
 import type { Mission } from "@/lib/mission";
-import { rounded, shownText, stepText } from "@/components/paths/role-score";
+import { RoleMap } from "@/components/paths/role-map";
+import { RoleScore, shownText, stepText } from "@/components/paths/role-score";
 import { CityPicker } from "@/components/profile/city-picker";
 import { ByHand, SkillCard } from "@/components/profile/skill-cards";
 import { placesText } from "@/lib/cities";
@@ -59,8 +60,10 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
     });
   }
   const direction = (role: RoleStanding) => <button key={role.id} type="button" className="direction" aria-pressed={mission.pathId === role.id} onClick={() => set({...mission,pathId:role.id})}>
-    <span className="micro">{rounded(role.score)} / 100</span><strong>{role.title}</strong><span>{role.about}</span>
-    <small>{role.shown.length ? `You show ${shownText(role.shown,3)}.` : "Nothing confirmed for it yet."}{role.next[0] && ` Next, ${stepText(role.next[0])}.`}</small>{mission.pathId === role.id && <Check size={20}/>}
+    <span className="direction-mark">{mission.pathId === role.id && <Check size={15}/>}</span>
+    <span className="direction-text"><strong>{role.title}</strong><span>{role.about}</span>
+      {mission.pathId === role.id && <small>{role.shown.length ? `You show ${shownText(role.shown,3)}.` : "Nothing confirmed for it yet."}{role.next[0] && ` Next, ${stepText(role.next[0])}.`}</small>}</span>
+    <RoleScore score={role.score}/>
   </button>;
   if (closed) return <Link className="solid" href="/agent">Return to briefing</Link>;
   const labels = { evidence:"What did you build?", direction:"Where should we focus?", preferences:"What should I look for?", review:"Does this sound right?" };
@@ -75,6 +78,8 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
     </>}
     {step === "direction" && <>
       <p>{standings[0].shown.length ? "Every role, closest to your confirmed work first. Choose the one you want me to prioritize. You can change it at any time." : "Every score starts at 0 until you confirm a skill. Choose any direction, you can change it at any time."}</p>
+      <details className="map-section direction-map"><summary>See how the roles connect on the map</summary>
+        <RoleMap key={mission.pathId} roles={standings} chosen={mission.pathId} choose={pathId => set({...mission,pathId})}/></details>
       {standings.slice(0, SHOWN).map(direction)}
       <details open={standings.findIndex(role => role.id === mission.pathId) >= SHOWN || undefined}><summary className="cursor-pointer py-4 underline">Show the other {standings.length - SHOWN} roles</summary>{standings.slice(SHOWN).map(direction)}</details>
       <div className="controls"><button className="solid" disabled={busy} onClick={() => save("preferences")}>Set preferences <ArrowRight size={16}/></button>

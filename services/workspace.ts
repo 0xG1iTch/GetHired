@@ -41,7 +41,7 @@ export function workspace({ summary, matches, hasEvidence }: Snapshot, names: Re
   });
   if (!path) moves.push({
     kind: "path", title: "Choose a direction.", detail: "See how close you are to every role, then choose where to focus your search.",
-    href: "/settings/career", label: "Compare roles",
+    href: "/roadmap", label: "Compare roles",
   });
   const first = shortlist[0]?.role;
   if (first) moves.push({
@@ -53,7 +53,7 @@ export function workspace({ summary, matches, hasEvidence }: Snapshot, names: Re
   const saved = active.find(a => a.stage === "saved" && a.role)?.role;
   if (saved) moves.push({ kind: "saved", title: "Revisit a saved role.", detail: roleName(saved), href: saved.href + "?back=/agent", label: "Review role" });
   if (plan[0]) moves.push({
-    kind: "practice", title: "Practise " + skillLabel(plan[0].skill) + ".", detail: plan[0].steps[0], href: "/plan", label: "Open action plan",
+    kind: "practice", title: "Practise " + skillLabel(plan[0].skill) + ".", detail: plan[0].steps[0], href: "/roadmap#next", label: "See the steps",
   });
   moves.push({
     kind: "search", title: "Review your search.",

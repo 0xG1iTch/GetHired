@@ -41,6 +41,6 @@ export async function notices(viewer: Viewer, scope?: "42"|"morocco") {
   if (due) lines.push("Follow-ups due: " + due + ". Ask about your applications.");
   if (first) lines.push("Unseen match · " + (first.isFictional ? "Fictional · " : "") +
     first.title + " · " + first.reason + " (" + first.href + ")");
-  if (c.plan.length) lines.push("Next skill · " + skillLabel(c.plan[0].skill) + ". Ask for your action plan.");
+  if (c.plan.length) lines.push("Next skill · " + skillLabel(c.plan[0].skill) + ". Ask what to learn next.");
   return lines.join("\n");
 }

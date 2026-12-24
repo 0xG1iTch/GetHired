@@ -1,7 +1,7 @@
-export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
+export function PageHeader({ title, action, children }: { title: string; action?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <header className="page-heading mb-8 flex flex-col gap-2">
-      <h1 className="text-3xl font-semibold">{title}</h1>
+      <div className="page-title"><h1 className="text-3xl font-semibold">{title}</h1>{action}</div>
       {children && <p className="max-w-[65ch] text-muted-foreground">{children}</p>}
     </header>
   );
