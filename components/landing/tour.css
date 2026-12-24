@@ -1,0 +1,28 @@
+/* The tour of the real app: steps on the left, the screen on the right. On a phone the caption carries the step. */
+.walk{display:grid;grid-template-columns:250px 1fr;background:var(--card);border:1px solid var(--border);border-radius:5px;overflow:hidden}
+.walk header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 20px;border-bottom:1px solid var(--border)}
+.walk .end-tour{flex:none}
+.walk h2{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.walk header p{font-size:13px;color:var(--muted-foreground)}
+.walk ol{border-right:1px solid var(--border);padding:12px 0}
+.walk ol button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 20px;text-align:left;font-size:15px}
+.walk ol span{display:grid;place-items:center;flex:none;width:26px;height:26px;border:1px solid var(--muted-foreground);border-radius:50%;font-size:13px}
+.walk ol button:hover{background:var(--accent)}
+.walk ol [aria-current]{font-weight:600;background:var(--accent);box-shadow:inset 3px 0 var(--hot)}
+.walk ol [aria-current] span{background:var(--foreground);border-color:var(--foreground);color:var(--background)}
+.walk img{display:block;width:100%;height:auto;max-height:calc(90dvh - 145px);object-fit:cover;object-position:top}
+.walk figcaption{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-top:1px solid var(--border);font-size:15px}
+.walk figcaption b{display:block;font-weight:600}
+.walk figcaption div{display:flex;align-items:center;gap:8px;flex:none}
+.walk figcaption button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--border);font-weight:540}
+.walk figcaption button:hover:enabled{border-color:var(--foreground)}
+.walk figcaption button:disabled{opacity:.4}
+.walk figcaption .pill{min-height:44px;padding:0 16px;font-size:14px;gap:8px}
+@media(prefers-reduced-motion:no-preference){.walk figure>picture{animation:appear .3s both}}
+@media(max-width:760px){
+  .walk{grid-template-columns:1fr}.walk ol{display:none}.walk header{padding:6px 14px}
+  .walk img{max-height:calc(90dvh - 235px)}
+  .walk figcaption{flex-direction:column;align-items:stretch;gap:10px;padding:10px 14px}
+  .walk figcaption p{min-height:3lh}.walk figcaption div{justify-content:flex-end}
+  .walk figcaption button,.walk figcaption .pill{white-space:nowrap}.walk .pill~button:last-child{display:none}
+}

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {ThemeToggle} from "@/components/shell/theme-toggle";
 import {useRef,useState} from "react";
-import {ArrowUpRight,ArrowRight,ArrowDown,Play,X,Menu,Plus,Asterisk,Check,BriefcaseBusiness,CornerDownRight} from "lucide-react";
+import {ArrowUpRight,ArrowRight,ArrowDown,AppWindow,X,Menu,Plus,Asterisk,Check,BriefcaseBusiness,CornerDownRight} from "lucide-react";
 import {Briefcase} from "./briefcase";
 import {Brand} from "./brand";
 import {Drawing, InkName} from "./drawing";
@@ -10,6 +10,7 @@ import {Intro} from "./intro";
 
 import {people,type Person} from "./people";
 import {SearchStory} from "./search-story";
+import {Tour} from "./tour";
 import "./story.css";
 
 const questions=[
@@ -21,7 +22,7 @@ const questions=[
   ["Who can see my experience?","Only you, until you decide. You can be counted without your name, or share a story after a review. You can take back either choice."],
 ];
 const parts=[
-  ["Live offers","Internships and jobs from employers' own sites, checked several times a day."],
+  ["Live offers","Internships and jobs from employers' own sites, with the day we last checked them."],
   ["Career roadmap","What to learn next, with projects that show it and coding tests to practise."],
   ["My CV","Checked section by section, then adapted to a role, an offer or a company."],
   ["Companies and stories","Who hires, what they ask, and what 1337 people lived there."],
@@ -33,12 +34,10 @@ const promptsFor=(p:Person)=>[
   ["What do I learn first?",`${p.miss}. ${p.build}`],
   ["Practise an interview",p.question],
 ];
-function Example({person,preview=false}:{person:Person;preview?:boolean}){
+function Example({person}:{person:Person}){
   const [selected,setSelected]=useState(0), prompts=promptsFor(person);
   return <div className="example">
-    <div className="example-head"><span className="micro">Example, fictional offer</span>
-      {preview&&<button className="end-tour" aria-label="Close demo" onClick={e=>e.currentTarget.closest("dialog")?.close()}><X size={20}/></button>}
-    </div>
+    <div className="example-head"><span className="micro">Example, fictional offer</span></div>
     <div className="example-main">
       <section className="demo-role">
         <div className="role-title"><Briefcase/><div><h3>{person.title}</h3><p>Atlas Labs, Casablanca</p></div></div>
@@ -73,7 +72,7 @@ export function Landing(){
           <h1>Stop<br/>applying<br/><span className="hero-word">blind.</span></h1>
           <p>See what an offer really asks, what you already have, and how someone from 1337 got in. Then apply with proof.</p>
           <div className="actions"><Link className="pill start" href="/sign-in">Check where I stand <ArrowUpRight/></Link>
-          <button className="watch" aria-haspopup="dialog" onClick={()=>{setPreview(true);dialog.current?.showModal()}}><span><Play size={13} fill="currentColor"/></span> Try the demo</button></div>
+          <button className="watch" aria-haspopup="dialog" onClick={()=>{setPreview(true);dialog.current?.showModal()}}><span><AppWindow size={15}/></span> See the real app</button></div>
         </div>
         <Drawing/>
         <div className="hero-foot micro"><a href="#how"><ArrowDown size={16}/> Find your story</a><span>Fig. 01 <i/> From campus to career</span></div>
@@ -94,8 +93,8 @@ export function Landing(){
       </div></section>
     </main>
     <footer><div className="wrap"><Brand/><Link className="pill start" href="/sign-in">Check where I stand <ArrowRight/></Link></div><InkName/></footer>
-    <dialog ref={dialog} className="tour" aria-label="Example job match and career agent" onClose={()=>setPreview(false)} onClick={e=>{if(e.target===dialog.current)dialog.current?.close()}}>
-      {preview&&<Example person={person} preview/>}
+    <dialog ref={dialog} className="tour" aria-label="How you use GetHired" onClose={()=>setPreview(false)} onClick={e=>{if(e.target===dialog.current)dialog.current?.close()}}>
+      {preview&&<Tour/>}
     </dialog>
   </div>;
 }
