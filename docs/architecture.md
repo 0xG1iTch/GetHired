@@ -67,6 +67,7 @@ Three rules shape the boundary:
 | Story search | `pgvector` 0.8 (Postgres extension) | PostgreSQL License | Finds approved stories by meaning for the agent |
 | Scheduling | A GitHub Actions timer that calls the app, `pg_cron` later | Hosted service / PostgreSQL License | The automatic offer check, four times a day |
 | Admin MCP | `@modelcontextprotocol/server` 2.6 | Apache-2.0 | Lets a reviewer manage the catalogue from their own assistant ([guide](admin-mcp.md)) |
+| Text in a picture | `tesseract.js` 7 with `@tesseract.js-data/fra` and `@tesseract.js-data/eng` | Apache-2.0 / MIT | Reads a screenshot of an offer or an event, and a scanned CV, inside the student's browser. Its files (about 5 MB, the first time only) come from our own site, never from a CDN, and the picture is never uploaded |
 | Tests | Vitest, Playwright, axe-core | MIT / Apache-2.0 / MPL-2.0 | Unit, contract, acceptance and accessibility checks |
 | Repo checks | ESLint, Prettier, dependency-cruiser, gitleaks | MIT | Style, import boundaries, secret scanning |
 

@@ -1,0 +1,5 @@
+packages:
+  - .
+# tesseract.js only prints a donation message after its install, so that script stays off.
+allowBuilds:
+  tesseract.js: false

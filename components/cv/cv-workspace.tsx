@@ -19,6 +19,8 @@ import { CvPage } from "./cv-sheet";
 import { type CvTarget, targetName, TargetPicker } from "./cv-target";
 import { MessageMaker } from "./message-maker";
 import { CannotRead, readFile } from "./read-file";
+import { CannotReadPicture } from "@/components/ocr/read-picture";
+import { readScan } from "./read-scan";
 import "./cv.css";
 
 export type { CvTarget };
@@ -27,17 +29,25 @@ const steps = [["check", "Check"], ["fix", "Fix"], ["send", "Send"]] as const;
 type View = (typeof steps)[number][0] | "text";
 
 function AddCv({ onSaved }: { onSaved?: () => void }) {
-  const [problem, setProblem] = useState<string | null>(null), [busy, start] = useTransition(), [text, setText] = useState("");
+  const [problem, setProblem] = useState<string | null>(null), [busy, start] = useTransition(), [text, setText] = useState(""), [step, setStep] = useState(""), [scan, setScan] = useState(false);
   const save = (cv: { body: string } & CvFile) => start(async () => { const failed = await addCvAction({ ...cv, body: cv.body.slice(0, cvLength) }); setProblem(failed); if (!failed) onSaved?.(); });
   const pick = (file: File | undefined) => file && start(async () => {
-    setProblem(null);
-    try { save(await readFile(file)); } catch (e) { setProblem(e instanceof CannotRead ? e.message : "We couldn't open this file. Paste the text of your CV below."); }
+    setProblem(null); setScan(false);
+    try { save(await readFile(file)); } catch (e) {
+      let why = e instanceof CannotRead ? e.message : "We couldn't open this file. Paste the text of your CV below.";
+      try {
+        const read = await readScan(file, (words) => setStep(`This CV is a scan. ${words}`));
+        if (read && read.length >= 40) { setText(read.slice(0, cvLength)); setScan(true); why = ""; }
+      } catch (failed) { if (failed instanceof CannotReadPicture) why = `This CV is a scan. ${failed.message}`; }
+      setStep(""); setProblem(why || null);
+    }
   });
   return <section className="cv-add" aria-label="Add my CV">
     <label className="cv-drop" data-busy={busy || undefined}><FileUp size={26} aria-hidden="true" /><b>{busy ? "Reading your CV…" : "Choose my CV"}</b><span>PDF or Word (.docx)</span>
       <input type="file" className="sr-only" disabled={busy} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} /></label>
     <p className="flex items-start gap-2 text-sm text-muted-foreground"><Lock size={15} className="mt-0.5 shrink-0" aria-hidden="true" />Your browser reads the file, so we never receive it. We keep only its text, and save the jobs in it to My experiences. Nobody else sees them, and nothing is sent to the AI.</p>
-    <details><summary>Or paste its text</summary><label className="mt-2 block">Text of my CV<textarea rows={8} maxLength={cvLength} value={text} onChange={(e) => setText(e.target.value)} /></label>
+    <p role="status" className={step || scan ? "note" : "sr-only"}>{step || (scan && <><b>Your CV is a scan: a picture of text.</b> We read it on your device, and the text is below. Correct it, then press Use this text. Employers&apos; software can&apos;t read a scan, so export your CV again from Word, Google Docs or LaTeX before you send it.</>)}</p>
+    <details open={scan || undefined}><summary>{scan ? "The text of your CV" : "Or paste its text"}</summary><label className="mt-2 block">Text of my CV<textarea rows={8} maxLength={cvLength} value={text} onChange={(e) => setText(e.target.value)} /></label>
       <Button type="button" variant="outline" className="mt-3 h-11 px-5" disabled={busy || text.trim().length < 40} onClick={() => save({ body: text, source: "text", columns: null })}>Use this text</Button></details>
     {problem && <p role="alert" className="text-destructive">{problem}</p>}
   </section>;
@@ -96,7 +106,7 @@ export function CvWorkspace({ cv, targets, first, proof, links, role, internship
             <Button type="button" variant="outline" className="h-11 px-5" onClick={() => navigator.clipboard.writeText(cvText(tailored)).then(() => setCopied(true), () => setProblem("Your browser blocked the copy."))}>{copied ? "Copied" : "Copy the text"}</Button></div>
           <CvPage contact={tailored.contact} sections={tailored.sections} /></div></li>
         <li><b aria-hidden="true">2</b><div><h2>Send your message</h2>
-          {target.company ? <MessageMaker key={target.id} facts={facts(target)} offers={target.offer ? [target.offer.title] : []} to={target.offer?.to ?? ""} first={target.offer ? "apply" : undefined} />
+          {target.company ? <MessageMaker key={target.id} facts={facts(target)} offers={target.offer ? [target.offer.title] : []} written={target.written} to={target.offer?.to ?? ""} first={target.offer ? "apply" : undefined} />
             : <><p className="mb-4">Choose where you apply, and the message is ready.</p>{offers.length > 0 ? choices(offers.slice(0, 3)) : <Link href="/companies" className="underline underline-offset-4">Choose a company</Link>}</>}</div></li>
         {target.company && others.length > 0 && <li><b aria-hidden="true">3</b><div><h2>Do the same for the next one</h2><p className="mb-4">One tap makes a new CV and a new message.</p>{choices(others)}</div></li>}
       </ol>

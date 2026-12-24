@@ -47,7 +47,7 @@ const sections: { title: string; points: string[] }[] = [
     points: [
       "Your GitHub and 42 access keys. Each one is used while connecting, then dropped.",
       "The content of your repositories.",
-      "The job descriptions and event texts you paste. We keep only the facts you confirm.",
+      "The job descriptions and event texts you paste. We keep only the facts you confirm. A screenshot is read in your browser, so we never receive it.",
       "Your application emails. Apply by email opens your own mail app, and GetHired never sends anything for you.",
     ],
   },

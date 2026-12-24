@@ -4,6 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { BriefcaseBusiness, CircleAlert, Globe, GraduationCap, House, Mail, MapPin, Plane } from "lucide-react";
 import { addOfferAction, readListingAction } from "@/app/(app)/opportunities/actions";
 import { CompanyLogo } from "@/components/companies/logo";
+import { PictureText } from "@/components/ocr/picture-text";
 import { SkillChips, SkillFields, SkillPicker } from "@/components/profile/skill-picker";
 import { Button } from "@/components/ui/button";
 import { Choice, Choices } from "@/components/ui/choice";
@@ -14,6 +15,7 @@ import { similarOffers, type OfferKey } from "@/lib/duplicates";
 import { companyIn, fieldLabels, findCompany, similarCompanies } from "@/lib/experience";
 import { isShortLink, type Missing } from "@/lib/listing";
 import { isTechOffer, notTech } from "@/lib/offers";
+import { addText } from "@/lib/picture-text";
 import { roleById, roles } from "@/lib/roles";
 import { knownSkills, skillsIn } from "@/lib/skills";
 import type { OfferDraft, ReadResult } from "@/services/read-listing";
@@ -81,9 +83,11 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
     <div className="grid gap-8">
       <section className="grid gap-5 rounded-lg border p-5" aria-labelledby="paste">
         <h2 id="paste" className="text-xl font-semibold">1. Paste the offer</h2>
-        <label>The whole text
-          <textarea rows={8} maxLength={12000} value={text} onChange={(e) => { setText(e.target.value); setOther(null); }} placeholder="From LinkedIn, Indeed, a WhatsApp group, a company's site…" className={input} />
-        </label>
+        <PictureText onText={(more) => { setText((now) => addText(now, more)); setOther(null); }}>
+          <label>The whole text
+            <textarea rows={8} maxLength={12000} value={text} onChange={(e) => { setText(e.target.value); setOther(null); }} placeholder="From LinkedIn, Indeed, a WhatsApp group, a company's site…" className={input} />
+          </label>
+        </PictureText>
         <p className="text-sm text-muted-foreground">The AI reads the text once to fill in the form. We never store it, and we take emails and phone numbers out before it is sent.</p>
         <div className="flex flex-wrap gap-3">
           <Button type="button" className="h-11 px-5" disabled={reading || text.trim().length < 80} onClick={() => read()}>{reading ? "Reading the offer…" : "Read it with AI"}</Button>
