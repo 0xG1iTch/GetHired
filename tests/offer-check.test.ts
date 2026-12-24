@@ -48,7 +48,7 @@ test("a title names the job, not the tool or the sector beside it", () => {
   const role = (title: string) => roleOfTitle(title)?.id ?? null;
   expect(role("Azure Backend Engineer")).toBe("backend");
   expect(role("Ingénieur Cloud AWS")).toBe("cloud");
-  expect(role("Test & Validation system engineer")).toBe("qa");
+  expect(role("Test & Validation system engineer")).toBe("validation"); // cars and devices got their own role; QA is software
   expect(role("Développeur.NET")).toBe("backend");
   expect(role("Ingénieur Montage (secteur automobile)")).toBeNull();
   expect(role("Développeur mobile Flutter")).toBe("mobile");

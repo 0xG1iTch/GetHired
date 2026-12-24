@@ -5,6 +5,7 @@ import type { ChatContext, Viewer } from "@/lib/contracts";
 import { readCareer } from "@/services/career";
 import { brief, notices } from "./career-brief";
 import { createReadTools, AGENT_TIMEOUT_MS } from "./tools";
+import { jobNameIn } from "@/lib/job-names";
 import { rolesNamed } from "@/lib/roles";
 import { proofText, skillLabel } from "@/lib/skills";
 import type { ModelRole } from "@/services/career-map";
@@ -20,9 +21,9 @@ const aboutRole = (q: string) => rolesNamed(q).length > 0
 function roleText(role: ModelRole) {
   const lines = [`${role.title}. ${role.about}`];
   if (role.normalDay) lines.push(`A normal day: ${role.normalDay}`);
-  lines.push(`Your score is ${role.score} out of 100. ` + (role.shown.length
+  lines.push(`Your score is ${role.score}%. ` + (role.shown.length
     ? `You show ${proofText(role.shown)}.` : "None of its skills is confirmed in your profile yet."));
-  if (role.addNext.length) lines.push(`To get closer: ${role.addNext.map(step => `${step.skill}${step.secondProject ? " in a second project" : ""} takes you to ${step.scoreAfter}`).join(", ")}.`);
+  if (role.addNext.length) lines.push(`To get closer: ${role.addNext.map(step => `${step.skill}${step.secondProject ? " in a second project" : ""} takes you to ${step.scoreAfter}%`).join(", ")}.`);
   for (const near of role.closeRoles?.slice(0, 2) ?? []) lines.push(`- Close to it: ${near.title}. Both use ${near.sharedSkills.slice(0, 3).join(", ")}.${near.toAdd.length ? ` You would add ${near.toAdd.slice(0, 3).join(", ")}.` : " You already show the rest."}`);
   return lines.join("\n");
 }
@@ -113,10 +114,10 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
       } else if (plan.action === "refuse") {
         say("I can help you review your options. Changes and applications require your own confirmation.");
       } else if (plan.action === "paths" || plan.action === "role") {
-        const args = plan.action === "role" ? { role: rolesNamed(text).map(role => role.title).join(", ").slice(0, 300) } : {};
+        const args = plan.action === "role" ? { role: [jobNameIn(text)?.name, ...rolesNamed(text).map(role => role.title)].filter(Boolean).join(", ").slice(0, 300) } : {};
         const result = await step("careerRoles", args, () => tools.careerRoles.execute!(args, options));
-        if ("roles" in result) say(plan.action === "role" ? result.roles.map(roleText).join("\n\n") : result.roles[0].shown.length
-          ? `Your confirmed skills are closest to ${result.roles.slice(0, 3).map(role => `${role.title} (${role.score}/100)`).join(", ")}. Ask me about any role to see what it is and what you would add.`
+        if ("roles" in result) say(plan.action === "role" ? [...(result.jobTitle ? [`${result.jobTitle.name}, in plain words: ${result.jobTitle.roles.join(" + ")}. ${result.jobTitle.means}`] : []), ...result.roles.map(roleText)].join("\n\n") : result.roles[0].shown.length
+          ? `Your confirmed skills are closest to ${result.roles.slice(0, 3).map(role => `${role.title} (${role.score}%)`).join(", ")}. Ask me about any role to see what it is and what you would add.`
           : "No skill is confirmed yet, so every role starts at 0. Ask me about any role, or confirm one skill in Projects & skills to see where you stand.");
       } else if (plan.action === "profile") {
         const profile = await step("getProfileEvidence", {}, () => tools.getProfileEvidence.execute!({}, options));
@@ -137,7 +138,7 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
               say("Open the role for the full listing.");
               continue;
             }
-            say(`${match.isFictional ? "Fictional · " : ""}${match.title} · ${match.companyName} · ${match.fit === null ? "Not scored, the listing names no required skills" : `Fit ${match.fit}/100`}\nEmployer asks: ${named(match.requiredSkills, "the listing names no skills")}\nYou can show: ${named(match.metSkills, "none of them is confirmed yet")}\nStill missing: ${named(match.missingSkills, "nothing it lists")}`);
+            say(`${match.isFictional ? "Fictional · " : ""}${match.title} · ${match.companyName} · ${match.fit === null ? "Not scored, the listing names no required skills" : `Fit ${Math.round(match.fit)}%`}\nEmployer asks: ${named(match.requiredSkills, "the listing names no skills")}\nYou can show: ${named(match.metSkills, "none of them is confirmed yet")}\nStill missing: ${named(match.missingSkills, "nothing it lists")}`);
             if (plan.action === "prepare") {
               const practice = await step("suggestPractice", ref, () => tools.suggestPractice.execute!(ref, options));
               if ("action" in practice) say(`${practice.action}\n${practice.why}` + (practice.communityTip ? `\nOthers encountered: ${practice.communityTip.theme} (${practice.communityTip.year}).` : "\nLimited shared history"));

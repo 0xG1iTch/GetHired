@@ -1,6 +1,7 @@
 // M2/M5: role and chat use the same approved revisions, skills and citations.
 import { type Match, type PublicStory, type Viewer } from "@/lib/contracts";
-import { skillLabel } from "@/lib/skills";
+import { skillLabel, skillsShownBy } from "@/lib/skills";
+import { WEIGHTS } from "@/lib/fit";
 import { community } from "./community";
 import { exercise } from "./exercises";
 
@@ -15,7 +16,9 @@ export async function prepareRole(viewer: Viewer, match: Match) {
   } catch {
     unavailable = true;
   }
-  const gap = match.missing[0];
+  // The missing skill that raises the fit most, so this exercise and "What would raise your score" agree.
+  const worth = (skill: string) => skillsShownBy(skill).reduce((sum, s) => sum + (match.missing.includes(s) ? WEIGHTS.skills / job.requiredSkills.length : 0) + (job.tasks.includes(s) ? WEIGHTS.evidence / job.tasks.length : 0), 0);
+  const gap = match.missing.toSorted((a, b) => worth(b) - worth(a)).at(0);
   const skill = gap ?? match.met[0]?.skill ?? job.tasks[0];
   const action = gap
     ? `${exercise(gap)} Show one working case and one failure case, and explain how you tested both.`

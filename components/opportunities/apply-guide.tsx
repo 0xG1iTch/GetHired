@@ -5,27 +5,26 @@ import { Button } from "@/components/ui/button";
 import { Choice, Choices } from "@/components/ui/choice";
 import { letter, mailApps, type Letter } from "@/lib/apply";
 
-type Props = { to: string; subject: string; title: string | null; company: string | null; internship: boolean; proof: { skills: string; projects: string }[]; tracked: boolean };
+type Props = { to: string; subject: string; title: string | null; company: string | null; internship: boolean; proof: { skills: string; projects: string }[] };
 /** Applying by email, step by step. The message opens in the student's own mailbox, and GetHired never sends or keeps it. */
-export function ApplyGuide({ to, subject, tracked, ...about }: Props) {
+export function ApplyGuide({ to, subject, ...about }: Props) {
   const first = (language: "fr" | "en"): Letter => { const text = letter(about, language); return { subject: subject || text.subject, body: text.body }; };
   const [language, setLanguage] = useState<"fr" | "en">("fr"), [text, setText] = useState(() => first("fr")), [copied, setCopied] = useState<"" | "yes" | "no">("");
   const blanks = [...new Set(text.body.match(/\[[^\]\n]{2,40}\]/g) ?? [])], apps = mailApps(to, text);
   const choose = (next: "fr" | "en") => { setLanguage(next); setText(first(next)); setCopied(""); };
   const copy = () => navigator.clipboard.writeText(`${text.subject}\n\n${text.body}`).then(() => setCopied("yes"), () => setCopied("no"));
-  return <section id="apply" className="scroll-mt-5 rounded-lg border p-5" aria-labelledby="apply-title">
-    <h2 id="apply-title" className="text-2xl font-semibold">Apply by email</h2>
-    <p className="mt-2">{about.title ? "This employer takes applications by email" : "No role is open, but it takes applications by email"}: <strong className="break-all">{to}</strong></p>
+  return <div>
+    <p>{about.title ? "This employer takes applications by email" : "No role is open, but it takes applications by email"}: <strong className="break-all">{to}</strong></p>
     <div className="mt-5 grid gap-5">
-      <Choices legend="1. Choose a language" small>
+      <Choices legend="Language" small>
         <Choice name="letter-language" value="fr" title="Français" checked={language === "fr"} onChange={() => choose("fr")} />
         <Choice name="letter-language" value="en" title="English" checked={language === "en"} onChange={() => choose("en")} />
       </Choices>
-      <div className="grid gap-3"><p className="font-medium">2. Make it yours</p>
+      <div className="grid gap-3"><p className="font-medium">Your message</p>
         <label>Subject<input value={text.subject} maxLength={150} onChange={(e) => setText({ ...text, subject: e.target.value })} className="mt-1 block w-full rounded-md border bg-background p-3" /></label>
         <label>Message<textarea value={text.body} rows={14} maxLength={4000} onChange={(e) => { setText({ ...text, body: e.target.value }); setCopied(""); }} className="mt-1 block w-full rounded-md border bg-background p-3" /></label>
         <p role="status" className="text-sm">{blanks.length ? <>Still to fill in: <strong>{blanks.join(", ")}</strong></> : "Every blank is filled in."}</p></div>
-      <div className="grid gap-2"><p className="font-medium">3. Send it from your own mailbox</p>
+      <div className="grid gap-2"><p className="font-medium">Send it from your own mailbox</p>
         <div className="flex flex-wrap gap-3">
           <Button asChild className="h-11 px-5"><a href={apps.gmail} target="_blank" rel="noreferrer"><Mail size={17} aria-hidden="true" />Open in Gmail</a></Button>
           <Button asChild variant="outline" className="h-11 px-5"><a href={apps.outlook} target="_blank" rel="noreferrer">Outlook</a></Button>
@@ -34,7 +33,6 @@ export function ApplyGuide({ to, subject, tracked, ...about }: Props) {
         </div>
         {copied === "no" && <p role="alert" className="text-sm">Your browser blocked the copy. Select the message and copy it yourself.</p>}
         <p className="text-sm text-muted-foreground">Attach your CV as a PDF named with your own name, read it once more, then press send there. GetHired never sends or keeps this message.</p></div>
-      {tracked && <p>4. Then set your application to Applied <a href="#application" className="underline underline-offset-4">lower on this page</a>, so you remember to follow up.</p>}
     </div>
-  </section>;
+  </div>;
 }

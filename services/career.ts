@@ -33,13 +33,16 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
   const confirmed = new Set(student.evidence.filter(e => e.status === "confirmed").flatMap(e => skillsShownBy(e.skill)));
   const goalMet = !!goal && confirmed.has(goal.skill);
   const targets = active.filter(m => ["saved","interview","applied"].includes(history.get(m.job.id) ?? ""));
-  const skills = [...nextSkills(targets, student), ...nextSkills(active, student)];
+  const wanted = new Set(targets.flatMap(m => [...m.job.requiredSkills,...m.job.tasks]));
+  const usual = nextSkills(active, student), skills = [...nextSkills(targets, student, 3, active), ...usual];
+  const moved = usual[0] && !wanted.has(usual[0].skill) ? usual[0].skill : undefined; // tracking an offer changed the answer, so say it
   if (goal && !goalMet) {
     const jobIds = active.filter(m => [...m.job.requiredSkills,...m.job.tasks].includes(goal.skill)).map(m => m.job.id);
     skills.unshift({ skill: goal.skill, jobIds });
   }
-  const plan = [...new Map(skills.map(s => [s.skill,s])).values()].slice(0,3).map(({ skill, jobIds }, index) => ({
-    skill, week: index + 1, sources: jobIds.slice(0,3).map(id => role(byId.get(id)!)),
+  const plan = [...new Map(skills.map(s => [s.skill,s])).values()].slice(0,3).map(({ skill, jobIds, onPath }, index) => ({
+    skill, week: index + 1, jobIds, onPath, why: goal?.skill === skill ? "goal" as const : wanted.has(skill) ? "tracked" as const : undefined,
+    before: index === 0 && wanted.has(skill) ? moved : undefined, sources: jobIds.slice(0,3).map(id => role(byId.get(id)!)),
     steps: [
       exercise(skill),
       "Test a success and a failure case. Record what changed after testing.",

@@ -1,5 +1,6 @@
 // Owner: Aymane. The career map for one student, for the pages and for the agent.
 import type { Viewer } from "@/lib/contracts";
+import { jobNameIn } from "@/lib/job-names";
 import { roleById, rolesNamed } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
 import { evidence } from "./evidence";
@@ -30,7 +31,8 @@ export async function modelRoles(viewer: Viewer, about = "") {
   const { standings, choice } = await careerMap(viewer);
   const asked = rolesNamed(about).slice(0, 3).map((role) => role.id);
   const picked = asked.map((id) => standings.find((standing) => standing.id === id)!);
-  return { chosenPath: roleById(choice.pathId)?.title ?? null,
+  const name = picked.length ? jobNameIn(about) : null; // "MLOps engineer": say what it means before the roles behind it (UX-74)
+  return { chosenPath: roleById(choice.pathId)?.title ?? null, jobTitle: name && { name: name.name, means: name.says, roles: name.mix.map((id) => roleById(id)!.title) },
     note: "Scores are out of 100 and say how close the student's confirmed skills are to the role. Nobody reaches 100: the last points come from doing the job.",
     roles: (picked.length ? picked : standings).map((standing) => described(standing, choice.pathId, picked.length > 0)) };
 }

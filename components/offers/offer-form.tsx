@@ -23,7 +23,7 @@ const input = "mt-1 block w-full rounded-md border bg-background p-3";
 const optional = <span className="font-normal text-muted-foreground">(optional)</span>;
 const empty: OfferDraft = { title: "", company: "", engagement: "", field: "", role: "", city: "", remote: false, requiredSkills: [], otherSkills: [], preferredSkills: [], tasks: [], educationText: "", monthlyMad: "", minYears: "", startsOn: "", expiresOn: "", link: "", email: "" };
 const jumps: Record<Missing["field"], [string, string]> = { applyUrl: ["how", "How to apply"], companyName: ["company", "The company"], title: ["title", "The job title"], engagement: ["type", "Internship or job"], city: ["where", "The city"], requiredSkills: ["skills", "The skills"] };
-const years = [["", "Not said, or none"], ["1", "1 year"], ["2", "2 years"], ["3", "3 years"], ["5", "5 years or more"]] as const;
+const years = [["", "Not said, or none"], ["1", "1 year"], ["2", "2 years"], ["3", "3 or 4 years"], ["5", "5 years or more"]] as const;
 const nearest = (asked: string) => !asked ? "" : Number(asked) >= 5 ? "5" : Number(asked) >= 3 ? "3" : asked;
 
 /** Ticked skills, then ideas from the text and the role, then the full picker. */
@@ -84,9 +84,6 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
         <label>The whole text
           <textarea rows={8} maxLength={12000} value={text} onChange={(e) => { setText(e.target.value); setOther(null); }} placeholder="From LinkedIn, Indeed, a WhatsApp group, a company's site…" className={input} />
         </label>
-        <label>Its link {optional}
-          <input type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={input} />
-        </label>
         <p className="text-sm text-muted-foreground">The AI reads the text once to fill in the form. We never store it, and we take emails and phone numbers out before it is sent.</p>
         <div className="flex flex-wrap gap-3">
           <Button type="button" className="h-11 px-5" disabled={reading || text.trim().length < 80} onClick={() => read()}>{reading ? "Reading the offer…" : "Read it with AI"}</Button>
@@ -118,13 +115,14 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
             <Choice name="engagement" value="job" icon={BriefcaseBusiness} title="Job" hint="CDI, CDD or freelance" checked={type === "job"} onChange={() => setType("job")} />
           </Choices>
           <div className="grid gap-5 sm:grid-cols-2">
-            <label>Closest role <span className="font-normal text-muted-foreground">(suggests its usual skills)</span>
+            <label>Closest role {optional}
               <select value={roleId} onChange={(e) => { const next = roleById(e.target.value); setRoleId(e.target.value); if (next) { setField(next.field); if (!title.trim()) setTitle(next.title); } }} className={input}>
                 <option value="">Not in this list</option>{roles.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>
-              {role && <span className="mt-1 block text-sm font-normal text-muted-foreground">{role.about}</span>}
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">{role ? role.about : "Choose one to see the skills it often asks for. Then tick only what your offer names."}</span>
             </label>
             <label>Field
               <select name="field" required value={field} onChange={(e) => setField(e.target.value)} className={input}><option value="" disabled>Choose a field</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">We fill it in when you choose a role.</span>
             </label>
             <label>Job title on the offer<input id="title" name="title" required minLength={3} maxLength={140} value={title} onChange={(e) => setTitle(e.target.value)} className={`${input} scroll-mt-10`} /></label>
             <div><label>Company<input id="company" name="companyName" list="known-companies" required minLength={2} maxLength={100} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={`${input} scroll-mt-10`} /></label>
@@ -142,17 +140,17 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
 
           <Choices id="how" legend="How do people apply?">
             <Choice name="way" value="web" icon={Globe} title="On a web page" hint="LinkedIn, Indeed, a careers site…" checked={way === "web"} onChange={() => setWay("web")} />
-            <Choice name="way" value="email" icon={Mail} title="By email" hint="We help students write it" checked={way === "email"} onChange={() => setWay("email")} />
+            <Choice name="way" value="email" icon={Mail} title="By email" hint="To a recruitment address" checked={way === "email"} onChange={() => setWay("email")} />
           </Choices>
           <input type="hidden" name="applyUrl" value={applyUrl} />
-          {way === "web" ? <label>Address of the page<input type="url" required maxLength={500} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={input} />
+          {way === "web" ? <label>Link to the offer<input type="url" required maxLength={500} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={input} />
               {isShortLink(link.trim()) && <span role="status" className="mt-1 block text-sm">This is a short link. Open it, then paste the address of the page it leads to. Short links can&apos;t be shared.</span>}</label>
             : <div className="grid gap-5 sm:grid-cols-2">
               <label>Email address<input type="email" required maxLength={120} value={mail} onChange={(e) => setMail(e.target.value)} placeholder="recrutement@company.ma" className={input} />
                 {isEmail(mail.trim()) && !isSharedMailbox(mail.trim()) && <span role="status" className="mt-1 block text-sm">This looks like one person&apos;s address. You can keep the offer for yourself, but we don&apos;t publish it.</span>}</label>
               <label>Subject they ask for {optional}<input maxLength={150} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={`Candidature : ${title || "job title"}`} className={input} /></label></div>}
 
-          <Skills key={`must-${round}`} id="skills" name="requiredSkills" own="otherSkills" label="Skills it requires" hint="Tick only what the offer names. Your fit score compares these with your profile." start={[...draft.requiredSkills, ...draft.otherSkills]} onChange={setSkills}
+          <Skills key={`must-${round}`} id="skills" name="requiredSkills" own="otherSkills" label="Skills it requires" hint="Add only what the offer names. Your fit score compares these with your profile." start={[...draft.requiredSkills, ...draft.otherSkills]} onChange={setSkills}
             ideas={[{ title: "Also named in the text you pasted:", skills: inText.filter((skill) => !draft.preferredSkills.includes(skill)) }, ...(role ? [{ title: `Often asked for ${role.title.toLowerCase()} roles. Tick one only if the offer says it:`, skills: role.coreSkills }] : [])]} />
           {type !== "internship" && <Choices legend="Experience it asks for" hint="A job that asks for more years than you have can't score high." small>{years.map(([value, label]) => <Choice key={value} name="minYears" value={value} title={label} defaultChecked={nearest(draft.minYears) === value} />)}</Choices>}
 
@@ -169,12 +167,12 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
             </div></details>
 
           <div className="grid gap-3 border-t pt-5">
-            <h3 className="text-lg font-semibold">3. Who can see it?</h3>
+            <h3 className="text-lg font-semibold">3. Save it for yourself, or share it</h3>
             {twins.length > 0 && <div className="note" role="status"><p className="font-semibold">We may already have this offer</p>
               <ul className="mt-1">{twins.map((o) => <li key={o.id}><Link href={`/opportunities/${encodeURIComponent(o.id)}`} target="_blank" className="inline-flex min-h-11 items-center underline">{o.title}{o.city ? `, ${o.city}` : ""}</Link></li>)}</ul>
               <Choice type="checkbox" name="different" value="on" required title="Mine is a different offer" /></div>}
             {!tech && <p className="note" role="status">This doesn&apos;t look like a tech offer. {notTech}</p>}
-            <p className="text-muted-foreground">You can track it at once either way. Sharing sends it to a reviewer first, and nobody sees that it came from you.</p>
+            <p className="text-muted-foreground">You can track it in both cases. Sharing sends it to a reviewer first, and nobody sees that it came from you.</p>
             <div className="flex flex-wrap gap-3">
               <Button type="submit" name="intent" value="private" className="h-11 px-5" disabled={saving || place === "abroad"}>{saving ? "Saving…" : "Save for me only"}</Button>
               <Button type="submit" name="intent" value="share" variant="outline" className="h-11 px-5" disabled={saving || place === "abroad" || !tech}>Share with 1337 students</Button>

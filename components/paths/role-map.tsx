@@ -9,48 +9,51 @@ import { rounded, RoleScore } from "./role-score";
 
 /** Column and row of each role. Close roles sit next to each other, and no line crosses a third role. */
 export const places: Record<string, readonly [number, number]> = {
-  embedded: [1, 1], sysadmin: [2, 1], cloud: [3, 1], qa: [4, 1], frontend: [5, 1],
-  systems: [1, 2], security: [2, 2], devops: [3, 2], fullstack: [4, 2], mobile: [5, 2],
-  game: [1, 3], "data-engineer": [2, 3], backend: [3, 3], "business-apps": [4, 3],
-  "data-analyst": [1, 4], "ml-engineer": [2, 4], "ai-engineer": [3, 4],
+  "it-support": [1, 1], "soc-analyst": [2, 1], game: [3, 1], systems: [4, 1], embedded: [5, 1],
+  network: [1, 2], sysadmin: [2, 2], security: [3, 2], validation: [4, 2],
+  cloud: [1, 3], "ai-engineer": [2, 3], devops: [3, 3], qa: [4, 3],
+  "ml-engineer": [1, 4], "data-engineer": [2, 4], backend: [3, 4], fullstack: [4, 4], frontend: [5, 4],
+  "data-scientist": [1, 5], "data-analyst": [2, 5], "business-apps": [3, 5], "low-code": [4, 5], mobile: [5, 5],
 };
 const at = (id: string) => { const [column, row] = places[id]; return { x: column * 20 - 10, y: row * 20 - 10 }; };
 const short = (title: string) => title === "Data engineer" ? title : title.replace(/ (developer|engineer|programmer|administrator|consultant)$/, "");
 
-export function MapBoard({ roles, chosen, selected, select }: {
+export function MapBoard({ roles, chosen, selected, select, mix = [] }: {
   roles: Pick<RoleStanding, "id" | "title" | "score">[];
   chosen: string | null;
   selected: string;
   select: (id: string) => void;
+  /** The roles behind the job title they looked up. */
+  mix?: readonly string[];
 }) {
   const near = new Set(roleLinks.flatMap(([a,b]) => a === selected ? [b] : b === selected ? [a] : []));
-  return (
+  return <>
     <div className="map-board">
-      <svg viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true">{roleLinks.map(([a, b]) => {
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{roleLinks.map(([a, b]) => {
         const from = at(a), to = at(b);
         return <line key={a + b} x1={from.x} y1={from.y} x2={to.x} y2={to.y} data-on={a === selected || b === selected || undefined} />;
       })}</svg>
-      <ul>{roles.map((r) => <li key={r.id} style={{ left: `${at(r.id).x}%`, top: `${at(r.id).y / 0.8}%` }}>
-        <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)} out of 100${r.id === chosen ? ", your path" : ""}`} onClick={() => select(r.id)}>
-          <span>{short(r.title)}</span><b>{rounded(r.score)}</b></button></li>)}</ul>
-      <p className="map-key">A line means the two roles share skills.</p>
+      <ul>{roles.map((r) => <li key={r.id} style={{ left: `${at(r.id).x}%`, top: `${at(r.id).y}%` }}>
+        <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} data-mix={mix.includes(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)}%${r.id === chosen ? ", your path" : ""}${mix.includes(r.id) ? ", part of the title you looked up" : ""}`} onClick={() => select(r.id)}>
+          <span>{short(r.title)}</span><b>{rounded(r.score)}%</b><i aria-hidden="true" style={{ width: `${rounded(r.score)}%` }} /></button></li>)}</ul>
     </div>
-  );
+    <p className="map-key">The orange line in each box is how close you are. A line between two boxes means they share skills.{mix.length > 0 && " A blue box is part of the title you looked up."}</p>
+  </>;
 }
 
 /** With `choose`, the map is a way to pick a direction. Without it, a way to explore. */
-export function RoleMap({ roles, chosen, choose }: { roles: RoleStanding[]; chosen: string | null; choose?: (id: string) => void }) {
+export function RoleMap({ roles, chosen, choose, mix }: { roles: RoleStanding[]; chosen: string | null; choose?: (id: string) => void; mix?: readonly string[] }) {
   const [selected, select] = useState(chosen ?? roles[0].id);
   const role = roles.find((r) => r.id === selected) ?? roles[0];
   const fresh = role.next.filter((step) => !step.again).slice(0, 3);
   return <div className="role-map">
-    <MapBoard roles={roles} chosen={chosen} selected={role.id} select={select} />
+    <MapBoard roles={roles} chosen={chosen} selected={role.id} select={select} mix={mix} />
     <section className="map-panel" aria-live="polite" aria-label="Selected role">
       <div className="map-head"><div><h3>{role.title}</h3><p>{role.about}</p></div><RoleScore score={role.score} /></div>
       <div className="map-skills"><h4>{role.shown.length ? `You show ${role.shown.length} of its skills` : "None of its skills is confirmed yet"}</h4>{role.shown.slice(0, 6).map(({ skill }) => <span key={skill} data-on="">{skillLabel(skill)}</span>)}{role.shown.length > 6 && <small>and {role.shown.length - 6} more</small>}</div>
       <div className="map-skills"><h4>{fresh.length ? "Add next" : "Everything we can check is there. The rest comes from the job."}</h4>{fresh.map((step) => <span key={step.skill}>{skillLabel(step.skill)} +{Math.max(1, rounded(step.score) - rounded(role.score))}</span>)}</div>
       <h4 className="mt-5 text-sm font-semibold">One step away</h4>
-      <div className="map-near">{role.links.map((link) => <button key={link.id} type="button" onClick={() => select(link.id)}><strong>{link.title}</strong><b>{rounded(link.score)}</b><small>{link.add.length ? `${link.add.length} new ${link.add.length === 1 ? "skill" : "skills"}` : "No extra skill needed"}</small></button>)}</div>
+      <div className="map-near">{role.links.map((link) => <button key={link.id} type="button" onClick={() => select(link.id)}><strong>{link.title}</strong><b>{rounded(link.score)}%</b><small>{link.add.length ? `${link.add.length} new ${link.add.length === 1 ? "skill" : "skills"}` : link.have.length ? "You show its main skills" : "Same main skills"}</small></button>)}</div>
       <div className="controls">{choose ? <button type="button" className="solid" disabled={role.id === chosen} onClick={() => choose(role.id)}>{role.id === chosen ? "Your direction" : "Choose this direction"}</button> : <><Link className="solid" href={`/roadmap/${role.id}`}>Open this role</Link><AskAgent question={askAbout(role.title)}>Ask the agent about it</AskAgent></>}</div>
     </section>
   </div>;

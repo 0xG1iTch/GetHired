@@ -20,7 +20,7 @@ test("shortlist cards link internally and keep the complete ranking for follow-u
   expect(html.match(/href="\/opportunities\/job%2F/g)).toHaveLength(3);
   expect(html).toContain("Show 13 more roles");
   expect(html.match(/Example source/g)).toHaveLength(1);
-  for(const value of ["Software intern","Example Co · Rabat","69.6","Fictional","C++","Embedded systems","2026-12-23"]) expect(html).toContain(value);
+  for(const value of ["Software intern","Example Co · Rabat",">70%<","Fictional","C++","Embedded systems","2026-12-23"]) expect(html).toContain(value);
   expect(html).not.toContain(role.applyUrl);
 });
 

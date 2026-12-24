@@ -46,7 +46,7 @@ export function workspace({ summary, matches, hasEvidence }: Snapshot, names: Re
   const first = shortlist[0]?.role;
   if (first) moves.push({
     kind: "investigate", title: "Start with " + first.title + ".",
-    detail: (first.isFictional ? "Fictional listing · " : "") + company(first.companyId) + ", fit " + first.fit + " out of 100. " + first.reason + "." +
+    detail: (first.isFictional ? "Fictional listing · " : "") + company(first.companyId) + ", a " + Math.round(first.fit) + "% fit. " + first.reason + "." +
       (first.missing.length ? " It also asks for " + skillLabel(first.missing[0]) + "." : ""),
     href: first.href + "?back=/agent", label: "Investigate role",
   });

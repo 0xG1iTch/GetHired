@@ -3,6 +3,7 @@
 import { z } from "zod";
 import raw from "@/fixtures/paths.json";
 import { CareerPath, Slug, type Job } from "./contracts";
+import { jobNameIn, type JobName } from "./job-names";
 
 const Role = CareerPath.extend({ about: z.string(), day: z.string(), further: z.array(Slug).min(3), names: z.array(z.string()).min(1), titles: z.string() });
 export type Role = z.infer<typeof Role>;
@@ -11,10 +12,11 @@ export const roleById = (id: string | null | undefined) => roles.find((role) => 
 
 /** The lines on the map. tests/roles.test.ts fails if two linked roles share no skill, so no line is decoration. */
 export const roleLinks: readonly (readonly [string, string])[] = [
-  ["embedded", "systems"], ["systems", "game"], ["systems", "security"], ["security", "sysadmin"], ["security", "devops"], ["sysadmin", "cloud"], ["sysadmin", "devops"],
+  ["embedded", "systems"], ["embedded", "validation"], ["validation", "qa"], ["systems", "game"], ["systems", "security"], ["security", "soc-analyst"], ["security", "sysadmin"], ["security", "devops"],
+  ["network", "soc-analyst"], ["network", "it-support"], ["network", "sysadmin"], ["network", "cloud"], ["it-support", "sysadmin"], ["sysadmin", "cloud"], ["sysadmin", "devops"],
   ["cloud", "devops"], ["devops", "backend"], ["devops", "data-engineer"], ["devops", "qa"], ["backend", "fullstack"], ["backend", "data-engineer"], ["backend", "ai-engineer"], ["backend", "business-apps"],
-  ["fullstack", "frontend"], ["fullstack", "mobile"], ["fullstack", "qa"], ["frontend", "mobile"], ["frontend", "qa"],
-  ["data-engineer", "data-analyst"], ["data-engineer", "ml-engineer"], ["data-analyst", "ml-engineer"], ["ml-engineer", "ai-engineer"],
+  ["low-code", "business-apps"], ["low-code", "fullstack"], ["fullstack", "frontend"], ["fullstack", "mobile"], ["fullstack", "qa"], ["frontend", "mobile"], ["frontend", "qa"],
+  ["data-engineer", "data-analyst"], ["data-engineer", "ml-engineer"], ["data-analyst", "data-scientist"], ["data-scientist", "ml-engineer"], ["ml-engineer", "ai-engineer"],
 ];
 
 /** "a backend developer", "an AI engineer", "a DevOps engineer". */
@@ -28,8 +30,11 @@ const plain = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, " 
 /** Roles a question names, in the order it names them. */
 export function rolesNamed(text: string): Role[] {
   const said = plain(text);
-  return roles.map((role) => [role, Math.min(...role.names.map((name) => said.indexOf(plain(name))).map((at) => at < 0 ? Infinity : at))] as const)
+  const direct = roles.map((role) => [role, Math.min(...role.names.map((name) => said.indexOf(plain(name))).map((at) => at < 0 ? Infinity : at))] as const)
     .filter(([, at]) => at < Infinity).sort((a, b) => a[1] - b[1]).map(([role]) => role);
+  // "MLOps" or "forward deployed engineer": the roles behind the name. "Software engineer" alone says too little to answer about.
+  const name = jobNameIn(text);
+  return name && name.id !== "software-engineer" ? [...new Set([...name.mix.map((id) => roleById(id)!), ...direct])] : direct;
 }
 
 // A designer is no role in our catalogue, whatever else the title names ("UX Designer, passion IA").
@@ -37,6 +42,11 @@ const designer = /\b(?:ux|ui|product|graphi\w+|motion|web)(?: ?\/ ?(?:ux|ui))?[ 
 /** The role a job title names, by the word that comes first. "Azure backend engineer" is a backend role, so cloud counts only when nothing else is named. */
 export const roleOfTitle = (title: string): Role | null => designer.test(title) ? null :
   roles.map((role) => [role, title.search(new RegExp(role.titles, "i"))] as const).filter(([, at]) => at >= 0).sort(([a, i], [b, j]) => Number(a.id === "cloud") - Number(b.id === "cloud") || i - j)[0]?.[0] ?? null;
+/** What a title says in simple roles: the mix behind a fancy name, else the one role it names. Explains a title, never ranks an offer. */
+export function titleMeans(title: string): { name: JobName | null; roles: Role[] } {
+  const name = jobNameIn(title), only = name ? null : roleOfTitle(title);
+  return { name, roles: name ? name.mix.map((id) => roleById(id)!) : only ? [only] : [] };
+}
 /** The catalogue role an offer is for: by its title first, then by the skills it asks for. Null when neither says. */
 export function roleOfOffer(job: Pick<Job, "title" | "field" | "requiredSkills" | "tasks">): Role | null {
   const byTitle = roleOfTitle(job.title);

@@ -70,7 +70,7 @@ function JobCard({item, rank, label, sharedSource}: {
   return <Link className="chat-job" href={roleHref(item.jobId)} prefetch={false}>
     <span className="chat-job-meta">
       <span>{rank && `#${rank} · `}{item.isFictional && "Fictional · "}{item.engagement || "Role"}</span>
-      <span>{item.fit === null ? "Not scored" : <>Fit <strong>{item.fit}</strong>/100</>}</span>
+      <span>{item.fit === null ? "Not scored" : <>Fit <strong>{Math.round(item.fit)}%</strong></>}</span>
     </span>
     <strong className="chat-job-title">{title}<ArrowUpRight size={18} aria-hidden="true"/></strong>
     {company && <span className="chat-job-company">{company}</span>}

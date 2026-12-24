@@ -12,7 +12,9 @@ import { Prose } from "./prose";
 import { openingIds, ToolResult } from "./results";
 import { useConversation } from "./conversation";
 import { usePageContext } from "./page-context";
-import { AnswerMode } from "./guided-steps";
+import { CompanyLogo } from "@/components/companies/logo";
+import { logoOf } from "@/lib/logos";
+import { AnswerMode, GuidedCard } from "./guided-steps";
 import { Button } from "@/components/ui/button";
 
 const STARTER_PROMPTS = [
@@ -89,14 +91,16 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
   const prompts = inline
     ? [context.visibleJobIds.length ? "Explain the first role" : "Help me get hired", "My applications", "What should I learn next?"]
     : context.selected?.kind === "job" ? ROLE_PROMPTS : STARTER_PROMPTS;
-  // The panel opens with the student's own next steps, read again when they come from another page.
+  // The panel opens with the student's own next steps, read again when they come from another page or track an offer.
   const [steps, setSteps] = useState<NextStep[] | null>(null);
   const empty = !messages.length && !inline;
   useEffect(() => {
     if (!empty) return;
-    const abort = new AbortController();
-    fetch("/api/next-steps", { signal: abort.signal }).then((r) => r.ok ? r.json() : { steps: [] }).then((d: { steps: NextStep[] }) => setSteps(d.steps), () => {});
-    return () => abort.abort();
+    let abort = new AbortController();
+    const read = () => { abort.abort(); abort = new AbortController();
+      fetch("/api/next-steps", { signal: abort.signal }).then((r) => r.ok ? r.json() : { steps: [] }).then((d: { steps: NextStep[] }) => setSteps(d.steps), () => {}); };
+    read(); window.addEventListener("career-change", read);
+    return () => { abort.abort(); window.removeEventListener("career-change", read); };
   }, [empty, label]);
   const followUps: [string, string][] = [
     ...(inline ? [["Find jobs for me","Find jobs based on my profile"], ["Next skill", "What should I learn next?"], ["Confirm a skill", "Review skills"]] as [string, string][] : [["What next?", "What should I do next?"]] as [string, string][]),
@@ -133,6 +137,10 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
       : scroller.scrollHeight;
   }, [messages, status, error]);
 
+  // The guided question is the last thing in the messages. Asking for it brings it into view.
+  const [asking, setAsking] = useState(true), card = useRef<HTMLDivElement>(null), called = useRef(false);
+  useEffect(() => { if (called.current) card.current?.scrollIntoView({ block: "nearest" }); }, [guided, asking]);
+
   function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
@@ -157,12 +165,12 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
   }
 
   return (
-    <div className={inline ? "agent-thread" : "flex min-h-full flex-col gap-4"}>
+    <div className={inline ? "agent-thread" : "side-thread"}>
       <p className="chat-about" aria-label="Assistant context"><span>About</span> {context.selected ? label ?? `this ${context.selected.kind === "job" ? "offer" : "company"}` : context.visibleJobIds.length ? fromChat ? `the ${context.visibleJobIds.length} roles from this chat` : label ?? `${context.visibleJobIds.length} roles on this page` : "your profile and all live offers"}
         {!!chatIds?.length && !page.selected && !!page.visibleJobIds.length && <> <button type="button" className="underline" onClick={() => setPageOrderFor(fromChat ? listId : undefined)}>Use the {fromChat ? "page" : "chat"} list</button></>}</p>
       <div
         ref={log}
-        data-chat-scroll={inline ? "" : undefined}
+        data-chat-scroll=""
         role="log"
         aria-live="polite"
         aria-relevant="additions text"
@@ -176,16 +184,17 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
               {steps === null ? <p className="mt-2 text-sm text-muted-foreground">Reading your profile…</p>
                 : !steps.length ? <p className="mt-2 text-sm text-muted-foreground">Nothing is waiting for you right now. Ask me about a role or a company.</p>
                 : <ol className="chat-steps">{steps.map((step) => <li key={step.href + step.title}>
-                    <Link href={step.href}>{step.title}</Link><p>{step.why}</p></li>)}</ol>}
+                    <Link href={step.href}>{step.companyId && <CompanyLogo name={step.title} logo={logoOf(step.companyId)} size="sm" />}{step.title}</Link><p>{step.why}</p>
+                    {!!step.also?.length && <><h4>Apply to these too</h4><ul className="chat-also">{step.also.map((offer) => <li key={offer.href} className="boxed"><Link href={offer.href}><CompanyLogo name={offer.company} logo={logoOf(offer.companyId)} size="sm" /><span>{offer.title}<small>{offer.company}</small></span><b>{offer.fit}%</b></Link></li>)}</ul></>}</li>)}</ol>}
             </div>
-            <div>
+            {!guided && <div>
               <h3 className="text-sm font-semibold">Or ask me</h3>
               <div className="mt-2 flex flex-col gap-2">
                 {prompts.map((prompt) => (
                   <button key={prompt} type="button" disabled={isBusy} onClick={() => submit(prompt)} className="chat-prompt">{prompt}</button>
                 ))}
               </div>
-            </div>
+            </div>}
             <p className="text-xs text-muted-foreground">I read your confirmed skills, the offers and approved stories. The agent never edits your profile or applies for you.</p>
           </div>
         ) : (
@@ -289,9 +298,10 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
           </div>
         ) : null}
         {children}
+        {guided && asking && <div ref={card} aria-live="off"><GuidedCard context={context} focusedId={focusedId} busy={isBusy} run={submit} onClose={() => setAsking(false)} /></div>}
       </div>
 
-      {!guided && (inline || messages.length > 0) && <div className="chat-prompts flex flex-wrap gap-2">
+      {!guided && (inline || messages.length > 0) && <div className="chat-prompts">
         {followUps.map(([name, prompt]) => <button key={name} type="button" disabled={isBusy} className="chat-chip" onClick={() => submit(prompt)}>{name}</button>)}
       </div>}
       <form
@@ -301,6 +311,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
         }}
         className="chat-composer"
       >
+        <AnswerMode guided={guided} setGuided={setGuided} asking={asking} onAsk={() => { called.current = true; setAsking(true); }} busy={isBusy} />
         <label htmlFor="assistant-input" className="sr-only">
           Ask the assistant
         </label>
@@ -313,7 +324,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(input); }
           }}
-          placeholder={guided ? "Pick a step below, or type one…" : inline ? "Ask about your next step…" : context.selected?.kind === "job" ? "Ask about this role…" : "Ask about roles, companies or skills…"}
+          placeholder={guided ? "Something else? Type it here…" : inline ? "Ask about your next step…" : context.selected?.kind === "job" ? "Ask about this role…" : "Ask about roles, companies or skills…"}
         />
         {isBusy ? (
           <Button type="button" variant="outline" size="icon" aria-label="Stop" onClick={() => void stop()} className="size-10 shrink-0">
@@ -324,7 +335,6 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
             <SendIcon aria-hidden="true" className="size-4" />
           </Button>
         )}
-        <AnswerMode guided={guided} setGuided={setGuided} context={context} focusedId={focusedId} busy={isBusy} run={submit} />
       </form>
     </div>
   );

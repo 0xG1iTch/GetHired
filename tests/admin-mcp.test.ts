@@ -1,4 +1,5 @@
 // The admin MCP: who gets in, what a preview does, and that every change is logged and can be undone.
+import { crc32 } from "node:zlib";
 import { beforeEach, expect, test, vi } from "vitest";
 import { viewer as student } from "@/fixtures/demo";
 
@@ -19,6 +20,7 @@ function table(name: string) {
   for (const same of ["select", "limit", "order", "gte"]) q[same] = () => q;
   q.eq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] === v]; return q; };
   q.neq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] !== v]; return q; };
+  q.in = (c: string, v: unknown[]) => { keep = [...keep, (r) => v.includes(r[c])]; return q; };
   q.not = () => q;
   q.maybeSingle = q.single = () => { single = true; return q; };
   q.update = (v: Row) => { mode = "update"; values = v; return q; };
@@ -39,7 +41,7 @@ const offer = { id: "00000000-0000-4000-8000-0000000000a1", source_id: "employer
 beforeEach(() => {
   writes.length = 0; for (const name of Object.keys(db)) delete db[name];
   Object.assign(db, { reviewers: [{ user_id: viewer.userId }], jobs: [structuredClone(offer), { ...offer, id: "00000000-0000-4000-8000-0000000000a2", source_id: "my-offers", title: "Private to a student" }], companies: [{ id: "acme", name: "Acme", reviewed: true, is_fictional: false, cities: [] }, { id: "typed", name: "Typed by a student", reviewed: false, is_fictional: false }] });
-  sessionOf.mockImplementation(async (token: string) => token.startsWith("good") ? { client: { from: table }, user: { id: viewer.userId } } : null);
+  sessionOf.mockImplementation(async (token: string) => token.startsWith("good") ? { client: { from: table, rpc: async () => ({ data: [], error: null }) }, user: { id: viewer.userId } } : null);
 });
 const call = (body: object, token = "good-token-of-a-reviewer") => POST(new Request("https://gethired.example/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }) }));
 async function result(response: Response) {
@@ -65,8 +67,8 @@ test("a student with a good token is refused, also when they stop being a review
 });
 test("an assistant sees every tool, with reading and writing told apart", async () => {
   const { tools } = await result(await call({ method: "tools/list" })) as { tools: { name: string; annotations: { readOnlyHint: boolean }; inputSchema: { properties?: object } }[] };
-  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "change", "check_offers_now", "close", "find", "get", "history", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "undo"]);
-  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["find", "get", "history", "overview", "read_text", "review_queue"]);
+  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "change", "check_offers_now", "cleanup", "close", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "undo"]);
+  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["cleanup", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "review_queue"]);
   for (const t of tools.filter((x) => /^(add_|change|close|reopen)/.test(x.name))) expect(t.inputSchema.properties, t.name).toHaveProperty("dry_run");
 });
 test("a student's private offer and an unconfirmed company are never found", async () => {
@@ -75,11 +77,63 @@ test("a student's private offer and an unconfirmed company are never found", asy
   expect((await tool("find", { kind: "company", text: "typed" })).total).toBe(0);
   expect((await tool("find", { kind: "offer", text: "acme sql" })).total).toBe(1);
 });
+test("companies: what is missing is listed, an empty fact is filled at once, and no two companies share a name or a website", async () => {
+  Object.assign(db.companies[0], { website: "https://www.acme.example", company_aliases: [] });
+  db.companies.push({ id: "beta", name: "Beta", reviewed: true, is_fictional: false, cities: [], company_aliases: [] });
+  db.companies.forEach((c) => { c.company_aliases = []; });
+  const list = await tool("incomplete_companies");
+  expect(list).toMatchObject({ total: 2, companies: [{ id: "acme", live_offers: 1 }, { id: "beta", live_offers: 0, website: null }] });
+  expect(list.companies[0].missing).toEqual(["careers_url", "sector", "about", "cities", "hires", "logo"]);
+  expect(await tool("change", { kind: "company", id: "acme", changes: { sector: "Software" } })).toMatchObject({ changed: "Acme" });
+  expect(db.companies[0]).toMatchObject({ sector: "Software", facts_checked_on: new Date().toISOString().slice(0, 10) });
+  expect(await tool("get", { kind: "company", id: "acme" })).toMatchObject({ live_offers: 1, stack_from_live_offers: [{ skill: "sql", offers: 1 }], missing: ["careers_url", "about", "cities", "hires", "logo"] });
+  expect(await tool("change", { kind: "company", id: "beta", changes: { name: "ACME" }, replaces: { name: "Beta" } })).toEqual({ error: expect.stringContaining("already called Acme") });
+  expect(await tool("add_company", { name: "Zeta Labs", website: "https://acme.example/fr", dry_run: true })).toEqual({ error: expect.stringContaining("already has the website") });
+});
+test("cleanup separates what is over from what somebody has to open, and changes nothing", async () => {
+  const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), checked = `${day(0)}T08:00:00Z`;
+  Object.assign(db.jobs[0], { posted_on: day(-90), last_checked_at: checked });
+  db.jobs.push({ ...offer, id: "a3", title: "Unchecked", last_checked_at: `${day(-20)}T08:00:00Z` }, { ...offer, id: "a4", title: "Expired", expires_on: day(-1), last_checked_at: checked }, { ...offer, id: "a5", title: "Hidden", hidden: true });
+  db.events = [["over", day(-3), null], ["late", day(5), day(-1)], ["soon", day(5), day(2)], ["undated", null, null]].map(([title, starts_on, register_by]) => ({ id: title, title, starts_on, register_by, ends_on: null, published: true }));
+  const seen = await tool("cleanup"), names = (key: string) => seen[key].first.map((x: { name: string }) => x.name);
+  expect(names("offers_nobody_checked_for_14_days")).toEqual(["Unchecked"]);
+  expect(names("offers_posted_over_60_days_ago_but_still_on_the_employers_site")).toEqual(["Backend intern"]);
+  expect(names("offers_past_their_closing_day")).toEqual(["Expired"]);
+  expect([names("events_over"), names("events_with_registration_closed"), names("events_without_a_date")]).toEqual([["over"], ["late"], ["undated"]]);
+  expect(JSON.stringify(seen)).not.toMatch(/Private to a student|Hidden/);
+  expect(writes).toEqual([]);
+});
+test("logo auto takes the icon of the company's own site, and never a job board's or a broken one", async () => {
+  const png = Buffer.alloc(33); Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(png); png.writeUInt32BE(13, 8); png.write("IHDR", 12); png.writeUInt32BE(128, 16); png.writeUInt32BE(128, 20); png.writeUInt32BE(crc32(png.subarray(12, 29)), 29);
+  const whole = Buffer.concat([png, Buffer.from("0000000049454e44ae426082", "hex")]), asked: string[] = [];
+  let body: Buffer = whole; vi.stubGlobal("fetch", async (url: string) => { asked.push(url); return new Response(new Uint8Array(body)); });
+  const logo = (website: string) => tool("change", { kind: "company", id: "acme", changes: { website, logo: "auto" }, dry_run: true });
+  expect(await logo("https://www.acme.example/fr")).toMatchObject({ look_at_the_logo: expect.stringContaining("domain=acme.example"), after: { logo: "a picture of their own" } });
+  expect(await logo("https://www.linkedin.com/company/acme")).toEqual({ error: expect.stringContaining("own website") });
+  expect(asked).toHaveLength(1);
+  body = Buffer.from("<html>"); expect(await logo("https://acme.example")).toEqual({ error: expect.stringContaining("no clear logo") });
+  vi.unstubAllGlobals(); expect(writes).toEqual([]);
+});
+test("insights count only public live offers, name the next step and its tool, and say nothing about students", async () => {
+  const today = new Date().toISOString().slice(0, 10), day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  Object.assign(db.jobs[0], { posted_on: today, last_checked_at: `${today}T08:00:00Z`, expires_on: day(3) });
+  db.jobs.push({ ...offer, id: "00000000-0000-4000-8000-0000000000a3", title: "Expired", posted_on: day(-2), expires_on: day(-1) }, { ...offer, id: "00000000-0000-4000-8000-0000000000a4", title: "Old, no skills", field: "devops", required_skills: [], posted_on: day(-30), last_checked_at: `${day(-30)}T08:00:00Z` });
+  const seen = await tool("insights");
+  expect(seen).toMatchObject({ live_offers: 2, by_company: [{ label: "Acme", offers: 2 }], skills_asked_most: [{ skill: "sql", offers: 1 }], closing_in_7_days: { count: 1 }, not_checked_for_14_days: { count: 1, first: [{ name: "Old, no skills" }] }, offers_without_skills: { count: 1 }, hiring_companies_without_logo: { count: 1 } });
+  expect(seen.posted_per_week.at(-1)).toEqual({ from: day(-6), offers: 2 }); // the expired one was posted this week too
+  expect(seen.next_steps.map((s: { tool: string }) => s.tool)).toEqual(expect.arrayContaining(["change", "add_event"]));
+  expect(JSON.stringify(seen)).not.toMatch(/Private to a student|Typed by a student|Expired/);
+  expect(writes).toEqual([]);
+});
 test("a preview saves nothing, a change is logged with what was there, and undo puts it back", async () => {
   const args = { kind: "offer", id: offer.id, changes: { city: "Tanger", required_skills: ["Docker", "PostgreSQL"], title: "Backend intern" } };
-  expect(await tool("change", { ...args, dry_run: true })).toEqual({ would_change: "Backend intern", before: { city: "Rabat", required_skills: ["sql"] }, after: { city: "Tanger", required_skills: ["docker", "sql"] } });
+  expect(await tool("change", { ...args, dry_run: true })).toEqual({ would_change: "Backend intern", before: { city: "Rabat", required_skills: ["sql"] }, after: { city: "Tanger", required_skills: ["docker", "sql"] }, replaces: { city: "Rabat", required_skills: ["sql"] } });
   expect(writes).toEqual([]);
-  const { change_id } = await tool("change", args);
+  // Without the old values, or with old ones that are no longer true, nothing is replaced.
+  expect(await tool("change", args)).toEqual({ error: expect.stringContaining("Nothing was saved") });
+  expect(await tool("change", { ...args, replaces: { city: "Fès", required_skills: ["sql"] } })).toEqual({ error: expect.stringContaining('city (now "Rabat")') });
+  expect(writes).toEqual([]);
+  const { change_id } = await tool("change", { ...args, replaces: { city: "Rabat", required_skills: ["sql"] } });
   expect(db.jobs[0]).toMatchObject({ city: "Tanger", required_skills: ["docker", "sql"] });
   expect(db.admin_changes).toEqual([expect.objectContaining({ id: change_id, user_id: viewer.userId, action: "change", before: { city: "Rabat", required_skills: ["sql"] } })]);
   await tool("undo", { change_id });
@@ -91,6 +145,30 @@ test("a field we don't have, a wrong value or one person's address changes nothi
     expect(await tool("change", { kind, id, changes }), JSON.stringify(changes)).toHaveProperty("error");
   expect(writes).toEqual([]);
 });
+test("an offer lands in Morocco, at the right company, once", async () => {
+  Object.assign(db, { companies: [{ id: "acme", name: "Acme", reviewed: true, is_fictional: false, cities: [], company_aliases: [] }, { id: "zenith", name: "Zenith", reviewed: true, is_fictional: false, logo: "/logos/alten.png", cities: [], company_aliases: [] }], jobs: [{ ...offer, country: "MA", education_text: null, starts_on: null, last_checked_at: "2026-12-24T00:00:00Z" }] });
+  const post = { title: "Backend developer intern", company: "Zenith", type: "internship", field: "backend", required_skills: ["SQL"], apply: "https://zenith.example/1", city: "Casablanca, Maroc", dry_run: true };
+  expect(await tool("add_offer", post)).toMatchObject({ would_publish: { city: "Casablanca", confirmedCompanyId: "zenith" }, company: "Zenith", company_logo: "their logo" });
+  expect(await tool("add_offer", { ...post, city: "Paris" })).toEqual({ error: expect.stringContaining("isn't a Moroccan city") });
+  expect(await tool("add_offer", { ...post, city: undefined })).toHaveProperty("ask");
+  expect(await tool("add_offer", { ...post, company: "Zenith Maroc" })).toEqual({ error: expect.stringContaining("Zenith. Use that exact name") });
+  expect(await tool("add_offer", { ...post, company: "Zenith Maroc", is_new_company: true })).toMatchObject({ company: "Zenith Maroc (new)", company_logo: expect.stringContaining("none yet") });
+  db.jobs[0].hidden = true; // a closed offer still holds its link
+  expect(await tool("add_offer", { ...post, apply: offer.apply_url, dry_run: false })).toMatchObject({ already_listed: offer.id, state: "closed by a reviewer" });
+  expect(await tool("change", { kind: "offer", id: offer.id, changes: { city: "Paris" } })).toHaveProperty("error");
+  expect(await tool("change", { kind: "offer", id: offer.id, changes: { company: "Nobody" } })).toHaveProperty("error");
+  expect(writes).toEqual([]);
+  await tool("change", { kind: "offer", id: offer.id, changes: { company: "zenith" }, replaces: { company_id: "acme" } });
+  expect(db.jobs[0].company_id).toBe("zenith");
+});
+test("a logo is a whole small PNG or one of our files, and its text never goes back to the assistant", async () => {
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", set = (logo: string) => tool("change", { kind: "company", id: "acme", changes: { logo } });
+  for (const bad of [`data:image/png;base64,${png.replace("mNk", "mNj")}`, `data:image/png;base64,${png.slice(0, 60)}`, "/logos/nobody-we-know.png", "https://acme.example/logo.png"]) expect(await set(bad), bad).toHaveProperty("error");
+  expect(writes).toEqual([]);
+  expect(JSON.stringify(await set(`data:image/png;base64,${png}`))).not.toContain(png);
+  expect(db.companies[0].logo).toBe(`data:image/png;base64,${png}`);
+  expect(JSON.stringify([await tool("history"), await tool("get", { kind: "company", id: "acme" })])).not.toContain(png);
+});
 test("closing hides an offer with its own mark, and a company closes all of its offers", async () => {
   expect(await tool("close", { kind: "company", id: "acme", dry_run: true })).toEqual({ would_close: [{ id: offer.id, name: "Backend intern" }] });
   await tool("close", { kind: "offer", id: offer.id });
@@ -101,7 +179,7 @@ test("closing hides an offer with its own mark, and a company closes all of its 
   expect((await tool("history")).map((c: Row) => c.action).sort()).toEqual(["close", "reopen"]);
 });
 test("switches take only on or off, and a notice can be undone", async () => {
-  expect(await tool("set_switch", { setting: "ai", value: "maybe" })).toHaveProperty("error");
+  expect(await tool("set_switch", { setting: "ai", value: "maybe" })).toEqual({ error: "Say on or off." });
   const { change_id } = await tool("set_switch", { setting: "notice", value: "Maintenance at 18:00" });
   expect(db.settings).toEqual([expect.objectContaining({ name: "notice", value: "Maintenance at 18:00" })]);
   await tool("undo", { change_id });

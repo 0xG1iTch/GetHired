@@ -22,8 +22,8 @@ test("Y4 what the student typed is what is sent, with their choice of name (ARCH
   expect(rpc).toHaveBeenLastCalledWith("submit_story", { for_experience: experience, content: story, with_login: true });
 });
 test("Y4 a login comes only from the database rule, one per story that shows it", async () => {
-  rpc.mockResolvedValue({ error: null, data: [{ version_id: version, login: "student" }] });
-  expect([...await storyAuthors(viewer, [version, experience])]).toEqual([[version, "student"]]);
+  rpc.mockResolvedValue({ error: null, data: [{ version_id: version, login: "student", has_profile: true }] });
+  expect([...await storyAuthors(viewer, [version, experience])]).toEqual([[version, { login: "student", hasProfile: true }]]);
   expect(rpc).toHaveBeenCalledWith("story_authors", { versions: [version, experience] });
 });
 test("Y4 links, emails and phone numbers are refused, normal technical words are not (ARCH-58)", async () => {
@@ -83,7 +83,7 @@ test("Y4 the same topic twice is sent once", async () => {
 });
 test("Y4 the author always knows where the story stands (UX-29)", () => {
   expect(storyLabel([], false)).toBeNull();
-  expect(storyLabel([], true)).toContain("draft");
+  expect(storyLabel([], true)).toContain("Only you can read it");
   expect(storyLabel(["withdrawn", "submitted"], true)).toContain("waiting for review");
   expect(storyLabel(["approved", "submitted"], true)).toContain("new version is waiting");
   expect(storyLabel(["withdrawn", "approved"], true)).toContain("published, without your name");

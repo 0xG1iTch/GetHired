@@ -47,7 +47,7 @@ try {
     provider_identities: [{ id: (await add("provider_identities", { user_id: a.id, provider: "42", provider_user_id: source, login: source, status: "connected" })).id }, { login: "changed" }],
     story_reports: [{ id: (await add("story_reports", { version_id: version.id, reporter_id: a.id, reason: "It looks false" })).id }, { reason: "Something else" }],
     profiles: [own, { min_monthly_mad: 1 }], reviewers: [own, own], ai_testers: [own, own],
-    career_goals: [own, { skill: "sql" }], career_decisions: [own, { stage: "applied" }],
+    career_goals: [own, { skill: "sql" }], career_decisions: [own, { stage: "applied" }], public_profiles: [own, { is_open: true }], cvs: [own, { body: "changed ".repeat(10) }],
     story_vectors: [{ version_id: version.id }, { model: "changed" }],
     job_submissions: [own, { status: "published" }], company_submissions: [own, { status: "published" }],
     events: [{ id: event.id }, { published: true }], event_submissions: [own, { status: "published" }], admin_changes: [own, { label: "changed" }],
@@ -56,7 +56,7 @@ try {
   await must(admin.from("profiles").upsert(own));
   for (const [table, row] of [["job_submissions", { ...own, job_id: job.id, status: "waiting" }], ["company_submissions", { ...own, company_id: "atlas-labs" }], ["event_submissions", { ...own, event_id: event.id }], ["admin_changes", { ...own, action: "change", kind: "offer", item_id: job.id, label: "Private change" }], ["reviewers", own], ["ai_testers", own], ["ai_usage", { ...own, day, kind: "question", used: 3 }],
     ["story_vectors", { version_id: version.id, model: "check", embedding: JSON.stringify(Array(1536).fill(1)) }],
-    ["career_goals", { ...own, skill: "http", target_day: "2027-01-01" }], ["career_decisions", { ...own, job_id: job.id, stage: "saved" }],
+    ["career_goals", { ...own, skill: "http", target_day: "2027-01-01" }], ["career_decisions", { ...own, job_id: job.id, stage: "saved" }], ["public_profiles", { ...own, about: "Private card" }], ["cvs", { ...own, body: "Fictional CV text. ".repeat(5), source: "text" }],
     ["intra_offer_access", { ...own, job_id: job.id, valid_until: "2030-01-01T00:00:00Z" }]]) await must(admin.from(table).insert(row));
 
   // Nobody may forget a new table here: the API's own list decides what must be covered.
@@ -96,6 +96,7 @@ try {
     check(!(await db.rpc("offers_to_review")).data?.length, `${who} listed offers to review`);
     check(!(await db.rpc("events_to_review")).data?.length, `${who} listed events to review`);
     if (who === "signed out") check(Boolean((await db.rpc("career_placements", { company_ids: ["atlas-labs"], requested_field: "backend" })).error), "signed out reached the counts");
+    if (who === "signed out") check(Boolean((await db.rpc("hired_skills", { company: "atlas-labs" })).error), "signed out reached the skills of hired students");
   }
   for (const [table, [where]] of Object.entries(records)) // no change, no delete, and no copy written into A's account
     check(JSON.stringify(await must(admin.from(table).select().match(where))) === before[table], `${table}: A's record was changed`);

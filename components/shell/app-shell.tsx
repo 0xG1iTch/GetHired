@@ -50,7 +50,7 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
             <div className="overflow-y-auto px-4"><Navigation reviewer={reviewer} waiting={waiting} mobile/></div>
           </SheetContent>
         </Sheet>
-        <button className="jump" onClick={()=>search.current?.showModal()} aria-label="Search pages"><Search size={16}/><span>Find a page</span><kbd>⌘ K</kbd></button>
+        <button className="jump" onClick={()=>search.current?.showModal()}><Search size={16}/><span>Find a page</span><kbd>⌘ K</kbd></button>
         <ThemeToggle/>
         {workspace ? <a className="open-agent" href="#content" onClick={e => {
           const target=document.getElementById("assistant-input") ?? document.getElementById("mission-setup");
@@ -62,7 +62,7 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
         <main id="content" tabIndex={-1} className="work-area">{children}</main>
         {!workspace && <dialog id="assistant" aria-labelledby="assistant-title" ref={dialog} onClose={()=>setChatOpen(dialog.current?.open??false)}>
           <header><h2 id="assistant-title"><Terminal size={18}/>Career agent</h2><button onClick={()=>dialog.current?.close()} aria-label="Close agent"><X size={18}/></button></header>
-          <div data-chat-scroll className="flex-1 overflow-y-auto p-5">{chat}</div>
+          <div className="min-h-0 flex-1">{chat}</div>
         </dialog>}
       </div>
     </div>

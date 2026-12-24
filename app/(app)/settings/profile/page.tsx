@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, Circle } from "lucide-react";
 import { PageHeader } from "@/components/shell/page-header";
+import { ProfileTabs } from "@/components/profile/profile-tabs";
 import { Identicon } from "@/components/ui/identicon";
 import { placesText } from "@/lib/cities";
 import { topics } from "@/lib/events";
@@ -59,7 +60,8 @@ export default async function MePage() {
   ];
   return <>
     <div className="profile-top"><Identicon name={login("github") ?? "GetHired"} className="size-16 shrink-0 rounded-md border bg-white" />
-      <PageHeader title={login("github") ?? "My profile"}>{viewer.isReviewer ? "Student and reviewer. " : ""}Only you see this page. Other students never see your profile.</PageHeader></div>
+      <PageHeader title={login("github") ?? "My profile"}>{viewer.isReviewer ? "Student and reviewer. " : ""}Only you see this page.</PageHeader></div>
+    <ProfileTabs at="me" />
     {setup.some((step) => !step.done) && <section aria-labelledby="setup" className="setup">
       <h2 id="setup">Finish your setup, {setup.filter((step) => step.done).length} of {setup.length} done</h2>
       <ol>{setup.map((step) => <li key={step.title}>{step.done ? <><Check size={18} aria-hidden="true" /><span>{step.title}<span className="sr-only">, done</span></span></>

@@ -39,10 +39,17 @@ export type RoleStanding = Pick<Role, "id" | "title" | "about" | "day" | "field"
 const needs = (role: Role) => [...new Set([...role.coreSkills, ...role.tasks])];
 const uses = (role: Role) => [...new Set([...needs(role), ...role.further])];
 export const neighbours = (id: string): Role[] => roleLinks.flatMap(([a, b]) => (a === id ? [roleById(b)!] : b === id ? [roleById(a)!] : []));
+/** The steps in the order we suggest them everywhere: the student's own next skills, then the points, then what more offers ask for. */
+export function inOrder(steps: readonly RoleStep[], first: readonly string[] = [], asked: readonly { skill: string; offers: number }[] = []): RoleStep[] {
+  const place = (skill: string) => { const at = first.indexOf(skill); return at < 0 ? first.length : at; }, demand = new Map(asked.map((a) => [a.skill, a.offers]));
+  return steps.toSorted((a, b) => place(a.skill) - place(b.skill) || b.score - a.score || (demand.get(b.skill) ?? 0) - (demand.get(a.skill) ?? 0));
+}
+/** The same first step on every page that lists roles. */
+export const startWith = (standings: readonly RoleStanding[], first: readonly string[], asked?: Parameters<typeof inOrder>[2]): RoleStanding[] => standings.map((role) => ({ ...role, next: inOrder(role.next, first, asked) }));
 /** Moving from one role to a close one: what you keep using, and which of its main skills are new. */
 export function roleLink(from: Role, to: Role, shows: Shows): RoleLink {
-  const kept = new Set(uses(from)), fresh = to.coreSkills.filter((skill) => !needs(from).includes(skill));
-  return { id: to.id, title: to.title, score: roleScore(to, shows), keep: uses(to).filter((skill) => kept.has(skill)), have: fresh.filter((skill) => shows.has(skill)), add: fresh.filter((skill) => !shows.has(skill)) };
+  const kept = new Set(uses(from)), fresh = to.coreSkills.filter((skill) => !needs(from).includes(skill)), add = fresh.filter((skill) => !shows.has(skill));
+  return { id: to.id, title: to.title, score: roleScore(to, shows), keep: uses(to).filter((skill) => kept.has(skill) && !add.includes(skill)), have: fresh.filter((skill) => shows.has(skill)), add };
 }
 
 export function roleStandings(evidence: readonly Evidence[], projects: readonly Pick<Project, "id" | "name">[], interested: readonly Field[] = []): RoleStanding[] {

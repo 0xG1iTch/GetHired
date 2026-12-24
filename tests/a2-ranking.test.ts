@@ -127,3 +127,15 @@ test("history from another company or field is refused", () => {
   expect(() => match(atlas, history(cedar, 3))).toThrow(AppError);
   expect(() => match(atlas, { visible: true, companyId: "atlas-labs", field: "devops", count: 5 })).toThrow(AppError);
 });
+
+// The numbers and the order docs/demo.md promises. If scoring changes, this fails before the rehearsal does.
+test("the demo: Cedar 71.7 leads Atlas 70, and a third student at Atlas turns it around", () => {
+  const demo: Student = { ...student, evidence: ["docker", "http", "rest-api"].map((skill) => evidence(skill)),
+    preferences: { engagement: "internship", cities: ["Rabat"], remoteOk: false, startFrom: "2027-02-10", minMonthlyMad: null } };
+  const a = job("demo-atlas", "atlas-labs", { requiredSkills: ["http", "docker", "sql"], tasks: ["http", "api-endpoints", "database-queries"], startsOn: "2027-02-01" });
+  const c = job("demo-cedar", "cedar-tech", { requiredSkills: ["http", "rest-api", "sql"], tasks: ["api-endpoints", "auth", "testing"], city: "Rabat", startsOn: "2027-02-15" });
+  const [atlas, cedar] = [match(a, noHistory(a), demo)!, match(c, noHistory(c), demo)!];
+  expect([atlas.fit, cedar.fit]).toEqual([70, 71.7]);
+  expect(ids([atlas, cedar])).toEqual(["demo-cedar", "demo-atlas"]);
+  expect(ids([match(a, history(a, 3), demo), cedar])).toEqual(["demo-atlas", "demo-cedar"]);
+});

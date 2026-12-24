@@ -4,7 +4,7 @@ import { skillBoard } from "@/services/evidence";
 import { sourcePolicies } from "@/services/jobs";
 import { careerPaths } from "@/services/paths";
 import { improvements, roleProof } from "@/services/ranking";
-import { roleStandings } from "@/services/roles";
+import { roleStandings, startWith } from "@/services/roles";
 import { workspace } from "@/services/workspace";
 import { requireViewer } from "../viewer";
 import { Workspace } from "./workspace";
@@ -24,7 +24,7 @@ export default async function AgentPage() {
     const { skills, tasks } = roleProof(match.job, rows, projects);
     return { match, shown: [...skills, ...tasks].filter(p => p.projects), gain: improvements(match, student)[0] ?? null };
   });
-  const guide = { choice, rows, projects, cards, standings: roleStandings(rows, projects) };
+  const guide = { choice, rows, projects, cards, standings: startWith(roleStandings(rows, projects), summary.plan.map((item) => item.skill)) };
   const sources = Object.fromEntries(policies.map(p => [p.id, p.attribution]));
   const skipped = feedback.map(f => {
     const job = snapshot.matches.find(m => m.job.id === f.id)?.job;

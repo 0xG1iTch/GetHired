@@ -19,7 +19,7 @@ export const knownSkills: ReadonlySet<string> = new Set([
 
 // Readable names for skill slugs. Display only: the stored values stay slugs.
 const names: Record<string, string> = {
-  c: "C", cpp: "C++", css: "CSS", http: "HTTP", sql: "SQL", "rest-api": "REST API", "ci-cd": "CI/CD",
+  c: "C", cpp: "C++", css: "CSS", http: "HTTP", sql: "SQL", auth: "Authentication", "rest-api": "REST API", "ci-cd": "CI/CD",
   typescript: "TypeScript", "api-endpoints": "API endpoints", "ui-components": "UI components", "ui-testing": "UI testing",
   javascript: "JavaScript", php: "PHP", dotnet: "C# and .NET", nodejs: "Node.js", aws: "AWS", matlab: "MATLAB", embedded: "Embedded systems", "ai-agents": "LLMs and AI agents", "power-bi": "Power BI",
   html: "HTML", tailwind: "Tailwind CSS", nextjs: "Next.js", nestjs: "NestJS", fastapi: "FastAPI", graphql: "GraphQL", websockets: "WebSockets", mongodb: "MongoDB", wordpress: "WordPress", "ui-design": "UI design",
@@ -99,8 +99,9 @@ export function skillsIn(raw: string): string[] {
 
 // A precise tool also shows the general skill behind it. One way only: React doesn't show Next.js.
 const behind: Record<string, string[]> = {
-  nextjs: ["react"], "react-native": ["react", "mobile-apps"], android: ["mobile-apps"], ios: ["mobile-apps"], flutter: ["mobile-apps"], tailwind: ["css"],
-  nestjs: ["nodejs"], express: ["nodejs"], spring: ["java"], laravel: ["php"], symfony: ["php"], django: ["python"], flask: ["python"], fastapi: ["python"],
+  "rest-api": ["api-endpoints"], graphql: ["api-endpoints"], typescript: ["javascript"], react: ["javascript"], vue: ["javascript"], angular: ["typescript", "javascript"], nodejs: ["javascript"],
+  nextjs: ["react", "javascript"], "react-native": ["react", "javascript", "mobile-apps"], android: ["mobile-apps"], ios: ["mobile-apps"], flutter: ["mobile-apps"], tailwind: ["css"],
+  nestjs: ["nodejs", "typescript", "javascript"], express: ["nodejs", "javascript"], spring: ["java"], laravel: ["php"], symfony: ["php"], django: ["python"], flask: ["python"], fastapi: ["python"],
   aws: ["cloud"], azure: ["cloud"], gcp: ["cloud"], kubernetes: ["containers"], terraform: ["automation"], ansible: ["automation"], "test-automation": ["testing"], rtos: ["embedded"],
   "power-bi": ["data-visualization"], tableau: ["data-visualization"], "deep-learning": ["machine-learning"], sap: ["erp"], salesforce: ["erp"], odoo: ["erp"], servicenow: ["erp"],
 };

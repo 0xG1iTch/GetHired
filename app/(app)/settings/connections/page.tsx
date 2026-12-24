@@ -13,7 +13,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
   const { intra } = await searchParams;
   return (
     <>
-      <PageHeader title="Connected accounts">Choose which projects to import and refresh your linked accounts.</PageHeader>
+      <PageHeader title="Connected accounts">Your projects prove your skills. Each skill you confirm raises your score for the roles that need it.</PageHeader>
       <ConnectedAccounts connections={connections} projects={projects} intra={intra} settings />
     </>
   );

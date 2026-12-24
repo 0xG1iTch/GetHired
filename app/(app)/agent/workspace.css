@@ -104,7 +104,7 @@
 .agent-room .agent-thread>form{order:1;padding:12px;border-radius:14px;background:var(--card);box-shadow:0 4px 16px #00000008}
 .agent-thread>form:focus-within{outline:2px solid var(--hot);outline-offset:1px}
 .agent-thread>form #assistant-input:focus-visible{outline:0}
-.agent-thread>.chat-prompts{order:0;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:2px 0;scrollbar-width:thin}
+.agent-thread>.chat-prompts{order:0;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:2px 26px 2px 0;mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
 .agent-thread>.chat-prompts button{white-space:nowrap}
 .agent-thread>p{order:2;color:var(--muted-foreground)}
 .agent-thread>label{display:flex;align-items:center;gap:6px}
@@ -161,3 +161,26 @@
 .agent-room .career-list ol>li{grid-template-columns:minmax(0,1fr)}
 .agent-room .career-list .role-list h3{font-size:16px}
 .agent-room .career-list .role-list li{flex-wrap:wrap}
+
+/* Several offers to apply to, each in its own card. */
+.lead-offers{display:grid;gap:9px;margin-bottom:20px}
+.lead-offers li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 14px;align-items:center;padding:12px 15px;border:1px solid;border-radius:8px}
+.lead-offers a{display:inline-block;min-height:24px;font-weight:570;text-decoration:underline;text-underline-offset:4px}
+.lead-offers small{display:block;font-size:14px;color:var(--muted-foreground)}
+.lead-offers .score-ring small{display:none}
+.lead-offers .controls{display:grid;justify-items:start;gap:2px}
+.career-list .micro.offer-of{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.desk .career-list li.boxed{padding:14px;margin-bottom:10px;border-width:1px;border-style:solid;border-radius:8px}
+@media(max-width:610px){.lead-offers li{grid-template-columns:auto minmax(0,1fr) auto}.lead-offers .controls{grid-column:2/-1;display:flex;gap:18px}}
+/* On a phone the offers come first: the way to answer and its warning share one line, and the tools above take less room. */
+@media(max-width:610px){
+ .agent-room .career-index{padding-block:2px}
+ .agent-room .chat-mode{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 14px}
+ .agent-room .chat-mode fieldset{flex-wrap:nowrap;gap:0 12px}
+ .agent-room .chat-mode legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .agent-room .chat-mode label{white-space:nowrap}
+ .agent-room .chat-mode p{font-size:13px;line-height:1.3}
+ .agent-room .chat-mode .chat-next{grid-column:1/-1}
+ .lead-offers li{row-gap:0}
+ .lead-offers .controls button{padding-inline:14px;border:1px solid var(--input);border-radius:4px}
+}

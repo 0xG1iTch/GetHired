@@ -140,15 +140,16 @@ export function liveFirst(matches: Match[]): Match[] {
   return live.length ? live : matches;
 }
 
-export type NextSkill = { skill: string; jobIds: string[] };
+export type NextSkill = { skill: string; jobIds: string[]; onPath?: boolean };
 
 /**
  * The skills or tasks that would lift this student's five best openings most, each with the listings that ask for it.
  * It scores the same jobs again with one more confirmed skill, so the advice can never disagree with the ranking.
  * Skills of the chosen role come first: one offer that asks only for Excel must not decide what a backend student learns.
  */
-export function nextSkills(matches: Match[], student: Student, limit = 3): NextSkill[] {
-  const usable = matches.filter((m) => !m.insufficientDetail && m.parts.path !== 0);
+/** `market` is where the demand is counted. Pass every offer when `matches` holds only the tracked ones, or equal skills would follow the alphabet. */
+export function nextSkills(matches: Match[], student: Student, limit = 3, market = matches): NextSkill[] {
+  const clear = (m: Match) => !m.insufficientDetail && m.parts.path !== 0, usable = matches.filter(clear), asking = market.filter(clear);
   const best = usable.toSorted((a, b) => b.fit - a.fit || a.job.id.localeCompare(b.job.id)).slice(0, 5);
   const shown = confirmedBySkill(student.evidence);
   const asks = (job: Job) => [...job.requiredSkills, ...job.tasks];
@@ -160,13 +161,13 @@ export function nextSkills(matches: Match[], student: Student, limit = 3): NextS
       const richer = { ...student, evidence: [...student.evidence, extra] };
       return {
         skill,
-        jobIds: usable.filter((m) => asks(m.job).includes(skill)).map((m) => m.job.id),
+        jobIds: asking.filter((m) => asks(m.job).includes(skill)).map((m) => m.job.id),
         gain: best.reduce((sum, m) => sum + Math.min(highest(m.job, student), fitScore(scoreParts(m.job, richer))) - m.fit, 0),
       };
     })
     .toSorted((a, b) => Number(own.has(b.skill)) - Number(own.has(a.skill)) || b.gain - a.gain || b.jobIds.length - a.jobIds.length || a.skill.localeCompare(b.skill))
     .slice(0, limit)
-    .map(({ skill, jobIds }) => ({ skill, jobIds }));
+    .map(({ skill, jobIds }) => ({ skill, jobIds, onPath: own.has(skill) }));
 }
 
 /** What each thing the listing names and the student doesn't show yet would do to this one score, best first. */

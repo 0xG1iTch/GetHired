@@ -9,7 +9,7 @@ import { requireIdentitySession } from "@/services/identity/session";
 import { choosePath } from "@/services/preferences";
 import { improvements, matchJob, type Student } from "@/services/ranking";
 import { places } from "@/components/paths/role-map";
-import { rankRoles, roleLink, roleScore, roleStandings, showsOf } from "@/services/roles";
+import { inOrder, rankRoles, roleLink, roleScore, roleStandings, showsOf } from "@/services/roles";
 vi.mock("@/services/identity/session", async (original) => ({ ...await original<typeof import("@/services/identity/session")>(), requireIdentitySession: vi.fn() }));
 
 const row = (skill: string, projectId = "p1", status: Evidence["status"] = "confirmed"): Evidence => ({ id: `${projectId}-${skill}`, projectId, skill, status, claim: "Fictional", sourceRef: "a" });
@@ -36,6 +36,7 @@ test("every role uses known skills, says what it is in one short sentence, and h
 test("every line on the map joins two roles that share skills, and no role stands alone", () => {
   for (const [a, b] of roleLinks) {
     const link = roleLink(roleById(a)!, roleById(b)!, new Map());
+    expect(link.keep.filter((skill) => link.add.includes(skill)), `${a} to ${b}: both used and still to add`).toEqual([]);
     expect(link.keep.length, `${a} - ${b}`).toBeGreaterThanOrEqual(2);
   }
   for (const role of roles) expect(roleLinks.flat(), role.id).toContain(role.id);
@@ -63,7 +64,9 @@ test("the ranking follows the student: proof, a second project, and only what th
 
 test("a precise tool shows the general skill behind it, never the other way round", () => {
   expect(skillsShownBy("nextjs")).toContain("react");
-  expect(skillsShownBy("react")).toEqual(["react"]);
+  expect(skillsShownBy("react")).toEqual(["react", "javascript"]); // never Next.js
+  expect(skillsShownBy("rest-api")).toContain("api-endpoints"); // a REST API is a set of endpoints
+  expect(skillsShownBy("api-endpoints")).toEqual(["api-endpoints"]);
   const job = { ...matches[0].job, requiredSkills: ["react"], tasks: [] } as Job;
   const student = (skill: string): Student => ({ path: null, evidence: [row(skill)], preferences: { engagement: job.engagement, cities: [], remoteOk: false, startFrom: null, minMonthlyMad: null } });
   const placement = { visible: false as const, companyId: job.companyId, field: job.field };
@@ -125,4 +128,11 @@ test("skills shown by the same project share one mention, and ones without a pro
   expect(proofText([{ skill: "Kafka", projects: [] }, { skill: "Docker", projects: ["Inception"] }, { skill: "C", projects: ["minishell"] }, { skill: "SQL", projects: ["Inception"] }, { skill: "Git", projects: [] }]))
     .toBe("Docker, SQL (Inception), C (minishell), Kafka and 1 more");
   expect(proofText([{ skill: "C", projects: ["Libft", "ft_printf", "minishell"] }])).toBe("C (Libft, ft_printf and 1 more)");
+});
+test("every page starts with the same next skill: the student's plan, then the points, then what offers ask for", () => {
+  const step = (skill: string, score: number) => ({ skill, score, again: false }), steps = [step("java", 40), step("sql", 40), step("docker", 30)];
+  const order = (first: string[], asked: { skill: string; offers: number }[] = []) => inOrder(steps, first, asked).map((s) => s.skill);
+  expect(order([])).toEqual(["java", "sql", "docker"]);
+  expect(order([], [{ skill: "sql", offers: 9 }])).toEqual(["sql", "java", "docker"]);
+  expect(order(["docker", "react"])).toEqual(["docker", "java", "sql"]);
 });

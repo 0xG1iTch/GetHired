@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
-import { fieldLabels } from "@/lib/experience";
+import { fieldLabels, periodText } from "@/lib/experience";
 import { listMyExperiences } from "@/services/experiences";
 import { requireViewer } from "@/app/(app)/viewer";
 import { deleteExperienceAction, setCountedAction } from "@/app/(app)/experiences/actions";
@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "My experiences" };
 export const unstable_dynamicStaleTime = 30;
 
 const storyMessages: Record<string, string> = {
+  kept: "Saved. Only you can see it.",
   deleted: "Experience deleted, with its story and its place in the count.",
 };
 
@@ -23,10 +24,10 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
   const experiences = all.filter((e) => e.startedWork); // a place where they only applied belongs to its story
   return (
     <>
-      <PageHeader title="My experiences">Places you worked: internships, jobs, freelance. Only you can see this page.</PageHeader>
+      <PageHeader title="My experiences">Places you worked: internships, jobs, freelance. <Link href="/cv" className="text-primary underline underline-offset-4">Your CV can fill them in</Link>. Only you can see this page.</PageHeader>
       {result && storyMessages[result] && <p role="status" className="mb-4">{storyMessages[result]}</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
-        <Button asChild size="lg" className="h-11 px-5"><Link href="/settings/experiences/new">Add an experience</Link></Button>
+        <Button asChild size="lg" className="h-11 px-5"><Link href="/stories/new">Tell a story</Link></Button>
       </div>
       {!experiences.length && <Note title="Nothing saved yet">Add a place you worked. It stays private. Only applied or interviewed somewhere? <Link href="/stories/new" className="text-primary underline">Share it as a story</Link>.</Note>}
       <ul className="divide-y border-y empty:hidden">
@@ -34,7 +35,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
           <li key={e.id} className="flex flex-col gap-1 py-5">
             {e.companyFictional && <p className="text-xs font-semibold uppercase text-muted-foreground">Fictional demo company</p>}
             <h2 className="text-xl font-semibold break-words">{e.roleTitle}, {e.companyName}</h2>
-            <p>{e.engagement === "job" ? "Job" : "Internship"}, {fieldLabels[e.field]}, {e.year}</p>
+            <p>{e.engagement === "job" ? "Job" : "Internship"}, {fieldLabels[e.field]}, {periodText(e)}</p>
             <p className="text-muted-foreground">
               {e.currentlyWorking ? "Working there now" : "Worked there"}
             </p>
@@ -52,6 +53,16 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                     : `Adds 1 to "from 1337 worked here", never your name. It covers the last 3 years and stays hidden while the group is small. Turn it off any time.${e.companyReviewed ? "" : " Counting starts once the company is reviewed."}`}
                   {!e.companyFictional && !viewer.has42 && <> Only 1337 students count, so <Link href="/settings/connections" className="underline">connect your 42 account</Link> first.</>}
                 </p>
+              </form>
+            )}
+            {e.startedWork && !e.companyFictional && (
+              <form action={setCountedAction} className="mt-3 flex flex-col items-start gap-2">
+                <input type="hidden" name="experienceId" value={e.id} /><input type="hidden" name="what" value="skills" />
+                <Button type="submit" role="switch" aria-checked={e.skillsConsent} aria-describedby={`skills-${e.id}`} name="enabled"
+                  value={String(!e.skillsConsent)} variant={e.skillsConsent ? "default" : "outline"} className="h-11 px-4">
+                  Use my skills for {e.companyName}: {e.skillsConsent ? "on" : "off"}
+                </Button>
+                <p id={`skills-${e.id}`} className="text-sm text-muted-foreground">Its page then shows what hired students have in common, next to what you still miss. A skill appears only when 3 of them confirmed it, never with a name or a number.</p>
               </form>
             )}
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">

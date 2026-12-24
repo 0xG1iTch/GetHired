@@ -69,16 +69,21 @@ const countries: [string, RegExp][] = [["Saudi Arabia", word("saudi(?: arabia)?|
 const tidy = (line: string) => line.replace(/[\p{Extended_Pictographic}\uFE0F\u20E3\u200D]/gu, " ").replace(/#(?=\p{L})/gu, "").replace(/\s+/g, " ").trim();
 const announce = /^(?:registrations? (?:is|are) (?:now )?open|inscriptions? ouvertes?|save the date|join us(?: for)?|now open|announcing|event|[ée]v[ée]nement)\s*[:!–—-]\s*/i;
 
+/** The days behind "before" or "until". The rest of the line can give the day of the event. */
+function closingIn(line: string, today: string): string[] {
+  const after = line.split(/(?<!\p{L})(?:by|before|until|deadline|closes?|avant|jusqu\p{L}*|limite|cl[ôo]ture)(?!\p{L})/iu).slice(1).join(" "), clause = daysIn(after.split(/[,;.]\s/)[0], today);
+  return clause.length ? clause : daysIn(after, today).slice(0, 1).concat(daysIn(line, today)).slice(0, 1);
+}
 export type EventDraft = { title: string; kind: string; organizer: string; about: string; topics: Topic[]; startsOn: string; endsOn: string; registerBy: string; place: string; city: string; country: string; url: string };
 /** Only what the text says. The student checks it, and empty stays empty. */
 export function readEvent(text: string, today = new Date().toISOString().slice(0, 10)): EventDraft {
   const lines = text.split(/\n+/).map(tidy).filter(Boolean), sentences = text.split(/(?<=[.!?])\s|\n+/).map(tidy).filter(Boolean);
   const names = (line: string) => kindWords.some(([, of]) => of.test(line)), first5 = lines.slice(0, 5);
   const top = ((/20\d\d/.test(lines[0] ?? "") || names(lines[0] ?? "") ? lines[0] : first5.find((line) => names(line) && line.length <= 100)) ?? lines[0] ?? "").replace(announce, "");
-  const title = (/^(.{6,}?)\s*[:|]\s/.exec(top)?.[1] ?? top).replace(/[\s.!:]+$/, "").slice(0, 120);
+  const title = (/^(.{6,}?)(?:\s*[:|]\s|,?\s+(?:le|du|on|from)\s+\d)/.exec(top)?.[1] ?? top).replace(/[\s.!:]+$/, "").slice(0, 120);
   const kind = [title, text].flatMap((part) => kindWords.filter(([, of]) => of.test(part)).map(([k]) => k))[0] ?? "";
-  const byLine = lines.find((line) => /regist|inscri|apply|postul|deadline|candidat/i.test(line) && /(?<!\p{L})(?:by|before|until|deadline|closes?|avant|jusqu|limite|cl[ôo]ture)/iu.test(line) && daysIn(line, today).length), registerBy = byLine ? daysIn(byLine, today).at(-1)! : "";
-  const days = daysIn(byLine ? lines.filter((line) => line !== byLine).join("\n") : text, today), first = days[0] ?? "", last = days.filter((d) => Date.parse(d) - Date.parse(first) < 120 * DAY).at(-1) ?? "";
+  const byLine = lines.find((line) => /regist|inscri|apply|postul|deadline|candidat/i.test(line) && /(?<!\p{L})(?:by|before|until|deadline|closes?|avant|jusqu|limite|cl[ôo]ture)/iu.test(line) && daysIn(line, today).length), closing = byLine ? closingIn(byLine, today) : [], registerBy = closing.at(-1) ?? "";
+  const days = daysIn(text, today).filter((d) => !closing.includes(d)), first = days[0] ?? "", last = days.filter((d) => Date.parse(d) - Date.parse(first) < 120 * DAY).at(-1) ?? "";
   const city = cityIn(text), country = countries.find(([, of]) => of.test(text))?.[0] ?? "", online = word("online|virtual|virtuel(?:le)?|en ligne|distanciel|zoom").test(text);
   const place = city ? "morocco" : country ? "abroad" : online ? "online" : "";
   return { title, kind, organizer: /(?:organi[sz][ée]e?d? (?:by|par)|hosted by|presented by)\s+([\p{Lu}\p{N}][^.,\n]{2,80})/u.exec(text)?.[1].trim() ?? "", about: sentences.find((s) => s.length >= 40 && s.length <= 200 && !s.includes(title) && !/https?:/.test(s)) ?? "",

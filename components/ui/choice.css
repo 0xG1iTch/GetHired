@@ -3,6 +3,8 @@
 .choices>legend{font-weight:570}
 .choices>legend+p{color:var(--muted-foreground);font-size:14px}
 .choice-grid{display:grid;gap:10px;margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+/* Four choices read as two rows of two, never three and one. */
+.choice-grid:not([data-small]):has(>:nth-child(4):last-child){grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
 .choice-grid[data-small]{grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr))}
 .choice{position:relative;display:flex;gap:11px;align-items:flex-start;min-height:48px;padding:12px 38px 12px 13px;border:1px solid var(--input);border-radius:4px;background:var(--card);line-height:1.35;cursor:pointer;transition:border-color .15s,background .15s}
 .choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
@@ -13,7 +15,7 @@
 .choice:has([type=checkbox])::after{border-radius:3px}
 .choice-grid[data-small] .choice{padding:10px 32px 10px 11px;font-size:14px}
 .choice-grid[data-small] .choice::after{top:12px;right:9px;width:16px;height:16px}
-.choice:hover{border-color:var(--hot)}
+@media(hover:hover){.choice:hover{border-color:var(--hot)}}
 .choice:has(:checked){border-color:var(--foreground);box-shadow:inset 0 0 0 1px var(--foreground);background:var(--accent)}
 .choice:has(:checked)>svg{color:var(--hot)}
 .choice:has(:checked)::after{border-color:var(--hot);background:var(--hot) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/12px no-repeat}

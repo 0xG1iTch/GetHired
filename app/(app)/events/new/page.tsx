@@ -11,7 +11,7 @@ export default async function AddEventPage() {
   const viewer = await requireViewer();
   return <>
     <BackLink href="/events" label="Events" />
-    <PageHeader title="Add an event">A hackathon, a contest, a meetup or a talk that would help another 1337 student.</PageHeader>
+    <PageHeader title="Add an event">Found a hackathon, a contest, a meetup or a talk? Add it to see it with your other events and put it in your calendar.</PageHeader>
     <EventForm events={await listEvents(viewer)} reviewer={viewer.isReviewer} />
   </>;
 }

@@ -1,13 +1,17 @@
 // Owner: Aymane. What a reviewer can do from an assistant (docs/admin-mcp.md). It adds through the same functions as the site, so nothing the site
 // would refuse can get in. Every change is checked, written to a log with what was there before, and can be undone.
+import { crc32 } from "node:zlib";
 import { z } from "zod";
 import { emailLink, isEmail } from "@/lib/apply";
-import { AppError, type Viewer } from "@/lib/contracts";
-import { similarEvents, similarOffers } from "@/lib/duplicates";
+import { cityIn, findCity, isAnywhere } from "@/lib/cities";
+import { AppError, type Company, type Viewer } from "@/lib/contracts";
+import { sameLink, similarEvents, similarOffers } from "@/lib/duplicates";
 import { findCompany, similarCompanies } from "@/lib/experience";
+import { logoOf } from "@/lib/logos";
+import { asks, type Offer, rising } from "@/lib/market";
 import { OWN_SOURCE } from "@/lib/offers";
 import { knownSkills, toSkill } from "@/lib/skills";
-import { CompanyInput, listCompanies, listCompaniesToReview, reviewCompany, submitCompany } from "./companies";
+import { CompanyInput, isLogo, listCompanies, listCompaniesToReview, reviewCompany, submitCompany } from "./companies";
 import { addEvent, EventFacts, EventInput, listEvents, listEventsToReview, reviewEvent } from "./events";
 import { importClient } from "./identity/admin";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
@@ -22,11 +26,13 @@ const tables = { offer: "jobs", event: "events", company: "companies" } as const
 const shown = {
   offer: "id,title,company_id,field,engagement,city,remote,required_skills,preferred_skills,tasks,education_text,monthly_mad,min_years,starts_on,posted_on,expires_on,last_checked_at,apply_url,source_id,hidden",
   event: "id,title,kind,organizer,about,topics,starts_on,ends_on,register_by,place,city,country,url,published,checked_on",
-  company: "id,name,website,careers_url,sector,about,cities,hires,country,apply_email,facts_checked_on",
+  company: "id,name,website,careers_url,sector,about,cities,logo,hires,country,apply_email,facts_checked_on",
 } as const;
 type Row = Record<string, unknown> & { id: string };
 const name = (row: Row) => String(row.title ?? row.name ?? row.id);
 const today = () => new Date().toISOString().slice(0, 10);
+/** A picture is long and says nothing to an assistant, so it only learns that there is one. */
+const light = <T extends object | null>(row: T): T => String((row as Row | null)?.logo ?? "").startsWith("data:") ? { ...row, logo: "a picture of their own" } : row;
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Asked again on every call: a reviewer who was removed a minute ago can do nothing. */
@@ -64,12 +70,77 @@ export async function find(viewer: Viewer, kind: Kind, text: string, limit: numb
 }
 export async function get(viewer: Viewer, kind: Kind, id: string) {
   const { db } = await reviewer(viewer), row = await one(db, kind, id);
-  return { ...row, state: state(kind, row) };
+  if (kind !== "company") return { ...light(row), state: state(kind, row) };
+  const live = (await rows(db, "offer")).filter((o) => o.company_id === id && state("offer", o) === "live");
+  return { ...light(row), state: state(kind, row), missing: missingOf(row), live_offers: live.length, stack_from_live_offers: asks(live.map(asOffer)) };
+}
+const asOffer = (o: Row) => ({ title: o.title, field: o.field, engagement: o.engagement, requiredSkills: o.required_skills ?? [], tasks: o.tasks ?? [], postedOn: o.posted_on ?? "" }) as Offer;
+const empty = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
+const missingOf = (c: Row) => ["website", "careers_url", "sector", "about", "cities", "hires", "logo"].filter((fact) => empty(c[fact]) && !(fact === "logo" && logoOf(c.id)));
+/** Listed companies with something missing, the ones students can apply to now first. */
+export async function incomplete(viewer: Viewer, limit: number, skip: number) {
+  const { db } = await reviewer(viewer), [companies, offers] = await Promise.all([rows(db, "company"), rows(db, "offer")]);
+  const live = Map.groupBy(offers.filter((o) => state("offer", o) === "live"), (o) => o.company_id);
+  const list = companies.map((c) => ({ id: c.id, name: name(c), website: c.website ?? null, live_offers: live.get(c.id)?.length ?? 0, missing: missingOf(c) })).filter((c) => c.missing.length > 0).toSorted((a, b) => b.live_offers - a.live_offers || a.name.localeCompare(b.name));
+  return { total: list.length, companies: list.slice(skip, skip + limit) };
+}
+/** What may be out of date. The site already leaves out events that are over and offers past their closing day; the rest needs somebody to open the link. */
+export async function cleanup(viewer: Viewer) {
+  const { db } = await reviewer(viewer), [offers, events] = await Promise.all([rows(db, "offer"), rows(db, "event")]), now = today();
+  const some = (list: Row[], by: string, fields: string[]) => ({ count: list.length, first: list.toSorted((a, b) => String(a[by] ?? "").localeCompare(String(b[by] ?? ""))).slice(0, 15).map((row) => ({ id: row.id, name: name(row), ...Object.fromEntries(fields.map((f) => [f, row[f] ?? null])) })) });
+  const live = offers.filter((o) => state("offer", o) === "live"), shownEvents = events.filter((e) => e.published), over = (e: Row) => !!e.starts_on && String(e.ends_on ?? e.starts_on) < now;
+  const old = (o: Row) => String(o.last_checked_at ?? "").slice(0, 10) < inDays(-14);
+  return { today: now,
+    offers_nobody_checked_for_14_days: some(live.filter(old), "last_checked_at", ["apply_url", "posted_on", "last_checked_at"]),
+    offers_posted_over_60_days_ago_but_still_on_the_employers_site: some(live.filter((o) => !old(o) && String(o.posted_on ?? now) < inDays(-60)), "posted_on", ["apply_url", "posted_on", "last_checked_at"]),
+    offers_past_their_closing_day: { ...some(offers.filter((o) => state("offer", o) === "expired"), "expires_on", ["expires_on"]), students_see_them: false },
+    events_over: { ...some(shownEvents.filter(over), "starts_on", ["starts_on", "ends_on"]), students_see_them: false },
+    events_with_registration_closed: some(shownEvents.filter((e) => !over(e) && e.register_by && String(e.register_by) < now), "register_by", ["url", "register_by", "starts_on"]),
+    events_without_a_date: some(shownEvents.filter((e) => !e.starts_on), "title", ["url"]) };
+}
+/** The site a company has to itself, or "": a LinkedIn page belongs to LinkedIn. */
+function ownSite(url: unknown): string {
+  const host = URL.canParse(String(url)) ? new URL(String(url)).hostname.replace(/^www\./, "") : "";
+  return /(^|\.)(linkedin|facebook|instagram|google|github|indeed|rekrute|emploi|welcometothejungle|glassdoor)\./.test(host) ? "" : host;
+}
+const iconOf = (host: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
+/** The icon of the company's own site. A fixed service fetches it and answers with a PNG, so this server never opens an address somebody typed. */
+async function siteLogo(website: unknown): Promise<string> {
+  const host = ownSite(website);
+  if (!host) throw new AppError("invalid", "logo auto needs the company's own website, not a LinkedIn or a job board page.");
+  const answer = await fetch(iconOf(host), { signal: AbortSignal.timeout(5000) }).catch(() => null), png = answer?.ok ? Buffer.from(await answer.arrayBuffer()) : null, logo = png ? `data:image/png;base64,${png.toString("base64")}` : "";
+  if (!png || logo.length > 40_000 || !isLogo(logo) || png.readUInt32BE(16) < 48) throw new AppError("invalid", `${host} gives no clear logo. Send their real one as a small PNG, or leave it out.`);
+  return logo;
 }
 
 // ---- Adding: the site's own path, then its own review ----
 
-export type NewOffer = { title: string; company: string; type: "internship" | "job"; field: string; apply: string; city?: string; remote_from_morocco?: boolean; required_skills?: string[]; nice_to_have?: string[]; tasks?: string[]; years_of_experience?: number; monthly_pay_mad?: number; starts_on?: string; closes_on?: string; study_level?: string; not_a_duplicate?: boolean };
+/** The usual name of the city, or "" when the offer names none. The form asks the student if it is in Morocco. Here the city has to show it (SRC-01). */
+function inMorocco(city: string, remote: boolean): string {
+  if (!city.trim() || isAnywhere(city)) return "";
+  const known = findCity(city) ?? cityIn(city);
+  if (!known && !remote) throw new AppError("invalid", `${city} isn't a Moroccan city we know. We only publish offers in Morocco, or remote from Morocco. If it is in Morocco, give the nearest main city.`);
+  return known || city;
+}
+/** An assistant copies the picture letter by letter, and one wrong letter shows everyone a broken logo. Each part of a PNG carries its own checksum. */
+function arrivedWhole(logo: string): boolean {
+  const png = Buffer.from(logo.slice(logo.indexOf(",") + 1), "base64");
+  for (let at = 8; at + 12 <= png.length;) {
+    const end = at + 8 + png.readUInt32BE(at);
+    if (end + 4 > png.length || crc32(png.subarray(at + 4, end)) !== png.readUInt32BE(end)) return false;
+    if (png.toString("latin1", at + 4, at + 8) === "IEND") return true;
+    at = end + 4;
+  }
+  return false;
+}
+const Logo = CompanyInput.shape.logo.refine((l) => !l || (l.startsWith("/") ? logoOf(l.slice(7, -4)) !== null : arrivedWhole(l)), "This logo is damaged or isn't one of our files. Send it again as a smaller PNG.");
+/** "ALTEN Maroc" is ALTEN. The person says so, nothing is joined or copied by a guess. */
+function settleCompany(name: string, companies: Company[], isNew: boolean | undefined): void {
+  const close = similarCompanies(name, companies.filter((c) => !c.isFictional)).map((c) => c.name);
+  if (close.length && !isNew) throw new AppError("invalid", `We may already know ${name}: ${close.join(", ")}. Use that exact name, or ask the person, then send is_new_company: true.`);
+}
+
+export type NewOffer = { title: string; company: string; type: "internship" | "job"; field: string; apply: string; city?: string; remote_from_morocco?: boolean; required_skills?: string[]; nice_to_have?: string[]; tasks?: string[]; years_of_experience?: number; monthly_pay_mad?: number; starts_on?: string; closes_on?: string; study_level?: string; not_a_duplicate?: boolean; is_new_company?: boolean };
 const problem = (error: z.ZodError) => new AppError("invalid", error.issues.slice(0, 4).map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join(" "));
 function sorted(names: readonly string[] = []) {
   const slugs = names.map((n) => toSkill(n)), bad = names.filter((_, i) => slugs[i] === null);
@@ -77,24 +148,29 @@ function sorted(names: readonly string[] = []) {
   return { known: [...new Set(slugs as string[])].filter((s) => knownSkills.has(s)), fresh: [...new Set(slugs as string[])].filter((s) => !knownSkills.has(s)) };
 }
 export async function createOffer(viewer: Viewer, input: NewOffer, dryRun: boolean) {
-  await reviewer(viewer);
+  const { db } = await reviewer(viewer), city = inMorocco(input.city ?? "", input.remote_from_morocco ?? false);
   const companies = await listCompanies(viewer), company = findCompany(input.company, companies), need = sorted(input.required_skills), extra = sorted(input.nice_to_have), tasks = sorted(input.tasks);
-  const raw = { companyName: input.company, confirmedCompanyId: company?.id ?? null, title: input.title, field: input.field, engagement: input.type, city: input.city ?? "", remote: input.remote_from_morocco ?? false, inMorocco: true,
+  const raw = { companyName: input.company, confirmedCompanyId: company?.id ?? null, title: input.title, field: input.field, engagement: input.type, city, remote: input.remote_from_morocco ?? false, inMorocco: true,
     requiredSkills: need.known, otherSkills: need.fresh, preferredSkills: extra.known, tasks: tasks.known, educationText: input.study_level ?? "", monthlyMad: input.monthly_pay_mad ?? null, minYears: input.years_of_experience ?? null,
     startsOn: input.starts_on ?? null, expiresOn: input.closes_on ?? null, applyUrl: isEmail(input.apply.trim()) ? emailLink(input.apply, `Candidature : ${input.title}`) : input.apply.trim(), share: true, different: input.not_a_duplicate ?? false };
   const parsed = OfferInput.safeParse(raw);
   if (!parsed.success) throw problem(parsed.error);
   const refusal = cantPublish({ ...parsed.data, requiredSkills: [...need.known, ...need.fresh] });
   if (refusal) throw new AppError("invalid", refusal);
+  // Closed and expired ones too: the database refuses a second offer with their link, after the first half is already saved.
+  const had = (await rows(db, "offer")).find((o) => sameLink(String(o.apply_url), parsed.data.applyUrl));
+  if (had) return { already_listed: had.id, title: had.title, state: state("offer", had), ...(state("offer", had) !== "live" && { tip: "Nothing was added. Use reopen, or change its closes_on, to show it again." }) };
+  if (!company) settleCompany(input.company, companies, input.is_new_company);
+  const card = company && await one(db, "company", company.id);
   const twins = similarOffers({ ...parsed.data, id: null, companyId: company?.id ?? null }, (await listJobs(viewer)).filter((j) => !j.isFictional)).map((j) => ({ id: j.id, title: j.title, city: j.city }));
-  const about = { company: company?.name ?? `${input.company} (new)`, ...(!company && { similar_companies: similarCompanies(input.company, companies).map((c) => c.name) }), maybe_duplicate_of: twins, ...(need.fresh.length && { new_skills: need.fresh }), ...(extra.fresh.length + tasks.fresh.length > 0 && { left_out_because_unknown: [...extra.fresh, ...tasks.fresh] }) };
+  const about = { company: company?.name ?? `${input.company} (new)`, company_logo: card?.logo ? "their logo" : "none yet: students see a pattern made from the name. add_company or change can add the logo, website and facts", ...(!city && !parsed.data.remote && { ask: "The offer names no city. Make sure it is in Morocco." }), maybe_duplicate_of: twins, ...(need.fresh.length && { new_skills: need.fresh }), ...(extra.fresh.length + tasks.fresh.length > 0 && { left_out_because_unknown: [...extra.fresh, ...tasks.fresh] }) };
   if (dryRun) return { would_publish: parsed.data, ...about };
   const { jobId, known, newCompanyId } = await addOffer(viewer, raw, { follow: false });
-  if (known) return { already_listed: jobId };
+  if (known) throw new AppError("invalid", `You already have this offer on the site and students can't see it yet (${jobId}). Publish it with review if it waits in review_queue, or share it from your own offers.`);
   if (newCompanyId) await reviewCompany(viewer, newCompanyId, input.company);
   await reviewOffer(viewer, jobId, true, null);
   await log(viewer, "add", "offer", jobId, input.title, null, null);
-  return { published: jobId, page: `/opportunities/${jobId}`, ...about };
+  return { published: jobId, page: `/opportunities/${jobId}`, company_id: company?.id ?? newCompanyId, ...about };
 }
 export async function createEvent(viewer: Viewer, input: Record<string, unknown>, dryRun: boolean) {
   await reviewer(viewer);
@@ -107,15 +183,19 @@ export async function createEvent(viewer: Viewer, input: Record<string, unknown>
   await log(viewer, "add", "event", id, parsed.data.title, null, null);
   return { published: id, page: "/events" };
 }
-export async function createCompany(viewer: Viewer, input: Record<string, unknown>, dryRun: boolean) {
-  await reviewer(viewer);
-  const raw = { name: "", website: "", careersUrl: "", sector: "", about: "", cities: [], logo: "", hires: [], country: "", applyEmail: "", ...input }, parsed = CompanyInput.safeParse(raw);
+export async function createCompany(viewer: Viewer, { is_new_company, ...input }: Record<string, unknown>, dryRun: boolean) {
+  const { db } = await reviewer(viewer);
+  const auto = input.logo === "auto", raw = { name: "", website: "", careersUrl: "", sector: "", about: "", cities: [], logo: "", hires: [], country: "", applyEmail: "", ...input, ...(auto && { logo: await siteLogo(input.website) }) }, parsed = CompanyInput.extend({ logo: Logo }).safeParse(raw);
   if (!parsed.success) throw problem(parsed.error);
   const companies = await listCompanies(viewer), known = findCompany(parsed.data.name, companies);
-  if (dryRun) return { would_publish: parsed.data, already_known: known?.id ?? null, similar_companies: similarCompanies(parsed.data.name, companies).map((c) => c.name) };
+  if (!known) settleCompany(parsed.data.name, companies, is_new_company === true);
+  const host = ownSite(parsed.data.website), neighbour = host && !known && is_new_company !== true && (await rows(db, "company")).find((c) => ownSite(c.website) === host);
+  if (neighbour) throw new AppError("invalid", `${name(neighbour)} (${neighbour.id}) already has the website ${host}. Is it the same company? If not, ask the person, then send is_new_company: true.`);
+  if (dryRun) return { would_publish: light(parsed.data), already_known: known?.id ?? null, ...(auto && { look_at_the_logo: iconOf(host) }) };
   const { companyId, known: full } = await submitCompany(viewer, raw);
   if (full) return { already_listed: companyId, tip: "Use change to correct its facts." };
   await reviewCompany(viewer, companyId, parsed.data.name, raw);
+  if (parsed.data.logo) await save(db, "company", known?.id ?? companyId, { logo: parsed.data.logo }); // the review keeps a logo only with a website or a sentence
   await log(viewer, "add", "company", known?.id ?? companyId, parsed.data.name, null, null);
   return { published: known?.id ?? companyId, page: `/companies/${known?.id ?? companyId}` };
 }
@@ -127,10 +207,10 @@ const Day = z.iso.date("Write dates as YYYY-MM-DD, or null.").nullable();
 const O = OfferInput.shape, C = CompanyInput.shape, E = EventFacts.shape;
 /** What can be changed on each kind: the site's own rules for a field, then the column it lives in. */
 const editable: Record<Kind, Record<string, [z.ZodType, string]>> = {
-  offer: { title: [O.title, "title"], type: [O.engagement, "engagement"], field: [O.field, "field"], city: [z.string().trim().max(80).nullable(), "city"], remote_from_morocco: [z.boolean().transform((on) => (on ? "morocco-only" : "no")), "remote"], required_skills: [Skills, "required_skills"], nice_to_have: [Skills, "preferred_skills"], tasks: [Skills, "tasks"],
+  offer: { title: [O.title, "title"], company: [z.string(), "company_id"], type: [O.engagement, "engagement"], field: [O.field, "field"], city: [z.string().trim().max(80).nullable(), "city"], remote_from_morocco: [z.boolean().transform((on) => (on ? "morocco-only" : "no")), "remote"], required_skills: [Skills, "required_skills"], nice_to_have: [Skills, "preferred_skills"], tasks: [Skills, "tasks"],
     study_level: [z.string().trim().max(300).nullable(), "education_text"], monthly_pay_mad: [O.monthlyMad, "monthly_mad"], years_of_experience: [z.number().int().min(0).max(20).nullable(), "min_years"], starts_on: [Day, "starts_on"], closes_on: [Day, "expires_on"], apply: [O.applyUrl, "apply_url"] },
   event: { title: [E.title, "title"], kind: [E.kind, "kind"], organizer: [E.organizer, "organizer"], about: [E.about, "about"], topics: [E.topics, "topics"], starts_on: [Day, "starts_on"], ends_on: [Day, "ends_on"], register_by: [Day, "register_by"], place: [E.place, "place"], city: [E.city, "city"], country: [E.country, "country"], url: [E.url, "url"] },
-  company: { name: [C.name, "name"], website: [C.website, "website"], careers_url: [C.careersUrl, "careers_url"], sector: [C.sector, "sector"], about: [C.about, "about"], cities: [C.cities, "cities"], hires: [C.hires, "hires"], country: [C.country, "country"], apply_email: [C.applyEmail, "apply_email"] },
+  company: { name: [C.name, "name"], website: [C.website, "website"], careers_url: [C.careersUrl, "careers_url"], sector: [C.sector, "sector"], about: [C.about, "about"], cities: [C.cities, "cities"], hires: [C.hires, "hires"], country: [C.country, "country"], apply_email: [C.applyEmail, "apply_email"], logo: [Logo, "logo"] },
 };
 export const editableFields = (kind: Kind) => Object.keys(editable[kind]);
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -145,8 +225,14 @@ async function save(db: Db, kind: Kind, id: string, values: object) {
   if (error?.code === "23514" || error?.code === "23505") throw new AppError("invalid", "The database refused this value: a length, a link or a date is wrong, or another item already has it.");
   databaseFailure(error);
 }
-export async function change(viewer: Viewer, kind: Kind, id: string, changes: Record<string, unknown>, dryRun: boolean) {
-  const { db } = await reviewer(viewer), row = await one(db, kind, id), before: Record<string, unknown> = {}, after: Record<string, unknown> = {};
+export async function change(viewer: Viewer, kind: Kind, id: string, changes: Record<string, unknown>, dryRun: boolean, replaces: Record<string, unknown> = {}) {
+  const { db } = await reviewer(viewer), row = await one(db, kind, id), auto = kind === "company" && changes.logo === "auto", before: Record<string, unknown> = {}, after: Record<string, unknown> = {};
+  if (kind === "offer" && "company" in changes) {
+    const to = findCompany(String(changes.company), await listCompanies(viewer));
+    if (!to) throw new AppError("not-found", `No company is called ${String(changes.company).slice(0, 100)}. Use find to get its exact name, or add_company first.`);
+    changes = { ...changes, company: (await one(db, "company", to.id)).id };
+  }
+  if (auto) changes = { ...changes, logo: await siteLogo(changes.website ?? row.website) };
   for (const [field, value] of Object.entries(changes)) {
     const rule = editable[kind][field];
     if (!rule) throw new AppError("invalid", `${field} can't be changed on ${kind === "offer" ? "an offer" : kind === "event" ? "an event" : "a company"}. You can change: ${editableFields(kind).join(", ")}.`);
@@ -159,9 +245,16 @@ export async function change(viewer: Viewer, kind: Kind, id: string, changes: Re
   const next = { ...row, ...after } as Record<string, unknown>;
   const refusal = kind === "offer" && ["title", "field", "required_skills", "tasks", "apply_url"].some((c) => c in after) && cantPublish({ title: next.title, field: next.field, requiredSkills: next.required_skills, tasks: next.tasks, applyUrl: next.apply_url } as Parameters<typeof cantPublish>[0]);
   if (refusal) throw new AppError("invalid", refusal);
-  if (dryRun) return { would_change: name(row), before, after };
+  if (kind === "offer" && ("city" in after || "remote" in after)) { const city = inMorocco(String(next.city ?? ""), next.remote === "morocco-only") || null; if ("city" in after) after.city = city; }
+  const twin = kind === "company" && "name" in after && findCompany(String(after.name), (await listCompanies(viewer)).filter((c) => c.id !== id));
+  if (twin) throw new AppError("invalid", `Another company is already called ${twin.name} (${twin.id}). Two companies can't share a name.`);
+  const lost = Object.fromEntries(Object.entries(light(before)).filter(([, value]) => !empty(value)));
+  if (dryRun) return { would_change: name(row), before: light(before), after: light(after), ...(auto && { look_at_the_logo: iconOf(ownSite(next.website)) }), ...(Object.keys(lost).length > 0 && { replaces: lost }) };
+  const notSeen = Object.keys(lost).filter((column) => !same(lost[column], replaces[column]));
+  if (notSeen.length) throw new AppError("invalid", `Nothing was saved: this would replace ${notSeen.map((column) => `${column} (now ${JSON.stringify(lost[column]).slice(0, 120)})`).join(", ")}. Show the person both values. If they choose the new one, send the change again with replaces: the replaces of a fresh preview.`);
+  if (kind === "company" && Object.keys(after).some((column) => column !== "logo" && column !== "name")) { before.facts_checked_on = row.facts_checked_on ?? null; after.facts_checked_on = today(); }
   await save(db, kind, id, after);
-  return { changed: name(row), before, after, change_id: await log(viewer, "change", kind, id, name(row), before, after) };
+  return { changed: name(row), before: light(before), after: light(after), change_id: await log(viewer, "change", kind, id, name(row), before, after) };
 }
 /** Hides an offer or an event from everyone, or shows it again. For a company: all of its live offers. */
 export async function setOpen(viewer: Viewer, kind: Kind, id: string, open: boolean, dryRun: boolean) {
@@ -181,7 +274,7 @@ const Change = z.object({ id: z.uuid(), at: z.string(), action: z.string(), kind
 export async function history(viewer: Viewer, limit: number) {
   const { db } = await reviewer(viewer), { data, error } = await db.from("admin_changes").select("id,at,action,kind,item_id,label,before,after,undone_at").order("at", { ascending: false }).limit(limit);
   databaseFailure(error);
-  return z.array(Change).parse(data ?? []);
+  return z.array(Change).parse(data ?? []).map((c) => ({ ...c, before: light(c.before), after: light(c.after) }));
 }
 /** What hides an item from students. Other pages may use a company, so it is never hidden. */
 const unseen = (kind: Kind) => kind === "offer" ? { hidden: true } : kind === "event" ? { published: false } : null;
@@ -200,7 +293,7 @@ export async function undo(viewer: Viewer, changeId: string) {
     await save(db, entry.kind, entry.item_id, back);
   }
   databaseFailure((await db.from("admin_changes").update({ undone_at: new Date().toISOString() }).eq("id", entry.id)).error);
-  return { undone: entry.label, put_back: entry.before ?? "hidden from students" };
+  return { undone: entry.label, put_back: entry.before ? light(entry.before) : "hidden from students" };
 }
 
 // ---- Review, switches, automatic check ----
@@ -232,7 +325,8 @@ export async function decide(viewer: Viewer, kind: Kind, id: string, approve: bo
 }
 export async function setSetting(viewer: Viewer, setting: "ai" | "offer-check" | "notice", value: string) {
   const { db } = await reviewer(viewer), now = await readSettings(viewer), before = setting === "notice" ? now.notice : (setting === "ai" ? now.ai : now.offerCheck) ? "on" : "off";
-  const next = setting === "notice" ? value.trim().slice(0, 200) : z.enum(["on", "off"], "Say on or off.").parse(value);
+  if (setting !== "notice" && !["on", "off"].includes(value)) throw new AppError("invalid", "Say on or off.");
+  const next = setting === "notice" ? value.trim().slice(0, 200) : value;
   databaseFailure((await db.from("settings").upsert({ name: setting, value: next, changed_at: new Date().toISOString() })).error);
   return { setting, before, now: next, change_id: await log(viewer, "switch", "setting", setting, setting, { value: before }, { value: next }) };
 }
@@ -249,4 +343,35 @@ export async function overview(viewer: Viewer) {
   return { offers: count(offers, "offer"), events: count(events, "event"), companies: { listed: companies.length, with_facts: companies.filter((c) => c.facts_checked_on).length },
     waiting_for_review: { offers: queue.offers.length, events: queue.events.length, companies: queue.companies.length, stories: queue.stories.waiting }, last_automatic_check: check && { finished_at: check.finished_at, sites: check.boards, openings_read: check.found, added: check.added, closed: check.closed, no_answer_from: check.failed, not_sure: check.unsure.length },
     settings, ai_uses_today: (ai.data ?? []).reduce((sum, row) => sum + Number(row.used), 0) };
+}
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+/** What the catalogue shows and what to do next. Only public offers, events and companies and the size of the queue: nothing about any student. */
+export async function insights(viewer: Viewer) {
+  const { db } = await reviewer(viewer);
+  const [offers, events, companies, queue, check] = await Promise.all([rows(db, "offer"), rows(db, "event"), rows(db, "company"), waiting(viewer), lastCheck(viewer)]);
+  const live = offers.filter((o) => state("offer", o) === "live"), company = new Map(companies.map((c) => [c.id, c])), now = today();
+  const read = live.map(asOffer);
+  const top = (list: Row[], by: (row: Row) => unknown, limit = 8) => [...Map.groupBy(list, (row) => String(by(row) || "not said"))].map(([label, all]) => ({ label, offers: all.length })).toSorted((a, b) => b.offers - a.offers || a.label.localeCompare(b.label)).slice(0, limit);
+  const some = (list: Row[]) => ({ count: list.length, first: list.slice(0, 8).map((row) => ({ id: row.id, name: name(row) })) });
+  const hiring = [...new Set(live.map((o) => String(o.company_id)))].flatMap((id) => company.get(id) ?? []);
+  const closing = live.filter((o) => o.expires_on && String(o.expires_on) <= inDays(7)), old = live.filter((o) => String(o.last_checked_at ?? "").slice(0, 10) < inDays(-14)), noSkills = live.filter((o) => !(o.required_skills as string[] | null)?.length);
+  const noFacts = hiring.filter((c) => !c.facts_checked_on), noLogo = hiring.filter((c) => !c.logo && !logoOf(c.id));
+  const coming = events.filter((e) => e.published && String(e.ends_on ?? e.starts_on ?? "9999") >= now), register = coming.filter((e) => e.register_by && String(e.register_by) >= now && String(e.register_by) <= inDays(14));
+  const waits = queue.offers.length + queue.events.length + queue.companies.length + queue.stories.waiting;
+  const next = [
+    waits > 0 && { do: `Review ${waits} waiting`, why: "Students sent these and nobody else sees them yet", tool: "review_queue" },
+    check && check.failed.length > 0 && { do: `Look at ${check.failed.length} job sites that didn't answer`, why: `The last check got nothing from ${check.failed.slice(0, 5).join(", ")}`, tool: "check_offers_now" },
+    old.length > 0 && { do: `Check ${old.length} offers again`, why: "Nobody confirmed for 14 days that they are still open", tool: "check_offers_now, then cleanup" },
+    closing.length > 0 && { do: `Tell students about ${closing.length} offers closing within 7 days`, why: "After that day they leave the list", tool: "set_switch (notice)" },
+    noSkills.length > 0 && { do: `Add skills to ${noSkills.length} offers`, why: "Without skills an offer can't be matched well to a student", tool: "change" },
+    noFacts.length > 0 && { do: `Add facts to ${noFacts.length} companies that are hiring`, why: "Their page says little about them", tool: "incomplete_companies, then change" },
+    noLogo.length > 0 && { do: `Add a logo to ${noLogo.length} companies that are hiring`, why: "Students see a drawn pattern", tool: "change with logo: auto" },
+    coming.length < 3 && { do: "Add events", why: `Only ${coming.length} coming up`, tool: "add_event" },
+  ].filter((step) => !!step);
+  return { today: now, live_offers: live.length, by_type: top(live, (o) => o.engagement), by_field: top(live, (o) => o.field), by_city: top(live, (o) => o.city || (o.remote !== "no" && "remote")), by_company: top(live, (o) => company.get(String(o.company_id))?.name),
+    skills_asked_most: asks(read).slice(0, 12), skills_rising: rising(read, now),
+    // By the day the employer posted it, closed ones too.
+    posted_per_week: Array.from({ length: 8 }, (_, i) => ({ from: inDays(-7 * (8 - i) + 1), offers: offers.filter((o) => String(o.posted_on ?? "") >= inDays(-7 * (8 - i) + 1) && String(o.posted_on ?? "") <= inDays(-7 * (7 - i))).length })),
+    closing_in_7_days: some(closing), not_checked_for_14_days: some(old), offers_without_skills: some(noSkills), hiring_companies_without_facts: some(noFacts), hiring_companies_without_logo: some(noLogo),
+    events_coming: some(coming), events_registration_ends_in_14_days: some(register), waiting_for_review: waits, next_steps: next, not_included: "Nothing about students: no visits, profiles, applications or CVs." };
 }

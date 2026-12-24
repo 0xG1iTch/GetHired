@@ -21,7 +21,7 @@ export function fitParts({ parts }: Pick<Match, "parts">): FitPart[] {
     { key: "skills", label: "Required skills", level: parts.skills, text: named(parts.skills, "required skills") },
     { key: "evidence", label: "Tasks", level: parts.evidence, text: named(parts.evidence, "tasks") },
     { key: "preferences", label: "City, dates and pay", level: parts.preferences, text: parts.preferences === null ? "You set no preference"
-      : amount(parts.preferences, "Fits what you asked for", "Fits most of what you asked for", "Fits part of what you asked for", "Doesn't fit, or the listing doesn't say") },
+      : amount(parts.preferences, "Fits what you asked for", "Fits most of what you asked for", "Fits part of what you asked for", "The listing confirms none of it") },
   ];
 }
 
@@ -30,7 +30,7 @@ export const provisional = ({ parts, insufficientDetail }: Scored) => !insuffici
 
 export function fitText(match: Scored): string {
   if (match.insufficientDetail) return "Not scored";
-  return `Fit ${match.fit % 1 ? match.fit.toFixed(1) : match.fit}/100${provisional(match) ? ", provisional" : ""}`;
+  return `Fit ${Math.round(match.fit)}%${provisional(match) ? ", provisional" : ""}`;
 }
 
 /** A listing that asks for more experience than the student has can't score high, whatever skills they share. */

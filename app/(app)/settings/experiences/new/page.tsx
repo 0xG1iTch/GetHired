@@ -1,27 +1,7 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { ExperienceForm } from "@/components/experiences/experience-form";
-import { PageHeader } from "@/components/shell/page-header";
-import { Button } from "@/components/ui/button";
-import { listCompanies } from "@/services/companies";
-import { requireViewer } from "@/app/(app)/viewer";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Add an experience" };
-
-// Owner: Aymane. Y2, asked once after connecting accounts and open later from "My experiences".
-export default async function NewExperiencePage() {
-  const viewer = await requireViewer();
-  const companies = await listCompanies(viewer);
-  return (
-    <>
-      <PageHeader title="Did you work somewhere?">
-        An internship, a job or freelance work. You can skip this: it changes nothing in what GetHired shows you.
-      </PageHeader>
-      {/* Above the form: skipping is as easy to find as answering (PROD-01). */}
-      <div className="mb-8 flex flex-wrap gap-3">
-        <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/settings/projects">Not yet, skip this</Link></Button>
-      </div>
-      <ExperienceForm draftKey={`experience-${viewer.userId}`} companies={companies} thisYear={new Date().getFullYear()} />
-    </>
-  );
+// Adding a place and telling a story are one form now (UX-65). Old links keep working.
+export default async function NewExperiencePage({ searchParams }: { searchParams: Promise<{ cv?: string }> }) {
+  const { cv } = await searchParams;
+  redirect(cv ? `/stories/new?cv=${encodeURIComponent(cv)}` : "/stories/new");
 }

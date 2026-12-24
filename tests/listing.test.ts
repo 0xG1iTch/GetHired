@@ -77,3 +77,10 @@ test("the link beside the call to apply wins, and social channels never do", () 
 test("addresses and phone numbers never leave for the AI, dates and pay do", () => {
   expect(withoutContacts("Écrivez à someone@acme.example ou +212 6 12 34 56 78, 06 12 34 56 78. Début 2027-02-01, 7 000 DH.")).toBe("Écrivez à [email] ou [phone], [phone]. Début 2027-02-01, 7 000 DH.");
 });
+
+test("one line can give the role and the company", () => {
+  expect(factsIn("Stage PFE Backend Python chez ACME, Rabat. 6 mois. Compétences: Python, SQL. Postuler: https://example.org/pfe")).toMatchObject({ title: "Stage PFE Backend Python", company: "ACME", city: "Rabat", engagement: "internship" });
+  expect(factsIn("développeur backend chez Acme (fictional)\nCasablanca, Docker et SQL")).toMatchObject({ title: "Développeur backend", company: "Acme" });
+  expect(factsIn("Backend Developer Intern at Acme Labs\nRabat, Morocco")).toMatchObject({ title: "Backend Developer Intern", company: "Acme Labs" });
+  expect(factsIn("Venez travailler chez nous, à Rabat.").company).toBe("");
+});
