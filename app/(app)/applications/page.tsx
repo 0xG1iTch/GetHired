@@ -4,6 +4,8 @@ import {Tracker} from "@/components/profile/tracker";
 import {PageHeader} from "@/components/shell/page-header";
 import {requireViewer} from "../viewer";
 export const metadata={title:"Applications"};
+// Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
+export const unstable_dynamicStaleTime = 30;
 export default async function Applications(){
  const {applications}=await readCareer(await requireViewer());
  return <><PageHeader title="Applications">Track your progress and follow-ups privately. You submit applications directly to employers.</PageHeader>

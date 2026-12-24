@@ -19,6 +19,8 @@ import { showsOf } from "@/services/roles";
 import { requireViewer } from "../viewer";
 
 export const metadata: Metadata = { title: "Career roadmap" };
+// Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
+export const unstable_dynamicStaleTime = 30;
 const link = "text-primary underline underline-offset-4";
 
 // Owner: Aymane. Where this student stands, where they can go and what to learn next, on one page (ARCH-35).

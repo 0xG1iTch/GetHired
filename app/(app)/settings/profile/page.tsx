@@ -18,6 +18,8 @@ import { skillBoard } from "@/services/evidence";
 import { requireViewer } from "@/app/(app)/viewer";
 
 export const metadata: Metadata = { title: "My profile" };
+// Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
+export const unstable_dynamicStaleTime = 30;
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
 // Everything the app knows about this student on one page, each line with the place to change it.

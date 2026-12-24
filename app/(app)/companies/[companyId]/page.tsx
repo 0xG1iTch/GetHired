@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Form from "next/form";
+import { FilterForm } from "@/components/shell/filter-form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppError, Field } from "@/lib/contracts";
@@ -77,15 +77,14 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
           {wanted_.length > 0 ? <AskBars asks={wanted_} of={lately.length} shown={shown} /> : <p className="mt-3 text-muted-foreground">Its offers name no skill we know.</p>}
         </section>}
       </div>
-      <Form action={`/companies/${encodeURIComponent(company.id)}`} replace scroll={false} className="mb-6 flex flex-wrap items-end gap-4">
+      <FilterForm action={`/companies/${encodeURIComponent(company.id)}`} values={{ field: field ?? "" }} className="mb-6 flex flex-wrap items-end gap-4">
         <label>Field
-          <select key={field} name="field" defaultValue={field ?? ""} className="ml-2 rounded border bg-background p-2">
+          <select name="field" defaultValue={field ?? ""} className="ml-2 rounded border bg-background p-2">
             <option value="">All fields</option>
             {Field.options.map((f) => <option key={f} value={f}>{fieldLabels[f]}</option>)}
           </select>
         </label>
-        <button className="rounded bg-primary px-4 py-2 text-primary-foreground">Show</button>
-      </Form>
+      </FilterForm>
       <div className="grid gap-6">
         <section className="rounded-lg border p-5">
           <h2 className="text-2xl font-semibold">{company.isFictional ? "Openings for you" : "Live offers"}</h2>
