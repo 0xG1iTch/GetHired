@@ -11,12 +11,14 @@ import { ProofList } from "@/components/opportunities/proof-list";
 import { PlacementLine } from "@/components/opportunities/placement-line";
 import { AskAgent } from "@/components/paths/ask-agent";
 import { RoleScore, shownText, stepText } from "@/components/paths/role-score";
+import { CompanyNews } from "@/components/profile/company-news";
 import { Tracker } from "@/components/profile/tracker";
 import { placesText } from "@/lib/cities";
 import { reasons, type Mission } from "@/lib/mission";
 import { askAbout, rolesNamed } from "@/lib/roles";
 import { skillLabel as skill } from "@/lib/skills";
 import type { workspace } from "@/services/workspace";
+import type { NewsLine } from "@/services/company-news";
 import { CompanyLogo } from "@/components/companies/logo";
 import { logoOf } from "@/lib/logos";
 import { Note } from "@/components/shell/note";
@@ -25,7 +27,7 @@ import { RefreshBriefing } from "./refresh";
 import { Offers, type Offer } from "./offers";
 import { feedbackAction } from "./actions";
 
-type Props = Pick<ReturnType<typeof workspace>, "moves"|"active"|"due"> & { offers: Offer[]; guide: GuideProps; feedback: {id:string; reason:string; title?:string}[];
+type Props = Pick<ReturnType<typeof workspace>, "moves"|"active"|"due"> & { news: NewsLine[]; offers: Offer[]; guide: GuideProps; feedback: {id:string; reason:string; title?:string}[];
   path:string|null; goal?:string; sources:Record<string,string>; names:Record<string,string> };
 type Mode = "brief"|"edit"|"compare"|"track"|"skills"|"skip"|"restore"|"investigate";
 
@@ -36,7 +38,7 @@ function Signal() {
   </svg>;
 }
 
-export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sources,names}:Props) {
+export function Workspace({news,guide,moves,offers,feedback,active,due,path,goal,sources,names}:Props) {
   const [action, ...others] = moves;
   const company = (id:string) => names[id] ?? "This company";
   const { choice, standings } = guide;
@@ -83,6 +85,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
         {!editing && <button className="panel-switch" aria-expanded={panel} aria-controls="mission-panel" onClick={()=>setPanel(!panel)}>{panel ? "Back to chat" : "Mission & roles"}</button>}
         {!editing && <button onClick={() => open("edit")}><SlidersHorizontal size={15}/>Edit mission</button>}<RefreshBriefing/></div>
     </header>
+    {!editing && <CompanyNews news={news}/>}
     {editing ? <MissionGuide {...guide} proposal={proposal} onClose={() => setMode("brief")}/> : <>
       <div className="career-grid" data-panel={panel}>
         <section className="career-dialog" aria-label="Career conversation">
@@ -117,7 +120,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
               {repeated && mode === "brief" && <p className="proposal">You’ve skipped multiple roles for “{repeated[1]}”. <button className="underline" onClick={() => open("edit")}>Review your mission</button></p>}
               {mode !== "brief" && <div className="decision">
                 <button className="float-right underline" onClick={() => open("brief")}>Close</button>
-                {selected && !current && ["track","skip","investigate"].includes(mode) && <p role="status">{active.some(a => a.jobId === selected) ? <><b>Saved.</b> This offer is now in <Link href="/applications">your applications</Link>.</> : <>This offer is no longer in your list. <Link href="/opportunities">See all offers</Link></>}</p>}
+                {selected && !current && ["skip","investigate"].includes(mode) && <p role="status">{active.some(a => a.jobId === selected) ? <><b>Saved.</b> This offer is now in <Link href="/applications">your applications</Link>.</> : <>This offer is no longer in your list. <Link href="/opportunities">See all offers</Link></>}</p>}
                 {mode === "skills" && <Contributions {...guide}/>}
                 {mode === "restore" && <><h2>Skipped roles</h2>{feedback.map((f,i) => <p className="my-3" key={f.id}>
                   {i+1}. {f.title ?? "Listing unavailable"} · {reasons[f.reason as keyof typeof reasons] ?? "Skipped"} · <button disabled={busy} className="underline" onClick={() => decide(f.id,"restore")}>Restore</button></p>)}</>}
@@ -143,12 +146,13 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
                     <div className="controls"><Link className="solid" href={`/opportunities/${encodeURIComponent(current.match.job.id)}?back=/agent#practice`}>Prepare ↗</Link>
                       <button onClick={() => { setMode("track"); reveal(); }}>Track this offer</button><button onClick={() => { setMode("skip"); reveal(); }}>Skip</button></div>
                   </>}
-                  {mode === "track" && <Tracker key={current.match.job.id} jobId={current.match.job.id}/>}
                   {mode === "skip" && <><p>Why skip this role? This only changes your shortlist.</p>
                     <div className="controls">{Object.entries(reasons).map(([key,label]) =>
                       <button key={key} disabled={busy} onClick={() => decide(current.match.job.id,key)}>{label}</button>)}</div>
                     <button className="underline" onClick={() => open("edit")}>Review my mission instead</button></>}
                 </>}
+                {/* Outside the offer: a tracked offer leaves the list, and its tracker still says what happened (UX-88). */}
+                {mode === "track" && (selected || current) && <Tracker key={selected || current!.match.job.id} jobId={selected || current!.match.job.id}/>}
               </div>}
             </div>
           </ChatPanel>

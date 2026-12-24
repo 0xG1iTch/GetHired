@@ -6,6 +6,7 @@ import { skipOpenings } from "@/services/admin";
 import { companyFields, reviewCompany } from "@/services/companies";
 import { identity } from "@/services/identity";
 import { reviewOffer } from "@/services/offers";
+import { reviewQuestion } from "@/services/questions";
 
 export async function reviewCompanyAction(form: FormData) {
   const viewer = await identity.getViewer();
@@ -26,6 +27,17 @@ export async function reviewOfferAction(form: FormData) {
   try { await reviewOffer(viewer, form.get("jobId"), approve, form.get("reason")); }
   catch (e) { if (!(e instanceof AppError && ["not-found", "invalid"].includes(e.code))) throw e; result = e.code === "invalid" ? "offer-invalid" : "gone"; }
   revalidatePath("/", "layout");
+  redirect(`/review?result=${result}`);
+}
+
+export async function reviewQuestionAction(form: FormData) {
+  const viewer = await identity.getViewer();
+  if (!viewer) redirect("/sign-in");
+  const approve = form.get("decision") === "approve";
+  let result = approve ? "question-published" : "question-refused";
+  try { await reviewQuestion(viewer, form.get("id"), approve ? null : form.get("reason") ?? ""); }
+  catch (e) { if (!(e instanceof AppError && ["not-found", "invalid"].includes(e.code))) throw e; result = "gone"; }
+  revalidatePath("/review"); revalidatePath("/(app)/companies/[companyId]", "page");
   redirect(`/review?result=${result}`);
 }
 

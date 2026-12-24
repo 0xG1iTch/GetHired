@@ -12,6 +12,7 @@ import { listMyExperiences } from "@/services/experiences";
 import { BackLink } from "@/components/shell/trail";
 import { FitNumber } from "@/components/opportunities/fit";
 import { AskBars } from "@/components/companies/asks";
+import { AskStudents } from "@/components/companies/ask-students";
 import { CompanyLogo } from "@/components/companies/logo";
 import { People1337 } from "@/components/companies/people";
 import { OthersEncountered } from "@/components/stories/others-encountered";
@@ -37,6 +38,7 @@ import { skillLabel } from "@/lib/skills";
 import { myCv, proofOf } from "@/services/cv";
 import { identity } from "@/services/identity";
 import { getPreferences } from "@/services/preferences";
+import { companyPeople, companyQuestions, missedSkills } from "@/services/questions";
 import { myPublicProfile } from "@/services/public-profile";
 import { requireViewer } from "../../viewer";
 
@@ -49,7 +51,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const { known } = await searchParams;
   let company;
   try { company = await community.getCompany(viewer, companyId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
-  const [stories, placements, openings, offers, [facts], mine, lately, rows, cv, projects, choice, profile, hired, told] = await Promise.all([
+  const [stories, placements, openings, offers, [facts], mine, lately, rows, cv, projects, choice, profile, hired, told, missed, people, board] = await Promise.all([
     Promise.all([community.getExperiences(viewer, company.id), secondHandStories(viewer, company.id)]).then((all) => all.flat()).catch(() => null),
     companyPlacements(viewer, company, Field.options),
     matching.findOpenings(viewer),
@@ -57,6 +59,8 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
     companyCards(viewer, [company.id]), myCompanies(viewer), company.isFictional ? [] : recentOffers(viewer, company.id), evidence.listEvidence(viewer),
     myCv(viewer).catch(() => null), identity.listProjects(viewer), getPreferences(viewer), myPublicProfile(viewer).catch(() => closedProfile),
     company.isFictional ? [] : hiredSkills(viewer, company.id).catch(() => []), listMyExperiences(viewer).catch(() => []),
+    company.isFictional ? [] : missedSkills(viewer, company.id).catch(() => []), company.isFictional ? null : companyPeople(viewer, company.id).catch(() => null),
+    company.isFictional ? null : companyQuestions(viewer, company.id).catch(() => null),
   ]);
   const me = readCv(cv?.body ?? "").contact, path = roleById(choice.pathId), ownStories = told.filter((e) => e.companyId === company.id && e.story.label);
   const authors = await storyAuthors(viewer, (stories ?? []).map((s) => s.id));
@@ -75,7 +79,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       {kinds.length > 0 && <div className="kinds">{kinds.slice(0, 4).map(({ role, offers: n }) => <Link key={role.id} href={`/roadmap/${role.id}`}>{role.title}<b>{n}</b></Link>)}</div>}
       {wanted.length > 0 ? <AskBars asks={wanted} of={lately.length} shown={shown} max={5} /> : <p className="mt-3 text-muted-foreground">Its offers name no skill we know.</p>}
     </section>}
-    <People1337 hired={hired.map((skill) => ({ skill, mine: shown.has(skill) }))} company={company.name} isFictional={company.isFictional} placements={placements} stories={storyCount} href="#stories" tellHref={tell} linkedin={facts?.linkedin} role={path && { title: path.title, names: path.names }} />
+    <People1337 hired={hired.map((skill) => ({ skill, mine: shown.has(skill) }))} missed={missed.map((skill) => ({ skill, mine: shown.has(skill) }))} company={company.name} isFictional={company.isFictional} placements={placements} stories={storyCount} href="#stories" tellHref={tell} linkedin={facts?.linkedin} role={path && { title: path.title, names: path.names }} />
     {facts?.checkedOn && <p className="text-sm text-muted-foreground">Facts from public sources, mostly its own site, checked {day(facts.checkedOn)}. GetHired has no partnership with it.</p>}
   </>;
   const openings_ = <section id="offers" className="rounded-lg border p-5">
@@ -131,6 +135,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
         { id: "openings", title: "Offers", count: open, body: openings_ },
         ...(company.isFictional ? [] : [{ id: "contact", title: "Contact", body: write }]),
         { id: "told", title: "Stories", count: storyCount, body: read },
+        ...(company.isFictional ? [] : [{ id: "ask", title: "Ask students", count: board?.questions.length || undefined, body: <AskStudents companyId={company.id} company={company.name} people={people} board={board} wasHere={told.some((e) => e.companyId === company.id && e.toldBy === "me")} /> }]),
       ]} />
     </>
   );

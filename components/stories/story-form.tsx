@@ -19,7 +19,7 @@ const whats = [
   ["friend", UsersRound, "A friend told me", "They told me themselves."],
   ["heard", Ear, "I heard it", "At an event, in a group, from someone."],
 ] as const;
-type Given = { company: string; what?: What; role?: string; text?: string; year?: number | null };
+type Given = { company: string; what?: What; role?: string; text?: string; year?: number | null; outcome?: (typeof applicationOutcomes)[number] };
 type Start = { given?: Given; companies: Company[]; field: Field | null; engagement: Experience["engagement"]; thisYear: number };
 type Sent = { experienceId: string; about: string; text: string; own: boolean };
 
@@ -37,7 +37,7 @@ function StoryHelp({ text, own, add }: { text: string; own: boolean; add: (sente
 export function StoryForm({ login, hasProfile, draftKey, toProfile, start, sent }: { login: string | null; hasProfile: boolean; draftKey: string; toProfile?: boolean } & ({ start: Start; sent?: never } | { sent: Sent; start?: never })) {
   const [state, action, pending] = useActionState(shareStoryAction, null);
   const given = start?.given;
-  const [name, setName] = useState(given?.company ?? ""), [what, setWhat] = useState<What | null>(given?.what ?? null), [who, setWho] = useState<string | null>(null);
+  const [name, setName] = useState(given?.company ?? ""), [what, setWhat] = useState<What | null>(given?.what ?? null), [who, setWho] = useState<string | null>(given?.outcome ? "me" : null); // notes from an application start private (UX-88)
   const [text, setText] = useState(sent?.text ?? given?.text ?? "");
   const [place, setPlace] = useState({ field: start?.field ?? "", engagement: start?.engagement ?? "internship", year: String(given?.year ?? start?.thisYear ?? "") });
   const form = useRef<HTMLFormElement>(null), box = useRef<HTMLTextAreaElement>(null);
@@ -70,7 +70,7 @@ export function StoryForm({ login, hasProfile, draftKey, toProfile, start, sent 
             : "We don't know this company yet, so only you see it until a reviewer checks it."}</p>
         </div>
         {what === "application" && <label>How did it end?
-          <select name="outcome" required defaultValue="" className={input}>
+          <select name="outcome" required defaultValue={given?.outcome ?? ""} className={input}>
             <option value="" disabled>Choose one</option>
             {applicationOutcomes.map((o) => <option key={o} value={o}>{outcomeLabels[o]}</option>)}
           </select>

@@ -625,6 +625,45 @@ reset role;
 delete from public.event_submissions where event_id = '00000000-0000-4000-8000-0000000000e9';
 do $$ begin assert not exists (select from public.events where id = '00000000-0000-4000-8000-0000000000e9'), 'an unpublished event goes with its submission'; end $$;
 
+-- News at followed companies: what a student follows and has seen is theirs alone. A story is new at its first approval only, and an added offer when it is published.
+insert into public.companies (id, name, reviewed) values ('check-news', 'Check News', true);
+insert into public.jobs (id, source_id, external_id, company_id, title, field, engagement, country, posted_on, last_checked_at, apply_url, live_since)
+  values ('00000000-0000-4000-8000-0000000000c7', 'my-offers', 'check-news', 'check-news', 'Check news', 'backend', 'job', 'MA', current_date, now(), 'https://example.com/check-news', '2026-01-01');
+insert into public.career_decisions (user_id, job_id, stage, news_seen_at) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000c7', 'interview', '2026-01-01');
+insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
+  values ('00000000-0000-4000-8000-0000000000c8', '00000000-0000-4000-8000-00000000000a', 'check-news', 'backend', 'job', 'Check', 2026, 'application', false, 'pending');
+insert into public.stories (id, user_id, experience_id) values ('00000000-0000-4000-8000-0000000000c9', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000c8');
+insert into public.story_versions (story_id, revision, status, company_id, field, engagement, year, kind) values ('00000000-0000-4000-8000-0000000000c9', 1, 'submitted', 'check-news', 'backend', 'job', 2026, 'application');
+do $$ declare story constant uuid := '00000000-0000-4000-8000-0000000000c9'; begin
+  assert (select published_at is null from public.story_versions where story_id = story), 'a waiting story has no date';
+  update public.story_versions set status = 'approved' where story_id = story;
+  assert (select published_at = now() from public.story_versions where story_id = story), 'approval dates it';
+  update public.story_versions set published_at = '2026-01-02' where story_id = story;
+  update public.story_versions set status = 'reported' where story_id = story;
+  update public.story_versions set status = 'approved' where story_id = story;
+  assert (select published_at = '2026-01-02' from public.story_versions where story_id = story), 'put back after a report: not new again';
+  update public.story_versions set status = 'withdrawn' where story_id = story;
+  insert into public.story_versions (story_id, revision, status, company_id, field, engagement, year, kind) values (story, 2, 'approved', 'check-news', 'backend', 'job', 2026, 'application');
+  assert (select published_at = '2026-01-02' from public.story_versions where story_id = story and revision = 2), 'an edited story: not new again';
+  update public.jobs set source_id = 'added-by-students' where id = '00000000-0000-4000-8000-0000000000c7';
+  assert (select live_since = now() from public.jobs where id = '00000000-0000-4000-8000-0000000000c7'), 'an added offer is new when it is published';
+end $$;
+set local role authenticated;
+do $$ declare changed int; offer constant uuid := '00000000-0000-4000-8000-0000000000c7'; begin
+  perform pg_temp.act_as('b');
+  assert not exists (select from public.career_decisions where job_id = offer), 'B can''t read what A follows';
+  update public.career_decisions set news_seen_at = now() where job_id = offer;
+  get diagnostics changed = row_count;
+  assert changed = 0, 'nor mark it as seen';
+  perform pg_temp.refused($q$update public.story_versions set published_at = now()$q$);
+  perform pg_temp.refused($q$update public.jobs set live_since = now()$q$);
+  perform pg_temp.act_as('a');
+  update public.career_decisions set news_seen_at = now() where job_id = offer;
+  get diagnostics changed = row_count;
+  assert changed = 1, 'A marks their own';
+end $$;
+reset role;
+
 -- Admin: an offer a reviewer closed is gone for everyone, only reviewers read the log, and nobody writes to it or to the switches.
 insert into public.jobs (id, source_id, external_id, company_id, title, field, engagement, country, posted_on, last_checked_at, apply_url)
   values ('00000000-0000-4000-8000-0000000000b7', 'employer-careers', 'check-7', 'check-sent', 'Check hidden', 'backend', 'job', 'MA', current_date, now(), 'https://example.com/check-hidden');
@@ -650,13 +689,217 @@ set local role authenticated;
 do $$ begin perform pg_temp.act_as('b'); assert not exists (select from public.jobs where title = 'Check hidden'), 'a closed one is not'; end $$;
 reset role;
 
+-- UX-90 to UX-92 at their own company. A and B worked there, C is the reviewer, 4 to 9 were refused. All fictional people.
+insert into public.companies (id, name, reviewed) values ('check-ask', 'Check Ask', true);
+insert into auth.users (id) select ('00000000-0000-4000-8000-00000000000' || n)::uuid from generate_series(4, 9) n;
+insert into public.provider_identities (user_id, provider, provider_user_id, login, status)
+  select ('00000000-0000-4000-8000-00000000000' || who)::uuid, '42', 'check-ask-' || who, 'ask-' || who, 'connected' from unnest(array['a', 'b', 'c', '4', '5', '6', '7', '8', '9']) who
+  on conflict (user_id, provider) do update set login = excluded.login, status = 'connected';
+insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
+  select ('00000000-0000-4000-8000-0000000002e' || who)::uuid, ('00000000-0000-4000-8000-00000000000' || who)::uuid, 'check-ask', 'backend', 'internship', 'Private title',
+    extract(year from current_date), case when worked then 'work' else 'application' end, worked, case when worked then 'started' else 'rejected' end
+  from (values ('a', true), ('b', true), ('4', false), ('5', false), ('6', false), ('7', false), ('8', false), ('9', false)) people (who, worked);
+insert into public.public_profiles (user_id, is_open) values ('00000000-0000-4000-8000-00000000000a', true) on conflict (user_id) do update set is_open = true;
+
+-- UX-90. Listed only with their own yes and an open profile, and gone at once without either.
+set local role authenticated;
+do $$
+declare a_there constant uuid := '00000000-0000-4000-8000-0000000002ea';
+begin
+  perform pg_temp.act_as('b');
+  assert not exists (select from public.company_people('check-ask')), 'off by default, an open profile is no yes';
+  update public.experiences set open_to_questions = true where id = a_there;
+  assert not exists (select from public.company_people('check-ask')), 'B cannot say yes for A';
+  perform pg_temp.act_as('a');
+  update public.experiences set open_to_questions = true where id = a_there;
+  perform pg_temp.act_as('b');
+  assert (select array_agg(p::text) from public.company_people('check-ask') p) = array['(ask-a,backend,internship)'], 'exactly the login, the field and the type of work';
+  update public.experiences set open_to_questions = true where id = '00000000-0000-4000-8000-0000000002eb';
+  assert (select count(*) from public.company_people('check-ask')) = 1, 'a yes without an open profile shows nobody';
+  perform pg_temp.act_as('a');
+  update public.public_profiles set is_open = false;
+  assert not exists (select from public.company_people('check-ask')), 'closing the profile removes them at once';
+  update public.public_profiles set is_open = true;
+  update public.experiences set open_to_questions = false where id = a_there;
+  assert not exists (select from public.company_people('check-ask')), 'and so does the switch';
+  update public.experiences set open_to_questions = true where id = a_there;
+  perform pg_temp.act_as('4');
+  begin
+    update public.experiences set open_to_questions = true where company_id = 'check-ask';
+    raise exception 'an applicant was listed as someone who worked there';
+  exception when check_violation then null; end;
+end $$;
+
+-- UX-91. A asks, B (who worked there) answers, C reviews, 4 reads.
+create function pg_temp.board(who text) returns text language plpgsql as $$
+begin
+  perform pg_temp.act_as(who);
+  return (select string_agg(body || coalesce(' by ' || login, ''), ',' order by body) from public.company_board('check-ask'));
+end $$;
+do $$
+declare q uuid; answer uuid;
+begin
+  perform pg_temp.act_as('c');
+  perform pg_temp.refused($q$select public.send_question('check-new', 'A company nobody checked yet?')$q$);
+  perform pg_temp.act_as('a');
+  perform public.send_question('check-ask', 'What is the first week like?', null, true); -- a question drops the login choice
+  select id into q from public.company_questions;
+  assert pg_temp.board('4') is null, 'nobody reads a question before review';
+  assert not exists (select from public.company_questions) and not exists (select from public.questions_to_review()), 'not in the table, not in the queue';
+  perform pg_temp.refused(format('select public.review_question(%L, true)', q));
+  perform pg_temp.refused(format('select public.send_question(%L, %L, %L)', 'check-ask', 'An answer to a hidden question', q));
+  perform pg_temp.refused(format('select public.report_question(%L, %L)', q, 'x'));
+  perform public.withdraw_question(q);
+  perform pg_temp.refused($q$insert into public.company_questions (user_id, company_id, body, status) values (auth.uid(), 'check-ask', 'Published by myself', 'approved')$q$);
+  perform pg_temp.refused($q$update public.company_questions set status = 'approved'$q$);
+  perform pg_temp.refused('select * from public.question_reports');
+  perform pg_temp.act_as('c');
+  assert not exists (select from public.company_questions), 'the reviewer never reads the table, which names the author';
+  assert (select body from public.questions_to_review()) = 'What is the first week like?', 'B, 4 and strangers changed nothing';
+  assert (select r::text from public.questions_to_review() r) !~ '00000000000a', 'and the queue never says who';
+  perform public.review_question(q, true);
+  assert pg_temp.board('4') = 'What is the first week like?', 'published, without a login';
+
+  perform pg_temp.act_as('c');
+  perform pg_temp.refused(format('select public.send_question(%L, %L, %L)', 'check-ask', 'I was never there myself', q));
+  perform pg_temp.act_as('b');
+  perform public.send_question('check-ask', 'You meet your team first.', q, true);
+  begin
+    perform public.send_question('check-ask', 'A second answer to it.', q);
+    raise exception 'two answers from one student';
+  exception when unique_violation then null; end;
+  begin
+    perform public.send_question('check-ask', 'Write to me at someone@example.com');
+    raise exception 'an email was stored';
+  exception when check_violation then null; end;
+  begin
+    perform public.send_question('check-ask', repeat('long ', 100));
+    raise exception 'an oversized question was stored';
+  exception when check_violation then null; end;
+  select id into answer from public.company_questions where question_id = q;
+  assert pg_temp.board('4') = 'What is the first week like?', 'an answer waits too';
+  perform pg_temp.act_as('c');
+  perform public.review_question(answer, true);
+  assert pg_temp.board('4') = 'What is the first week like?,You meet your team first. by ask-b', 'the answerer chose to show their login';
+
+  -- One report hides it, a reviewer decides, and can send it back with a reason only the author reads.
+  perform pg_temp.act_as('4');
+  perform public.report_question(answer, 'It looks false');
+  assert pg_temp.board('5') = 'What is the first week like?', 'hidden at once';
+  perform pg_temp.act_as('c');
+  assert (select reasons from public.questions_to_review()) = array['It looks false'], 'the reviewer reads why';
+  perform public.review_question(answer, false, 'It is hard to understand');
+  perform pg_temp.act_as('b');
+  assert (select refusal from public.company_questions where id = answer) = 'It is hard to understand', 'the author reads why';
+  perform public.send_question('check-ask', 'You meet the whole team.', q);
+  select id into answer from public.company_questions where status = 'submitted';
+  perform pg_temp.act_as('c');
+  perform public.review_question(answer, true);
+  assert pg_temp.board('4') = 'What is the first week like?,You meet the whole team.', 'no login without the choice';
+
+  -- The answer goes with its author's experience, and with its question. Withdrawn words are erased.
+  reset role;
+  update public.experiences set company_id = 'check' where id = '00000000-0000-4000-8000-0000000002eb';
+  set local role authenticated;
+  assert pg_temp.board('4') = 'What is the first week like?', 'no experience there, no answer';
+  reset role;
+  update public.experiences set company_id = 'check-ask' where id = '00000000-0000-4000-8000-0000000002eb';
+  set local role authenticated;
+  perform pg_temp.act_as('a');
+  perform public.withdraw_question(q);
+  assert pg_temp.board('4') is null, 'withdrawn: gone at once, with its answers';
+  perform pg_temp.act_as('a');
+  assert (select status = 'withdrawn' and body = '' from public.company_questions where id = q), 'and the words are erased';
+
+  -- C asks: C can't publish it. Then the daily limit.
+  perform pg_temp.act_as('c');
+  perform public.send_question('check-ask', 'Can a reviewer publish this?');
+  select id into q from public.company_questions;
+  assert (select is_mine from public.questions_to_review()), 'the queue tells C it is theirs';
+  perform pg_temp.refused(format('select public.review_question(%L, true)', q));
+  for n in 2..5 loop perform public.send_question('check-ask', 'Question number ' || n); end loop;
+end $$;
+do $$ begin
+  perform pg_temp.act_as('c');
+  perform public.withdraw_question((select id from public.company_questions where body = 'Question number 5'));
+  begin
+    perform public.send_question('check-ask', 'Question number six');
+    raise exception 'a sixth text in a day';
+  exception when sqlstate 'RL001' then null; end;
+end $$;
+reset role;
+
+-- UX-92. Three hired people (a, b, 9) all show docker and git; only refused people change below.
+delete from public.experiences where id = '00000000-0000-4000-8000-0000000002e9';
+insert into public.experiences (user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
+  values ('00000000-0000-4000-8000-000000000009', 'check-ask', 'backend', 'job', 'Check', extract(year from current_date), 'work', true, 'started');
+insert into public.projects (id, user_id, source, name)
+  select ('00000000-0000-4000-8000-0000000002d' || who)::uuid, ('00000000-0000-4000-8000-00000000000' || who)::uuid, 'manual', 'Check Ask' from unnest(array['a', 'b', '9', '4', '5', '6', '7', '8']) who;
+insert into public.evidence (user_id, project_id, skill, claim, source_ref, status)
+  select ('00000000-0000-4000-8000-00000000000' || who)::uuid, ('00000000-0000-4000-8000-0000000002d' || who)::uuid, skill, 'Fictional', 'student-reported', 'confirmed'
+  from (values ('a', 'docker'), ('b', 'docker'), ('9', 'docker'), ('a', 'git'), ('b', 'git'), ('9', 'git'), ('4', 'git'), ('5', 'git'), ('6', 'git'), ('6', 'http'), ('7', 'http')) rows (who, skill);
+create function pg_temp.missed() returns text[] language sql as $$ select array_agg(skill) from public.missed_skills('check-ask') $$;
+create function pg_temp.refused_yes(who text, yes boolean) returns void language sql as
+  $$ update public.experiences set refused_skills_consent = yes where company_id = 'check-ask' and user_id = ('00000000-0000-4000-8000-00000000000' || who)::uuid $$;
+do $$
+begin
+  update public.experiences set skills_consent = true where company_id = 'check-ask' and kind = 'work';
+  assert (select array_agg(skill) from public.hired_skills('check-ask')) = array['docker', 'git'], 'three hired people share two skills';
+  assert pg_temp.missed() is null, 'applicants said nothing yet, and the hired people''s yes is not theirs';
+  perform pg_temp.refused_yes('4', true), pg_temp.refused_yes('5', true);
+  assert pg_temp.missed() is null, '2 applicants show nothing';
+  perform pg_temp.refused_yes('8', true);
+  assert pg_temp.missed() is null, 'an applicant with no confirmed skill is no third person';
+  perform pg_temp.refused_yes('6', true);
+  assert pg_temp.missed() = array['docker'], '3 applicants did not show docker, and all 3 show git';
+  update public.evidence set status = 'rejected' where skill = 'git' and user_id = '00000000-0000-4000-8000-000000000006';
+  assert pg_temp.missed() = array['docker'], 'one person missing git stays unsaid';
+  update public.evidence set status = 'confirmed' where skill = 'git' and user_id = '00000000-0000-4000-8000-000000000006';
+  update public.evidence set skill = 'docker' where user_id = '00000000-0000-4000-8000-000000000007';
+  perform pg_temp.refused_yes('7', true);
+  assert pg_temp.missed() is null, '3 without docker and 1 with it: subtracting would find that one';
+  perform pg_temp.refused_yes('7', false);
+  assert pg_temp.missed() = array['docker'], 'back without that person';
+  update public.experiences set outcome = 'no-reply' where company_id = 'check-ask' and user_id = '00000000-0000-4000-8000-000000000006';
+  assert pg_temp.missed() is null, 'only a refusal counts as one';
+  update public.experiences set outcome = 'rejected', year = extract(year from current_date) - 3 where company_id = 'check-ask' and user_id = '00000000-0000-4000-8000-000000000006';
+  assert pg_temp.missed() is null, 'older than 3 years is left out';
+  update public.experiences set year = extract(year from current_date) where company_id = 'check-ask' and user_id = '00000000-0000-4000-8000-000000000006';
+  insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
+    values ('00000000-0000-4000-8000-0000000002f6', '00000000-0000-4000-8000-000000000006', 'check-ask', 'backend', 'job', 'Check', extract(year from current_date), 'work', true, 'started');
+  assert pg_temp.missed() is null, 'refused once, then hired: not in the refused group';
+  delete from public.experiences where id = '00000000-0000-4000-8000-0000000002f6';
+  update public.experiences set skills_consent = false where company_id = 'check-ask' and user_id = '00000000-0000-4000-8000-000000000009';
+  assert pg_temp.missed() is null, '2 hired people show nothing either';
+  update public.experiences set skills_consent = true where company_id = 'check-ask' and user_id = '00000000-0000-4000-8000-000000000009';
+  begin
+    perform pg_temp.refused_yes('a', true);
+    raise exception 'a hired person said yes as an applicant';
+  exception when check_violation then null; end;
+end $$;
+set local role authenticated;
+do $$ begin
+  perform pg_temp.act_as('5');
+  assert pg_temp.missed() = array['docker'], 'a student reads the name';
+  assert (select count(*) from public.experiences where company_id = 'check-ask') = 1, 'and only their own record';
+  update public.experiences set refused_skills_consent = false where company_id = 'check-ask';
+  assert pg_temp.missed() is null, 'one person leaves and it is gone';
+end $$;
+reset role;
+
+-- Deleting an account takes everything with it.
+delete from auth.users where id = '00000000-0000-4000-8000-00000000000a';
+do $$ begin assert not exists (select from public.company_questions where user_id = '00000000-0000-4000-8000-00000000000a') and not exists (select from public.company_people('check-ask')), 'account deleted: no text, not listed'; end $$;
+
 -- Signed out: nothing at all.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select pg_temp.refused('select 1 from public.' || t)
   from unnest(array['profiles', 'provider_identities', 'projects', 'evidence', 'sources', 'jobs',
     'companies', 'company_aliases', 'reviewers', 'experiences', 'stories', 'story_versions', 'story_reports',
-    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings']) t;
+    'ai_usage', 'ai_days', 'ai_testers', 'story_vectors', 'job_submissions', 'company_submissions', 'offer_checks', 'events', 'event_submissions', 'admin_changes', 'settings', 'company_questions', 'question_reports']) t;
+select pg_temp.refused('select ' || call) from unnest(array[$q$public.company_people('check-ask')$q$, $q$public.company_board('check-ask')$q$, $q$public.missed_skills('check-ask')$q$, 'public.questions_to_review()',
+  $q$public.send_question('check-ask', 'A signed-out question')$q$, $q$public.withdraw_question(gen_random_uuid())$q$, $q$public.report_question(gen_random_uuid(), 'x')$q$, 'public.review_question(gen_random_uuid(), true)']) call;
 select pg_temp.refused($q$select * from public.events_to_review()$q$);
 select pg_temp.refused($q$select public.review_event('00000000-0000-4000-8000-0000000000e9')$q$);
 select pg_temp.refused($q$select public.start_offer_check()$q$);

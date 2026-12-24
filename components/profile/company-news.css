@@ -1,0 +1,10 @@
+.company-news{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:4px 20px;margin-bottom:20px;font-size:15px}
+.company-news header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:16px}
+.company-news h2{font-size:15px;font-weight:600}
+.company-news li{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px}
+.company-news li b{font-weight:550}
+.company-news :is(a,button){display:inline-flex;align-items:center;min-height:44px;min-width:0;overflow-wrap:anywhere;text-align:left;text-decoration:underline;text-underline-offset:4px}
+.company-news a{color:var(--link,var(--primary))}
+.company-news button{color:var(--muted-foreground)}
+.company-news [role=alert]:not(:empty){margin-left:12px}
+.agent-room .company-news{flex:none;margin:12px clamp(16px,2.3cqw,40px) 0;max-height:34dvh;overflow:auto}

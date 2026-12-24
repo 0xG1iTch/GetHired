@@ -34,6 +34,8 @@ try {
   const experience = await add("experiences", { user_id: a.id, company_id: "atlas-labs", field: "backend", engagement: "internship", role_title: "Private role", year: 2026, kind: "work", started_work: true, outcome: "started" });
   const story = await add("stories", { user_id: a.id, experience_id: experience.id, draft: { advice: "Private draft" } });
   const version = await add("story_versions", { story_id: story.id, revision: 1, status: "submitted", company_id: "atlas-labs", field: "backend", engagement: "internship", year: 2026, kind: "work", stages: [], themes: ["Private"] });
+  const question = await add("company_questions", { user_id: a.id, company_id: "atlas-labs", body: "Private question, waiting" });
+  await add("question_reports", { post_id: question.id, reporter_id: a.id, reason: "Private reason" });
   const event = await add("events", { title: "Private event", kind: "hackathon", url: `https://example.com/${run}`, place: "online" });
   const day = new Date().toISOString().slice(0, 10);
   const own = { user_id: a.id };
@@ -49,6 +51,7 @@ try {
     profiles: [own, { min_monthly_mad: 1 }], reviewers: [own, own], ai_testers: [own, own],
     career_goals: [own, { skill: "sql" }], career_decisions: [own, { stage: "applied" }], public_profiles: [own, { is_open: true }], cvs: [own, { body: "changed ".repeat(10) }],
     story_vectors: [{ version_id: version.id }, { model: "changed" }],
+    company_questions: [{ id: question.id }, { status: "approved" }], question_reports: [{ post_id: question.id }, { reason: "changed" }],
     job_submissions: [own, { status: "published" }], company_submissions: [own, { status: "published" }],
     events: [{ id: event.id }, { published: true }], event_submissions: [own, { status: "published" }], admin_changes: [own, { label: "changed" }],
     ai_usage: [own, { used: 0 }], intra_offer_access: [own, { valid_until: "2030-01-01" }],
@@ -91,10 +94,13 @@ try {
     check(Boolean((await db.rpc("start_offer_check")).error), `${who} started an offer check`);
     for (const [name, args] of [["submit_story", { for_experience: experience.id, content: { stages: [], themes: ["B"], advice: null, applicationRoute: null, assessmentFormat: null } }],
       ["withdraw_story", { for_experience: experience.id }], ["review_story", { version: version.id, approve: true, reason: null }], ["review_company", { company: "atlas-labs", approved_name: "changed" }], ["review_offer", { offer: job.id, approve: true, why: null }], ["review_event", { event: event.id, facts: { title: "Private event" }, why: null }],
+      ["review_question", { post: question.id, approve: true }], ["withdraw_question", { post: question.id }], ["report_question", { post: question.id, why: "x" }], ["send_question", { company: "atlas-labs", content: "An answer from someone else", answers: question.id }],
       ["disconnect_intra", { owner_id: a.id }], ["import_intra_projects", { owner_id: a.id, provider_id: "x", provider_login: "x", project_rows: [] }]]) await db.rpc(name, args);
     check(!(await db.rpc("companies_to_review")).data?.length, `${who} listed companies to review`);
     check(!(await db.rpc("offers_to_review")).data?.length, `${who} listed offers to review`);
     check(!(await db.rpc("events_to_review")).data?.length, `${who} listed events to review`);
+    check(!(await db.rpc("questions_to_review")).data?.length, `${who} listed questions to review`);
+    for (const name of ["company_people", "company_board", "missed_skills"]) { const { data, error } = await db.rpc(name, { company: "atlas-labs" }); check(who === "signed out" ? error : !error && !data.length, `${who}: unexpected answer from ${name}`); }
     if (who === "signed out") check(Boolean((await db.rpc("career_placements", { company_ids: ["atlas-labs"], requested_field: "backend" })).error), "signed out reached the counts");
     if (who === "signed out") check(Boolean((await db.rpc("hired_skills", { company: "atlas-labs" })).error), "signed out reached the skills of hired students");
   }

@@ -1,5 +1,6 @@
 import { loadCareer } from "@/services/career";
 import { listCompanies } from "@/services/companies";
+import { companyNews } from "@/services/company-news";
 import { skillBoard } from "@/services/evidence";
 import { sourcePolicies } from "@/services/jobs";
 import { careerPaths } from "@/services/paths";
@@ -14,7 +15,7 @@ export const metadata = { title: "Career agent" };
 
 export default async function AgentPage() {
   const viewer = await requireViewer();
-  const [snapshot, policies, companies, cards] = await Promise.all([loadCareer(viewer, undefined, true), sourcePolicies(viewer), listCompanies(viewer), skillBoard(viewer)]);
+  const [snapshot, policies, companies, cards, news] = await Promise.all([loadCareer(viewer, undefined, true), sourcePolicies(viewer), listCompanies(viewer), skillBoard(viewer), companyNews(viewer).catch(() => [])]);
   const { choice, rows, projects, feedback, summary } = snapshot;
   const names = Object.fromEntries(companies.map(c => [c.id, c.name]));
   const { moves, shortlist, active, due } = workspace(snapshot, names);
@@ -30,6 +31,6 @@ export default async function AgentPage() {
     const job = snapshot.matches.find(m => m.job.id === f.id)?.job;
     return { ...f, title:job ? (job.isFictional ? "Demo · " : "") + job.title : undefined };
   });
-  return <Workspace feedback={skipped} {...{guide, moves, offers, active, due, sources, names}}
+  return <Workspace feedback={skipped} {...{news, guide, moves, offers, active, due, sources, names}}
     path={summary.path} goal={summary.goal?.skill} />;
 }

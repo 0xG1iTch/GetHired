@@ -6,7 +6,7 @@ import { ReachOut } from "./reach-out";
 import "./people.css";
 
 /** Who from 1337 has been there: the count when at least 3 agreed to be counted, the stories, and how to talk to someone. Never a name. */
-export function People1337({ company, isFictional, placements, stories, href, tellHref = "/stories/new", writeHref = "#write", hired = [], linkedin = null, role = null }: { company: string; isFictional: boolean; placements: PlacementSummary[]; stories: number; href: string; tellHref?: string; writeHref?: string; hired?: { skill: string; mine: boolean }[]; linkedin?: string | null; role?: { title: string; names: string[] } | null }) {
+export function People1337({ company, isFictional, placements, stories, href, tellHref = "/stories/new", writeHref = "#write", hired = [], missed = [], linkedin = null, role = null }: { company: string; isFictional: boolean; placements: PlacementSummary[]; stories: number; href: string; tellHref?: string; writeHref?: string; hired?: { skill: string; mine: boolean }[]; missed?: { skill: string; mine: boolean }[]; linkedin?: string | null; role?: { title: string; names: string[] } | null }) {
   const counted = placements.filter((p) => p.visible);
   return <section className="people" aria-labelledby="people-title">
     <h2 id="people-title" className="text-2xl font-semibold">1337 at {company}</h2>
@@ -18,6 +18,9 @@ export function People1337({ company, isFictional, placements, stories, href, te
     {hired.length > 0 && <div className="mt-5 border-t pt-4"><h3 className="font-semibold">Skills students hired here share</h3>
       <ul className="hired">{hired.map(({ skill, mine }) => <li key={skill} data-mine={mine || undefined}>{skillLabel(skill)}<small>{mine ? "you show it" : "to learn"}</small></li>)}</ul>
       <p className="mt-2 text-sm text-muted-foreground">Each one is confirmed by at least 3 students who started here in the last 3 years. Older hires are left out, because tools change fast.</p></div>}
+    {missed.length > 0 && <div className="mt-5 border-t pt-4"><h3 className="font-semibold">What refused applicants didn&apos;t show</h3>
+      <ul className="hired">{missed.map(({ skill, mine }) => <li key={skill} data-mine={mine || undefined}>{skillLabel(skill)}<small>{mine ? "you show it" : "to learn"}</small></li>)}</ul>
+      <p className="mt-2 text-sm text-muted-foreground">What a few students reported in the last 3 years: at least 3 hired here showed each skill, and at least 3 refused here didn&apos;t. It doesn&apos;t prove why anyone was refused, and it is not your chance of being hired.</p></div>}
     {!isFictional && <ReachOut company={company} page={linkedin} role={role} writeHref={writeHref} tellHref={tellHref} />}
   </section>;
 }

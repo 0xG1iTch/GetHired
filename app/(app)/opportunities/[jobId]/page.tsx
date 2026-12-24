@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PageContext } from "@/components/chat/page-context";
 import { CompanyLogo } from "@/components/companies/logo";
+import { PeopleToAsk } from "@/components/companies/ask-students";
 import { People1337 } from "@/components/companies/people";
 import { OfferStatus, RefuseOffer } from "@/components/offers/offer-status";
 import { AskEmployer } from "@/components/opportunities/ask-employer";
@@ -41,6 +42,7 @@ import { getPreferences } from "@/services/preferences";
 import { prepareRole } from "@/services/preparation";
 import { careerPaths } from "@/services/paths";
 import { improvements, roleProof } from "@/services/ranking";
+import { companyPeople } from "@/services/questions";
 import { requireViewer } from "../../viewer";
 
 /** What the listing says, and what it leaves out, so a gap never looks like a bug on our side. */
@@ -69,8 +71,8 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   let match;
   try { match = await matching.explainMatch(viewer, jobId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
   const { job } = match;
-  const [rows, projects, policies, [company], { stories, practice, unavailable }, career, choice, submissions] = await Promise.all([evidence.listEvidence(viewer), identity.listProjects(viewer),
-    sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer)]);
+  const [rows, projects, policies, [company], { stories, practice, unavailable }, career, choice, submissions, people] = await Promise.all([evidence.listEvidence(viewer), identity.listProjects(viewer),
+    sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer), job.isFictional ? [] : companyPeople(viewer, job.companyId).catch(() => [])]);
   const mine = submissions.get(jobId), path = roleById(choice.pathId);
   const entry = career.applications.find((a) => a.jobId === jobId);
   const source = policies.find((p) => p.id === job.sourceId)?.attribution ?? job.sourceId;
@@ -155,6 +157,11 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       <Link href={companyHref} className={`mt-3 inline-block min-h-6 ${link}`}>Open its page</Link>
     </section>}
     <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" writeHref={`${companyHref}#write`} tellHref={`/stories/new?company=${encodeURIComponent(job.companyId)}`} linkedin={company.linkedin} role={path && { title: path.title, names: path.names }} />
+    {!job.isFictional && <section className="rounded-lg border p-5" aria-labelledby="ask">
+      <h2 id="ask" className="text-xl font-semibold">Ask a student who worked here</h2>
+      {people.length > 0 && <PeopleToAsk people={people} company={company.name} />}
+      <Link href={`${companyHref}#questions`} className={`mt-2 inline-flex min-h-11 items-center ${link}`}>{people.length ? "Or read" : "Read"} and ask questions on its page</Link>
+    </section>}
   </>;
 
   return <>
