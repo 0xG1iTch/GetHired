@@ -1,0 +1,23 @@
+/* One theme preference across public and signed-in routes. */
+.theme-toggle{width:42px;height:42px;flex:none;display:grid;place-items:center;color:var(--foreground)}
+.theme-toggle:hover{color:var(--hot)}
+.toolbar .theme-toggle{margin-left:auto}
+.theme-toggle svg:last-child,html[data-theme=night] .theme-toggle svg:first-child{display:none}
+html[data-theme=night] .theme-toggle svg:last-child{display:block}
+.mast .theme-toggle{border-left:1px solid var(--rule);width:56px;height:100%}
+html[data-theme=night] :is(.kicker,.pitch p,.access p,.hero-foot,.block-section p,.example p){color:var(--muted-foreground)}
+html[data-theme=night] :is(.landing .example,.tour .example-head,.access-art,#agent){background:var(--card)}
+html[data-theme=night] :is(.access .ink,.entry .ink,.landing .start){background:var(--foreground);color:var(--background)}
+html[data-theme=night] :is(.access .ink,.entry .ink,.landing .start):hover{background:var(--hot);color:#141414}
+html[data-theme=night] .access-art .campus,html[data-theme=night] .stage .campus{color:var(--foreground)}
+html[data-theme=night] .hero-foot::before,html[data-theme=night] .hero-foot::after{color:var(--foreground)}
+@media(max-width:760px){
+ .mast .theme-toggle{width:38px;border:0}
+ .mast .entry{gap:0}
+ .mast .entry .ink{gap:4px;padding-inline:8px}
+}
+@media(max-width:385px){
+ .mast .entry .ink svg{display:none}
+ .mast .wordmark{font-size:17px;gap:3px}
+ .mast .wrap>a{padding-left:6px}
+}

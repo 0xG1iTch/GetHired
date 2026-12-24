@@ -72,9 +72,9 @@ function friendlyError(error: Error): string {
 }
 
 type Guide = (mode: "compare"|"edit"|"track"|"skills"|"skip"|"investigate", index?:number, focus?:string) => void;
-export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boolean; onGuide?: Guide; focusedId?:string } = {}) {
+export function ChatPanel({ inline = false, onGuide, focusedId, welcome, children }: { inline?: boolean; onGuide?: Guide; focusedId?:string; welcome?:React.ReactNode; children?:React.ReactNode } = {}) {
   const { label, ...page } = usePageContext();
-  const [usePage, setUsePage] = useState(inline);
+  const [pageOrderFor, setPageOrderFor] = useState<string>();
   const { chat, input, setInput, guided, setGuided } = useConversation();
   const { messages, sendMessage, status, stop, regenerate, error, clearError } = useChat({ chat });
 
@@ -82,7 +82,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
     .find(p => isToolUIPart(p) && getToolName(p) === "findOpenings" && p.state === "output-available");
   const chatIds = lastList && isToolUIPart(lastList) ? openingIds(lastList.output) : undefined;
   // An empty chat list never hides the roles on the page.
-  const fromChat = !!chatIds?.length && !page.selected && (!usePage || !page.visibleJobIds.length);
+  const listId = lastList && isToolUIPart(lastList) ? lastList.toolCallId : undefined;
+  const fromChat = !!chatIds?.length && !page.selected && (pageOrderFor !== listId || !page.visibleJobIds.length);
   const context = fromChat ? { selected: null, visibleJobIds: chatIds } : page;
   const prompts = inline
     ? [context.visibleJobIds.length ? "Explain the first role" : "Help me get hired", "My applications", "My action plan"]
@@ -97,7 +98,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
     return () => abort.abort();
   }, [empty, label]);
   const followUps: [string, string][] = [
-    ...(inline ? [["Next skill", "My action plan"], ["Confirm a skill", "Review skills"]] as [string, string][] : [["What next?", "What should I do next?"]] as [string, string][]),
+    ...(inline ? [["Find jobs for me","Find jobs based on my profile"], ["Next skill", "My action plan"], ["Confirm a skill", "Review skills"]] as [string, string][] : [["What next?", "What should I do next?"]] as [string, string][]),
     ...((!inline || fromChat) && context.visibleJobIds.length >= 2 ? [["Compare the first two", "Compare the first two roles"]] as [string, string][] : []),
     ...(context.selected?.kind === "job" ? [["Prepare for this role", "Prepare me for this role"]] as [string, string][]
       : context.visibleJobIds.length >= 2 ? [["Prepare for role 2", "Prepare me for the second role"]] as [string, string][] : []),
@@ -121,7 +122,12 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
   }, []);
   useEffect(() => {
     const scroller = log.current?.closest("[data-chat-scroll]");
-    if (scroller && messages.length && follow.current) scroller.scrollTop = scroller.scrollHeight;
+    if (!scroller || !messages.length || !follow.current) return;
+    // Keep the top match visible as the assistant finishes streaming below the cards.
+    const cards = log.current?.querySelector("[data-latest-turn] [data-job-cards]");
+    scroller.scrollTop = cards
+      ? scroller.scrollTop + cards.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 44
+      : scroller.scrollHeight;
   }, [messages, status, error]);
 
   function submit(text: string) {
@@ -143,15 +149,14 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
       if (mode) { onGuide(mode,index,focus); setInput(""); return; }
     }
     follow.current = true;
-    if (/shortlist|openings|roles fit|help me get hired/i.test(trimmed)) setUsePage(false);
     void sendMessage({ text: trimmed }, { body: { context, guided } });
     setInput("");
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-4">
+    <div className={inline ? "agent-thread" : "flex min-h-full flex-col gap-4"}>
       <p className="chat-about" aria-label="Assistant context"><span>About</span> {context.selected ? label ?? `this ${context.selected.kind === "job" ? "offer" : "company"}` : context.visibleJobIds.length ? fromChat ? `the ${context.visibleJobIds.length} roles from this chat` : label ?? `${context.visibleJobIds.length} roles on this page` : "your profile and all live offers"}
-        {!!chatIds?.length && !page.selected && !!page.visibleJobIds.length && <> <button type="button" className="underline" onClick={() => setUsePage(fromChat)}>Use the {fromChat ? "page" : "chat"} list</button></>}</p>
+        {!!chatIds?.length && !page.selected && !!page.visibleJobIds.length && <> <button type="button" className="underline" onClick={() => setPageOrderFor(fromChat ? listId : undefined)}>Use the {fromChat ? "page" : "chat"} list</button></>}</p>
       <div
         ref={log}
         data-chat-scroll={inline ? "" : undefined}
@@ -160,6 +165,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
         aria-relevant="additions text"
         className="flex flex-1 flex-col gap-3"
       >
+        {inline && (messages.length ? <details className="chat-brief"><summary>Your next move</summary>{welcome}</details> : welcome)}
         {messages.length === 0 ? (
           inline ? null : <div className="flex flex-col gap-5">
             <div aria-live="off">
@@ -183,6 +189,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
           messages.map((message) => (
             <div
               key={message.id}
+              data-turn={message.role}
+              data-latest-turn={message === messages.at(-1) ? "" : undefined}
               className={
                 message.role === "user" ? "chat-user" : "chat-answer"
               }
@@ -230,7 +238,17 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
                 }
 
                 if (isTextUIPart(part) && part.text) {
-                  return message.role === "user" ? <p key={`${message.id}-text-${index}`}>{part.text}</p> : <Prose key={`${message.id}-text-${index}`} text={part.text} />;
+                  const key = `${message.id}-text-${index}`;
+                  if (message.role === "user") return <p key={key}>{part.text}</p>;
+                  const text = <Prose key={key} text={part.text} />;
+                  // Keep unsolicited repeat lists available without burying the cards.
+                  const repeats = (part.text.match(/https?:\/\/|\bfit\s*:?\s*\d/gi) ?? []).length >= 2;
+                  const hasCards = repeats && message.parts.some(p => isToolUIPart(p) &&
+                    getToolName(p) === "findOpenings" && p.state === "output-available" && openingCount(p.output));
+                  return hasCards ? <details key={key} className="break-words">
+                    <summary>More from the agent</summary>{text}
+                  </details> : text;
+
                 }
 
                 return null;
@@ -267,9 +285,10 @@ export function ChatPanel({ inline = false, onGuide, focusedId }: { inline?: boo
             </Button>
           </div>
         ) : null}
+        {children}
       </div>
 
-      {(inline || messages.length > 0) && <div className="flex flex-wrap gap-2">
+      {(inline || messages.length > 0) && <div className="chat-prompts flex flex-wrap gap-2">
         {followUps.map(([name, prompt]) => <button key={name} type="button" disabled={isBusy} className="chat-chip" onClick={() => submit(prompt)}>{name}</button>)}
       </div>}
       <form

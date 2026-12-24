@@ -1,30 +1,20 @@
 /* Swiss workspace. Use the shell's theme tokens and the actual available width. */
 .career-index,.career-list header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .career-index{border-bottom:1px solid var(--foreground);padding-bottom:14px}
-.career-grid{display:grid;grid-template-columns:minmax(0,1fr) 26%;column-gap:6%;padding-block:clamp(24px,4cqw,54px)}
 .career-lead h1{font-size:clamp(40px,6.6cqw,76px);line-height:1.02;letter-spacing:-.06em;font-weight:540;text-wrap:balance}
 .career-lead p{max-width:54ch;font-size:clamp(16px,2cqw,20px);color:var(--muted-foreground);margin:18px 0 24px}
-.career-side{grid-column:2;grid-row:1/3;border-left:1px solid var(--border);padding-left:10%;font-size:14px}
+.career-side{font-size:14px}
 .career-side h2{font-size:18px}
 .career-side h2+*,.career-side a{margin-top:10px}
 .career-side a,.career-list header a{display:block;color:var(--primary);font-weight:520;font-size:14px}
 .career-side h2:not(:first-child){border-top:1px solid var(--border);padding-top:24px;margin-top:28px}
-.career-dialog{margin-top:32px;border-top:1px solid var(--border);padding-top:18px;min-width:0}
+.career-dialog{min-width:0}
 .career-dialog form{position:static;margin:0;background:transparent;padding:0;border:0}
-.career-dialog [role=log]{max-height:55dvh;overflow:auto;padding:3px}
-.career-dialog [aria-label="Assistant context"]{background:transparent;padding:0;border:0;color:var(--muted-foreground)}
 .career-dialog input[type=checkbox]{accent-color:var(--primary)}
 .career-list{border-top:1px solid var(--foreground);padding-top:18px;margin-bottom:36px}
-.career-list h2{font-size:clamp(24px,3.4cqw,36px)}
 .career-list header,.career-list>h2{margin-bottom:20px}
 .career-list li{display:grid;grid-template-columns:6% 1fr auto;gap:12px;border-top:1px solid var(--border);padding:22px 0}
 .career-list h3{font-size:clamp(21px,2.7cqw,30px);letter-spacing:-.04em;font-weight:550;margin:5px 0}
-@container(max-width:680px){
-  .career-grid{display:flex;flex-direction:column}
-  .career-side{order:3;border:0;padding:20px 0 0;margin-top:24px;border-top:1px solid var(--border)}
-  .career-list li{grid-template-columns:24px 1fr}
-  .career-list li>span:last-child{grid-column:2}
-}
 
 .career-home .controls,.career-home .controls button,.eyebrow{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .career-home .controls{gap:18px;font-size:14px;font-weight:550}
@@ -37,10 +27,8 @@
 .career-side button{display:block;color:var(--primary);font-size:14px;margin-top:10px}
 .career-dialog>div:last-child{min-height:0;gap:12px}
 .career-dialog form{order:-1;align-items:center;border:1px solid var(--border);padding:8px;border-radius:5px;background:var(--card)}
-.career-dialog form input{border:none;background:transparent;font-size:16px}
+.career-dialog .agent-thread>form input{border:none;background:transparent;font-size:16px}
 .career-dialog form button.bg-primary{padding:0}
-.career-dialog [role=log]:empty{display:none}
-.career-dialog [role=log]:not(:empty){order:-2}
 .career-dialog [aria-label="Assistant context"]{display:none}
 .career-dialog label:has(input[type=checkbox]){order:3;color:var(--muted-foreground)}
 .career-dialog button.underline{text-decoration:none;border:1px solid var(--border);padding:8px 11px;border-radius:3px}
@@ -78,6 +66,75 @@
 .career-dialog .decision .record{order:0}
 .career-home .decision .record button.solid{width:auto;padding:10px}
 
+/* The conversation is the main scrolling surface. The composer stays in its own row. */
+.bench:has(.agent-room){height:100dvh;min-height:0}
+.bench:has(.agent-room)>.toolbar{height:54px;flex:none;padding-inline:24px}
+.bench:has(.agent-room)>.toolbar+.flex{min-height:0}
+.work-area:has(.agent-room){max-width:none;padding:0;margin:0;min-width:0}
+.agent-room{height:100%;display:flex;flex-direction:column}
+.agent-room .career-index{padding:12px clamp(16px,2.3cqw,40px);border-color:var(--border);flex:none}
+.agent-room .career-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(302px,24%,420px);grid-template-rows:100%;gap:0;padding:0}
+.agent-room .career-dialog{margin:0;padding:0;min-height:0;border:0}
+.agent-room .agent-thread{display:flex;flex-direction:column;height:100%;--gutter:clamp(18px,3.8cqw,76px);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.agent-thread>[role=log]{order:-2;display:flex;flex:auto;min-height:0;max-height:none;overflow-y:auto;padding:28px var(--gutter);gap:20px;scrollbar-gutter:stable}
+.agent-thread>[role=log]>*{flex:none;min-width:0}
+.agent-thread [data-turn]{font-size:16px;overflow-wrap:anywhere}
+.agent-thread [data-turn=user]{align-self:flex-end;max-width:84%;padding:12px 18px;border-radius:16px 16px 3px 16px}
+.agent-thread [data-turn=assistant]:before{content:"↳  GETHIRED";font:600 11px monospace;letter-spacing:.06em;color:var(--muted-foreground)}
+.agent-thread .career-lead{padding-block:8px 20px;border-bottom:1px solid var(--border)}
+.agent-thread .chat-brief summary{width:fit-content;font-size:14px;color:var(--muted-foreground);text-decoration:none}
+.agent-thread .chat-brief[open] summary{margin-bottom:16px}
+.agent-thread .career-lead:only-of-type{margin:auto 0}
+.agent-thread [role=log]:has([data-turn],.decision) .career-lead{margin:0}
+.agent-thread .career-lead h1{font-size:clamp(32px,3.5cqw,56px)}
+.agent-thread .career-lead p{max-width:68ch;margin:14px 0 20px;font-size:clamp(16px,1.45cqw,20px)}
+.agent-thread .eyebrow{margin-bottom:16px}
+.agent-thread .eyebrow svg{color:var(--hot)}
+.agent-thread #decision:empty{display:none}
+.agent-thread>:is(form,label,p,.chat-prompts){margin-inline:var(--gutter);flex:none}
+.agent-room .agent-thread>form{order:1;padding:12px;border-radius:14px;background:var(--card);box-shadow:0 4px 16px #00000008}
+.agent-thread>form:focus-within{outline:2px solid var(--hot);outline-offset:1px}
+.agent-thread>form #assistant-input:focus-visible{outline:0}
+.agent-thread>.chat-prompts{order:0;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:2px 0;scrollbar-width:thin}
+.agent-thread>.chat-prompts button{white-space:nowrap}
+.agent-thread>p{order:2;color:var(--muted-foreground)}
+.agent-thread>label{display:flex;align-items:center;gap:6px}
+.agent-room .agent-thread>p button.underline{padding:0;border:none;text-decoration:underline}
+.agent-thread .chat-jobs{container-type:inline-size}
+@container (min-width:840px){
+ .agent-thread .chat-jobs ol{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .agent-thread .chat-jobs .chat-job{height:100%;align-content:start}
+}
+.agent-room .career-side{grid-area:1/2;margin:0;padding:26px 22px;border:0;border-left:1px solid var(--border);overflow:auto;overflow-wrap:anywhere;min-height:0}
+.agent-room .signal{width:44px;margin:0 0 16px}
+.agent-room .career-list{border-color:var(--border);margin:24px 0 0;padding-top:16px}
+.agent-room .career-list h2{font-size:18px;margin:0}
+.agent-room .career-list h3{font-size:16px;letter-spacing:-.02em}
+.agent-room .career-list a{display:inline;font-size:inherit;margin:0}
+.agent-room .career-list li{grid-template-columns:1fr auto;gap:6px;padding:16px 0}
+.agent-room .career-list li>div{grid-area:2/1/3/-1}
+.agent-room .career-list p{font-size:13px;margin:6px 0}
+.agent-room .career-list .controls{margin-top:10px;gap:14px}
+.agent-room .career-list button{margin:0;font-size:13px}
+.agent-room .career-list article>a{font-weight:600}
+.agent-room .controls .panel-switch{display:none}
+@container(max-width:900px){
+ .agent-room .career-grid{grid-template-columns:100%}
+ .agent-room .career-grid[data-panel=false] .career-side,.agent-room .career-grid[data-panel=true] .career-dialog{display:none}
+ .agent-room .controls .panel-switch{display:flex}
+ .agent-room .career-side{grid-area:1/1;border:0}
+ .agent-room .career-index>.micro{display:none}
+ .agent-room .career-index .controls{width:100%;justify-content:space-between;font-size:13px;gap:6px}
+ .agent-room .career-index button{font-size:inherit}
+}
+@container(max-width:600px){
+ .agent-room .agent-thread{--gutter:14px;gap:8px}
+ .agent-thread>[role=log]{padding-block:16px}
+ .agent-thread [data-turn]{font-size:14px}
+ .agent-room .agent-thread>form{padding:7px}
+ .agent-thread .career-lead .controls{gap:12px}
+ .agent-thread .career-lead .controls>*{font-size:13px}
+}
 .other-moves{margin-top:26px;border-top:1px solid var(--border)}
 .other-moves summary{cursor:pointer;padding:14px 0;width:fit-content}
 .other-moves li{padding:12px 0;border-top:1px solid var(--border)}
@@ -87,3 +144,11 @@
 .career-list .role-list h3{font-size:21px;letter-spacing:-.02em;margin:0}
 .career-list>ol>li,.career-list details>ol>li{grid-template-columns:34px minmax(0,1fr)}
 .mission-fields fieldset button{width:auto;height:auto}
+
+.agent-room .agent-thread>.chat-composer{display:grid;margin-inline:var(--gutter);background:var(--card);grid-template-columns:minmax(0,1fr) auto}
+.agent-room .chat-composer textarea{border:0;background:transparent;font-size:16px}
+.agent-room .agent-thread .chat-about{display:block;margin-inline:var(--gutter);padding:0;border:none;background:transparent}
+.agent-thread .chat-chip{flex:none}
+.agent-room .career-list ol>li{grid-template-columns:minmax(0,1fr)}
+.agent-room .career-list .role-list h3{font-size:16px}
+.agent-room .career-list .role-list li{flex-wrap:wrap}

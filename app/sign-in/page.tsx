@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {ThemeToggle} from "@/components/shell/theme-toggle";
 import {ArrowLeft,ArrowUpRight} from "lucide-react";
 import {Brand} from "@/components/landing/brand";
 import {Campus} from "@/components/landing/campus";
@@ -7,7 +8,7 @@ export default async function SignInPage({searchParams}:PageProps<"/sign-in">){
   const {error}=await searchParams;
   return <main className="access">
     <section>
-      <Link href="/"><Brand/></Link>
+      <div className="flex items-center justify-between"><Link href="/"><Brand/></Link><ThemeToggle/></div>
       <div><div className="micro section-id">GetHired for 1337</div>
         <h1>Sign in to GetHired<span>.</span></h1>
         <p>You choose which public repositories to add after signing in. You can connect 42 later under Connected accounts.</p>

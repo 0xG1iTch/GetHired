@@ -47,7 +47,7 @@ export function Drawing(){
     clear();
   }
   return <div className="stage" onKeyDown={e=>{if(e.key==="Escape")select(null)}}>
-    <Campus/>
+    <Campus showBriefcase={false}/>
     <svg className="plot" viewBox="0 0 620 510" aria-hidden="true"
       onPointerDown={e=>{
         if(!e.isPrimary || e.button!==0)return;
