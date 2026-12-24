@@ -41,7 +41,7 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<{
   const start = targets.find((one) => one.id === wanted) ?? targets.find((one) => at && one.id === `company:${at}`) ?? targets.find((one) => one.tracked) ?? targets.find((one) => one.id === path?.id) ?? targets[0];
   const jobs = jobsIn(cv?.body ?? "", companies, new Date().getFullYear()).map((job, at) => ({ ...job, at }))
     .filter((job) => !worked.some((one) => one.startedWork && one.companyName.toLowerCase() === job.company.toLowerCase() && (!job.year || Math.abs(one.year - job.year) < 2)));
-  return <><PageHeader title="My CV">{cv ? "Choose where you apply. The score, the CV and the message follow it." : "Add it once. You get a score, better lines, and a version for every offer and company."}</PageHeader>
+  return <><PageHeader title="My CV">{cv ? "Check it, fix it, send it. Everything follows the place you apply to." : "Add it once. You get a score, better lines, and a version for every offer and company."}</PageHeader>
     <CvWorkspace cv={cv} targets={targets} first={start.id} proof={proofOf(rows, projects)} role={path?.title ?? null} internship={choice.preferences.engagement === "internship"}
       links={[profile.linkedin, profile.website].filter((link): link is string => !!link)} /><CvPlaces jobs={jobs} /></>;
 }

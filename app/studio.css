@@ -465,9 +465,24 @@ body:has(.tour[open]){overflow:hidden}
 .tip p{margin-top:2px;color:var(--muted-foreground)}
 
 .tabs{display:flex;gap:4px 26px;overflow-x:auto;border-bottom:1px solid var(--border)}
-.tabs a{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;color:var(--muted-foreground);border-bottom:2px solid transparent}
-.tabs a:hover{color:var(--foreground);text-decoration:none}
-.tabs a[aria-current=page]{color:var(--foreground);font-weight:570;border-color:var(--hot)}
+.tabs :is(a,button){display:inline-flex;align-items:center;gap:8px;min-height:44px;white-space:nowrap;color:var(--muted-foreground);border-bottom:2px solid transparent}
+.tabs :is(a,button):hover{color:var(--foreground);text-decoration:none}
+.tabs :is(a,button)[aria-current=page]{color:var(--foreground);font-weight:570;border-color:var(--hot)}
+.tabs small{padding:0 7px;border-radius:99px;background:var(--track);color:var(--foreground);font-size:13px}
+/* A page in parts: the part names stay under the back button while it scrolls. */
+.page-tabs{margin-top:26px}
+.page-tabs>.tabs{position:sticky;top:60px;z-index:3;background:var(--background)}
+.page-part{display:grid;gap:22px;margin-top:22px}
+.page-part>*{min-width:0}
+.work-area .page-tabs [id]{scroll-margin-top:120px}
+@media(min-width:1150px){.page-tabs>.tabs{top:132px}.work-area .page-tabs [id]{scroll-margin-top:192px}}
+/* Things to do, in order: one card each. */
+.do-steps{display:grid;gap:16px}
+.do-steps>li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 16px;padding:20px 22px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.do-steps>li>b{display:grid;place-items:center;width:34px;height:34px;border-radius:99px;background:var(--hot);color:var(--background);font-weight:600}
+.do-steps h2{font-size:20px;font-weight:600;line-height:34px}
+.do-steps>li>div{min-width:0}
+@media(max-width:610px){.do-steps>li{padding:16px;grid-template-columns:minmax(0,1fr)}}
 /* A tapped filter answers at once: the choice moves, and the old list steps back until the new one is here. */
 .tabs:has([data-pending]) a{color:var(--muted-foreground);border-color:transparent}
 .tabs a:has([data-pending]){color:var(--foreground);border-color:var(--hot)}
@@ -593,5 +608,12 @@ body:has(.tour[open]){overflow:hidden}
 .student-links a{display:inline-flex;align-items:center;gap:6px;min-height:32px;color:var(--link);text-decoration:underline;text-underline-offset:4px}
 .story-by{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;font-size:14px}
 .story-by b{padding:3px 10px;border:1px solid var(--have);border-radius:99px;color:var(--have);font-weight:570}
+.story-help{margin-top:12px;padding:14px 16px;border:1px solid var(--hot);border-radius:8px;background:var(--card)}
+.story-help>p{color:var(--muted-foreground)}
+.story-help b{font-weight:600;color:var(--foreground)}
+.story-help>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.story-help button{min-height:44px;padding:0 14px;border:1px solid var(--input);border-radius:99px;background:var(--background)}
+.story-help button:hover{border-color:var(--hot)}
+.story-help button[data-skip]{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:4px}
 .story-by b:not([data-told=me]){border-color:var(--miss);color:var(--miss)}
 .story-by a{color:var(--link);text-decoration:underline;text-underline-offset:3px}

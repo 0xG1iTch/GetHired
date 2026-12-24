@@ -12,7 +12,7 @@ const sections: { title: string; points: string[] }[] = [
       "The basic account details GitHub sends when you sign in, such as your username and email, and your 42 login if you connect it.",
       "The names and links of the public repositories you choose, and of your finished 42 projects if you connect 42.",
       "The skills, career path, preferences, event interests, goals and applications you add.",
-      "The experiences and stories you write, your notes about what someone told you, the links and the one-line text of your public profile, and the offers, companies and events you add.",
+      "The experiences and stories you write, private or shared, the links and the one-line text of your public profile, and the offers, companies and events you add.",
       "The text of your CV, if you add one. Your browser reads the file, so we never receive the file itself. We look for the jobs in that text to fill your forms, and save one only when you confirm it.",
       "How many times you used the AI each day, to keep the daily limit. The questions themselves are not saved.",
     ],
@@ -20,7 +20,7 @@ const sections: { title: string; points: string[] }[] = [
   {
     title: "Who can see it",
     points: [
-      "Your CV, profile, skills, goals, applications, experiences and notes about what someone told you are private to you, until you choose to share a part.",
+      "Your CV, profile, skills, goals, applications, experiences and the stories you keep for yourself are private to you, until you choose to share a part.",
       "Your public profile is closed at first. If you open it, signed-in students can see only the parts you ticked: links, skills, what you look for, stories under your name. My profile shows a preview, and you can close it at any time.",
       "A story says if it is yours, a friend's or something you heard. Only your own work can ever be counted.",
       "You are counted at a company only if you press Count me. A number shows only from 3 students, and never with names.",
@@ -38,7 +38,7 @@ const sections: { title: string; points: string[] }[] = [
       "An outside AI service answers your questions. It gets the questions in your current chat, your confirmed and suggested skills with their project names, your career path, the type of work and cities you want, the job listings (with the facts of offers you added) how you fit them, approved stories and the answers from our student form. It also turns those stories and answers into numbers, so they can be searched by meaning.",
       "When you add a GitHub repository, it also gets short extracts from up to 8 of its public files, to suggest your skills.",
       "If you press Read it with AI when adding an offer, it gets the text you pasted, once, after we take out the email addresses and phone numbers we find. Find skills in a text works on your device, so that text is never sent.",
-      "Your CV, goals, tracked applications, event interests, private experiences, notes about what someone told you, dates and pay are never sent to it by the app. Leave personal details out of your questions.",
+      "Your CV, goals, tracked applications, event interests, private experiences and stories, dates and pay are never sent to it by the app. Leave personal details out of your questions.",
       "Every section works without AI. In the career agent, choose Guided steps above the question box.",
     ],
   },

@@ -3,6 +3,8 @@
 .choices>legend{font-weight:570}
 .choices>legend+p{color:var(--muted-foreground);font-size:14px}
 .choice-grid{display:grid;gap:10px;margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+/* Four choices read as two rows of two, never three and one. */
+.choice-grid:not([data-small]):has(>:nth-child(4):last-child){grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
 .choice-grid[data-small]{grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr))}
 .choice{position:relative;display:flex;gap:11px;align-items:flex-start;min-height:48px;padding:12px 38px 12px 13px;border:1px solid var(--input);border-radius:4px;background:var(--card);line-height:1.35;cursor:pointer;transition:border-color .15s,background .15s}
 .choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}

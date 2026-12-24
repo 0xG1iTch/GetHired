@@ -19,7 +19,7 @@ export const knownSkills: ReadonlySet<string> = new Set([
 
 // Readable names for skill slugs. Display only: the stored values stay slugs.
 const names: Record<string, string> = {
-  c: "C", cpp: "C++", css: "CSS", http: "HTTP", sql: "SQL", "rest-api": "REST API", "ci-cd": "CI/CD",
+  c: "C", cpp: "C++", css: "CSS", http: "HTTP", sql: "SQL", auth: "Login and access", "rest-api": "REST API", "ci-cd": "CI/CD",
   typescript: "TypeScript", "api-endpoints": "API endpoints", "ui-components": "UI components", "ui-testing": "UI testing",
   javascript: "JavaScript", php: "PHP", dotnet: "C# and .NET", nodejs: "Node.js", aws: "AWS", matlab: "MATLAB", embedded: "Embedded systems", "ai-agents": "LLMs and AI agents", "power-bi": "Power BI",
   html: "HTML", tailwind: "Tailwind CSS", nextjs: "Next.js", nestjs: "NestJS", fastapi: "FastAPI", graphql: "GraphQL", websockets: "WebSockets", mongodb: "MongoDB", wordpress: "WordPress", "ui-design": "UI design",

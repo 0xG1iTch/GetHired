@@ -1,7 +1,7 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { FileUp, Lock, Printer } from "lucide-react";
+import { ArrowRight, FileUp, Lock, Printer, Sparkles } from "lucide-react";
 import { deleteCvAction, saveCvAction } from "@/app/(app)/cv/actions";
 import { Button } from "@/components/ui/button";
 import { Choice, Choices } from "@/components/ui/choice";
@@ -21,7 +21,8 @@ import "./cv.css";
 
 export type { CvTarget };
 type Saved = { body: string; savedOn: string } & CvFile;
-const views = [["score", "Score"], ["lines", "Better lines"], ["tailor", "Tailored CV"], ["messages", "Messages"], ["text", "My CV text"]] as const;
+const steps = [["check", "Check"], ["fix", "Fix"], ["send", "Send"]] as const;
+type View = (typeof steps)[number][0] | "text";
 
 function AddCv({ onSaved }: { onSaved?: () => void }) {
   const [problem, setProblem] = useState<string | null>(null), [busy, start] = useTransition(), [text, setText] = useState("");
@@ -41,8 +42,8 @@ function AddCv({ onSaved }: { onSaved?: () => void }) {
 }
 
 export function CvWorkspace({ cv, targets, first, proof, links, role, internship }: { cv: Saved | null; targets: CvTarget[]; first: string; proof: Proof[]; links: string[]; role: string | null; internship: boolean }) {
-  const [view, setView] = useState<(typeof views)[number][0]>("score"), [targetId, setTargetId] = useState(first), [accepted, setAccepted] = useState<string[]>([]);
-  const [draft, setDraft] = useState<string | null>(null), [problem, setProblem] = useState<string | null>(null), [busy, start] = useTransition(), [copied, setCopied] = useState(false);
+  const [view, setView] = useState<View>("check"), [targetId, setTargetId] = useState(first), [accepted, setAccepted] = useState<string[]>([]);
+  const [draft, setDraft] = useState<string | null>(null), [problem, setProblem] = useState<string | null>(null), [busy, start] = useTransition(), [copied, setCopied] = useState(false), [picking, setPicking] = useState(false), top = useRef<HTMLDivElement>(null);
   const target = targets.find((one) => one.id === targetId) ?? targets[0], body = cv?.body ?? "";
   const confirmed = useMemo(() => { const all = new Map<string, string[]>(); for (const one of proof) for (const skill of one.skills) all.set(skill, [...(all.get(skill) ?? []), one.project]); return all; }, [proof]);
   const parsed = useMemo(() => readCv(body), [body]), file: CvFile = { source: cv?.source ?? "text", columns: cv?.columns ?? null };
@@ -52,41 +53,56 @@ export function CvWorkspace({ cv, targets, first, proof, links, role, internship
   if (!cv) return <AddCv />;
   const offers = targets.filter((one) => one.offer);
   const facts = (one: CvTarget) => ({ company: one.company!.name, internship, role, proof: proofFor(proof, one.skills), asks: one.skills.map(skillLabel), name: parsed.contact.name, phone: parsed.contact.phone, links: [...new Set([...parsed.contact.links, ...links])] });
-  const pick = (id: string) => { setTargetId(id); setAccepted([]); }, save = (text: string) => start(async () => { const failed = await saveCvAction({ body: text, ...file }); setProblem(failed); if (!failed) setDraft(null); });
-  return <div className="cv">
-    <TargetPicker targets={targets} target={target} pick={pick} />
-    <nav className="tabs" aria-label="My CV">{views.map(([id, label]) => <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => setView(id)}>{label}</button>)}</nav>
+  const pick = (id: string) => { setTargetId(id); setAccepted([]); setCopied(false); setPicking(false); }, go = (next: View) => { setView(next); top.current?.scrollIntoView(); }, save = (text: string) => start(async () => { const failed = await saveCvAction({ body: text, ...file }); setProblem(failed); if (!failed) setDraft(null); });
+  const todo = tailored.suggestions.filter((one) => !accepted.includes(one.id)), name = targetName(target), others = offers.filter((one) => one !== target).slice(0, 3);
+  const choices = (all: CvTarget[]) => <ul className="cv-picks">{all.map((one) => <li key={one.id}><button type="button" onClick={() => { pick(one.id); top.current?.scrollIntoView(); }}>
+    <CompanyLogo name={one.company!.name} logo={logoOf(one.company!.id)} size="sm" /><span><b>{one.label}</b><small>{one.company!.name}{one.tracked && ", you track it"}</small></span></button></li>)}</ul>;
+  return <div className="cv" ref={top}>
+    <details className="cv-card cv-for" open={picking} onToggle={(e) => setPicking(e.currentTarget.open)}>
+      <summary><span>Your CV for</span>{target.company && <CompanyLogo name={target.company.name} logo={logoOf(target.company.id)} size="sm" />}<b>{name}</b><u>{picking ? "Close" : "Change"}</u></summary>
+      <div><TargetPicker targets={targets} target={target} pick={pick} />
+        {strongest.length > 0 && <><h3>Your CV is strongest for</h3>
+          <ul className="cv-picks">{strongest.map((one) => <li key={one.id}><button type="button" aria-pressed={one.id === target.id} onClick={() => pick(one.id)}><span><b>{one.label}</b><small>Shows {one.has} of its {one.skills.length} main skills</small></span></button></li>)}</ul></>}</div>
+    </details>
+    <nav className="tabs cv-steps" aria-label="Three steps">{steps.map(([id, label], i) => <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => setView(id)}><b aria-hidden="true">{i + 1}</b>{label}</button>)}
+      <button type="button" className="cv-edit" aria-current={view === "text" ? "page" : undefined} onClick={() => setView("text")}>Edit or replace</button></nav>
 
-    {view === "score" && <><CvReview check={check} name={targetName(target)} />
-      <section className="cv-card"><h2>Your CV is strongest for</h2>
-        <ul className="cv-picks">{strongest.map((one) => <li key={one.id}><button type="button" aria-pressed={one.id === target.id} onClick={() => pick(one.id)}><span><b>{one.label}</b><small>Shows {one.has} of its {one.skills.length} main skills</small></span></button></li>)}</ul></section></>}
-    {view === "lines" && <BetterLines lines={check.lines} body={body} save={save} busy={busy} />}
+    {view === "check" && <><CvReview check={check} name={name} />
+      <Button type="button" className="h-11 w-fit px-5" onClick={() => go("fix")}>Next: fix it <ArrowRight size={17} aria-hidden="true" /></Button></>}
 
-    {view === "tailor" && <>
+    {view === "fix" && <>
       <section className="cv-card"><div className="cv-score"><ScoreRing value={after.score} size="lg" label="Score after the changes" />
-        <div><h2>Tailored for {targetName(target)}</h2><p>{after.score === check.score ? "Your own lines, with what proves this work first." : `Your own lines, with what proves this work first. From ${check.score}% to ${after.score}%.`}</p>
-          </div></div>
+        <div className="grid gap-3"><div><h2>{after.score > check.score ? `From ${check.score}% to ${after.score}%` : todo.length ? "Ready to improve" : "Nothing to add here"}</h2>
+          <p>{tailored.suggestions.length ? "Everything below comes from what you confirmed in your profile. Take off what you don't want." : "Your CV already says what you confirmed in your profile."}</p></div>
+          {todo.length > 0 && <Button type="button" className="h-11 w-fit px-5" onClick={() => setAccepted(tailored.suggestions.map((one) => one.id))}><Sparkles size={17} aria-hidden="true" />{accepted.length ? "Add the rest" : todo.length === 1 ? "Add it" : `Add all ${todo.length}`}</Button>}</div></div>
         {tailored.moved.length > 0 && <ul className="cv-moved">{tailored.moved.map((line) => <li key={line}>{line}</li>)}</ul>}</section>
-      {tailored.suggestions.length > 0 && <Choices legend="Make it stronger" hint="Tick only what is true for you.">{tailored.suggestions.map((one) => <Choice key={one.id} type="checkbox" name={one.id} title={one.text} hint={one.why} checked={accepted.includes(one.id)}
+      {tailored.suggestions.length > 0 && <Choices legend="What we add">{tailored.suggestions.map((one) => <Choice key={one.id} type="checkbox" name={one.id} title={one.text} hint={one.why} checked={accepted.includes(one.id)}
         onChange={() => setAccepted((now) => now.includes(one.id) ? now.filter((id) => id !== one.id) : [...now, one.id])} />)}</Choices>}
-      <div className="flex flex-wrap gap-3"><Button type="button" className="h-11 px-5" onClick={() => window.print()}><Printer size={17} aria-hidden="true" />Print or save as PDF</Button>
-        <Button type="button" variant="outline" className="h-11 px-5" onClick={() => navigator.clipboard.writeText(cvText(tailored)).then(() => setCopied(true), () => setProblem("Your browser blocked the copy."))}>{copied ? "Copied" : "Copy the text"}</Button></div>
+      <h2>Lines to write better</h2>
+      <BetterLines lines={check.lines} body={body} save={save} busy={busy} />
+      <Button type="button" className="h-11 w-fit px-5" onClick={() => go("send")}>Next: send it <ArrowRight size={17} aria-hidden="true" /></Button>
+    </>}
+
+    {view === "send" && <>
+      <ol className="do-steps">
+        <li><b aria-hidden="true">1</b><div><h2>Save your CV</h2><p className="mb-4">It is ready below, tailored for {name}.</p>
+          <div className="flex flex-wrap gap-3"><Button type="button" className="h-11 px-5" onClick={() => window.print()}><Printer size={17} aria-hidden="true" />Print or save as PDF</Button>
+            <Button type="button" variant="outline" className="h-11 px-5" onClick={() => navigator.clipboard.writeText(cvText(tailored)).then(() => setCopied(true), () => setProblem("Your browser blocked the copy."))}>{copied ? "Copied" : "Copy the text"}</Button></div></div></li>
+        <li><b aria-hidden="true">2</b><div><h2>Send your message</h2>
+          {target.company ? <MessageMaker key={target.id} facts={facts(target)} offers={target.offer ? [target.offer.title] : []} to={target.offer?.to ?? ""} first={target.offer ? "apply" : undefined} />
+            : <><p className="mb-4">Choose where you apply, and the message is ready.</p>{offers.length > 0 ? choices(offers.slice(0, 3)) : <Link href="/companies" className="underline underline-offset-4">Choose a company</Link>}</>}</div></li>
+        {target.company && others.length > 0 && <li><b aria-hidden="true">3</b><div><h2>Do the same for the next one</h2><p className="mb-4">One tap makes a new CV and a new message.</p>{choices(others)}</div></li>}
+      </ol>
       <article className="cv-sheet" aria-label="Tailored CV">{tailored.contact.map((line, i) => i ? <p key={i}>{line}</p> : <h2 key={i}>{line}</h2>)}
         {tailored.sections.map((section, i) => <section key={i}><h3>{section.title}</h3>{section.entries.map((entry, j) => <div key={j}>{entry.head.map((line, k) => k ? <p key={k}>{line}</p> : <h4 key={k}>{line}</h4>)}
           {entry.lines.length > 0 && <ul data-plain={section.kind === "projects" || section.kind === "experience" ? undefined : ""}>{entry.lines.map((line, k) => <li key={k}>{line}</li>)}</ul>}</div>)}</section>)}</article>
     </>}
 
-    {view === "messages" && target.company && !target.offer && <section className="cv-card"><h2><CompanyLogo name={target.company.name} logo={logoOf(target.company.id)} size="sm" />Write to {target.company.name}</h2><MessageMaker key={target.id} facts={facts(target)} offers={[]} to="" /></section>}
-    {view === "messages" && (offers.length ? <><p>One message per offer, with your closest projects already in it. Pick several: applying to more than one is normal. We never send anything.</p>
-      <div className="cv-messages">{(target.offer ? [target, ...offers.filter((one) => one !== target)] : offers).slice(0, 10).map((one, i) => <details key={one.id} open={i === 0}><summary><CompanyLogo name={one.company!.name} logo={logoOf(one.company!.id)} size="sm" /><span>{targetName(one)}</span></summary><MessageMaker facts={facts(one)} offers={[one.offer!.title]} to={one.offer!.to} first="apply" /></details>)}</div>
-      <p>No offer at a company you like? Open <Link href="/companies" className="underline underline-offset-4">its page</Link>: a message is ready there too.</p></>
-      : <p>No live offer matches you right now. Open <Link href="/companies" className="underline underline-offset-4">a company</Link>: messages that need no offer are ready there.</p>)}
-
     {view === "text" && <section className="cv-card"><h2>What we read</h2><p>If a line is missing or in the wrong place here, a recruiter&apos;s tool can miss it too. Correct it here, and in your own file.</p>
       <label>Text of my CV<textarea rows={18} maxLength={cvLength} value={draft ?? body} onChange={(e) => setDraft(e.target.value)} /></label>
       <div className="flex flex-wrap items-center gap-4"><Button type="button" className="h-11 px-5" disabled={busy || draft === null || draft === body} onClick={() => draft !== null && save(draft)}>{busy ? "Saving…" : "Save the text"}</Button>
         <details><summary>Delete my CV</summary><button type="button" className="min-h-11 text-destructive underline underline-offset-4" onClick={() => start(async () => setProblem(await deleteCvAction()))}>Delete for good, you can&apos;t undo it</button></details></div>
-      <hr /><h3>Use another file</h3><AddCv onSaved={() => { setDraft(null); setView("score"); }} /></section>}
+      <hr /><h3>Use another file</h3><AddCv onSaved={() => { setDraft(null); setView("check"); }} /></section>}
     {problem && <p role="alert" className="text-destructive">{problem}</p>}
   </div>;
 }

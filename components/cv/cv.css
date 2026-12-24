@@ -3,9 +3,6 @@
 .cv textarea,.cv-add textarea,.message-maker :is(textarea,input,select),.cv-card select{display:block;width:100%;margin-top:6px;padding:11px 13px;border:1px solid var(--input);border-radius:5px;background:var(--background);color:var(--foreground);line-height:1.5}
 .cv summary,.cv-add summary{width:fit-content;min-height:32px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .cv-card select{max-width:560px;min-height:46px;font-weight:400;background:var(--card)}
-.cv .tabs button{min-height:44px;white-space:nowrap;color:var(--muted-foreground);border-bottom:2px solid transparent}
-.cv .tabs button:hover{color:var(--foreground)}
-.cv .tabs button[aria-current]{color:var(--foreground);font-weight:570;border-color:var(--hot)}
 .cv-drop{display:grid;justify-items:center;gap:5px;padding:38px 20px;border:2px dashed var(--input);border-radius:10px;background:var(--card);text-align:center;cursor:pointer}
 .cv-drop:is(:hover,:focus-within){border-color:var(--hot)}
 .cv-drop:focus-within{outline:2px solid var(--hot);outline-offset:2px}
@@ -32,6 +29,16 @@
 .cv-picks :is(b,small){display:block;overflow-wrap:anywhere}
 .cv-picks b{font-size:15px;font-weight:570;line-height:1.35}
 .cv small{font-size:14px;color:var(--muted-foreground)}
+/* What the CV is made for: one line, and the picker behind it. */
+.cv .cv-for>summary{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:100%;text-decoration:none;list-style:none}
+.cv-for>summary::-webkit-details-marker{display:none}
+.cv-for>summary>span{color:var(--muted-foreground)}
+.cv-for>summary>b{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.cv-for>summary>u{margin-left:auto;color:var(--link);text-underline-offset:4px}
+.cv-for[open]>div{display:grid;gap:14px;margin-top:14px}
+.cv-steps b{display:grid;place-items:center;width:26px;height:26px;border-radius:99px;border:1px solid currentColor;font-size:14px;font-weight:600}
+.cv-steps [aria-current] b{background:var(--hot);border-color:var(--hot);color:var(--background)}
+.cv-steps .cv-edit{margin-left:auto;font-weight:400;text-decoration:underline;text-underline-offset:4px;border:0}
 /* Section by section: a row to scan, and what is behind it when the student opens it. */
 .cv-parts>li{border-top:1px solid var(--border)}
 .cv .cv-parts summary{display:grid;grid-template-columns:19px minmax(0,1fr) 90px 76px;gap:14px;align-items:center;width:100%;min-height:52px;text-decoration:none;list-style:none}

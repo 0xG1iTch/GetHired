@@ -1,20 +1,47 @@
 import Link from "next/link";
-import { BadgeCheck, BookOpen, Dumbbell, ExternalLink, GraduationCap, Hammer } from "lucide-react";
-import { basics, bookFor, projectFor, resourcesFor } from "@/lib/learn";
+import { BadgeCheck, Dumbbell, ExternalLink, GraduationCap, Hammer } from "lucide-react";
+import { basics, bookFor, marketNow, patterns, practiceSites, problemUrl, projectFor, type ProjectIdea, resourcesFor } from "@/lib/learn";
+import { skillLabel } from "@/lib/skills";
+import { askedAlgorithms } from "@/lib/survey";
 import { exercise } from "@/services/exercises";
 
 const out = (url: string, title: string) => <a key={url} href={url} target="_blank" rel="noreferrer">{title} <ExternalLink size={14} aria-hidden="true" /></a>;
-/** One skill, ready to work on: where to learn it, an exercise, something to build and a book. Our own suggestions, never an employer's list. */
+
+/** Where the student stands, in one look: what they show, what comes next, and where it leads. */
+export function HaveNext({ have, next, to }: { have: string[]; next: string[]; to: { id: string; title: string; score: number } | null }) {
+  return <dl className="have-next">
+    <div data-have=""><dt>You have</dt><dd>{have.slice(0, 6).map((skill) => <span key={skill}>{skillLabel(skill)}</span>)}{have.length > 6 && <Link href="/settings/projects">and {have.length - 6} more</Link>}{!have.length && <Link href="/settings/projects">Confirm your first skill</Link>}</dd></div>
+    <div data-next=""><dt>Learn next</dt><dd>{next.slice(0, 3).map((skill, i) => <span key={skill}>{i + 1}. {skillLabel(skill)}</span>)}{!next.length && "It appears once we know your skills."}</dd></div>
+    <div><dt>It leads to</dt><dd>{to ? <Link href={`/roadmap/${to.id}`}>{to.title}, {Math.round(to.score)}% today</Link> : <Link href="/settings/career">Choose a role</Link>}</dd></div>
+  </dl>;
+}
+/** A project with an end: what to build, what proves it works, and where to start. */
+export function Idea({ idea }: { idea: ProjectIdea }) {
+  return <><strong>{idea.title}</strong><p>{idea.what}</p><p className="idea-proof"><b>Show it works:</b> {idea.proof}</p><p>{out(idea.start.url, idea.start.title)}</p></>;
+}
+/** One piece of advice from the market, with the facts and sources behind it one tap away. `here` comes from the real offers in Morocco. */
+export function MarketNow({ here }: { here: string | null }) {
+  return <div className="market-now"><p><b>One project that uses AI and proves it works beats five small exercises.</b> {here}</p>
+    <details><summary>Where this comes from</summary>
+      <ul>{marketNow.map(({ fact, source }) => <li key={source.url}>{fact} {out(source.url, source.title)}</li>)}</ul>
+      <p>The advice is ours. No employer wrote it as a rule.</p></details></div>;
+}
+/** One skill in three steps: learn it, practise it, build with it. Our own suggestions, never an employer's list. */
 export function LearnSkill({ skill, roleId, children }: { skill: string; roleId?: string | null; children?: React.ReactNode }) {
   const links = resourcesFor(skill), idea = projectFor(skill, roleId), book = bookFor(skill);
   return <dl className="learn">
-    {links.length > 0 && <div><dt><GraduationCap size={17} aria-hidden="true" />Learn it</dt><dd className="learn-links">{links.map((l) => out(l.url, l.title))}</dd></div>}
-    <div><dt><Dumbbell size={17} aria-hidden="true" />Practise it</dt><dd>{exercise(skill)}</dd></div>
-    {idea && <div><dt><Hammer size={17} aria-hidden="true" />Build with it</dt><dd><strong>{idea.title}.</strong> {idea.what}</dd></div>}
-    {book && !links.some((l) => l.url === book.free) && <div><dt><BookOpen size={17} aria-hidden="true" />Read about it</dt><dd>{book.title}, by {book.by}. {book.free && out(book.free, "Free online")}</dd></div>}
-    <div data-wide=""><dt><BadgeCheck size={17} aria-hidden="true" />Then show it</dt><dd>Add the project and <Link href="/settings/projects">confirm the skill</Link>. Your scores change at once.</dd></div>
+    <div><dt><GraduationCap size={17} aria-hidden="true" />1. Learn</dt><dd className="learn-links">{links.map((l) => out(l.url, l.title))}{book?.free && !links.some((l) => l.url === book.free) && out(book.free, `${book.title}, free book`)}</dd></div>
+    <div><dt><Dumbbell size={17} aria-hidden="true" />2. Practise</dt><dd>{exercise(skill)}</dd></div>
+    {idea && <div data-wide=""><dt><Hammer size={17} aria-hidden="true" />3. Build</dt><dd><Idea idea={idea} /></dd></div>}
+    <div data-wide=""><dt><BadgeCheck size={17} aria-hidden="true" />Then</dt><dd>Add the project and <Link href="/settings/projects">confirm the skill</Link>. Your scores change at once.</dd></div>
     {children}
   </dl>;
+}
+/** Algorithms, for the coding test that often comes first. Eight ideas and where to practise each one. */
+export function CodingTests() {
+  return <><p className="mt-1 text-muted-foreground">{askedAlgorithms.said} of the {askedAlgorithms.of} students who described their interview were asked about algorithms. Do one problem a day in this order, without AI, and explain it aloud.</p>
+    <ol className="patterns">{patterns.map(({ title, use, problems }, i) => <li key={title}><strong>{i + 1}. {title}</strong><span>{use}</span><p>{problems.map(([name, slug]) => out(problemUrl(slug), name))}</p></li>)}</ol>
+    <p className="learn-links mt-3">{practiceSites.map((l) => out(l.url, l.title))}</p></>;
 }
 /** The rest of the same step: what every first job here asks for, whatever the skill. */
 export function Basics() {

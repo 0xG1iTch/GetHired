@@ -26,7 +26,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
       <PageHeader title="My experiences">Places you worked: internships, jobs, freelance. <Link href="/cv" className="text-primary underline underline-offset-4">Your CV can fill them in</Link>. Only you can see this page.</PageHeader>
       {result && storyMessages[result] && <p role="status" className="mb-4">{storyMessages[result]}</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
-        <Button asChild size="lg" className="h-11 px-5"><Link href="/settings/experiences/new">Add an experience</Link></Button>
+        <Button asChild size="lg" className="h-11 px-5"><Link href="/stories/new">Tell a story</Link></Button>
       </div>
       {!experiences.length && <Note title="Nothing saved yet">Add a place you worked. It stays private. Only applied or interviewed somewhere? <Link href="/stories/new" className="text-primary underline">Share it as a story</Link>.</Note>}
       <ul className="divide-y border-y empty:hidden">

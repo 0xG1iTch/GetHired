@@ -25,6 +25,7 @@ import { requireViewer } from "../viewer";
 export const metadata: Metadata = { title: "Student stories" };
 
 const messages: Record<string, string> = {
+  kept: "Saved. Only you can read it, and you can share it later.",
   sent: "Story sent. A reviewer reads it before other students do.",
   withdrawn: "Story withdrawn. It is gone for every reader, and so is any practice tip that used it.",
   hidden: "Your login is hidden. The story is now anonymous.",
@@ -42,7 +43,7 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
   const finding = ({ said: [some, of], text }: (typeof findings)[number]) => <li key={text}><strong>{some} of {of}</strong><span>{text}</span></li>;
   const select = "ml-2 rounded border bg-background p-2";
   return <>
-    <PageHeader title="Student stories" action={<Button asChild className="h-11 px-5"><Link href="/stories/new">Share a story</Link></Button>}>
+    <PageHeader title="Student stories" action={<Button asChild className="h-11 px-5"><Link href="/stories/new">Tell a story</Link></Button>}>
       How other students got in and what interviews asked. A reviewer reads every story first.
     </PageHeader>
     {result && messages[result] && <p role="status" className="mb-6">{messages[result]}</p>}

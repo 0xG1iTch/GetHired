@@ -35,5 +35,5 @@ export function storyLabel(statuses: string[], hasDraft: boolean, refusal: strin
   if (has("submitted")) return "Story waiting for review. Only you and reviewers can read it.";
   if (has("reported")) return "Story hidden after a report, until a reviewer checks it.";
   if (has("withdrawn")) return `Story not published: ${refusal ? `a reviewer sent it back because "${refusal}"` : "you withdrew it"}. You can edit it and send it again.`;
-  return hasDraft ? "Story draft. Only you can read it." : null;
+  return hasDraft ? "Private. Only you can read it." : null;
 }

@@ -20,7 +20,7 @@ const page = async () => renderToStaticMarkup(await ConnectionsPage({ searchPara
 test("Y2 the page loads, and Continue asks new students about their experience first", async () => {
   vi.mocked(listMyExperiences).mockResolvedValueOnce([]);
   const html = await page();
-  expect(html).toMatch(/href="\/settings\/experiences\/new"[^>]*>Continue</);
+  expect(html).toMatch(/href="\/stories\/new\?next=profile"[^>]*>Continue</);
   expect(html).toContain('href="/settings/projects/import"');
   expect(html).toContain("<strong>1</strong> project in your profile"); // and nothing about 42, which isn't connected
   vi.mocked(listMyExperiences).mockResolvedValueOnce([{ id: "one" }] as never);
@@ -39,5 +39,5 @@ test("Settings keeps account controls separate from the onboarding step", async 
   expect(privacy).toContain('href="/privacy"');
   expect(general).toContain('action="/auth/sign-out"');
   expect(privacy).toMatch(/<input[^>]*required[^>]*name="understood"/);
-  expect(html).not.toContain('href="/settings/experiences/new"');
+  expect(html).not.toContain('href="/stories/new?next=profile"');
 });

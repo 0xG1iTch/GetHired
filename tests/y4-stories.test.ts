@@ -83,7 +83,7 @@ test("Y4 the same topic twice is sent once", async () => {
 });
 test("Y4 the author always knows where the story stands (UX-29)", () => {
   expect(storyLabel([], false)).toBeNull();
-  expect(storyLabel([], true)).toContain("draft");
+  expect(storyLabel([], true)).toContain("Only you can read it");
   expect(storyLabel(["withdrawn", "submitted"], true)).toContain("waiting for review");
   expect(storyLabel(["approved", "submitted"], true)).toContain("new version is waiting");
   expect(storyLabel(["withdrawn", "approved"], true)).toContain("published, without your name");

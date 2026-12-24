@@ -61,6 +61,8 @@ export const formStories: readonly FormStory[] = [
 ];
 /** How the people who got in found the door, the most common first. */
 export const waysIn: readonly [string, number][] = [...Map.groupBy(formStories.filter((story) => story.kind === "work"), (story) => story.route)].map(([route, all]) => [route, all.length] as [string, number]).toSorted((a, b) => b[1] - a[1]);
+/** How many of the students who told us about their interview were asked about algorithms. */
+export const askedAlgorithms = { said: formStories.filter((story) => story.asked.includes(algorithms)).length, of: formStories.filter((story) => story.asked.length).length };
 export const formStoriesAt = (companyId: string): FormStory[] => formStories.filter((story) => story.companyId === companyId);
 /** One short text per story, for the search by meaning and for the agent. The same words the reader sees. */
 export const formStoryText = (s: FormStory): string => [`${s.kind === "work" ? "Worked" : "Applied"} at ${s.where}: ${s.role}.`, `How: ${s.route}.`, `Steps: ${s.steps.join(", ")}.`,

@@ -31,11 +31,20 @@ export async function submitStory(viewer: Viewer, experienceId: unknown, input: 
   const content = checkStory(input);
   await change(viewer, "submit_story", experienceId, (id) => ({ for_experience: id, content, with_login: showLogin }));
 }
-/** A first story: finds or saves the private record it belongs to, then sends it. A refused story leaves no record behind. */
-export async function shareStory(viewer: Viewer, place: StoryPlace, input: unknown, showLogin: boolean) {
-  checkStory(input);
+/** Keeps a story for its author alone: a draft without a version, which no reviewer and no reader can open. One that was shared is taken back first. */
+export async function keepStory(viewer: Viewer, experienceId: unknown, input: unknown) {
+  const draft = checkStory(input);
+  await withdrawStory(viewer, experienceId);
+  const { client, user } = await requireIdentitySession(viewer);
+  refused((await client.from("stories").upsert({ user_id: user.id, experience_id: Id.parse(experienceId), draft, show_login: false }, { onConflict: "experience_id" })).error);
+}
+/** A first story: finds or saves the private record it belongs to, then keeps or sends it. A refused story leaves no record behind. */
+export async function shareStory(viewer: Viewer, place: StoryPlace, input: { advice: string }, reader: "me" | "anonymous" | "login") {
+  const placeOnly = reader === "me" && place.toldBy === "me" && place.kind === "work" && !input.advice;
+  if (!placeOnly) checkStory(input);
   const { id, isNew } = await placeForStory(viewer, place);
-  try { await submitStory(viewer, id, input, showLogin); }
+  if (placeOnly) return;
+  try { await (reader === "me" ? keepStory(viewer, id, input) : submitStory(viewer, id, input, reader === "login")); }
   catch (e) { if (isNew) await deleteExperience(viewer, id); throw e; }
 }
 /** Takes the login off a story at once, without a new review. */

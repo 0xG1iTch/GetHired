@@ -59,19 +59,19 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<st
   return id;
 }
 
-export type StoryPlace = { toldBy: string; kind: string; companyName: string; confirmedCompanyId: string | null; field: string; engagement: string; year: number; outcome: string };
+export type StoryPlace = { toldBy: string; kind: string; companyName: string; confirmedCompanyId: string | null; field: string; engagement: string; year: number; outcome: string; roleTitle?: string; currentlyWorking?: boolean };
 /** The private record a story hangs on. The same place is reused, so a story never adds a second job to a student's experience. */
 export async function placeForStory(viewer: Viewer, place: StoryPlace): Promise<{ id: string; isNew: boolean }> {
   const { toldBy, kind, field, engagement, year } = place;
   const company = findCompany(place.companyName, await listCompanies(viewer))?.id;
   const same = (await listMyExperiences(viewer)).filter((e) => e.toldBy === toldBy && e.companyId === company && e.kind === kind && e.field === field && e.engagement === engagement && e.year === year);
-  const free = same.find((e) => !e.story.canWithdraw);
+  const free = same.find((e) => !e.story.label); // one with a text, even a private or withdrawn one, is changed under My stories, never written over
   if (free) return { id: free.id, isNew: false };
-  if (same.length && toldBy === "me") throw new AppError("invalid", "You already shared a story about this place. Change it under My stories.");
+  if (same.length && toldBy === "me") throw new AppError("invalid", "You already have a story about this place. Change it under My stories.");
   const { companyName, confirmedCompanyId, outcome } = place;
-  const roleTitle = `${fieldLabels[field as Field] ?? field}, ${engagement}`;
+  const roleTitle = place.roleTitle || `${fieldLabels[field as Field] ?? field}, ${engagement}`;
   return { isNew: true, id: await saveExperience(viewer, { companyName, confirmedCompanyId, field, engagement, year, roleTitle,
-    ...(toldBy !== "me" ? { kind: "told", about: kind, toldBy } : kind === "work" ? { kind, startedWork: true, currentlyWorking: false } : { kind, stageReached: null, outcome }) }) };
+    ...(toldBy !== "me" ? { kind: "told", about: kind, toldBy } : kind === "work" ? { kind, startedWork: true, currentlyWorking: !!place.currentlyWorking } : { kind, stageReached: null, outcome }) }) };
 }
 
 /** Removes the record, and with it the student's place in the count and their story: the database cascades (UX-26, ARCH-53). */
