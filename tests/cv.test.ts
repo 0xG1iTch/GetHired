@@ -143,6 +143,12 @@ test("a real one-page CV keeps each project whole: a title, two lines about it, 
   expect(cvText(tailored)).toContain("Hands-on experience with React");
   expect(readCv(cvText(tailored)).sections.map((s) => s.entries.length)).toEqual(tailored.sections.map((s) => s.entries.length));
 });
+test("the role under the name is offered in the CV's language, and not when it already says it", () => {
+  const offer = (headline: string, skills: string, role: string) => tailorCv(readCv(`Sara Example\n${headline}\nsara@example.com\n${skills}\nReact, SQL`), [], [], [], [], { role, company: null, internship: true }).suggestions.find((one) => one.id === "title")?.add;
+  expect(offer("Stage PFE : Développement back-end", "Compétences", "Backend developer")).toBeUndefined();
+  expect(offer("Stage PFE : Développement full-stack", "Compétences", "Backend developer")).toEqual({ section: "title", line: "Stage PFE : Développement backend" });
+  expect(offer("PFE Internship: Data analyst", "Skills", "Data engineer")).toEqual({ section: "title", line: "PFE Internship: Data engineer" });
+});
 test("a link hidden behind a word is read, and other words are left alone", () => {
   const marks = [{ url: "https://github.com/youssef/fitlog/", rect: [200, 500, 232, 512] }];
   expect(withLink("Fitlog: a website for gyms · source", 58, 502, 175, marks)).toBe("Fitlog: a website for gyms · github.com/youssef/fitlog");

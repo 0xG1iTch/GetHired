@@ -23,9 +23,11 @@ export function tailorCv(cv: Cv, wanted: readonly string[], proof: readonly Proo
   const strongest = [...proof].map((one) => ({ ...one, skills: one.skills.filter((skill) => wants.has(skill)) })).sort((a, b) => b.skills.length - a.skills.length)[0], intro = goal && summaryFor(goal, strongest, isFrench(cv));
   // The line under the name says what they look for. "PFE Internship: Full-stack" keeps its first half.
   const at = Math.max(0, cv.contact.lines.indexOf(cv.contact.name ?? "")), under = cv.contact.lines[at + 1] ?? "", headline = under && under.length < 70 && !/[@|]|\.\w+\/|\d{4}/.test(under) ? under : null;
-  const before = headline ? /^([^:]{3,30}):/.exec(headline)?.[1] : goal?.internship ? (isFrench(cv) ? "Stage" : "Internship") : null, title = goal && (before ? `${before}: ${goal.role}` : goal.role);
+  const before = headline ? /^([^:]{3,30}):/.exec(headline)?.[1] : goal?.internship ? (isFrench(cv) ? "Stage" : "Internship") : null, fr = isFrench(cv);
+  // "Développement back-end" already says Backend developer. In French we name the work, not the person.
+  const core = goal?.role.replace(/ developer$/i, "") ?? "", work = goal && (fr && core !== goal.role ? `Développement ${core.toLowerCase()}` : goal.role), title = work && (before ? `${before.trim()}${fr ? " " : ""}: ${work}` : work);
   const suggestions: Suggestion[] = [
-    ...(title && cv.contact.lines.length > 0 && !same(headline ?? "", goal.role) ? [{ id: "title", text: headline ? "Name this role under your name" : "Say what you look for, under your name", why: `“${title}”${headline ? `, in place of “${headline}”` : ""}.`, add: { section: "title" as const, line: title } }] : []),
+    ...(title && cv.contact.lines.length > 0 && !same(headline ?? "", core) ? [{ id: "title", text: headline ? "Name this role under your name" : "Say what you look for, under your name", why: `“${title}”${headline ? `, in place of “${headline}”` : ""}.`, add: { section: "title" as const, line: title } }] : []),
     // Their own summary says more than ours: we only offer one when there is none.
     ...(goal && intro && !cv.sections.some((section) => section.kind === "summary" && section.entries.length > 0) ? [{ id: "summary", text: `Use a summary for ${goal.company ?? `${goal.role.toLowerCase()} work`}`, why: `“${intro}”`, add: { section: "summary" as const, line: intro } }] : []),
     ...links.map((link) => link.replace(/^https:\/\/(www\.)?|\/$/g, "")).filter((link) => !cv.contact.links.some((own) => own.includes(link))).map((link): Suggestion => ({ id: `link-${link}`, text: /linkedin/.test(link) ? "Add your LinkedIn" : "Add your website", why: `${link}, from your profile.`, add: { section: "contact", line: link } })),
