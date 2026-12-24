@@ -9,9 +9,20 @@ import { requireViewer } from "../../viewer";
 export const metadata: Metadata = { title: "Add an experience" };
 
 // Owner: Aymane. Y2, asked once after connecting accounts and open later from "My experiences".
-export default async function NewExperiencePage() {
+// With ?for=story it is step 1 of sharing a story, so it leads to the story instead of the profile.
+export default async function NewExperiencePage({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
   const viewer = await requireViewer();
-  const companies = await listCompanies(viewer);
+  const [companies, { for: goal }] = await Promise.all([listCompanies(viewer), searchParams]);
+  const form = { draftKey: `experience-${viewer.userId}`, companies, thisYear: new Date().getFullYear() };
+  if (goal === "story") return (
+    <>
+      <PageHeader title="Share your story">
+        Step 1 of 2: say where it happened. Step 2: write what the next student should know. Readers see the company, field and year, never your name.
+      </PageHeader>
+      <p className="mb-8">Already added this place? <Link href="/experiences" className="text-primary underline">Pick it in My experiences</Link></p>
+      <ExperienceForm {...form} forStory />
+    </>
+  );
   return (
     <>
       <PageHeader title="Your experience so far">
@@ -22,7 +33,7 @@ export default async function NewExperiencePage() {
         <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/profile">I have no experience yet</Link></Button>
         <Button asChild variant="outline" size="lg" className="h-11 px-5"><Link href="/profile">Skip for now</Link></Button>
       </div>
-      <ExperienceForm draftKey={`experience-${viewer.userId}`} companies={companies} thisYear={new Date().getFullYear()} />
+      <ExperienceForm {...form} />
     </>
   );
 }

@@ -34,7 +34,8 @@ test("Y2 a name or alias finds the company whatever the case and spaces; a near 
   expect(findCompany("Atlas Lab", companies)).toBeUndefined();
 });
 test("Y2 saves work under the verified owner and never sends consent (PROD-02)", async () => {
-  await saveExperience(viewer, { ...work, companyName: "atlas" });
+  const id = await saveExperience(viewer, { ...work, companyName: "atlas" });
+  expect(insert.mock.calls[0][0].id).toBe(id); // sharing a story continues on this record
   expect(insert).toHaveBeenCalledWith(expect.objectContaining({ user_id: viewer.userId, company_id: "atlas-labs", started_work: true, outcome: "started" }));
   expect(insert.mock.calls[0][0]).not.toHaveProperty("aggregate_consent");
   expect(createCompany).not.toHaveBeenCalled();

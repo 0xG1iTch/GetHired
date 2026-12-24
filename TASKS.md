@@ -110,8 +110,6 @@ Do your tasks in this order. Each cell is due at its checkpoint.
 | Thu 10:00 | help with T2 | Y8 | T2 |
 | Thu 12:00 | | | T3 |
 
-A1 waits for S2, so S2 comes before anything else on Tuesday night. A4 and Y7 come last because they are the first to drop.
-
 | Feature | Tasks |
 |---|---|
 | Sign in and connect | A1, A3, A4, Y1 |
@@ -219,7 +217,3 @@ Never cut: RLS, consent and withdrawal, the tie-break, sources on every answer, 
 | 24 Dec | A clear offer from an employer's own board publishes itself, by fixed rules. Unsure ones wait on Review (SRC-40, SRC-41) | Aymane |
 | 24 Dec | Reviewers can manage the catalogue from their own assistant. Students' stories are never sent to it | Aymane |
 | | Submission format, and whether judges read the repository | ? |
-
-## Local implementation checkpoint — Mohamed, 23 Dec
-
-The local work for A1, A3, A4, A5, A6 and M1–M5 is implemented with the remaining integration limits recorded in [Mohamed's handoff](docs/mohamed-remaining.md). M6 has a 20-prompt live evaluation runner; its model results have not been measured. The A5/A6/M3 ticks were already merged upstream in PR #12. No new completion ticks were added for this local pass: deployed verification, provider configuration, and teammate review still apply. Aymane should review the new 42 import migration, small shell/sign-in connections, and `services/matching.ts` integration. The ranking algorithm and shared contracts are unchanged.

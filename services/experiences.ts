@@ -22,7 +22,8 @@ const ExperienceInput = z.discriminatedUnion("kind", [
   z.strictObject({ ...shared, kind: z.literal("application"), stageReached: z.enum(stages), outcome: z.enum(applicationOutcomes) }),
 ]);
 
-export async function saveExperience(viewer: Viewer, input: unknown): Promise<void> {
+/** Returns the new record's ID, so a student who came to share a story can go straight on to write it. */
+export async function saveExperience(viewer: Viewer, input: unknown): Promise<string> {
   const parsed = ExperienceInput.safeParse(input);
   if (!parsed.success) throw new AppError("invalid", "Check the form: every question needs an answer, and the year can't be in the future.");
   const e = parsed.data;
@@ -42,8 +43,9 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<vo
   }
 
   // aggregate_consent is not sent: the database default is false, and asking for it is Y3.
+  const id = randomUUID();
   const { error } = await client.from("experiences").insert({
-    user_id: user.id, company_id: companyId, field: e.field, engagement: e.engagement, role_title: e.roleTitle, year: e.year, kind: e.kind,
+    id, user_id: user.id, company_id: companyId, field: e.field, engagement: e.engagement, role_title: e.roleTitle, year: e.year, kind: e.kind,
     ...(e.kind === "work"
       ? { started_work: true, currently_working: e.currentlyWorking, outcome: "started" }
       : { started_work: false, stage_reached: e.stageReached, outcome: e.outcome }),
@@ -51,6 +53,7 @@ export async function saveExperience(viewer: Viewer, input: unknown): Promise<vo
   if (error && !known) await importClient().from("companies").delete().eq("id", companyId);
   if (error?.code === "23505") throw new AppError("invalid", "You already saved this experience.");
   databaseFailure(error);
+  return id;
 }
 
 /** Removes the record, and with it the student's place in the count and their story: the database cascades (UX-26, ARCH-53). */

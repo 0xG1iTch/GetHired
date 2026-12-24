@@ -10,7 +10,7 @@ const input = "mt-1 block w-full rounded-md border bg-background p-3";
 const choice = "flex min-h-12 cursor-pointer items-center gap-3 rounded-md border p-3 has-checked:border-primary has-checked:bg-muted";
 const check = "flex items-start gap-3 sm:col-span-2 [&_input]:mt-1";
 
-export function ExperienceForm({ companies, thisYear, draftKey }: { companies: Company[]; thisYear: number; draftKey: string }) {
+export function ExperienceForm({ companies, thisYear, draftKey, forStory = false }: { companies: Company[]; thisYear: number; draftKey: string; forStory?: boolean }) {
   const [state, action, pending] = useActionState(saveExperienceAction, null);
   const [kind, setKind] = useState<"work" | "application" | null>(null);
   const [name, setName] = useState("");
@@ -33,8 +33,9 @@ export function ExperienceForm({ companies, thisYear, draftKey }: { companies: C
       }}
       className="grid gap-6"
     >
+      {forStory && <input type="hidden" name="next" value="story" />}
       <fieldset className="grid gap-3 sm:grid-cols-2">
-        <legend className="mb-3 text-xl font-semibold">Did you work or apply somewhere?</legend>
+        <legend className="mb-3 text-xl font-semibold">{forStory ? "What is your story about?" : "Did you work or apply somewhere?"}</legend>
         <label className={choice}>
           <input type="radio" name="kind" value="work" required onChange={() => setKind("work")} /> I work or worked there
         </label>
@@ -103,8 +104,10 @@ export function ExperienceForm({ companies, thisYear, draftKey }: { companies: C
               </span>
             </label>
           )}
-          <p className="text-sm text-muted-foreground sm:col-span-2">Saved privately: other students can&apos;t see it, and it isn&apos;t counted unless you turn that on later in My experiences.</p>
-          <Button type="submit" size="lg" className="h-11 w-fit px-5" disabled={pending}>{pending ? "Saving…" : "Save privately"}</Button>
+          <p className="text-sm text-muted-foreground sm:col-span-2">{forStory
+            ? "This part stays private. Nothing is published until you send the story on the next step and a reviewer approves it."
+            : "Saved privately: other students can't see it, and it isn't counted unless you turn that on later in My experiences."}</p>
+          <Button type="submit" size="lg" className="h-11 w-fit px-5" disabled={pending}>{pending ? "Saving…" : forStory ? "Next: write the story" : "Save privately"}</Button>
           {state && <p role="alert" className="sm:col-span-2">{state.message}</p>}
         </div>
       )}
