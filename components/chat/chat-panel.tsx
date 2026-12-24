@@ -303,6 +303,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
         }}
         className="chat-composer"
       >
+        <AnswerMode guided={guided} setGuided={setGuided} context={context} focusedId={focusedId} busy={isBusy} run={submit} />
         <label htmlFor="assistant-input" className="sr-only">
           Ask the assistant
         </label>
@@ -315,7 +316,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(input); }
           }}
-          placeholder={guided ? "Pick a step below, or type one…" : inline ? "Ask about your next step…" : context.selected?.kind === "job" ? "Ask about this role…" : "Ask about roles, companies or skills…"}
+          placeholder={guided ? "Something else? Type it here…" : inline ? "Ask about your next step…" : context.selected?.kind === "job" ? "Ask about this role…" : "Ask about roles, companies or skills…"}
         />
         {isBusy ? (
           <Button type="button" variant="outline" size="icon" aria-label="Stop" onClick={() => void stop()} className="size-10 shrink-0">
@@ -326,7 +327,6 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
             <SendIcon aria-hidden="true" className="size-4" />
           </Button>
         )}
-        <AnswerMode guided={guided} setGuided={setGuided} context={context} focusedId={focusedId} busy={isBusy} run={submit} />
       </form>
     </div>
   );

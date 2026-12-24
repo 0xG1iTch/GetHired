@@ -30,7 +30,7 @@ export const provisional = ({ parts, insufficientDetail }: Scored) => !insuffici
 
 export function fitText(match: Scored): string {
   if (match.insufficientDetail) return "Not scored";
-  return `Fit ${match.fit % 1 ? match.fit.toFixed(1) : match.fit}/100${provisional(match) ? ", provisional" : ""}`;
+  return `Fit ${Math.round(match.fit)}%${provisional(match) ? ", provisional" : ""}`;
 }
 
 /** A listing that asks for more experience than the student has can't score high, whatever skills they share. */

@@ -32,10 +32,10 @@ export function MapBoard({ roles, chosen, selected, select }: {
         return <line key={a + b} x1={from.x} y1={from.y} x2={to.x} y2={to.y} data-on={a === selected || b === selected || undefined} />;
       })}</svg>
       <ul>{roles.map((r) => <li key={r.id} style={{ left: `${at(r.id).x}%`, top: `${at(r.id).y}%` }}>
-        <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)} out of 100${r.id === chosen ? ", your path" : ""}`} onClick={() => select(r.id)}>
-          <span>{short(r.title)}</span><b>{rounded(r.score)}</b></button></li>)}</ul>
+        <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)}%${r.id === chosen ? ", your path" : ""}`} onClick={() => select(r.id)}>
+          <span>{short(r.title)}</span><b>{rounded(r.score)}%</b><i aria-hidden="true" style={{ width: `${rounded(r.score)}%` }} /></button></li>)}</ul>
     </div>
-    <p className="map-key">A line means the two roles share skills.</p>
+    <p className="map-key">The orange line in each box is how close you are. A line between two boxes means they share skills.</p>
   </>;
 }
 
@@ -51,7 +51,7 @@ export function RoleMap({ roles, chosen, choose }: { roles: RoleStanding[]; chos
       <div className="map-skills"><h4>{role.shown.length ? `You show ${role.shown.length} of its skills` : "None of its skills is confirmed yet"}</h4>{role.shown.slice(0, 6).map(({ skill }) => <span key={skill} data-on="">{skillLabel(skill)}</span>)}{role.shown.length > 6 && <small>and {role.shown.length - 6} more</small>}</div>
       <div className="map-skills"><h4>{fresh.length ? "Add next" : "Everything we can check is there. The rest comes from the job."}</h4>{fresh.map((step) => <span key={step.skill}>{skillLabel(step.skill)} +{Math.max(1, rounded(step.score) - rounded(role.score))}</span>)}</div>
       <h4 className="mt-5 text-sm font-semibold">One step away</h4>
-      <div className="map-near">{role.links.map((link) => <button key={link.id} type="button" onClick={() => select(link.id)}><strong>{link.title}</strong><b>{rounded(link.score)}</b><small>{link.add.length ? `${link.add.length} new ${link.add.length === 1 ? "skill" : "skills"}` : link.have.length ? "You show its main skills" : "Same main skills"}</small></button>)}</div>
+      <div className="map-near">{role.links.map((link) => <button key={link.id} type="button" onClick={() => select(link.id)}><strong>{link.title}</strong><b>{rounded(link.score)}%</b><small>{link.add.length ? `${link.add.length} new ${link.add.length === 1 ? "skill" : "skills"}` : link.have.length ? "You show its main skills" : "Same main skills"}</small></button>)}</div>
       <div className="controls">{choose ? <button type="button" className="solid" disabled={role.id === chosen} onClick={() => choose(role.id)}>{role.id === chosen ? "Your direction" : "Choose this direction"}</button> : <><Link className="solid" href={`/roadmap/${role.id}`}>Open this role</Link><AskAgent question={askAbout(role.title)}>Ask the agent about it</AskAgent></>}</div>
     </section>
   </div>;

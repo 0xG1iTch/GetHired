@@ -5,8 +5,7 @@ import { useState, useTransition } from "react";
 import { ArrowUpRight, ArrowRight, ArrowDownRight, SlidersHorizontal } from "lucide-react";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { PageContext } from "@/components/chat/page-context";
-import { FitMeter } from "@/components/opportunities/fit";
-import { fitText } from "@/lib/fit";
+import { FitNumber } from "@/components/opportunities/fit";
 import { day } from "@/lib/day";
 import { ProofList } from "@/components/opportunities/proof-list";
 import { PlacementLine } from "@/components/opportunities/placement-line";
@@ -88,7 +87,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
               <section className="career-lead">
                 <div className="micro eyebrow"><ArrowDownRight size={18}/> Your next move {lead && first.job.isFictional && " / Fictional listing"}</div>
                 <h1>{lead ? <>Start with <em>{company(first.job.companyId)}.</em></> : action.title}</h1>
-                <p>{lead ? <>{project ? <>You used {skill(proof.skill)} in <strong>{project}</strong>. </> : null}The <strong>{first.job.title}</strong> role is a {fitText(first).replace(/^F/, "f")}{first.missing.length ? <> and also asks for {skill(first.missing[0])}. Let’s find an example you can show.</> : ", and you show every skill it names."}</> : action.detail}</p>
+                <p>{lead ? <>{project ? <>You used {skill(proof.skill)} in <strong>{project}</strong>. </> : null}The <strong>{first.job.title}</strong> role is {first.insufficientDetail ? "not scored" : `a ${Math.round(first.fit)}% fit`}{first.missing.length ? <> and also asks for {skill(first.missing[0])}. Let’s find an example you can show.</> : ", and you show every skill it names."}</> : action.detail}</p>
                 <div className="controls">
                   {lead ? <button className="solid" onClick={() => open("investigate")}>See this role <ArrowUpRight size={17}/></button> :
                     <Link className="solid" href={action.href}>{action.label} <ArrowUpRight size={16}/></Link>}
@@ -110,7 +109,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
                   {i+1}. {f.title ?? "Listing unavailable"} · {reasons[f.reason as keyof typeof reasons] ?? "Skipped"} · <button disabled={busy} className="underline" onClick={() => decide(f.id,"restore")}>Restore</button></p>)}</>}
                 {mode === "compare" && <><h2>Compare your first two</h2>
                   <div className="comparison">{offers.slice(0,2).map(({match}) => <article key={match.job.id}>
-                    <span className="micro">{match.job.isFictional && "Demo · "}{fitText(match)}</span><FitMeter match={match}/>
+                    <span className="micro">{match.job.isFictional && "Demo"}</span><FitNumber match={match}/>
                     <h3>{company(match.job.companyId)}</h3><Link href={`/opportunities/${encodeURIComponent(match.job.id)}?back=/agent`}>{match.job.title} ↗</Link>
                     <p>{match.job.city ?? "Morocco, city not given"}</p>
                     <p>Confirmed · {match.met.map(m => skill(m.skill)).join(", ") || "None yet"}</p>
@@ -121,8 +120,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
                   <span className="micro">{current.match.job.isFictional && "Demo · "}{company(current.match.job.companyId)}</span>
                   <h2>{current.match.job.title}</h2>
                   {mode === "investigate" && <>
-                    <p>{fitText(current.match)}</p>
-                    <div className="max-w-sm"><FitMeter match={current.match}/></div>
+                    <FitNumber match={current.match}/>
                     {asked.length > 0 ? <><h3 className="mt-5 font-semibold">Employer asks for {asked.length} {asked.length === 1 ? "skill" : "skills"}, you show {asked.filter(a => a.projects).length}</h3>
                       <ProofList items={asked}/></> : <p>The listing names no required skill. Read the original offer.</p>}
                     <PlacementLine match={current.match}/>

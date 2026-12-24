@@ -49,6 +49,8 @@
   --destructive:#b02236; --border:#b3b3af; --input:#72726f;
   --ring:var(--hot); --band:#282828; --band-foreground:white;
   --saffron:var(--hot); --radius:0.125rem;
+  /* What a colour means, the same on every page: orange acts, blue links, green you have it, amber is missing. A word or an icon always says it too (UX-41). */
+  --link:#1d4fb8; --have:#17663a; --miss:#8a4b00; --track:#dedcd3;
 }
 @layer base {
   * {

@@ -106,6 +106,7 @@ Opening a role MUST preserve the shortlist position. The role shows three visual
 | UX-21 | A fit score MUST NOT be presented as a hiring probability. Missing mandatory skills MUST remain visible even on a high-scoring role. |
 | UX-22 | A study condition MUST be quoted word for word on the role page, and MUST NOT hide the role or lower its score. A score capped by experience MUST say how many years the listing asks for and how many we count. |
 | UX-23 | A listing that names no required skills MUST show "Not scored" and "Insufficient detail" outside the scored list, even when it describes tasks. A score made without a career path MUST be labelled provisional. No fit or role score is above 95, and the page MUST say what would raise it. |
+| UX-64 | Every fit and role score MUST look the same: one circle with one whole percentage. What the score is made of, and its exact value, MUST stay behind **What makes this score**. A circle MUST carry its label and number as text (UX-41), and the offer page MUST say it is not a chance of being hired (UX-21). |
 | UX-23a | A student MUST be able to add an offer from its link and text. The AI only fills in the form; the student checks every field and the company before saving. **Save for me only** and **Share with 1337 students** MUST be separate buttons, and the page MUST show whether the offer is private, waiting, shared or refused, with the reason. Skills can be picked, found in the text or typed when we don't have them yet. A reviewer can publish at once from the same form. |
 | UX-23c | A student MUST be able to add a company we don't list. Only the student sees it until a reviewer checks its name and facts, joins it to one we have, or refuses it with a reason the student reads. |
 | UX-23b | A slow page MUST show the loading route (five stops the student can open), offer a way out after 8 seconds, and keep the menu usable. |
@@ -128,6 +129,7 @@ Opening a role MUST preserve the shortlist position. The role shows three visual
 | UX-24 | Private, add to anonymous totals, and publish a story MUST be separate controls. Aggregate consent MUST be an independent checkbox, usable without publishing a story. |
 | UX-25 | A story MUST be one text, sent as typed, with a note next to it that readers see exactly this text (ARCH-57). The contributor MUST choose public (their 42 login) or anonymous each time, with nothing chosen for them, and MUST be able to hide the login later without a new review. |
 | UX-26 | Revoking aggregate consent and withdrawing a story MUST be separate actions. **Delete experience** MUST remove both permissions and the record (ARCH-53). |
+| UX-65 | A student MAY keep a private note about what someone who worked at a company told them. Free text alone MUST be enough to save it. Plain rules in the browser find what the text leaves out (kind of work, route, skills, year) and ask one question at a time, each with **Skip** and **Back**. The note is second-hand: it MUST NOT count, be shared, reach a reviewer or be sent to the AI, and contact details MUST be refused (ARCH-44, ARCH-49). |
 | UX-27 | After a contribution is saved, the UI MUST state that a small group may remain undisclosed. |
 | UX-28 | Reporting a story MUST be available to any signed-in reader from the story. After a report, the reader sees the story as unavailable pending review. |
 | UX-29 | Editing MUST explain that the current approved version stays visible until reviewers approve the new one. |
@@ -160,6 +162,8 @@ For "Find me an internship and help me prepare", the agent shows a shortlist, op
 | UX-40 | Closing a panel or dialog MUST restore focus to the element that opened it. |
 | UX-41 | Color MUST NOT be the only carrier of meaning. State labels (mandatory, needs confirmation, unavailable, approved) MUST include text. |
 | UX-42 | Text and control contrast MUST meet WCAG 2.2 AA. Touch targets MUST meet the minimum size in WCAG 2.2. |
+| UX-66 | A colour MUST mean the same on every page: orange acts, blue is a link, green is what the student has, amber is what is missing. The tokens are `--hot`, `--link`, `--have` and `--miss` in `app/globals.css`. |
+| UX-67 | A page opened from a list MUST keep **Back to …** in reach while the student scrolls. |
 | UX-43 | No required action MAY appear only on hover. |
 | UX-44 | On a phone, switching between workspace and conversation MUST keep the selected item visible above the composer. |
 | UX-45 | Streaming progress MUST be announced politely to screen readers (live region) or be reachable in order, without interrupting typing. |

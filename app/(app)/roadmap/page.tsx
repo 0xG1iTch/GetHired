@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Building2 } from "lucide-react";
 import { AskBars } from "@/components/companies/asks";
 import { GetIn, Hiring } from "@/components/paths/get-in";
 import { Basics, LearnSkill } from "@/components/paths/learn";
@@ -54,6 +55,11 @@ export default async function RoadmapPage() {
     <PageHeader title="Career roadmap">What to learn, what to build and how to get into a company, from where you are today.</PageHeader>
     <Stages stages={stages({ skills: shown.size, path: chosen?.title, goal: goal?.skill, suggested: plan[0]?.skill,
       applications: applications.length, sent: applications.filter((a) => a.stage !== "saved").length, worked: experiences.filter((e) => e.startedWork).length })} />
+    <section id="map" aria-labelledby="map-title" className="map-section scroll-mt-5">
+      <h2 id="map-title">Where you can go</h2>
+      <p>{started ? "Each score says how close your confirmed skills are to that work. Choose a role to see the way there." : "Every score starts at 0%. Confirm your skills and the map shows which roles you are closest to."} <Link href="/settings/career" className={link}>Change my preferences</Link></p>
+      <RoleMap roles={ordered} chosen={choice.pathId} />
+    </section>
     <section id="next" aria-labelledby="next-title" className="mt-10 scroll-mt-5">
       <h2 id="next-title" className="text-2xl font-semibold">Learn what is missing</h2>
       <p className="mt-1 text-muted-foreground">One skill at a time. What the offers you track ask for comes first, and skills your path needs go before the others.</p>
@@ -62,7 +68,7 @@ export default async function RoadmapPage() {
       {plan.map((item, i) => <details key={item.skill} className="learn-card" open={i === 0}>
         <summary><strong>{i + 1}. {skillLabel(item.skill)}</strong><span>{whyNext(item)}</span></summary>
         <LearnSkill skill={item.skill} roleId={chosen?.id}>
-          {item.sources.length > 0 && <div><dt>Who asks for it</dt><dd className="learn-links">{item.sources.map((s) => <Link key={s.jobId} href={s.href}>{s.title}{s.isFictional ? " (demo)" : ""}</Link>)}</dd></div>}
+          {item.sources.length > 0 && <div data-wide=""><dt><Building2 size={17} aria-hidden="true" />Who asks for it</dt><dd className="learn-links">{item.sources.map((s) => <Link key={s.jobId} href={s.href}>{s.title}{s.isFictional ? " (demo)" : ""}</Link>)}</dd></div>}
         </LearnSkill>
       </details>)}
       <details className="mt-4"><summary className="w-fit cursor-pointer py-2 underline underline-offset-4">{goal ? "Change my priority skill" : "Choose another skill myself"}</summary><GoalForm skills={[...allowedSkills].sort()} goal={goal} /></details>
@@ -74,17 +80,12 @@ export default async function RoadmapPage() {
       <GetIn internship={choice.preferences.engagement === "internship"} />
       {market.length > 0 && <><h3 className="get-in-title">{hiring.length ? `Companies that asked for a ${chosen!.title} lately` : "Companies with the most tech offers lately"}</h3><Hiring offers={hiring.length ? hiring : market} names={new Map(companies.map((c) => [c.id, c.name]))} /></>}
     </section>
-    <section id="map" aria-labelledby="map-title" className="map-section scroll-mt-5">
-      <h2 id="map-title">Where you can go</h2>
-      <p>{started ? "Each score says how close your confirmed skills are to that work. Choose a role to see the way there." : "Every score starts at 0. Confirm your skills and the map shows which roles you are closest to."} <Link href="/settings/career" className={link}>Change my preferences</Link></p>
-      <RoleMap roles={ordered} chosen={choice.pathId} />
-    </section>
     {market.length > 0 && <details className="fold mt-12"><summary><h2>What the market asks for now</h2></summary>
       <p className="text-muted-foreground">Counted from {market.length} real tech offers in Morocco. Choose a skill to see who asks for it.</p>
       <AskBars asks={asks(market)} of={market.length} shown={new Set(shown.keys())} max={10} />
       {up.length > 0 && <p className="mt-4"><strong>Asked for more in the last 3 weeks:</strong> {up.map((a) => skillLabel(a.skill)).join(", ")}.</p>}</details>}
     <details id="all" className={`fold scroll-mt-5 ${market.length ? "" : "mt-12"}`} open={!chosen}><summary><h2>All {standings.length} roles, {started ? "closest first" : "in no special order"}</h2></summary>
-      <p className="text-muted-foreground">Nobody reaches 100, because the last points come from doing the job.</p>
+      <p className="text-muted-foreground">Nobody reaches 100%, because the last points come from doing the job.</p>
       <ol className="role-list">{ordered.slice(0, FIRST).map(row)}</ol>
       <details><summary className="w-fit cursor-pointer py-3 underline underline-offset-4">Show the other {ordered.length - FIRST} roles</summary><ol className="role-list" start={FIRST + 1}>{ordered.slice(FIRST).map(row)}</ol></details>
     </details>

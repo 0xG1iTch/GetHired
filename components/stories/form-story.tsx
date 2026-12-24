@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DoorOpen, Flag, ListOrdered, MessageCircleQuestion } from "lucide-react";
 import type { FormStory } from "@/lib/survey";
 
 const ASKED = 4; // the rest is one tap away, so a card stays short
@@ -10,13 +11,15 @@ export function FormStoryCard({ story, linked }: { story: FormStory; linked?: bo
   ].filter(([, value]) => value);
   return <>
     <h3 className="text-lg font-semibold">{linked && story.companyId ? <Link href={`/companies/${encodeURIComponent(story.companyId)}`} className="inline-block min-h-6 underline underline-offset-4">{story.where}</Link> : story.where}</h3>
-    <p className="text-sm text-muted-foreground">{story.kind === "work" ? "Worked there" : "Applied"} · {story.role}{!linked && " · Anonymous, from our student form"}</p>
+    <p className="tags mt-1"><span>{story.kind === "work" ? "Worked there" : "Applied"}</span><span>{story.role}</span>{!linked && <span>Anonymous, from our student form</span>}</p>
     {story.quote && <blockquote className="story-quote">“{story.quote}”</blockquote>}
-    {story.route && <div className="story-part"><h4>{story.kind === "work" ? "How they got in" : "How they applied"}</h4><p>{story.route}</p></div>}
-    {story.steps.length > 0 && <div className="story-part"><h4>The steps</h4><ol className="story-steps">{story.steps.map((step) => <li key={step}>{step}</li>)}</ol></div>}
-    {story.asked.length > 0 && <div className="story-part"><h4>Asked about</h4><p className="tags">{story.asked.slice(0, ASKED).map((topic) => <span key={topic}>{topic}</span>)}</p></div>}
-    {story.end && <div className="story-part"><h4>How it went</h4><p>{story.end}</p></div>}
-    {rows.length > 0 && <details className="mt-3"><summary className="w-fit cursor-pointer py-2 text-sm underline underline-offset-4">More about it</summary>
+    <div className="story-parts">
+      {story.route && <div className="story-part" data-wide={story.end ? undefined : ""}><h4><DoorOpen size={16} aria-hidden="true" />{story.kind === "work" ? "How they got in" : "How they applied"}</h4><p>{story.route}</p></div>}
+      {story.end && <div className="story-part"><h4><Flag size={16} aria-hidden="true" />How it went</h4><p>{story.end}</p></div>}
+      {story.steps.length > 0 && <div className="story-part" data-wide=""><h4><ListOrdered size={16} aria-hidden="true" />The steps</h4><ol className="story-steps">{story.steps.map((step) => <li key={step}>{step}</li>)}</ol></div>}
+      {story.asked.length > 0 && <div className="story-part" data-wide=""><h4><MessageCircleQuestion size={16} aria-hidden="true" />Asked about</h4><p className="tags">{story.asked.slice(0, ASKED).map((topic) => <span key={topic}>{topic}</span>)}</p></div>}
+    </div>
+    {rows.length > 0 && <details className="more"><summary>More about it</summary>
       <dl className="mt-1 grid gap-2">{rows.map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd>{value}</dd></div>)}</dl></details>}
   </>;
 }

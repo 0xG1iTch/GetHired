@@ -33,7 +33,7 @@ test("a listing that names no required skill gets no score, even when every task
 test("a score without a career path says it is provisional, and the parts are words, never fractions", () => {
   const open = score({ requiredSkills: [confirmed[0], "kotlin"], tasks: [] });
   expect(provisional(open)).toBe(true);
-  expect(fitText(open)).toBe("Fit 50/100, provisional");
+  expect(fitText(open)).toBe("Fit 50%, provisional");
   expect(provisional(matches[0])).toBe(false);
   expect(fitParts(open).map((p) => p.text)).toEqual(["You haven't chosen one yet", "You show most of them", "The listing names no tasks", "You set no preference"]);
   expect(fitParts(open).map((p) => p.text).join()).not.toMatch(/\d/);

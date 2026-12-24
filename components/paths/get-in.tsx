@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { Building2, ClipboardCheck, FileText, Handshake, MessageCircle, Send, type LucideIcon } from "lucide-react";
 import type { Job } from "@/lib/contracts";
 import { asks } from "@/lib/market";
 import { formStoriesAt, waysIn } from "@/lib/survey";
 import { listed } from "./role-score";
 
-const link = "text-primary underline underline-offset-4";
 /** The companies behind some real offers, the ones with the most first, and what they ask for. */
 export function Hiring({ offers, names }: { offers: readonly Job[]; names: ReadonlyMap<string, string> }) {
   const hiring = [...Map.groupBy(offers, (job) => job.companyId)].filter(([id]) => names.has(id)).toSorted((a, b) => b[1].length - a[1].length).slice(0, 4);
@@ -16,15 +16,19 @@ export function Hiring({ offers, names }: { offers: readonly Job[]; names: Reado
  * The dates come from PFE listings read on 24 December 2026: Cnexia (10 September to 10 November), Akkodis (7 December to 7 February), Sofrecom (start in February 2027). */
 export function GetIn({ internship }: { internship: boolean }) {
   const told = waysIn.reduce((sum, [, n]) => sum + n, 0);
+  const ways: [LucideIcon, string, string, string?, string?][] = [
+    [Building2, "Pick two or three companies", internship ? "PFE offers open from September to February." : "See what each one asks for and how it hires.", "/companies", "All companies"],
+    [MessageCircle, "Talk to someone who works there", "The company page finds people from your school and writes a first message.", "/events", "Or meet teams at an event"],
+    [Handshake, "Ask to be referred", "Send them the exact offer and the project that fits it."],
+    [Send, "Apply on the company's own site", "With or without a referral. Then track it and set a day to follow up.", "/opportunities", "Live offers"],
+    [ClipboardCheck, "Prepare for that company", "Read its student stories, then rehearse.", "/agent", "Practise with the agent"],
+    ...(internship ? [[FileText, "Get your papers ready", "Ask your school early for the internship agreement (convention de stage)."] as [LucideIcon, string, string]] : []),
+  ];
   return <>
-    <ol className="steps">
-      <li><strong>Pick two or three companies</strong><span>Each page shows what the company asks for, how it takes applications and what students were asked. {internship && "PFE offers open from September to February, and many start around February. "}<Link href="/companies" className={link}>All companies</Link></span></li>
-      <li><strong>Talk to someone who works there</strong><span>The company page finds people from your school on LinkedIn and writes a first message. You can also meet teams at a hackathon. <Link href="/events" className={link}>See the events</Link></span></li>
-      <li><strong>Ask to be referred</strong><span>When they answer, send the exact offer and the project that fits it, and ask if they would pass your CV on.</span></li>
-      <li><strong>Apply on the company&apos;s own site</strong><span>Do it with or without a referral, and even when no offer is open. Then choose &ldquo;Track this offer&rdquo; and set a day to follow up. <Link href="/opportunities" className={link}>Live offers</Link></span></li>
-      <li><strong>Prepare for that company</strong><span>Read its student stories, then rehearse with the agent. <Link href="/agent" className={link}>Open the agent</Link></span></li>
-      {internship && <li><strong>Get your papers ready</strong><span>Ask your school for the internship agreement (convention de stage) before you need it. Many companies want it signed before the first day.</span></li>}
-    </ol>
-    <p className="mt-5"><strong>How {told} students got in:</strong> {waysIn.map(([route, n]) => `${route[0].toLowerCase()}${route.slice(1)} (${n})`).join(", ")}. <Link href="/stories" className={link}>Read their stories</Link></p>
+    <ol className="ways">{ways.map(([Icon, title, text, href, label], i) => <li key={title}><span aria-hidden="true"><Icon size={19} /></span>
+      <strong>{i + 1}. {title}</strong><p>{text}</p>{href && <Link href={href}>{label}</Link>}</li>)}</ol>
+    <h3 className="get-in-title">How {told} students got in</h3>
+    <ul className="routes">{waysIn.map(([route, n]) => <li key={route}>{route}<b>{n}</b></li>)}</ul>
+    <p className="mt-2"><Link href="/stories" className="inline-block min-h-6 text-primary underline underline-offset-4">Read their stories</Link></p>
   </>;
 }

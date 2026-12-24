@@ -172,7 +172,7 @@ test("a role question is answered without AI: what it is, the student's score wi
   vi.spyOn(evidence,"listEvidence").mockResolvedValue(fixtureEvidence);
   const one = await (await ask("What does a DevOps engineer do?", ["expired-role"])).text(); // a stale page never blocks it
   expect(one).toContain('"toolName":"careerRoles"');
-  expect(one).toMatch(/Your score is \d+ out of 100/);
+  expect(one).toMatch(/Your score is \d+%/);
   expect(one).toContain("You show Docker (");
   expect(one).toContain("takes you to");
   const all = await (await ask("Which career should I explore?")).text();

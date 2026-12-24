@@ -44,7 +44,7 @@ Then run `scripts/demo-reset.sql` in the Supabase SQL editor. It should answer `
 |---|---|---|
 | 0:00 | Stay on the first screen | Students at 1337 finish real projects and still don't know which job they fit. What others learned at each company stays in private chats. |
 | 0:20 | **Projects & skills**, show the ft_transcendence card, then the suggestions on another card | The app finds the skills in 42 projects and GitHub code. The student only confirms, and nothing counts before that. |
-| 0:45 | **Live offers**, then its **Demo listings** tab | These offers are real, from the employers' own pages. For the ranking I use demo companies, because real ones have no student counts yet. Cedar Tech leads with 63.3. Atlas Labs is just behind with 61.7. Fit is not a chance of being hired. |
+| 0:45 | **Live offers**, then its **Demo listings** tab | These offers are real, from the employers' own pages. For the ranking I use demo companies, because real ones have no student counts yet. Cedar Tech leads with 63%. Atlas Labs is just behind with 62%. Fit is not a chance of being hired. |
 | 1:10 | Second tab: add Atlas Labs, worked there, Backend, this year. Save, then **Count me** | I choose to be counted. It is off by default, and a count only shows from 3 people. |
 | 1:35 | Refresh **Demo listings** | Atlas is first now, because 3 students worked there. Both fit scores are the same as before. |
 | 1:55 | Open Atlas **Backend intern** | The left-out skill is SQL. Another student was asked about SQL joins. Their story has no name and was reviewed first. |
@@ -56,7 +56,7 @@ Then run `scripts/demo-reset.sql` in the Supabase SQL editor. It should answer `
 
 | Problem | Do |
 |---|---|
-| The AI is slow or down | The standard exercise is already on the page. Choose **Guided steps** under the question box in the career agent, then click a step |
+| The AI is slow or down | The standard exercise is already on the page. Choose **Guided steps** above the question box in the career agent, then click a step |
 | The site or wifi is down | Play the backup video |
 | The order is wrong | Skip the numbers and show the count line on both companies |
 

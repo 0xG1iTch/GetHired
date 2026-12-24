@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { AskCard } from "@/components/ui/ask-card";
 import type { ChatContext } from "@/lib/contracts";
 
 type Step = { name: string; does: string; ask: string };
@@ -10,7 +11,7 @@ export function guidedSteps({ selected, visibleJobIds }: ChatContext, focusedId?
   const one = selected?.kind === "job" ? "this role" : open ? `role ${open}` : visibleJobIds.length ? "the first role" : null;
   const name = open ? "this role" : one;
   return [
-    { name: "What to do next", does: "Reads your profile and lists your next steps.", ask: "What should I do next?" },
+    { name: "Show my next steps", does: "Reads your profile and lists what to do first.", ask: "What should I do next?" },
     { name: "Find offers for me", does: "Ranks the live offers by your confirmed skills.", ask: "Find jobs based on my profile" },
     ...(one ? [
       { name: `Explain ${name}`, does: "Shows what it asks for, what you show and what is missing.", ask: `Explain ${one}` },
@@ -25,20 +26,21 @@ export function guidedSteps({ selected, visibleJobIds }: ChatContext, focusedId?
 }
 
 type Props = { guided: boolean; setGuided: (on: boolean) => void; context: ChatContext; focusedId?: string; busy: boolean; run: (text: string) => void };
+const FIRST = 4; // one short question at a time; the rest is one tap away
 export function AnswerMode({ guided, setGuided, context, focusedId, busy, run }: Props) {
-  const [open, setOpen] = useState(true);
-  const steps = guidedSteps(context, focusedId);
+  const [open, setOpen] = useState(true), [all, setAll] = useState(false);
+  const steps = guidedSteps(context, focusedId), shown = all ? steps : steps.slice(0, FIRST);
   return <div className="chat-mode">
     <fieldset>
       <legend>Answer with</legend>
       {([[false, "AI"], [true, "Guided steps"]] as const).map(([on, name]) => <label key={name}>
         <input type="radio" name="answer-mode" checked={guided === on} onChange={() => { setGuided(on); setOpen(true); }} />{name}</label>)}
     </fieldset>
-    <p aria-live="polite">{guided ? "No AI. Pick a step and I answer from your saved data. It doesn't use your daily AI questions." : "Ask anything in your own words. AI can be wrong, so check the offer itself."}</p>
-    {guided && <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{steps.length} steps you can run</summary>
-      <ul>{steps.map((step) => <li key={step.name}><button type="button" disabled={busy} onClick={() => { setOpen(false); run(step.ask); }}>
-        <strong>{step.name}</strong><span>{step.does}</span></button></li>)}</ul>
-    </details>}
+    {guided && open && <AskCard question="What do you want to do next?" hint="No AI. I answer from your saved data, and it doesn't use your daily questions." disabled={busy}
+      options={[...shown.map((step) => ({ id: step.name, label: step.name, hint: step.does })), ...(all ? [] : [{ id: "more", label: `${steps.length - FIRST} more choices` }])]}
+      onPick={(id) => { const step = steps.find((s) => s.name === id); if (!step) return setAll(true); setOpen(false); setAll(false); run(step.ask); }}
+      onBack={all ? () => setAll(false) : undefined} onClose={() => setOpen(false)} />}
+    {guided && !open && <button type="button" className="chat-next" disabled={busy} onClick={() => setOpen(true)}>Choose the next step</button>}
+    {!guided && <p>AI can be wrong, so check the offer itself.</p>}
   </div>;
 }

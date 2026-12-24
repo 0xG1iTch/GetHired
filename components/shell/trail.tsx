@@ -66,11 +66,11 @@ export function BackLink({ href, label }: { href: string; label: string }) {
     return (trail.length && pathOf(trail.at(-1)!) === path ? trail.at(-2) : trail.at(-1)) ?? null;
   }, () => null);
   return (
-    <Link href={from ?? href} className="back-link" onClick={(e) => {
+    <div className="back-bar"><Link href={from ?? href} className="back-link" onClick={(e) => {
       if (!from || !opened || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       const extra = Math.max(0, history.length - depth);
       if (extra) history.go(-1 - extra); else router.back();
-    }}><ArrowLeft size={16} aria-hidden="true" />Back to {from ? nameOf(from) : label}</Link>
+    }}><ArrowLeft size={16} aria-hidden="true" />Back to {from ? nameOf(from) : label}</Link></div>
   );
 }

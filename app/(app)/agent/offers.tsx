@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { FitMeter } from "@/components/opportunities/fit";
+import { FitNumber } from "@/components/opportunities/fit";
 import { listed, shownText } from "@/components/paths/role-score";
 import type { Match } from "@/lib/contracts";
-import { fitText } from "@/lib/fit";
 import { skillLabel } from "@/lib/skills";
 
 export type Offer = { match: Match; shown: { skill: string; projects: string[] | null }[]; gain: { skill: string; fit: number } | null };
@@ -19,10 +18,9 @@ export function Offers({ offers, company, sources, open }: Props) {
       <div className="min-w-0">
         <span className="micro">{job.isFictional && "Fictional · "}{company(job.companyId)}{job.city && ` · ${job.city}`}</span>
         <h3><Link href={`/opportunities/${encodeURIComponent(job.id)}?back=/agent`}>{job.title}</Link></h3>
-        <p>{fitText(match)}</p>
-        <div className="max-w-sm py-1"><FitMeter match={match} /></div>
+        <div className="py-1"><FitNumber match={match} size="sm" /></div>
         <p>{shown.length ? <>You show {shownText(shown.map(s => ({ skill: s.skill, projects: s.projects ?? [] })), 3)}.</> : "None of the skills it names is confirmed in your profile."}</p>
-        {match.missing.length > 0 && <p>Still missing: {listed(match.missing)}.{gain && ` Adding ${skillLabel(gain.skill)} brings this one to ${gain.fit}.`}</p>}
+        {match.missing.length > 0 && <p>Still missing: {listed(match.missing)}.{gain && ` Adding ${skillLabel(gain.skill)} brings this one to ${Math.round(gain.fit)}%.`}</p>}
         {!same && <small>{sources[job.sourceId]}</small>}
         <div className="controls">{([["investigate", "See why"], ["track", "Track this offer"], ["skip", "Skip"]] as const).map(([mode, label]) => <button key={mode} type="button" onClick={() => open(mode, i)}>{label}</button>)}</div>
       </div>

@@ -49,11 +49,11 @@ export function nextSteps(s: Standing): NextStep[] {
   if (role) {
     steps.push({ title: `${role.job.isFictional ? "Demo listing: " : ""}${role.job.title} at ${s.company(role.job.companyId)}`,
       href: `/opportunities/${encodeURIComponent(role.job.id)}`, label: "See why it fits",
-      why: `The closest ${role.job.engagement} you haven't saved or skipped yet, fit ${role.fit} out of 100. You show ${names(role.met.map((m) => m.skill))}${role.missing.length ? `, and it also asks for ${names(role.missing)}` : ""}.` });
+      why: `The closest ${role.job.engagement} you haven't saved or skipped yet, a ${Math.round(role.fit)}% fit. You show ${names(role.met.map((m) => m.skill))}${role.missing.length ? `, and it also asks for ${names(role.missing)}` : ""}.` });
   }
   const [skill] = s.confirmed.length ? s.learn : [];
   const grow = s.confirmed.length ? s.role?.next.find((step) => step.skill === skill?.skill) ?? (skill ? undefined : s.role?.next[0]) : undefined;
-  const closer = grow && ` It takes your ${s.role!.title} score from ${Math.round(s.role!.score)} to ${Math.round(grow.score)}.`;
+  const closer = grow && ` It takes your ${s.role!.title} score from ${Math.round(s.role!.score)}% to ${Math.round(grow.score)}%.`;
   if (skill) {
     steps.push({ title: `Practise ${skillLabel(skill.skill)}`, href: "/roadmap#next", label: "See the exercise",
       why: `${whyNext(skill)}${closer ?? ""}` });
