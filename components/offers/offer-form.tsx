@@ -84,9 +84,6 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
         <label>The whole text
           <textarea rows={8} maxLength={12000} value={text} onChange={(e) => { setText(e.target.value); setOther(null); }} placeholder="From LinkedIn, Indeed, a WhatsApp group, a company's site…" className={input} />
         </label>
-        <label>Link to the offer {optional}
-          <input type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={input} />
-        </label>
         <p className="text-sm text-muted-foreground">The AI reads the text once to fill in the form. We never store it, and we take emails and phone numbers out before it is sent.</p>
         <div className="flex flex-wrap gap-3">
           <Button type="button" className="h-11 px-5" disabled={reading || text.trim().length < 80} onClick={() => read()}>{reading ? "Reading the offer…" : "Read it with AI"}</Button>
@@ -121,7 +118,7 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
             <label>Closest role {optional}
               <select value={roleId} onChange={(e) => { const next = roleById(e.target.value); setRoleId(e.target.value); if (next) { setField(next.field); if (!title.trim()) setTitle(next.title); } }} className={input}>
                 <option value="">Not in this list</option>{roles.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>
-              <span className="mt-1 block text-sm font-normal text-muted-foreground">{role ? role.about : "Choose one, and we list the skills it usually asks for."}</span>
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">{role ? role.about : "Choose one to see the skills it often asks for. Then tick only what your offer names."}</span>
             </label>
             <label>Field
               <select name="field" required value={field} onChange={(e) => setField(e.target.value)} className={input}><option value="" disabled>Choose a field</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
@@ -174,7 +171,7 @@ export function OfferForm({ companies, offers, logos, reviewer, start = "" }: { 
               <ul className="mt-1">{twins.map((o) => <li key={o.id}><Link href={`/opportunities/${encodeURIComponent(o.id)}`} target="_blank" className="inline-flex min-h-11 items-center underline">{o.title}{o.city ? `, ${o.city}` : ""}</Link></li>)}</ul>
               <Choice type="checkbox" name="different" value="on" required title="Mine is a different offer" /></div>}
             {!tech && <p className="note" role="status">This doesn&apos;t look like a tech offer. {notTech}</p>}
-            <p className="text-muted-foreground">You can track it at once either way. Sharing sends it to a reviewer first, and nobody sees that it came from you.</p>
+            <p className="text-muted-foreground">You can track it in both cases. Sharing sends it to a reviewer first, and nobody sees that it came from you.</p>
             <div className="flex flex-wrap gap-3">
               <Button type="submit" name="intent" value="private" className="h-11 px-5" disabled={saving || place === "abroad"}>{saving ? "Saving…" : "Save for me only"}</Button>
               <Button type="submit" name="intent" value="share" variant="outline" className="h-11 px-5" disabled={saving || place === "abroad" || !tech}>Share with 1337 students</Button>

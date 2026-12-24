@@ -34,7 +34,7 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
   const goalMet = !!goal && confirmed.has(goal.skill);
   const targets = active.filter(m => ["saved","interview","applied"].includes(history.get(m.job.id) ?? ""));
   const wanted = new Set(targets.flatMap(m => [...m.job.requiredSkills,...m.job.tasks]));
-  const skills = [...nextSkills(targets, student), ...nextSkills(active, student)];
+  const skills = [...nextSkills(targets, student, 3, active), ...nextSkills(active, student)];
   if (goal && !goalMet) {
     const jobIds = active.filter(m => [...m.job.requiredSkills,...m.job.tasks].includes(goal.skill)).map(m => m.job.id);
     skills.unshift({ skill: goal.skill, jobIds });

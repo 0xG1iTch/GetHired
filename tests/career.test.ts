@@ -5,6 +5,7 @@ import { matches, evidence, viewer } from "@/fixtures/demo";
 import catalogue from "@/fixtures/jobs.json";
 import { careerSummary } from "@/services/career";
 import { careerPaths } from "@/services/paths";
+import { matchJob } from "@/services/ranking";
 import { offerAccess } from "@/sources/offer-access";
 import { brief } from "@/agent/career-brief";
 import { whyNext } from "@/lib/career";
@@ -42,6 +43,15 @@ test("the first skill says why it comes first: a goal, then an offer they track,
   expect([...tracked.job.requiredSkills,...tracked.job.tasks]).toContain(first.skill);
   expect(whyNext(first)).toContain("An offer you track asks for it");
   expect(whyNext(careerSummary(matches,[],goal,student,today).plan[0])).toContain("You chose it as your priority");
+});
+
+test("two skills that help a tracked offer equally: the one more offers ask for comes first, not the alphabet", () => {
+  const base = matches.find(m => !m.insufficientDetail)!;
+  const offer = (id: string, requiredSkills: string[]) => matchJob({...base.job,id,requiredSkills,tasks:[]},student,{visible:false,companyId:base.job.companyId,field:base.job.field},today)!;
+  const list = [offer("tracked",["ci-cd","java"]),offer("other",["java"])];
+  const plan = careerSummary(list,[{ jobId:"tracked", stage:"saved", followUp:null }],null,student,today).plan;
+  expect(plan.map(p => p.skill)).toEqual(["java","ci-cd"]);
+  expect(whyNext(plan[0])).toContain("An offer you track asks for it, and 1 more does");
 });
 
 test("unseen recommendations exclude dismissed, seen and tracked roles, with due reminders only for active applications", () => {

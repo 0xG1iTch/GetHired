@@ -75,6 +75,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   const named = [...proof.skills, ...proof.tasks];
   const { known, unknown } = facts(job);
   const role = roleOfOffer(job);
+  const compared = Object.values(match.parts).filter((part) => part !== null).length;
   const gains = improvements(match, { path: careerPaths.find((p) => p.id === choice.pathId) ?? null, evidence: rows, preferences: choice.preferences, years: match.experience?.have });
   const confirmed = new Set(rows.filter((r) => r.status === "confirmed").map((r) => r.skill));
   const capped = !!match.experience && match.experience.limit < MAX_FIT && match.fit >= match.experience.limit;
@@ -95,6 +96,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     <div className="mt-8 grid gap-6">
       <section className="rounded-lg border p-5" aria-labelledby="fit">
         <div className="fit-head"><h2 id="fit" className="text-2xl font-semibold">How you fit</h2><FitNumber match={match} /></div>
+        {compared < 4 && <p className="mt-1 text-muted-foreground">Based on {compared} of 4 parts. Stripes mean we had nothing to compare.</p>}
         <FitBreakdown match={match} />
         {match.experience && <p className="mt-4 font-medium">{experienceText(match)}</p>}
         {provisional(match) && <Note title="This score is provisional" href="/roadmap" action="Choose a career path">It only compares your skills with the listing. Your career path counts for almost a third of the score.</Note>}

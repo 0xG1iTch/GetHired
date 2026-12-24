@@ -24,7 +24,7 @@ export function ProofSummary({ skills, tasks }: { skills: Proof[]; tasks: Proof[
   const shown = all.filter((p) => p.projects).map((p) => p.skill), missing = all.filter((p) => !p.projects).map((p) => p.skill);
   return <dl className="proof-summary">
     {shown.length > 0 && <div><dt>You show</dt><dd>{line(shown)}</dd></div>}
-    {missing.length > 0 && <div><dt>Still missing</dt><dd>{line(missing)}</dd></div>}
+    {missing.length > 0 && <div><dt>Not shown yet</dt><dd>{line(missing)}</dd></div>}
     {!all.length && <div><dt>Skills</dt><dd>The listing names none</dd></div>}
   </dl>;
 }
