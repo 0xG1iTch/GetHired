@@ -56,6 +56,17 @@ test("at the limit the model is never called and guided steps answer", async () 
   expect(model.doStreamCalls).toHaveLength(0);
 });
 
+test("a model that never answers becomes guided steps after 25 seconds", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(createModelFromEnv).mockReturnValue(new MockLanguageModelV4({ doStream: () => new Promise(() => {}) }));
+  try {
+    const answer = ask("Which roles fit me right now?");
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(await (await answer).text()).toContain("The AI isn't answering right now. Guided mode");
+  } finally { vi.useRealTimers(); }
+});
+
 test("a model that fails before answering becomes guided steps, without its error text", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   vi.mocked(createModelFromEnv).mockReturnValue(failing());

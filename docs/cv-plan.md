@@ -75,7 +75,7 @@ Each step is useful alone and ships in its own pull request.
 
 Messages come before the master CV because they also help students who have no CV here.
 
-Library added: `pdfjs-dist` (Apache-2.0), loaded only when a student picks a PDF, in its legacy build so browsers that aren't the newest can read it. Bullets drawn as shapes (Chrome, Google Docs) are read from their indent. Word files are opened with what the browser already has.
+Library added: `pdfjs-dist` (Apache-2.0), loaded only when a student picks a PDF, in its legacy build so browsers that aren't the newest can read it. Bullets drawn as shapes (Chrome, Google Docs) are read from their indent. Word files are opened with what the browser already has. A scanned PDF is read with `tesseract.js` (Apache-2.0), see [architecture](architecture.md).
 
 ## Done when
 

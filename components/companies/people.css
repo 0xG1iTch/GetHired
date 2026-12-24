@@ -34,3 +34,17 @@
 .hired [data-mine]{border:1px solid var(--have)}
 .hired small{font-size:14px;color:var(--miss)}
 .hired [data-mine] small{color:var(--have)}
+/* Who to ask on LinkedIn, best chance first. The number is the order, the blue link is the only thing to tap. */
+.reach{margin-top:20px;border-top:1px solid var(--border);padding-top:16px}
+.reach p{margin-top:8px;font-size:15px;color:var(--muted-foreground)}
+.reach p strong{font-weight:570;color:var(--foreground)}
+.reach a{color:var(--link);text-decoration:underline;text-underline-offset:4px}
+.reach ol{counter-reset:rank;margin-top:10px;border-bottom:1px solid var(--border)}
+.reach li{counter-increment:rank;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:0 10px;align-items:center;min-height:56px;padding:6px 0;border-top:1px solid var(--border)}
+.reach li::before{content:counter(rank);font-weight:570;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.reach li strong{display:block;font-weight:570;overflow-wrap:anywhere}
+.reach li div>span{display:block;font-size:14px;color:var(--muted-foreground)}
+.reach li>a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:15px}
+.reach label{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}
+.reach input{width:min(100%,150px);min-width:0;height:44px;padding:0 12px;border:1px solid var(--input);border-radius:4px;background:var(--background);font-size:16px}
+.reach label{white-space:nowrap}.reach label input{min-width:0}

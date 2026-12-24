@@ -14,7 +14,8 @@ import { AppError, ChatContext } from "@/lib/contracts";
 import { identity } from "@/services/identity";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 45;
+export const maxDuration = 75; // FIRST_ANSWER_MS, then guided steps can still take AGENT_TIMEOUT_MS
+const FIRST_ANSWER_MS = 25_000;
 
 const ChatRequestSchema = z.object({
   messages: z.array(z.object({ id: z.string().max(200), role: z.enum(["user", "assistant"]),
@@ -37,16 +38,18 @@ function problem(status: number, code: string, title: string, detail: string) {
   );
 }
 
-// The provider's first answer decides: an error before any output (no credit, bad key, outage) can still become guided steps.
-async function started(stream: ReadableStream<UIMessageChunk>): Promise<ReadableStream<UIMessageChunk> | null> {
+// The provider's first answer decides: an error, a stop or silence before any output (no credit, bad key, outage) can still become guided steps.
+async function started(stream: ReadableStream<UIMessageChunk>, giveUp: AbortController): Promise<ReadableStream<UIMessageChunk> | null> {
   const reader = stream.getReader();
   const head: UIMessageChunk[] = [];
+  const timer = setTimeout(() => giveUp.abort(), FIRST_ANSWER_MS), stopped = new Promise<null>((resolve) => giveUp.signal.addEventListener("abort", () => resolve(null), { once: true }));
   for (;;) {
-    const { value, done } = await reader.read();
-    if (done || value.type === "error") return null;
-    head.push(value);
-    if (value.type !== "start" && value.type !== "start-step") break;
+    const next = await Promise.race([reader.read(), stopped]);
+    if (!next || next.done || next.value.type === "error" || next.value.type === "abort") { clearTimeout(timer); return null; }
+    head.push(next.value);
+    if (next.value.type !== "start" && next.value.type !== "start-step") break;
   }
+  clearTimeout(timer);
   return new ReadableStream({
     start(controller) { for (const chunk of head) controller.enqueue(chunk); },
     async pull(controller) {
@@ -126,6 +129,7 @@ export async function POST(req: Request) {
     // The AI starts every answer knowing the student. If that read fails it can still use its tools.
     const student = await studentBrief(viewer).catch(() => null);
     const agent = createCareerAgent({ model, viewer, context, question, student });
+    const giveUp = new AbortController();
     const stream = await started(await createAgentUIStream({
       agent,
       uiMessages: messages,
@@ -133,9 +137,9 @@ export async function POST(req: Request) {
         if (!req.signal.aborted) logAiFailure("chat", error);
         return "The assistant could not complete this request. Try again.";
       },
-      abortSignal: req.signal,
+      abortSignal: AbortSignal.any([req.signal, giveUp.signal]),
       timeout: AGENT_TIMEOUT_MS,
-    }));
+    }), giveUp);
     if (!stream && !req.signal.aborted) return withoutAi("model-unavailable", "The AI isn't answering right now.");
     if (!stream) return new Response(null, { status: 499 });
     const note = intent.action === "find" || intent.action === "plan"

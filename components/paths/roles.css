@@ -9,18 +9,31 @@
 .map-head{display:flex;justify-content:space-between;align-items:start;gap:20px}
 .map-section{margin-top:34px}
 .map-section>h2{font-size:24px;font-weight:600}
-.map-board{position:relative;aspect-ratio:5/4.25;margin-top:20px}
+.map-board{position:relative;aspect-ratio:5/4;margin-top:-14px}
 .map-board svg{position:absolute;inset:0;width:100%;height:100%}
 .map-board line{stroke:var(--input);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .map-board line[data-on]{stroke:var(--hot);stroke-width:3}
+/* A light runs three times from the active role to its neighbours, then rests. */
+.map-board line[data-run]{stroke:var(--foreground);stroke-width:3;stroke-linecap:round;stroke-dasharray:14 420;animation:map-run 1.5s .3s linear 3 both}
+.map-board g{animation:map-grow .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes map-run{from{stroke-dashoffset:14}to{stroke-dashoffset:-420}}
+@keyframes map-grow{from{transform:scale(0)}}
+@keyframes map-fill{from{transform:scaleX(0)}}
+.map-read{margin-top:14px;min-height:3em;line-height:1.5;color:var(--muted-foreground)}
+.map-read b{font-weight:570;color:var(--foreground)}
 .map-board li{position:absolute;width:17.5%;transform:translate(-50%,-50%)}
 .map-board button{position:relative;overflow:hidden;display:grid;gap:2px;width:100%;min-height:58px;align-content:center;padding:7px 9px;text-align:left;font-size:14px;line-height:1.25;background:var(--card);border:1px solid var(--input);border-radius:4px}
-@media(hover:hover){.map-board button:hover{border-color:var(--hot)}}
+.map-board button{transition:transform .18s,box-shadow .18s,border-color .18s}
+.map-board button[data-active]{transform:translateY(-3px);border-color:var(--hot);box-shadow:0 6px 16px #0000002e}
+.map-board button>*{transition:opacity .18s .05s}
+.map-board[data-over] button:not([data-active],[data-near],[aria-pressed=true],[data-mix]){border-color:var(--border)}
+.map-board[data-over] button:not([data-active],[data-near],[aria-pressed=true],[data-mix])>*{opacity:.4}
 .map-board button[data-near]{border-color:var(--hot)}
 .map-board button[aria-pressed=true]{background:var(--foreground);color:var(--background);border-color:var(--foreground)}
 .map-board button[data-mix]{border-color:var(--link);box-shadow:0 0 0 2px var(--link)}
 .map-board b{font-size:15px;font-weight:570;font-variant-numeric:tabular-nums}
-.map-board button i{position:absolute;left:0;bottom:0;height:4px;background:var(--hot)}
+.map-board button i{position:absolute;left:0;bottom:0;height:4px;background:var(--hot);transform-origin:left;animation:map-fill .7s cubic-bezier(.2,.8,.2,1) backwards}
+@media(prefers-reduced-motion:reduce){.map-board :is(g,i){animation:none}.map-board button{transition:none;transform:none!important}.map-board line[data-run]{display:none}}
 .map-key{margin-top:10px;font-size:14px;color:var(--muted-foreground)}
 .map-panel{border:1px solid var(--border);border-radius:4px;padding:18px 20px;margin-top:20px;background:var(--card)}
 .map-panel h3{font-size:24px;font-weight:570;letter-spacing:-.02em}

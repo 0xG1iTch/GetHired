@@ -1,5 +1,5 @@
 # Asks the live app to check employers' job boards 4 times a day (docs/job-sourcing.md, "Automatic check").
-# A failed run turns red here and GitHub emails whoever last changed this schedule, so a broken board never goes unnoticed.
+# A failed run turns red here and GitHub emails whoever last changed this schedule, so a broken board never goes unnoticed. No retry: the app answers "already checked" to a second call, which would hide the failure.
 name: Offers
 on:
   schedule:
@@ -14,4 +14,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - run: curl --fail-with-body --silent --show-error --max-time 180 --retry 2 --retry-delay 90 --request POST https://gethired-psi.vercel.app/api/jobs/sync
+      - run: curl --fail-with-body --silent --show-error --max-time 180 --request POST https://gethired-psi.vercel.app/api/jobs/sync

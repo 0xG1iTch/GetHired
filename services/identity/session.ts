@@ -17,5 +17,7 @@ export async function requireIdentitySession(viewer: Viewer) {
 }
 
 export function databaseFailure(error: { code?: string } | null) {
-  if (error) throw new AppError("provider-unavailable", "Could not save or load your data. Try again.");
+  if (!error) return;
+  console.error("database", error.code ?? "no code"); // the code only: a message can quote the student's data
+  throw new AppError("provider-unavailable", "Could not save or load your data. Try again.");
 }

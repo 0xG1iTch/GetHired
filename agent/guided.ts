@@ -28,17 +28,21 @@ function roleText(role: ModelRole) {
   return lines.join("\n");
 }
 
+/** A question about what other people lived ("how did students apply at X?"). The words apply, applications and companies in it are no order and no request for the student's own list. */
+const aboutOthers = (q: string) => /^\s*(how|what|which|who|where|when|did|do|does|is|are)\b/.test(q) && !/\b(my|mine)\b/.test(q)
+  && (/\b(students?|alumni|stor(y|ies)|interview(s|ers?)?)\b/.test(q) || /\bhow (do|can|should|to|did)\b.*\bapply\b/.test(q));
+
 export function interpret(text: string) {
-  const q = text.toLowerCase();
+  const q = text.toLowerCase(), others = aboutOthers(q);
   const word = q.match(/\b(first|second|third|fourth|fifth|\d+(?:st|nd|rd|th))\b/)?.[1]
     ?? q.match(/(?:role|job|option|number|#)\s*#?([1-9]\d?)\b/)?.[1];
   const ordinal = word ? parseInt(word) || ["first","second","third","fourth","fifth"].indexOf(word)+1 : undefined;
-  const action = /\b(delete|apply|publish|withdraw|disconnect|save|consent|dismiss|forget|update|mark)\b/.test(q) ? "refuse"
-    : /\b(applications?|follow[ -]?ups?|interview reminders?)\b/.test(q) ? "tracking"
+  const action = !others && /\b(delete|apply|publish|withdraw|disconnect|save|consent|dismiss|forget|update|mark)\b/.test(q) ? "refuse"
+    : !others && /\b(applications?|follow[ -]?ups?|interview reminders?)\b/.test(q) ? "tracking"
     : /my goals?|remember|my preferences|career memory/.test(q) ? "memory"
     : !ordinal && aboutRole(q) ? "role"
     : /learning plan|action plan|next skill|learn next|work on|improve my shortlist|study plan/.test(q) ? "learning"
-    : /\b(recommendations?|new (roles|jobs|openings|matches)|what.s new|companies)\b/.test(q) ? "updates"
+    : !others && /\b(recommendations?|new (roles|jobs|openings|matches)|what.s new|companies)\b/.test(q) ? "updates"
     : !ordinal && /\bnext (best )?(steps?|moves?|actions?)\b|\bwhat (should|can|do|shall) i (do|start|improve)\b|\bwhat now\b|\bwhere (do|should) i start\b|\bam i ready\b/.test(q) ? "next"
     : /help me get hired|build my career plan|make a career plan/.test(q) ? "plan"
     : /\b(prep|prepare|practise|practice|interview prep)\b/.test(q) ? "prepare"

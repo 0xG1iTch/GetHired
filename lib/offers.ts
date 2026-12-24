@@ -4,7 +4,7 @@ import { roleOfOffer } from "./roles";
 import { knownSkills } from "./skills";
 
 // Words any office job can ask for. On their own they say nothing about a tech role.
-const office: ReadonlySet<string> = new Set(["excel", "agile", "erp", "sap", "salesforce", "odoo", "servicenow", "statistics", "automation", "database-queries"]);
+const office: ReadonlySet<string> = new Set(["excel", "agile", "erp", "sap", "salesforce", "odoo", "servicenow", "statistics", "automation", "database-queries", "windows", "microsoft-365", "jira"]);
 export const isOffice = (skill: string) => office.has(skill);
 /** Only tech offers can be shared: the title is one of our roles, or the listing asks for a technical skill we know. Private ones can be anything. */
 export const isTechOffer = (job: Pick<Job, "title" | "field" | "requiredSkills" | "tasks">): boolean =>

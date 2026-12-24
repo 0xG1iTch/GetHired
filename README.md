@@ -9,7 +9,7 @@ A student who wrote an HTTP server can still spend hours applying to roles that 
 
 The signed-in home opens a career briefing. GetHired checks current matches, interviews and follow-ups before the student types. The conversation travels with them into role details. Applications, follow-ups and skill goals survive a reload.
 
-Students can resume a draft and approve a mission. A degree in a listing never hides a role or lowers its score: the role page quotes it, so the student can ask the employer. New offers arrive by themselves four times a day. The briefing itself is rebuilt on entry or refresh.
+Students can resume a draft and approve a mission. A degree in a listing never hides a role or lowers its score: the role page quotes it, so the student can ask the employer. An automatic check reads employers' own job boards and adds the clear offers. The briefing itself is rebuilt on entry or refresh.
 
 [Walk through the mission](docs/agent-workflows.md) · [See what changes in the build](docs/implementation-plan.md)
 
@@ -22,7 +22,7 @@ Students can resume a draft and approve a mission. A degree in a listing never h
 
 ## What is real and what is a demo
 
-Sign-in, the 42 and GitHub connections, ranking, counting, stories and the AI are real. The offers in **Live offers** are real: an [automatic check](docs/job-sourcing.md#41-automatic-check-normative) reads employers' own job boards four times a day, and students can add more, each checked by a reviewer. One can still close without us knowing. Company facts come from the companies' own sites. We have no partnership with any of them, and their logos belong to them. **Everything in Demo listings is fictional**, and so are Atlas Labs, Cedar Tech and North Stack. The app labels them and never mixes them with live offers. Real companies show no numbers until students share.
+Sign-in, the 42 and GitHub connections, ranking, counting, stories and the AI are real. The offers in **Live offers** are real: an [automatic check](docs/job-sourcing.md#41-automatic-check-normative) reads employers' own job boards, and students can add more, each checked by a reviewer. One can still close without us knowing. Company facts come from the companies' own sites. We have no partnership with any of them, and their logos belong to them. **Everything in Demo listings is fictional**, and so are Atlas Labs, Cedar Tech and North Stack. The app labels them and never mixes them with live offers. Real companies show no numbers until students share.
 
 ## How it works
 
@@ -41,7 +41,7 @@ flowchart LR
 - **Ranking is code, not AI.** The same profile always gives the same order, and community history only breaks near ties. A fit score is not a chance of being hired.
 - **The assistant uses the same services as the pages.** It has nine read-only tools.
 - **The database enforces privacy.** Row level security keeps students apart, and small groups are hidden there too.
-- **The app works without AI.** If the model is down or a daily limit is reached, guided steps answer instead.
+- **The app works without AI.** If the model is down or a daily limit is reached, guided steps answer the common questions instead.
 
 More detail: [system design](docs/system-design.md), [demo script](docs/demo.md), [tasks and scope](TASKS.md).
 

@@ -30,12 +30,13 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<{
   const path = roles.find((role) => role.id === choice.pathId), tracked = new Set(career?.applications.map((one) => one.jobId)), names = new Map(companies.map((c) => [c.id, c.name]));
   const live = matches.filter((m) => !m.job.isFictional && m.job.requiredSkills.length), first = (id: string) => Number(id === wanted) * 2 + Number(tracked.has(id));
   const offers = live.map((m, i) => ({ m, i })).sort((a, b) => first(b.m.job.id) - first(a.m.job.id) || a.i - b.i).slice(0, 25);
+  const open = Map.groupBy(matches.filter((m) => !m.job.isFictional), (m) => m.job.companyId), written = (id: string) => (open.get(id) ?? []).map(({ job: { title, educationText } }) => ({ title, educationText }));
   // A company is read from what it asked for lately, in the student's own kind of work when it hires for that.
   const hiring = Map.groupBy(market.filter((job) => job.requiredSkills.length && names.has(job.companyId)), (job) => job.companyId);
   const forCompany = (id: string): CvTarget => { const all = hiring.get(id) ?? [], own = all.filter((job) => roleOfOffer(job)?.id === path?.id), jobs = own.length ? own : all, name = names.get(id)!, role = own.length || !jobs.length ? path : rolesAsked(jobs)[0]?.role;
-    return { id: `company:${id}`, group: "company", label: name, role: role?.title ?? null, skills: jobs.length ? asks(jobs).slice(0, 8).map((ask) => ask.skill) : (path ?? roles[0]).coreSkills, company: { id, name }, offer: null }; };
+    return { id: `company:${id}`, group: "company", label: name, role: role?.title ?? null, skills: jobs.length ? asks(jobs).slice(0, 8).map((ask) => ask.skill) : (path ?? roles[0]).coreSkills, company: { id, name }, offer: null, written: written(id) }; };
   const targets: CvTarget[] = [
-    ...offers.map(({ m: { job } }): CvTarget => { const name = names.get(job.companyId) ?? "this company"; return { id: job.id, group: "offer", label: job.title, tracked: tracked.has(job.id), role: roleOfOffer(job)?.title ?? null, skills: job.requiredSkills, company: { id: job.companyId, name }, offer: { title: job.title, to: emailRoute(job.applyUrl)?.address ?? "" } }; }),
+    ...offers.map(({ m: { job } }): CvTarget => { const name = names.get(job.companyId) ?? "this company"; return { id: job.id, group: "offer", label: job.title, tracked: tracked.has(job.id), role: roleOfOffer(job)?.title ?? null, skills: job.requiredSkills, company: { id: job.companyId, name }, offer: { title: job.title, to: emailRoute(job.applyUrl)?.address ?? "" }, written: written(job.companyId) }; }),
     ...[...new Set([...(at && names.has(at) ? [at] : []), ...hiring.keys()])].map(forCompany).sort((a, b) => a.label.localeCompare(b.label)),
     ...roles.map((role): CvTarget => ({ id: role.id, group: "role", label: role.title, role: role.title, skills: role.coreSkills, company: null, offer: null })),
   ];

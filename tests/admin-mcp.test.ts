@@ -1,4 +1,5 @@
 // The admin MCP: who gets in, what a preview does, and that every change is logged and can be undone.
+import { readFileSync } from "node:fs";
 import { crc32 } from "node:zlib";
 import { beforeEach, expect, test, vi } from "vitest";
 import { viewer as student } from "@/fixtures/demo";
@@ -11,9 +12,10 @@ const writes: [string, string, Row | null][] = [];
 function table(name: string) {
   let keep: ((row: Row) => boolean)[] = [], mode: "read" | "update" | "delete" = "read", values: Row = {}, single = false;
   const run = () => {
+    if (name === "companies" && db.company_aliases) for (const c of db.companies) c.company_aliases = db.company_aliases.filter((a) => a.company_id === c.id).map(({ alias }) => ({ alias })); // the join
     const found = (db[name] ??= []).filter((row) => keep.every((f) => f(row)));
     if (mode === "update") { found.forEach((row) => Object.assign(row, values)); writes.push(["update", name, values]); }
-    if (mode === "delete") writes.push(["delete", name, null]);
+    if (mode === "delete") { db[name] = db[name].filter((row) => !found.includes(row)); writes.push(["delete", name, null]); }
     return { data: single ? found[0] ?? null : structuredClone(found), error: null, count: found.length };
   };
   const q: Record<string, unknown> = { then: (done: (v: unknown) => unknown) => Promise.resolve(run()).then(done) };
@@ -21,17 +23,20 @@ function table(name: string) {
   q.eq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] === v]; return q; };
   q.neq = (c: string, v: unknown) => { keep = [...keep, (r) => r[c] !== v]; return q; };
   q.in = (c: string, v: unknown[]) => { keep = [...keep, (r) => v.includes(r[c])]; return q; };
+  q.is = q.eq;
   q.not = () => q;
   q.maybeSingle = q.single = () => { single = true; return q; };
   q.update = (v: Row) => { mode = "update"; values = v; return q; };
   q.delete = () => { mode = "delete"; return q; };
   q.upsert = async (v: Row) => { db[name] = [...(db[name] ?? []).filter((r) => r.name !== v.name), v]; writes.push(["upsert", name, v]); return { error: null }; };
-  q.insert = (v: Row) => { const row = { id: crypto.randomUUID(), at: "2026-12-24T00:00:00Z", undone_at: null, ...v }; (db[name] ??= []).push(row); writes.push(["insert", name, row]); keep = [(r) => r === row]; return q; };
+  q.insert = (v: Row | Row[]) => {
+    if (Array.isArray(v)) { const taken = v.some((x) => (db[name] ??= []).some((r) => r.alias === x.alias)); if (!taken) { db[name].push(...v); writes.push(["insert", name, v[0]]); } return Promise.resolve({ error: taken ? { code: "23505" } : null }); }
+     const row = { id: crypto.randomUUID(), at: "2026-12-24T00:00:00Z", undone_at: null, ...v }; (db[name] ??= []).push(row); writes.push(["insert", name, row]); keep = [(r) => r === row]; return q; };
   return q;
 }
 const { sessionOf } = vi.hoisted(() => ({ sessionOf: vi.fn() }));
 vi.mock("@/services/identity/client", async (original) => ({ ...(await original<typeof import("@/services/identity/client")>()), sessionOf }));
-vi.mock("@/services/identity/admin", () => ({ importClient: () => ({ from: table }) }));
+vi.mock("@/services/identity/admin", () => ({ importClient: () => ({ from: table, rpc: async () => ({ data: "this-slot", error: null }) }) }));
 vi.mock("@/app/auth/response", () => ({ appOrigin: () => "https://gethired.example" }));
 vi.mock("@/lib/env", () => ({ getServerEnv: () => ({ APP_URL: "https://gethired.example", SUPABASE_URL: "https://project.supabase.example", SUPABASE_PUBLISHABLE_KEY: "x" }) }));
 import { GET as metadata } from "@/app/.well-known/oauth-protected-resource/[[...path]]/route";
@@ -41,7 +46,7 @@ const offer = { id: "00000000-0000-4000-8000-0000000000a1", source_id: "employer
 beforeEach(() => {
   writes.length = 0; for (const name of Object.keys(db)) delete db[name];
   Object.assign(db, { reviewers: [{ user_id: viewer.userId }], jobs: [structuredClone(offer), { ...offer, id: "00000000-0000-4000-8000-0000000000a2", source_id: "my-offers", title: "Private to a student" }], companies: [{ id: "acme", name: "Acme", reviewed: true, is_fictional: false, cities: [] }, { id: "typed", name: "Typed by a student", reviewed: false, is_fictional: false }] });
-  sessionOf.mockImplementation(async (token: string) => token.startsWith("good") ? { client: { from: table, rpc: async () => ({ data: [], error: null }) }, user: { id: viewer.userId } } : null);
+  sessionOf.mockImplementation(async (token: string) => token.startsWith("good") ? { client: { from: (name: string) => name === "companies" ? (table(name).eq as (c: string, v: unknown) => unknown)("reviewed", true) : table(name), rpc: async (name: string) => ({ data: db[name] ?? [], error: null }) }, user: { id: viewer.userId } } : null);
 });
 const call = (body: object, token = "good-token-of-a-reviewer") => POST(new Request("https://gethired.example/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }) }));
 async function result(response: Response) {
@@ -67,8 +72,8 @@ test("a student with a good token is refused, also when they stop being a review
 });
 test("an assistant sees every tool, with reading and writing told apart", async () => {
   const { tools } = await result(await call({ method: "tools/list" })) as { tools: { name: string; annotations: { readOnlyHint: boolean }; inputSchema: { properties?: object } }[] };
-  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "change", "check_offers_now", "cleanup", "close", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "undo"]);
-  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["cleanup", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "review_queue"]);
+  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "change", "check_company", "check_offers_now", "cleanup", "close", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "skip_openings", "undo"]);
+  expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["check_company", "cleanup", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "review_queue"]);
   for (const t of tools.filter((x) => /^(add_|change|close|reopen)/.test(x.name))) expect(t.inputSchema.properties, t.name).toHaveProperty("dry_run");
 });
 test("a student's private offer and an unconfirmed company are never found", async () => {
@@ -83,12 +88,71 @@ test("companies: what is missing is listed, an empty fact is filled at once, and
   db.companies.forEach((c) => { c.company_aliases = []; });
   const list = await tool("incomplete_companies");
   expect(list).toMatchObject({ total: 2, companies: [{ id: "acme", live_offers: 1 }, { id: "beta", live_offers: 0, website: null }] });
-  expect(list.companies[0].missing).toEqual(["careers_url", "sector", "about", "cities", "hires", "logo"]);
+  expect(list.companies[0].missing).toEqual(["careers_url", "linkedin", "sector", "about", "cities", "hires", "logo"]);
   expect(await tool("change", { kind: "company", id: "acme", changes: { sector: "Software" } })).toMatchObject({ changed: "Acme" });
   expect(db.companies[0]).toMatchObject({ sector: "Software", facts_checked_on: new Date().toISOString().slice(0, 10) });
-  expect(await tool("get", { kind: "company", id: "acme" })).toMatchObject({ live_offers: 1, stack_from_live_offers: [{ skill: "sql", offers: 1 }], missing: ["careers_url", "about", "cities", "hires", "logo"] });
+  expect(await tool("get", { kind: "company", id: "acme" })).toMatchObject({ live_offers: 1, stack_from_live_offers: [{ skill: "sql", offers: 1 }], missing: ["careers_url", "linkedin", "about", "cities", "hires", "logo"] });
   expect(await tool("change", { kind: "company", id: "beta", changes: { name: "ACME" }, replaces: { name: "Beta" } })).toEqual({ error: expect.stringContaining("already called Acme") });
   expect(await tool("add_company", { name: "Zeta Labs", website: "https://acme.example/fr", dry_run: true })).toEqual({ error: expect.stringContaining("already has the website") });
+});
+const known = () => { // what the check compares with
+  Object.assign(db, { companies: [{ id: "zenith", name: "Zénith", website: "https://www.zenith.example/fr", linkedin: "https://www.linkedin.com/company/zenith", sector: "Software" }, { id: "blue-atlas", name: "Blue Atlas SARL" }, { id: "orbitech", name: "Orbitech" }].map((c) => ({ ...c, reviewed: true, refused: false, is_fictional: false, cities: [] })),
+    company_aliases: [{ alias: "old zenith name", company_id: "zenith" }], jobs: [] });
+  db.companies.push({ id: "typed", name: "Typed by a student", reviewed: false, refused: false, is_fictional: false }, { id: "no", name: "Fake Jobs", reviewed: false, refused: true, is_fictional: false, company_submissions: [{ reason: "It isn't a company", user_id: "the-student" }] });
+};
+test("check_company tells apart a known company, another name, a shared page, a close name, a refused one and a new one", async () => {
+  known();
+  const check = (name: string, more: object = {}) => tool("check_company", { name, ...more }), ids = (r: { companies: Row[] }) => r.companies.map((c) => c.id);
+  expect(await check(" zénith ", { website: "zenith.example" })).toMatchObject({ answer: "known", companies: [{ id: "zenith", missing: ["careers_url", "about", "cities", "hires", "logo"] }], next: expect.stringContaining("Use the name Zénith") });
+  expect(await check("Zénith", { website: "https://zenith-hotels.example" })).toMatchObject({ answer: "known", conflict: expect.stringContaining("we have zenith.example, you gave zenith-hotels.example") });
+  expect(await check("Old Zenith Name")).toMatchObject({ answer: "known under another name", companies: [{ id: "zenith", other_names: ["old zenith name"] }] });
+  for (const page of [{ website: "https://zenith.example/careers" }, { linkedin: "ma.linkedin.com/company/Zenith/jobs?trk=x" }]) expect(await check("Moonlight", page)).toMatchObject({ answer: "same website or LinkedIn page, different name", companies: [{ id: "zenith" }], next: expect.stringContaining("other_names") });
+  // Accents, legal words, a longer or shorter name, and a slip of the finger.
+  for (const [name, id] of [["Zenith", "zenith"], ["Groupe Zenith Maroc SA", "zenith"], ["Atlas Blue Atlas", "blue-atlas"], ["Blue Atlas Technologies", "blue-atlas"], ["Orbitch", "orbitech"], ["Orbitech Rabat", "orbitech"]]) { const r = await check(name); expect([r.answer, ids(r)], name).toEqual(["similar names", [id]]); }
+  expect(await check("Fake Jobs SARL")).toMatchObject({ answer: "refused earlier", say: expect.stringContaining("It isn't a company") });
+  for (const name of ["Typed by a student", "Green Valley", "Atlas Copco"]) expect(await check(name), name).toMatchObject({ answer: "new", companies: [], next: expect.stringContaining("add_company") });
+  expect(await check("Moonlight", { linkedin: "https://www.linkedin.com/in/somebody" })).toEqual({ error: expect.stringContaining("never one person's profile") });
+  expect(JSON.stringify([await check("Fake Jobs"), await check("Typed by a student")])).not.toContain("the-student");
+  expect(writes).toEqual([]);
+});
+test("no company is created next to one it looks like, until the person says it is another one", async () => {
+  known();
+  const post = { title: "Backend developer intern", type: "internship", field: "backend", required_skills: ["SQL"], apply: "https://jobs.example/1", city: "Rabat", dry_run: true };
+  for (const [company, found] of [["Zenith Maroc", "Zénith"], ["Orbitch", "Orbitech"], ["Fake Jobs", "refused Fake Jobs before"]]) {
+    // Without dry_run too: a refusal comes before anything is saved.
+    for (const dry_run of [true, false]) { expect(await tool("add_offer", { ...post, company, dry_run }), company).toEqual({ error: expect.stringContaining(found) }); expect(await tool("add_company", { name: company, dry_run }), company).toEqual({ error: expect.stringContaining("is_new_company: true") }); }
+    expect(await tool("add_offer", { ...post, company, is_new_company: true })).toMatchObject({ company: `${company} (new)` });
+    expect(await tool("add_company", { name: company, is_new_company: true, dry_run: true })).toMatchObject({ would_publish: { name: company }, already_known: null });
+  }
+  expect(await tool("add_company", { name: "Moonlight", linkedin: "linkedin.com/company/zenith", dry_run: true })).toEqual({ error: expect.stringContaining("Zénith (zenith) already has this LinkedIn page") });
+  expect(await tool("add_company", { name: "Moonlight", linkedin: "https://fr.linkedin.com/company/Moonlight/?trk=x", dry_run: true })).toMatchObject({ would_publish: { linkedin: "https://www.linkedin.com/company/moonlight" } });
+  for (const person of [{ linkedin: "https://www.linkedin.com/in/somebody" }, { website: "https://www.linkedin.com/in/somebody" }, { apply_email: "first.last@moonlight.example" }]) expect(await tool("add_company", { name: "Moonlight", ...person, dry_run: true }), JSON.stringify(person)).toHaveProperty("error");
+  expect(writes).toEqual([]);
+});
+test("another name of a company is recorded, found, logged and undone, and never taken from another company", async () => {
+  known();
+  const names = () => db.company_aliases.filter((a) => a.company_id === "orbitech").map((a) => a.alias), set = (other_names: string[], more: object = {}) => tool("change", { kind: "company", id: "orbitech", changes: { other_names }, ...more });
+  expect(await set(["  Orbi   Tech ", "ORBITECH Labs"], { dry_run: true })).toMatchObject({ before: { other_names: [] }, after: { other_names: ["orbi tech", "orbitech labs"] } });
+  expect(writes).toEqual([]);
+  for (const taken of ["zénith", "Old zenith name"]) expect(await set([taken])).toEqual({ error: expect.stringContaining("already called Zénith") });
+  const { change_id } = await set(["Orbi Tech"]);
+  expect(names()).toEqual(["orbi tech"]);
+  expect(db.companies[2]).not.toHaveProperty("facts_checked_on"); // a name says nothing about its facts
+  expect(await tool("check_company", { name: "Orbi Tech" })).toMatchObject({ answer: "known under another name", companies: [{ id: "orbitech" }] });
+  expect(await set(["Orbitech Labs"])).toEqual({ error: expect.stringContaining('other_names (now ["orbi tech"])') }); // the list is replaced only after the person saw the old one
+  await set(["Orbitech Labs"], { replaces: { other_names: ["orbi tech"] } });
+  expect(names()).toEqual(["orbitech labs"]);
+  const second = db.admin_changes.at(-1)!.id as string;
+  await tool("undo", { change_id: second }); expect(names()).toEqual(["orbi tech"]);
+  await tool("undo", { change_id }); expect(names()).toEqual([]);
+  expect(db.company_aliases).toEqual([{ alias: "old zenith name", company_id: "zenith" }]);
+});
+test("overview starts with what is new, and the guide describes every tool and ready-made job", async () => {
+  const { whats_new } = await tool("overview") as { whats_new: { date: string; what: string }[] }, dates = whats_new.map((n) => n.date);
+  expect(dates).toEqual(dates.toSorted().toReversed()); expect(whats_new.length).toBeGreaterThan(0);
+  const guide = readFileSync("docs/admin-mcp.md", "utf8"), part = (title: string) => guide.split(`\n## ${title}\n`)[1].split("\n## ")[0].split("\n").filter((line) => line.startsWith("|")).map((line) => line.split("|")[1]).join();
+  for (const { name } of (await result(await call({ method: "tools/list" }))).tools) expect(part("Tools"), name).toContain(`\`${name}\``);
+  for (const { name } of (await result(await call({ method: "prompts/list" }))).prompts) expect(part("Ready-made jobs"), name).toContain(`\`${name}\``);
 });
 test("cleanup separates what is over from what somebody has to open, and changes nothing", async () => {
   const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), checked = `${day(0)}T08:00:00Z`;
@@ -100,6 +164,7 @@ test("cleanup separates what is over from what somebody has to open, and changes
   expect(names("offers_posted_over_60_days_ago_but_still_on_the_employers_site")).toEqual(["Backend intern"]);
   expect(names("offers_past_their_closing_day")).toEqual(["Expired"]);
   expect([names("events_over"), names("events_with_registration_closed"), names("events_without_a_date")]).toEqual([["over"], ["late"], ["undated"]]);
+  expect(seen.offers_that_look_the_same.map((pair: { name: string }[]) => pair.map((o) => o.name))).toEqual([["Backend intern", "Unchecked"]]); // one link, said once
   expect(JSON.stringify(seen)).not.toMatch(/Private to a student|Hidden/);
   expect(writes).toEqual([]);
 });
@@ -119,7 +184,7 @@ test("insights count only public live offers, name the next step and its tool, a
   Object.assign(db.jobs[0], { posted_on: today, last_checked_at: `${today}T08:00:00Z`, expires_on: day(3) });
   db.jobs.push({ ...offer, id: "00000000-0000-4000-8000-0000000000a3", title: "Expired", posted_on: day(-2), expires_on: day(-1) }, { ...offer, id: "00000000-0000-4000-8000-0000000000a4", title: "Old, no skills", field: "devops", required_skills: [], posted_on: day(-30), last_checked_at: `${day(-30)}T08:00:00Z` });
   const seen = await tool("insights");
-  expect(seen).toMatchObject({ live_offers: 2, by_company: [{ label: "Acme", offers: 2 }], skills_asked_most: [{ skill: "sql", offers: 1 }], closing_in_7_days: { count: 1 }, not_checked_for_14_days: { count: 1, first: [{ name: "Old, no skills" }] }, offers_without_skills: { count: 1 }, hiring_companies_without_logo: { count: 1 } });
+  expect(seen).toMatchObject({ live_offers: 2, by_company: [{ label: "Acme", offers: 2 }], skills_asked_most: [{ skill: "sql", offers: 1 }], closing_in_7_days: { count: 1 }, not_checked_for_14_days: { count: 1, first: [{ name: "Old, no skills" }] }, offers_without_skills: { count: 1 }, hiring_companies_without_logo: { count: 1 }, hiring_companies_without_linkedin: { count: 1 } });
   expect(seen.posted_per_week.at(-1)).toEqual({ from: day(-6), offers: 2 }); // the expired one was posted this week too
   expect(seen.next_steps.map((s: { tool: string }) => s.tool)).toEqual(expect.arrayContaining(["change", "add_event"]));
   expect(JSON.stringify(seen)).not.toMatch(/Private to a student|Typed by a student|Expired/);
@@ -177,6 +242,42 @@ test("closing hides an offer with its own mark, and a company closes all of its 
   await tool("reopen", { kind: "offer", id: offer.id });
   expect(db.jobs[0].hidden).toBe(false);
   expect((await tool("history")).map((c: Row) => c.action).sort()).toEqual(["close", "reopen"]);
+});
+test("the review queue says what each item lacks and what it may double, and never who sent it", async () => {
+  const facts = { preferred_skills: [], tasks: [], education_text: null, monthly_mad: null, min_years: null, starts_on: null, expires_on: null, is_mine: true, user_id: "the-student" };
+  db.offers_to_review = [{ ...facts, id: "00000000-0000-4000-8000-0000000000b1", company_id: "acme", company_name: "Acme", company_ready: true, title: "Backend intern", field: "backend", engagement: "internship", city: null, remote: "no", required_skills: [], apply_url: "https://acme.example/2" },
+    { ...facts, id: "00000000-0000-4000-8000-0000000000b2", company_id: "typed", company_name: "Typed by a student", company_ready: false, title: "Network technician", field: "systems", engagement: "job", city: "Rabat", remote: "no", required_skills: ["sql"], apply_url: "https://typed.example/1" }];
+  const event = { kind: "hackathon", organizer: null, topics: [], ends_on: null, register_by: null, place: "online", city: null, country: null, logo: null, is_mine: false, user_id: "the-student" };
+  db.events = [{ id: "e1", title: "Hack the Desert", starts_on: "2027-03-01", ends_on: null, url: "https://desert.example", published: true }];
+  db.events_to_review = [{ ...event, id: "00000000-0000-4000-8000-0000000000c1", title: "Desert hackathon", starts_on: null, about: "Two days of code", url: "https://www.desert.example/" }];
+  Object.assign(db.companies[0], { website: "https://acme.example" });
+  db.companies_to_review = [{ id: "acme-2", name: "Acme Group", website: "https://www.acme.example/fr", careers_url: null, sector: "Software", about: null, cities: ["Rabat"], logo: null, hires: ["morocco"], country: null, apply_email: null, is_mine: false, user_id: "the-student" }];
+  const seen = await tool("review_queue");
+  expect(seen).toMatchObject({ offers: [{ missing: ["city", "required_skills"], looks_like: [{ id: offer.id, name: "Backend intern" }] }, { missing: ["the company's own review first"], looks_like: [] }],
+    events: [{ missing: ["date", "organizer"], looks_like: [{ id: "e1", name: "Hack the Desert" }] }], companies: [{ missing: ["careers_url", "linkedin", "about", "logo"], looks_like: [{ id: "acme", name: "Acme" }] }] });
+  expect(JSON.stringify(seen)).not.toMatch(/the-student|is_?mine|Private to a student/i);
+  expect(writes).toEqual([]);
+});
+test("a skipped opening leaves the list, and the automatic check brings it back only after an undo", async () => {
+  const url = "https://boards.greenhouse.io/nuitee/jobs/1234567", listed = async () => (await tool("review_queue")).found_automatically_but_not_sure.map((o: { url: string }) => o.url);
+  db.companies.push({ id: "nuitee", name: "Nuitée", reviewed: true, is_fictional: false });
+  db.offer_checks = [{ slot: "this-slot", finished_at: "2026-12-24T06:00:00Z", boards: 0, found: 0, added: 0, closed: 0, failed: [], unsure: [] }];
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ jobs: [{ id: 1234567, title: "Backend developer", absolute_url: url, updated_at: "2026-12-20T00:00:00Z", content: "Docker, SQL and Node.js" }] })));
+  await tool("check_offers_now"); expect(await listed()).toEqual([url]);
+  const { skipped, ...rest } = await tool("skip_openings", { urls: [`${url}?utm_source=mail`, offer.apply_url], reason: "Not for beginners" });
+  expect(skipped).toEqual([{ title: "Backend developer", company: "Nuitée", change_id: expect.any(String) }]);
+  expect(rest).toMatchObject({ not_on_the_list: [offer.apply_url], tip: expect.stringContaining("Use close") });
+  expect(db.admin_changes).toEqual([expect.objectContaining({ id: skipped[0].change_id, user_id: viewer.userId, action: "skip", after: { reason: "Not for beginners" }, undone_at: null })]);
+  expect(await listed()).toEqual([]);
+  await tool("check_offers_now"); expect(await listed()).toEqual([]); // their site still has it
+  await tool("undo", { change_id: skipped[0].change_id });
+  await tool("check_offers_now"); expect(await listed()).toEqual([url]);
+  vi.unstubAllGlobals(); expect(db.jobs[0]).toEqual(offer);
+});
+test("the five ready-made jobs are listed, and each one asks for a yes before it changes anything", async () => {
+  const { prompts } = await result(await call({ method: "prompts/list" })) as { prompts: { name: string }[] };
+  expect(prompts.map((p) => p.name)).toEqual(["add-job", "review", "clean-up", "complete-companies", "report"]);
+  for (const name of ["add-job", "review", "clean-up", "complete-companies"]) expect((await result(await call({ method: "prompts/get", params: { name } }))).messages[0].content.text, name).toMatch(/my yes/);
 });
 test("switches take only on or off, and a notice can be undone", async () => {
   expect(await tool("set_switch", { setting: "ai", value: "maybe" })).toEqual({ error: "Say on or off." });

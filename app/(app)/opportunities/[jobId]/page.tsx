@@ -23,7 +23,7 @@ import { day } from "@/lib/day";
 import { fieldLabels } from "@/lib/experience";
 import { emailRoute } from "@/lib/apply";
 import { experienceText, MAX_FIT, provisional } from "@/lib/fit";
-import { aRole, askAbout, roleOfOffer, titleMeans } from "@/lib/roles";
+import { aRole, askAbout, roleById, roleOfOffer, titleMeans } from "@/lib/roles";
 import "@/components/paths/job-names.css";
 import { skillLabel } from "@/lib/skills";
 import { listed } from "@/components/paths/role-score";
@@ -71,7 +71,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   const { job } = match;
   const [rows, projects, policies, [company], { stories, practice, unavailable }, career, choice, submissions] = await Promise.all([evidence.listEvidence(viewer), identity.listProjects(viewer),
     sourcePolicies(viewer), companyCards(viewer, [job.companyId]), prepareRole(viewer, match), readCareer(viewer), getPreferences(viewer), mySubmissions(viewer)]);
-  const mine = submissions.get(jobId);
+  const mine = submissions.get(jobId), path = roleById(choice.pathId);
   const entry = career.applications.find((a) => a.jobId === jobId);
   const source = policies.find((p) => p.id === job.sourceId)?.attribution ?? job.sourceId;
   const proof = roleProof(job, rows, projects);
@@ -110,7 +110,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {proof.skills.length > 0 && <><h3 className="mt-4 font-semibold">Required skills</h3><ProofList items={proof.skills} /></>}
       {job.preferredSkills.length > 0 && <><h3 className="mt-6 font-semibold">Nice to have, not in your score</h3><p className="mt-1">{job.preferredSkills.map(skillLabel).join(", ")}</p></>}
       {proof.tasks.length > 0 && <><h3 className="mt-6 font-semibold">{proof.skills.length ? "What you would work on" : "Work it describes"}</h3><ProofList items={proof.tasks} /></>}
-      {!proof.skills.length && <Note title={named.length ? "The listing names no required skills" : "Insufficient detail"}>{named.length ? "We only recognised the work above. The original offer has the full description." : "The listing names no skills and no tasks we recognise. The original offer has the full description."}</Note>}
+      {!proof.skills.length && <Note title={named.length || job.preferredSkills.length ? "This employer names no required skill" : "This employer names no skill we know"}>Read the full offer before you apply.</Note>}
       {!rows.some((r) => r.status === "confirmed") && <Note title="Nothing is compared yet" href="/settings/projects" action="Check my skills">Confirm the skills your projects show, and this page tells you which ones this role asks for.</Note>}
       <details className="more"><summary>About this listing</summary>
         {unknown.length > 0 && <p>It doesn&apos;t give: {unknown.join(", ")}.</p>}
@@ -124,7 +124,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     <li><b aria-hidden="true">1</b><div><h2>Tailor your CV</h2><p className="mb-4 text-muted-foreground">Your own lines, with what this offer asks for first.</p>
       <Button asChild className="h-11 px-5"><Link href={`/cv?for=${encodeURIComponent(jobId)}`}>Tailor my CV to it</Link></Button></div></li>
     <li><b aria-hidden="true">2</b><div><h2>{email ? "Apply by email" : "Apply on its site"}</h2>
-      {email ? <ApplyGuide to={email.address} subject={email.subject} title={job.title} company={company?.name ?? null} internship={job.engagement === "internship"}
+      {email ? <ApplyGuide educationText={job.educationText} to={email.address} subject={email.subject} title={job.title} company={company?.name ?? null} internship={job.engagement === "internship"}
         proof={[...proof.skills, ...proof.tasks].flatMap((p) => p.projects ? [{ skills: skillLabel(p.skill), projects: p.projects.slice(0, 2).join(", ") }] : []).slice(0, 4)} />
         : <><p className="mb-4 text-muted-foreground">Then write to someone who works there. A message is ready for you.</p>
           <div className="flex flex-wrap gap-3"><Button asChild className="h-11 px-5"><a href={job.applyUrl} rel="noreferrer" target="_blank">Open original offer <ExternalLink size={16} aria-hidden="true" /></a></Button>
@@ -154,7 +154,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {(company.sector || company.cities.length > 0) && <p className="mt-2 text-muted-foreground">{[company.sector, company.cities.join(", ")].filter(Boolean).join(", ")}</p>}
       <Link href={companyHref} className={`mt-3 inline-block min-h-6 ${link}`}>Open its page</Link>
     </section>}
-    <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" writeHref={`${companyHref}#write`} tellHref={`/stories/new?company=${encodeURIComponent(job.companyId)}`} />
+    <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" writeHref={`${companyHref}#write`} tellHref={`/stories/new?company=${encodeURIComponent(job.companyId)}`} linkedin={company.linkedin} role={path && { title: path.title, names: path.names }} />
   </>;
 
   return <>

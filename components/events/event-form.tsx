@@ -1,11 +1,13 @@
 "use client";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { addEventAction } from "@/app/(app)/events/actions";
+import { PictureText } from "@/components/ocr/picture-text";
 import { EVENT_TEXT } from "@/components/offers/not-an-offer";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/choice";
 import { similarEvents } from "@/lib/duplicates";
 import { readEvent, whenText, type EventDraft, type TechEvent } from "@/lib/events";
+import { addText } from "@/lib/picture-text";
 import { EventFields } from "./event-fields";
 
 const empty: EventDraft = { title: "", kind: "", organizer: "", about: "", topics: [], startsOn: "", endsOn: "", registerBy: "", place: "", city: "", country: "", url: "" };
@@ -29,7 +31,9 @@ export function EventForm({ events, reviewer }: { events: TechEvent[]; reviewer:
   return <div className="grid gap-8">
     <section className="grid gap-4 rounded-lg border p-5" aria-labelledby="paste">
       <h2 id="paste" className="text-xl font-semibold">1. Paste the announcement</h2>
-      <label>Its text <span className="font-normal text-muted-foreground">(optional)</span><textarea rows={6} maxLength={12000} value={text} onChange={(e) => setText(e.target.value)} placeholder="From LinkedIn, a WhatsApp group, the organizer's page…" className="mt-1 block w-full rounded-md border bg-background p-3" /></label>
+      <PictureText onText={(more) => setText((now) => addText(now, more))}>
+        <label>Its text <span className="font-normal text-muted-foreground">(optional)</span><textarea rows={6} maxLength={12000} value={text} onChange={(e) => setText(e.target.value)} placeholder="From LinkedIn, a WhatsApp group, the organizer's page…" className="mt-1 block w-full rounded-md border bg-background p-3" /></label>
+      </PictureText>
       <p className="text-sm text-muted-foreground">It is read on your device and never sent.</p>
       <Button type="button" className="h-11 w-fit px-5" disabled={text.trim().length < 20} onClick={() => fill(text)}>Fill in the form from it</Button>
     </section>

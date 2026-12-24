@@ -18,7 +18,7 @@ const optional = <span className="font-normal text-muted-foreground">(optional)<
 const usual = 8;
 const countries = ["France", "Spain", "Belgium", "Germany", "Netherlands", "Switzerland", "Italy", "Portugal", "United Kingdom", "Ireland", "Canada", "United States", "United Arab Emirates", "Saudi Arabia", "Qatar", "Tunisia", "Algeria", "Egypt", "Senegal", "Côte d'Ivoire"];
 type Hires = "morocco" | "remote" | "abroad";
-type Facts = { website?: string | null; careers_url?: string | null; sector?: string | null; about?: string | null; cities?: string[]; logo?: string | null; hires?: Hires[]; country?: string | null; apply_email?: string | null };
+type Facts = { website?: string | null; careers_url?: string | null; sector?: string | null; about?: string | null; cities?: string[]; logo?: string | null; hires?: Hires[]; country?: string | null; apply_email?: string | null; linkedin?: string | null };
 
 /** Everything but the name. Also used on the Review page, so a reviewer edits exactly what goes public. */
 export function CompanyFacts({ name, facts = {} }: { name: string; facts?: Facts }) {
@@ -50,6 +50,7 @@ export function CompanyFacts({ name, facts = {} }: { name: string; facts?: Facts
     <fieldset className="grid min-w-0 gap-5 sm:grid-cols-2"><legend className="mb-3 font-medium">How do people reach it? {optional}</legend>
       <label>Website<input name="website" type="url" maxLength={300} defaultValue={facts.website ?? ""} placeholder="https://" className={input} /></label>
       <label>Careers page<input name="careersUrl" type="url" maxLength={300} defaultValue={facts.careers_url ?? ""} placeholder="https://" className={input} /></label>
+      <label>LinkedIn page<input name="linkedin" inputMode="url" maxLength={300} defaultValue={facts.linkedin ?? ""} placeholder="linkedin.com/company/name" className={input} /></label>
       <label>Recruitment email<input name="applyEmail" type="email" maxLength={120} value={mail} onChange={(e) => setMail(e.target.value)} placeholder="recrutement@company.ma" className={input} />
         {isEmail(mail.trim()) && !isSharedMailbox(mail.trim()) && <span role="status" className="mt-1 block text-sm">Give a mailbox a team shares, such as careers@ or recrutement@, never one person&apos;s address.</span>}</label>
     </fieldset>

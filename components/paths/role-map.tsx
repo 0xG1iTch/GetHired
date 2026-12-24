@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { askAbout, roleLinks } from "@/lib/roles";
 import type { RoleStanding } from "@/services/roles";
 import { AskAgent } from "./ask-agent";
@@ -11,7 +11,7 @@ import { rounded, RoleScore } from "./role-score";
 export const places: Record<string, readonly [number, number]> = {
   "it-support": [1, 1], "soc-analyst": [2, 1], game: [3, 1], systems: [4, 1], embedded: [5, 1],
   network: [1, 2], sysadmin: [2, 2], security: [3, 2], validation: [4, 2],
-  cloud: [1, 3], "ai-engineer": [2, 3], devops: [3, 3], qa: [4, 3],
+  "ai-engineer": [1, 3], cloud: [2, 3], devops: [3, 3], qa: [4, 3],
   "ml-engineer": [1, 4], "data-engineer": [2, 4], backend: [3, 4], fullstack: [4, 4], frontend: [5, 4],
   "data-scientist": [1, 5], "data-analyst": [2, 5], "business-apps": [3, 5], "low-code": [4, 5], mobile: [5, 5],
 };
@@ -26,18 +26,22 @@ export function MapBoard({ roles, chosen, selected, select, mix = [] }: {
   /** The roles behind the job title they looked up. */
   mix?: readonly string[];
 }) {
-  const near = new Set(roleLinks.flatMap(([a,b]) => a === selected ? [b] : b === selected ? [a] : []));
+  const [over, setOver] = useState<string | null>(null), active = over ?? selected; // pointing at a role previews its lines, a click keeps them
+  const near = new Set(roleLinks.flatMap(([a, b]) => a === active ? [b] : b === active ? [a] : []));
+  const shown = roles.find((r) => r.id === active)!, from = at(active), names = roles.filter((r) => near.has(r.id)).map((r) => short(r.title));
   return <>
-    <div className="map-board">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{roleLinks.map(([a, b]) => {
-        const from = at(a), to = at(b);
-        return <line key={a + b} x1={from.x} y1={from.y} x2={to.x} y2={to.y} data-on={a === selected || b === selected || undefined} />;
-      })}</svg>
+    <p className="map-read"><b>{shown.title}, {rounded(shown.score)}%</b> One step from {names.join(", ").replace(/, ([^,]+)$/, " and $1")}.</p>
+    <div className="map-board" data-over={over && over !== selected ? "" : undefined} onPointerLeave={() => setOver(null)}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {roleLinks.map(([a, b]) => <line key={a + b} x1={at(a).x} y1={at(a).y} x2={at(b).x} y2={at(b).y} />)}
+        <g key={active} style={{ transformOrigin: `${from.x}px ${from.y}px` }}>{[...near].map((id) => { const line = { x1: from.x, y1: from.y, x2: at(id).x, y2: at(id).y }; return <Fragment key={id}><line {...line} data-on="" /><line {...line} data-run="" /></Fragment>; })}</g>
+      </svg>
       <ul>{roles.map((r) => <li key={r.id} style={{ left: `${at(r.id).x}%`, top: `${at(r.id).y}%` }}>
-        <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} data-mix={mix.includes(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)}%${r.id === chosen ? ", your path" : ""}${mix.includes(r.id) ? ", part of the title you looked up" : ""}`} onClick={() => select(r.id)}>
-          <span>{short(r.title)}</span><b>{rounded(r.score)}%</b><i aria-hidden="true" style={{ width: `${rounded(r.score)}%` }} /></button></li>)}</ul>
+        <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} data-active={r.id === active || undefined} data-mix={mix.includes(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)}%${r.id === chosen ? ", your path" : ""}${mix.includes(r.id) ? ", part of the title you looked up" : ""}`}
+          onClick={() => select(r.id)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOver(r.id); }} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setOver(r.id); }} onBlur={() => setOver(null)}>
+          <span>{short(r.title)}</span><b>{rounded(r.score)}%</b><i aria-hidden="true" style={{ width: `${rounded(r.score)}%`, animationDelay: `${places[r.id][1] * 70}ms` }} /></button></li>)}</ul>
     </div>
-    <p className="map-key">The orange line in each box is how close you are. A line between two boxes means they share skills.{mix.length > 0 && " A blue box is part of the title you looked up."}</p>
+    <p className="map-key">Point at a role to see where it leads, click it for the details. The bar in each box is how close you are.{mix.length > 0 && " A blue box is part of the title you looked up."}</p>
   </>;
 }
 

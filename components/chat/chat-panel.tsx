@@ -167,7 +167,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
   return (
     <div className={inline ? "agent-thread" : "side-thread"}>
       <p className="chat-about" aria-label="Assistant context"><span>About</span> {context.selected ? label ?? `this ${context.selected.kind === "job" ? "offer" : "company"}` : context.visibleJobIds.length ? fromChat ? `the ${context.visibleJobIds.length} roles from this chat` : label ?? `${context.visibleJobIds.length} roles on this page` : "your profile and all live offers"}
-        {!!chatIds?.length && !page.selected && !!page.visibleJobIds.length && <> <button type="button" className="underline" onClick={() => setPageOrderFor(fromChat ? listId : undefined)}>Use the {fromChat ? "page" : "chat"} list</button></>}</p>
+        {!!chatIds?.length && !page.selected && !!page.visibleJobIds.length && <> <button type="button" className="underline" onClick={() => setPageOrderFor(fromChat ? listId : undefined)}>Use the {fromChat ? "page" : "chat"} list</button></>}{!guided && <span className="chat-warning">. AI can be wrong, so check the offer itself.</span>}
+      </p>
       <div
         ref={log}
         data-chat-scroll=""
@@ -311,7 +312,6 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
         }}
         className="chat-composer"
       >
-        <AnswerMode guided={guided} setGuided={setGuided} asking={asking} onAsk={() => { called.current = true; setAsking(true); }} busy={isBusy} />
         <label htmlFor="assistant-input" className="sr-only">
           Ask the assistant
         </label>
@@ -326,6 +326,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, welcome, childre
           }}
           placeholder={guided ? "Something else? Type it here…" : inline ? "Ask about your next step…" : context.selected?.kind === "job" ? "Ask about this role…" : "Ask about roles, companies or skills…"}
         />
+        <AnswerMode guided={guided} setGuided={setGuided} asking={asking} onAsk={() => { called.current = true; setAsking(true); }} busy={isBusy} />
         {isBusy ? (
           <Button type="button" variant="outline" size="icon" aria-label="Stop" onClick={() => void stop()} className="size-10 shrink-0">
             <SquareIcon aria-hidden="true" className="size-4" />

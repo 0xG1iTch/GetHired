@@ -1,8 +1,9 @@
+import type { Written } from "@/lib/language";
 import { CompanyLogo } from "@/components/companies/logo";
 import { logoOf } from "@/lib/logos";
 
 /** What the CV is made for: a live offer, a company with or without one, or a kind of work. */
-export type CvTarget = { id: string; group: "offer" | "company" | "role"; label: string; role: string | null; skills: string[]; tracked?: boolean; company: { id: string; name: string } | null; offer: { title: string; to: string } | null };
+export type CvTarget = { id: string; group: "offer" | "company" | "role"; label: string; role: string | null; skills: string[]; tracked?: boolean; company: { id: string; name: string } | null; offer: { title: string; to: string } | null; written?: Written[] };
 export const targetName = (one: CvTarget) => one.offer ? `${one.label}, ${one.company!.name}` : one.label;
 const groups = [["offer", "Live offers"], ["company", "Companies, even with no open offer"], ["role", "A kind of work"]] as const;
 

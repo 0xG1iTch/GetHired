@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Briefcase, ExternalLink, Globe, MapPin } from "lucide-react";
+import { Briefcase, ExternalLink, Globe, MapPin, Users } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AppError, Field } from "@/lib/contracts";
 import { PageContext } from "@/components/chat/page-context";
@@ -58,7 +58,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
     myCv(viewer).catch(() => null), identity.listProjects(viewer), getPreferences(viewer), myPublicProfile(viewer).catch(() => closedProfile),
     company.isFictional ? [] : hiredSkills(viewer, company.id).catch(() => []), listMyExperiences(viewer).catch(() => []),
   ]);
-  const me = readCv(cv?.body ?? "").contact, ownStories = told.filter((e) => e.companyId === company.id && e.story.label);
+  const me = readCv(cv?.body ?? "").contact, path = roleById(choice.pathId), ownStories = told.filter((e) => e.companyId === company.id && e.story.label);
   const authors = await storyAuthors(viewer, (stories ?? []).map((s) => s.id));
   const own = mine.find((c) => c.id === company.id && c.status !== "published");
   const roles = openings.filter((m) => m.job.companyId === company.id);
@@ -75,7 +75,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       {kinds.length > 0 && <div className="kinds">{kinds.slice(0, 4).map(({ role, offers: n }) => <Link key={role.id} href={`/roadmap/${role.id}`}>{role.title}<b>{n}</b></Link>)}</div>}
       {wanted.length > 0 ? <AskBars asks={wanted} of={lately.length} shown={shown} max={5} /> : <p className="mt-3 text-muted-foreground">Its offers name no skill we know.</p>}
     </section>}
-    <People1337 hired={hired.map((skill) => ({ skill, mine: shown.has(skill) }))} company={company.name} isFictional={company.isFictional} placements={placements} stories={storyCount} href="#stories" tellHref={tell} />
+    <People1337 hired={hired.map((skill) => ({ skill, mine: shown.has(skill) }))} company={company.name} isFictional={company.isFictional} placements={placements} stories={storyCount} href="#stories" tellHref={tell} linkedin={facts?.linkedin} role={path && { title: path.title, names: path.names }} />
     {facts?.checkedOn && <p className="text-sm text-muted-foreground">Facts from public sources, mostly its own site, checked {day(facts.checkedOn)}. GetHired has no partnership with it.</p>}
   </>;
   const openings_ = <section id="offers" className="rounded-lg border p-5">
@@ -98,7 +98,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const write = <ol className="do-steps" id="write">
     <li><b aria-hidden="true">1</b><div><h2>Choose and send a message</h2>
       <p className="mb-4 text-muted-foreground">Built from your confirmed projects{lately.length ? " and what it asks for" : ""}. You send it yourself, with or without an open offer.</p>
-      <MessageMaker to={facts?.applyEmail ?? ""} offers={[...roles.map((m) => m.job), ...more].slice(0, 12).map((job) => job.title)} facts={{ company: company.name, internship: choice.preferences.engagement === "internship", role: roleById(choice.pathId)?.title ?? null,
+      <MessageMaker to={facts?.applyEmail ?? ""} offers={[...roles.map((m) => m.job), ...more].slice(0, 12).map((job) => job.title)} written={[...roles.map((m) => m.job), ...more].map(({ title, educationText }) => ({ title, educationText }))} facts={{ company: company.name, internship: choice.preferences.engagement === "internship", role: path?.title ?? null,
         proof: proofFor(proofOf(rows, projects), wanted.map((a) => a.skill)), asks: wanted.map((a) => skillLabel(a.skill)), name: me.name, phone: me.phone, links: [...new Set([...me.links, ...[profile.linkedin, profile.website].filter((link) => link !== null)])] }} /></div></li>
     <li><b aria-hidden="true">2</b><div><h2>Attach the right CV</h2>
       <p className="mb-4 text-muted-foreground">The same CV, with what {company.name} looks for first.</p>
@@ -121,6 +121,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       {!company.isFictional && !facts?.checkedOn && !own && <p className="mb-6"><Link href={`/companies/new?name=${encodeURIComponent(company.name)}`} className={link}>Tell us more about it</Link></p>}
       {facts?.checkedOn && <dl className="role-facts" aria-label="Facts">{known_.map(([name, value]) => value && <div key={name}><dt>{name === "Sector" ? <Briefcase size={15} aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}{name}</dt><dd>{value}</dd></div>)}
         {facts.website && <div><dt><Globe size={15} aria-hidden="true" />Website</dt><dd className="break-words"><a href={facts.website} target="_blank" rel="noreferrer" className={`inline-block min-h-6 ${link}`}>{new URL(facts.website).hostname.replace(/^www\./, "")}</a></dd></div>}
+        {facts.linkedin && <div><dt><Users size={15} aria-hidden="true" />LinkedIn</dt><dd><a href={facts.linkedin} target="_blank" rel="noreferrer" className={`inline-block min-h-6 ${link}`}>See its page</a></dd></div>}
         <div><dt><ExternalLink size={15} aria-hidden="true" />Careers page</dt><dd>{facts.careersUrl ? <a href={facts.careersUrl} target="_blank" rel="noreferrer" className={link}>See all its openings</a> : "None found on its site"}</dd></div></dl>}
       {!company.isFictional && <div className="mt-5 flex flex-wrap gap-3">
         <Button asChild className="h-11 px-5">{open ? <a href="#offers">See {open === 1 ? "its offer" : `its ${open} offers`}</a> : <a href="#write">Write to {company.name}</a>}</Button>

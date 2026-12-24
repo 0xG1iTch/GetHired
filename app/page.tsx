@@ -6,8 +6,8 @@ import type { Metadata } from "next";
 
 // What Google and a shared link show.
 export function generateMetadata(): Metadata {
-  const site = getServerEnv().APP_URL, title = "GetHired: internships and first jobs in Morocco for 1337 students";
-  const description = "Compare live offers in Morocco with the skills your projects show, see where 1337 students have worked, and prepare with your career agent.";
+  const site = getServerEnv().APP_URL, title = "GetHired: internships and jobs in Morocco for 1337 students and alumni";
+  const description = "See what an offer really asks, what you already have, and how people from 1337 got in. Then apply with proof.";
   return { title: { absolute: title }, description, ...(site && { metadataBase: new URL(site), alternates: { canonical: "/" } }), openGraph: { title, description, siteName: "GetHired", type: "website", ...(site && { url: "/" }) } };
 }
 export default async function Home(){

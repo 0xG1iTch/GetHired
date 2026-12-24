@@ -9,6 +9,7 @@ import { PlacementLine } from "@/components/opportunities/placement-line";
 import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { ProofSummary } from "@/components/opportunities/proof-list";
 import { Note } from "@/components/shell/note";
+import { hasWords } from "@/lib/search";
 import { day } from "@/lib/day";
 import { jobNameIn } from "@/lib/job-names";
 import { roleById } from "@/lib/roles";
@@ -44,7 +45,6 @@ const lists = {
 
 const PAGE = 20;
 const old = (iso: string) => Date.now() - Date.parse(iso) > 60 * 864e5; // an offer can stay open for months, so an old date says when we last saw it
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
 
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<{ sort?: string; scope?: string; offer?: string; q?: string | string[]; show?: string }> }) {
@@ -56,7 +56,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const listed = scope === "42" ? all : all.filter(m => scope === "mine" ? submissions.has(m.job.id) : m.job.isFictional === (scope === "demo") && m.job.sourceId !== OWN_SOURCE);
   const [{ plan: next, preferences }, companies] = await Promise.all([readCareer(viewer), companyCards(viewer, [...new Set(listed.map(m => m.job.companyId))])]);
   const company = new Map(companies.map(c => [c.id, c]));
-  const matches = q ? listed.filter(({ job }) => plain([job.title, company.get(job.companyId)?.name, job.city, ...[...job.requiredSkills, ...job.tasks, ...job.preferredSkills].map(skillLabel)].join(" | ")).includes(plain(q))) : listed;
+  const matches = q ? listed.filter(({ job }) => hasWords([job.title, company.get(job.companyId)?.name, job.city, ...[...job.requiredSkills, ...job.tasks, ...job.preferredSkills].map(skillLabel)].join(" | "), q)) : listed;
   const visible = Math.max(PAGE, Math.min(500, Number(params.show) || PAGE));
   const returnTo = `/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), ...(visible > PAGE && { show: String(visible) }) })}`;
   const text = lists[scope], kind = scope === "live" ? preferences.engagement : "offer";
@@ -94,7 +94,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         <p className="job-meta">{at?.name} · {m.job.city??"Morocco, city not given"}</p>
         <p className="job-meta"><span className="capitalize">{m.job.engagement}</span>{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}${!byStudent(m.job.sourceId) && old(m.job.postedOn) ? `, still listed on ${day(m.job.lastCheckedAt)}` : ""}`}</p>
         {scope === "mine" && <p className="font-medium">{{ private: "Only you see it", waiting: "Waiting for a reviewer", refused: "Not shared", published: "Shared with 1337 students" }[submissions.get(m.job.id)?.status ?? "private"]}</p>}
-        <ProofSummary {...roleProof(m.job, rows, [])}/>
+        <ProofSummary {...roleProof(m.job, rows, [])} bonus={m.job.preferredSkills}/>
         {m.placement.visible && <PlacementLine match={m}/>}
       </div>
       <div className="job-fit">{confirmed && <small>No. {i+1}</small>}{confirmed ? <FitNumber match={m}/> : <small>Not compared yet</small>}</div>
@@ -108,6 +108,6 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       </div>
     </li>; })}</ol>
     {matches.length > visible && <p className="mt-6"><Button asChild variant="outline" className="h-11 px-5"><Link scroll={false} href={`/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), show: String(visible + PAGE * 2) })}`}>Show more, {matches.length - visible} left</Link></Button></p>}
-    {check && <p className="offer-status">We read {check.boards} employers&apos; own job pages 4 times a day, and students add offers too. Last check {day(check.finished_at)} at {clock(check.finished_at)}: {check.added} new, {check.closed} closed.</p>}
+    {check && <p className="offer-status">We read {check.boards} employers&apos; own job pages, and students add offers too. Last check {day(check.finished_at)} at {clock(check.finished_at)}: {check.added} new, {check.closed} closed.</p>}
   </>;
 }

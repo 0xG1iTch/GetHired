@@ -187,4 +187,6 @@ test.each([
   ["What is the difference between a data analyst and a data engineer?", "role"], ["How do I move from backend to devops?", "role"], ["What am I missing to become a QA engineer?", "role"],
   ["Show all roles", "paths"], ["What can I become?", "paths"], ["Which roles fit me right now?", "find"], ["Find backend internships", "find"], ["What do interviewers ask for DevOps?", null],
   ["Prepare me for the backend role", "prepare"], ["Explain the second role", "explain"], ["What should I do next?", "next"], ["What should I learn next?", "learning"],
+  ["How did students apply at Oracle?", null], ["How do I apply?", null], ["Which companies ask about graphs in interviews?", null], ["What did students say about their applications at Leoni?", null],
+  ["Apply to the second job", "refuse"], ["Delete the story", "refuse"], ["How do I delete my story?", "refuse"], ["Show my applications", "tracking"],
 ])("%s -> %s", (question, action) => { expect(interpret(question).action).toBe(action); });

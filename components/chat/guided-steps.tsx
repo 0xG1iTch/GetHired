@@ -40,11 +40,10 @@ type Props = { guided: boolean; setGuided: (on: boolean) => void; asking: boolea
 export function AnswerMode({ guided, setGuided, asking, onAsk, busy }: Props) {
   return <div className="chat-mode">
     <fieldset>
-      <legend>Answer with</legend>
+      <legend className="sr-only">Answer with</legend>
       {([[false, "AI"], [true, "Guided steps"]] as const).map(([on, name]) => <label key={name}>
         <input type="radio" name="answer-mode" checked={guided === on} onChange={() => { setGuided(on); if (on) onAsk(); }} />{name}</label>)}
     </fieldset>
     {guided && !asking && <button type="button" className="chat-next" disabled={busy} onClick={onAsk}>Choose the next step</button>}
-    {!guided && <p>AI can be wrong, so check the offer itself.</p>}
   </div>;
 }

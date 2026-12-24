@@ -582,9 +582,9 @@ insert into public.company_submissions (company_id, user_id) select id, '0000000
 set local role authenticated;
 do $$ begin
   perform pg_temp.act_as('c');
-  perform public.review_company('check-sent-2', 'Check Sent', '{"website": "https://example.com", "sector": "IT services", "about": "Checked by us.", "cities": ["Rabat"]}');
+  perform public.review_company('check-sent-2', 'Check Sent', '{"website": "https://example.com", "sector": "IT services", "about": "Checked by us.", "cities": ["Rabat"], "linkedin": "https://www.linkedin.com/company/check"}');
   perform public.review_company('check-sent-3', 'Check Sent', '{"website": "https://example.org", "about": "Something else."}');
-  assert (select about = 'Checked by us.' and website = 'https://example.com' and cities = '{Rabat}' and facts_checked_on = current_date from public.companies where id = 'check-sent'), 'checked facts are saved once';
+  assert (select about = 'Checked by us.' and website = 'https://example.com' and cities = '{Rabat}' and linkedin = 'https://www.linkedin.com/company/check' and facts_checked_on = current_date from public.companies where id = 'check-sent'), 'checked facts are saved once';
   perform pg_temp.act_as('b');
   assert (select status = 'published' from public.company_submissions where company_id = 'check-sent'), 'B follows it to the known company';
 end $$;

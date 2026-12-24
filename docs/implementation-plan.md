@@ -153,7 +153,7 @@ Run alongside T01–T16. These are pending checks, not reported results.
 
 ## 8. Three-minute demonstration (informative)
 
-Use the [rehearsal guide](demo.md) for fixture setup and the current-build fallback. The target run begins with a mission, demonstrates the placement tie-break and ends with a return visit. Ask an observer to name the next action, the evidence behind it and what remains uncertain. Treat those as rehearsal questions, not measured outcomes.
+Use the [rehearsal guide](demo.md) for fixture setup and the current-build fallback. The target run begins with a mission, follows the student's own workflow on real offers and ends with a return visit. Ask an observer to name the next action, the evidence behind it and what remains uncertain. Treat those as rehearsal questions, not measured outcomes.
 
 ## 9. Expected build edge cases and best solutions (normative)
 
