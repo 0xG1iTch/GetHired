@@ -10,7 +10,7 @@ export const Decision = z.object({
 }).strict().refine(d => !d.followUp || ["saved","applied","interview","offer"].includes(d.stage));
 export type Decision = z.infer<typeof Decision>;
 export const CareerChange = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("consent"), experienceId:z.uuid(), enabled:z.boolean() }).strict(),
+  z.object({ action: z.literal("consent"), experienceId:z.uuid(), enabled:z.boolean(), what:z.enum(["count","skills"]).default("count") }).strict(),
   z.object({ action: z.literal("goal"), goal: Goal.nullable() }).strict(),
   z.object({ action: z.literal("track"), decision: Decision }).strict(),
   z.object({ action: z.literal("forget"), jobId: z.uuid() }).strict(),

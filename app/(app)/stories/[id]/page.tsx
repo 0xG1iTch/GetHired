@@ -22,7 +22,7 @@ export default async function StoryPage({ params }: PageProps<"/stories/[id]">) 
   return (
     <>
       <BackLink href="/stories" label="Student stories" />
-      <PageHeader title={`Your story about ${companyName}`}>{story.label ?? "Tell the next student what you wish you had known."}</PageHeader>
+      <PageHeader title={`Your story about ${companyName}`}>{story.label ?? "What happened, what they asked, what you would do differently. Reread it before your next interview."}</PageHeader>
       {story.published && <p className="mb-4">The published text stays visible until a reviewer approves the new one.</p>}
       <StoryForm hasProfile={profile.isOpen} draftKey={`story-${id}`} login={connections.find((c) => c.provider === "42" && c.status === "connected")?.login ?? null}
         sent={{ experienceId: id, text: StoryInput.safeParse(story.draft).data?.advice ?? "",

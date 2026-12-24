@@ -13,6 +13,7 @@ import { BackLink } from "@/components/shell/trail";
 import { Button } from "@/components/ui/button";
 import { whyNext } from "@/lib/career";
 import { fitText } from "@/lib/fit";
+import { jobNames } from "@/lib/job-names";
 import { askAbout, roleById, roleOfOffer } from "@/lib/roles";
 import { asks } from "@/lib/market";
 import { booksFor, projectIdeas } from "@/lib/learn";
@@ -42,11 +43,12 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
   const mine = choice.pathId === roleId, lately = market.filter((job) => roleOfOffer(job)?.id === roleId), asked = asks(lately), role = startWith([standings.find((standing) => standing.id === roleId)!], planned.map((item) => item.skill), asked)[0], usual = new Set([...role.coreSkills, ...role.tasks, ...role.further]);
   const surprise = asked.filter((a) => !usual.has(a.skill) && a.offers * 4 >= lately.length && a.offers > 1).slice(0, 4), told = formStories.filter((story) => story.field === role.field).length;
   const later = role.next.slice(3), fresh = later.filter((step) => !step.again).map((step) => step.skill), repeat = later.filter((step) => step.again).map((step) => step.skill);
-  const link = "text-primary underline underline-offset-4";
+  const link = "text-primary underline underline-offset-4", aliases = jobNames.filter((one) => one.mix.some((id) => id === roleId)).slice(0, 4);
   return <>
     <BackLink href="/roadmap" label="Career roadmap" />
     <PageHeader title={role.title}>{role.about}</PageHeader>
     {chosen && mine && <p role="status" className="mb-4">This is now your career path. Your offers are ranked for it. <Link href="/opportunities" className={link}>See my offers</Link></p>}
+    {aliases.length > 0 && <p className="mb-5">Offers also hide it behind {aliases.map((one, i) => <span key={one.id}>{i > 0 && (i === aliases.length - 1 ? " and " : ", ")}<Link href={`/roadmap?name=${one.id}#names`} className={link}>{one.name}</Link></span>)}.</p>}
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
       {mine ? <p className="font-semibold">This is your career path.</p>
         : <form action={choosePathAction}><input type="hidden" name="pathId" value={role.id} /><Button type="submit" className="h-11 px-5">Make this my path</Button></form>}

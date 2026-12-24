@@ -85,13 +85,13 @@ export async function deleteExperience(viewer: Viewer, experienceId: unknown): P
   if (data) await importClient().from("companies").delete().eq("id", data.company_id).eq("reviewed", false);
 }
 
-export type MyExperience = Experience & { toldBy: ToldBy; companyName: string; companyReviewed: boolean; companyFictional: boolean;
+export type MyExperience = Experience & { toldBy: ToldBy; skillsConsent: boolean; companyName: string; companyReviewed: boolean; companyFictional: boolean;
   story: { showsLogin: boolean; label: string | null; draft: unknown; published: boolean; canWithdraw: boolean } };
 
 export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]> {
   const { client, user } = await requireIdentitySession(viewer);
   const { data, error } = await client.from("experiences")
-    .select("id,company_id,field,engagement,role_title,year,kind,told_by,started_work,currently_working,stage_reached,outcome,aggregate_consent,companies(name,reviewed,is_fictional),stories(draft,show_login,story_versions(status,revision,refusal))")
+    .select("id,company_id,field,engagement,role_title,year,kind,told_by,started_work,currently_working,stage_reached,outcome,aggregate_consent,skills_consent,companies(name,reviewed,is_fictional),stories(draft,show_login,story_versions(status,revision,refusal))")
     .eq("user_id", user.id).order("year", { ascending: false }).order("created_at", { ascending: false });
   databaseFailure(error);
   return (data ?? []).map((row) => {
@@ -104,7 +104,7 @@ export async function listMyExperiences(viewer: Viewer): Promise<MyExperience[]>
       ...Experience.parse({ id: row.id, companyId: row.company_id, field: row.field, engagement: row.engagement, roleTitle: row.role_title,
         year: row.year, kind: row.kind, startedWork: row.started_work, currentlyWorking: row.currently_working,
         stageReached: row.stage_reached, outcome: row.outcome, aggregateConsent: row.aggregate_consent }),
-      toldBy: row.told_by as ToldBy, companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
+      toldBy: row.told_by as ToldBy, skillsConsent: row.skills_consent, companyName: company.name, companyReviewed: company.reviewed, companyFictional: company.is_fictional,
       story: { showsLogin: !!story?.show_login, label: storyLabel(statuses, !!story, refusal, !!story?.show_login), draft: story?.draft, published: statuses.includes("approved"), canWithdraw: statuses.some((s) => s !== "withdrawn") },
     };
   });

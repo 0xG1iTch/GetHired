@@ -13,7 +13,7 @@ export function ReachOut({ company, writeHref }: { company: string; writeHref: s
         <span className="mt-2 flex flex-wrap items-end gap-3"><label className="text-sm">School<input value={school} maxLength={60} onChange={(e) => setSchool(e.target.value)} className="mt-1 block h-11 w-40 rounded-md border bg-background px-3 text-foreground" /></label>
           <Button asChild className="h-11 px-5"><a href={found(school, company)} target="_blank" rel="noreferrer">Search <ExternalLink size={16} aria-hidden="true" /></a></Button></span></li>
       <li><strong>Send a short first message</strong><span>Ask one precise question. Don&apos;t ask for a job in the first message. <a href={writeHref} className="underline underline-offset-4">A message is ready for you</a>.</span></li>
-      <li><strong>Share back what you learn</strong><span>Your own experience helps the next student, without your name.</span></li>
+      <li><strong>Write down what they say</strong><span>Keep it as a private note on this company, and reread it before you apply.</span></li>
     </ol>
   </details>;
 }

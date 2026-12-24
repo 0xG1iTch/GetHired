@@ -10,6 +10,8 @@ import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { ProofSummary } from "@/components/opportunities/proof-list";
 import { Note } from "@/components/shell/note";
 import { day } from "@/lib/day";
+import { jobNameIn } from "@/lib/job-names";
+import { roleById } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
 import { companyCards } from "@/services/companies";
 import { matching } from "@/services/matching";
@@ -84,10 +86,11 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <h2>Learn {skillLabel(next[0].skill)} next</h2>
       <p>{whyNext(next[0])} <Link href="/roadmap#next" className="text-primary underline">See how to practise it</Link></p>
     </section>}
-    <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id} className="boxed">
+    <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId), name = jobNameIn(m.job.title); return <li id={m.job.id} key={m.job.id} className="boxed">
       <CompanyLogo name={at?.name ?? "?"} logo={at?.logo} />
       <div className="job-main">
         <h2><Link className="underline decoration-1 underline-offset-4" href={`/opportunities/${encodeURIComponent(m.job.id)}?back=${encodeURIComponent(`${returnTo}#${m.job.id}`)}`}>{m.job.title}</Link></h2>
+        {name && name.id !== "software-engineer" && <p className="text-sm">In plain words: <b className="font-semibold">{name.mix.map((id) => roleById(id)!.title).join(" + ")}</b></p>}
         <p className="job-meta">{at?.name} · {m.job.city??"Morocco, city not given"}</p>
         <p className="job-meta"><span className="capitalize">{m.job.engagement}</span>{m.job.minYears ? ` · ${m.job.minYears}+ years` : ""}{m.job.isFictional?" · Fictional listing":` · ${byStudent(m.job.sourceId) ? "Added" : "Posted"} ${day(m.job.postedOn)}${!byStudent(m.job.sourceId) && old(m.job.postedOn) ? `, still listed on ${day(m.job.lastCheckedAt)}` : ""}`}</p>
         {scope === "mine" && <p className="font-medium">{{ private: "Only you see it", waiting: "Waiting for a reviewer", refused: "Not shared", published: "Shared with 1337 students" }[submissions.get(m.job.id)?.status ?? "private"]}</p>}

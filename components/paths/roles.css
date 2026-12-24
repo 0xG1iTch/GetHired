@@ -18,6 +18,7 @@
 .map-board button:hover{border-color:var(--hot)}
 .map-board button[data-near]{border-color:var(--hot)}
 .map-board button[aria-pressed=true]{background:var(--foreground);color:var(--background);border-color:var(--foreground)}
+.map-board button[data-mix]{border-color:var(--link);box-shadow:0 0 0 2px var(--link)}
 .map-board b{font-size:15px;font-weight:570;font-variant-numeric:tabular-nums}
 .map-board button i{position:absolute;left:0;bottom:0;height:4px;background:var(--hot)}
 .map-key{margin-top:10px;font-size:14px;color:var(--muted-foreground)}

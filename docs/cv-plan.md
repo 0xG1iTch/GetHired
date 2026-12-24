@@ -32,6 +32,19 @@ There is no official ATS score: each company uses its own software. We check wha
 | Proof | 25 | Lines that name what was built, with what, and a result |
 | Match | 30 | Skills of the chosen role, or of the offer, that the CV shows |
 
+### Where the rules come from
+Checks that at least three of these guides share: results with numbers, action verbs, the offer's own keywords, no clichés, complete contact details, dates in one format, a layout a machine can read, one page for a student. Read on 24 December 2026:
+- [Rezi, the score explained](https://www.rezi.ai/rezi-docs/the-rezi-score-explained)
+- [Resume Worded, score guide](https://resumeworded.com/score-guide) and [how its score is calculated](https://help.resumeworded.com/article/33-how-is-my-score-calculated)
+- [Enhancv, resume checker](https://enhancv.com/resources/resume-checker/)
+- [Jobscan tutorial](https://www.jobscan.co/jobscan-tutorial)
+- [Harvard, create a strong resume](https://careerservices.fas.harvard.edu/resources/create-a-strong-resume)
+
+The weights are ours. No recruiter's tool publishes its formula, so the score says how well the CV follows these rules, never a chance of being hired.
+
+## Jobs in the CV
+`lib/cv-jobs.ts` finds the internships, PFE, freelance work and jobs since 2018. They fill the experience form or a story (UX-75). Skills of hired students come from `hired_skills` in the database: a separate yes, 3 people for each skill, last 3 years.
+
 ## Messages
 
 Seven situations, each in French and English, in a short and a longer version:

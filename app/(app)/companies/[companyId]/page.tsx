@@ -20,7 +20,7 @@ import { day } from "@/lib/day";
 import { emailRoute } from "@/lib/apply";
 import { asks, isBroad, rolesAsked } from "@/lib/market";
 import { formStoriesAt } from "@/lib/survey";
-import { community, secondHandStories } from "@/services/community";
+import { community, hiredSkills, secondHandStories } from "@/services/community";
 import { evidence } from "@/services/evidence";
 import { recentOffers } from "@/services/market";
 import { myNote } from "@/services/notes";
@@ -52,7 +52,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
   const field = Field.safeParse(wanted).data;
   let company;
   try { company = await community.getCompany(viewer, companyId); } catch (e) { if (e instanceof AppError && e.code === "not-found") notFound(); throw e; }
-  const [stories, placements, openings, offers, [facts], mine, lately, rows, note, cv, projects, choice, profile] = await Promise.all([
+  const [stories, placements, openings, offers, [facts], mine, lately, rows, note, cv, projects, choice, profile, hired] = await Promise.all([
     Promise.all([community.getExperiences(viewer, company.id, field), secondHandStories(viewer, company.id, field)]).then((all) => all.flat()).catch(() => null),
     companyPlacements(viewer, company, field ? [field] : Field.options),
     matching.findOpenings(viewer),
@@ -60,6 +60,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
     companyCards(viewer, [company.id]), myCompanies(viewer), company.isFictional ? [] : recentOffers(viewer, company.id), evidence.listEvidence(viewer),
     myNote(viewer, company.id).catch(() => undefined), // undefined = it did not load, so the page never offers to write over it
     myCv(viewer).catch(() => null), identity.listProjects(viewer), getPreferences(viewer), myPublicProfile(viewer).catch(() => closedProfile),
+    company.isFictional ? [] : hiredSkills(viewer, company.id).catch(() => []),
   ]);
   const me = readCv(cv?.body ?? "").contact;
   const authors = await storyAuthors(viewer, (stories ?? []).map((s) => s.id));
@@ -85,11 +86,11 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
         <p className="mt-3 text-sm text-muted-foreground">From public sources, mostly its own site, checked {day(facts.checkedOn)}. GetHired has no partnership with it.</p>
       </section>}
       <div className="mb-6 grid gap-6">
-        <People1337 company={company.name} isFictional={company.isFictional} placements={placements} stories={(stories?.length ?? 0) + (company.isFictional ? 0 : formStoriesAt(company.id).length)} href="#stories" />
+        <People1337 hired={hired.map((skill) => ({ skill, mine: shown.has(skill) }))} company={company.name} isFictional={company.isFictional} placements={placements} stories={(stories?.length ?? 0) + (company.isFictional ? 0 : formStoriesAt(company.id).length)} href="#stories" />
         {note !== undefined && <KnowSomeone companyId={company.id} company={company.name} note={note} asked={wanted_.map((a) => a.skill)} thisYear={new Date().getFullYear()} />}
         {!company.isFictional && <section id="write" aria-labelledby="write-title" className="scroll-mt-5 rounded-lg border p-5">
           <h2 id="write-title" className="flex items-center gap-3 text-2xl font-semibold"><Send size={22} className="shrink-0 text-saffron" aria-hidden="true" />Write to {company.name}</h2>
-          <p className="mb-4 mt-1 text-sm text-muted-foreground">Built from your confirmed projects{lately.length ? " and what it asks for lately" : ""}. You send it yourself.</p>
+          <p className="mb-4 mt-1 text-sm text-muted-foreground">Built from your confirmed projects{lately.length ? " and what it asks for lately" : ""}. You send it yourself. <Link href={`/cv?company=${encodeURIComponent(company.id)}`} className={link}>Tailor my CV for {company.name}</Link></p>
           <MessageMaker to={facts?.applyEmail ?? ""} offers={[...roles.map((m) => m.job), ...more].slice(0, 12).map((job) => job.title)} facts={{ company: company.name, internship: choice.preferences.engagement === "internship", role: roleById(choice.pathId)?.title ?? null,
             proof: proofFor(proofOf(rows, projects), wanted_.map((a) => a.skill)), asks: wanted_.map((a) => skillLabel(a.skill)), name: me.name, phone: me.phone, links: [...new Set([...me.links, ...[profile.linkedin, profile.website].filter((link) => link !== null)])] }} />
         </section>}

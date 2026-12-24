@@ -3,9 +3,9 @@ import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { AskBars } from "@/components/companies/asks";
 import { CompanyLogo } from "@/components/companies/logo";
+import { CareerFinder, type SeenName } from "@/components/paths/career-finder";
 import { GetIn, Hiring } from "@/components/paths/get-in";
 import { Basics, LearnSkill } from "@/components/paths/learn";
-import { RoleMap } from "@/components/paths/role-map";
 import { RoleScore, shownText, stepText } from "@/components/paths/role-score";
 import { Stages } from "@/components/paths/stages";
 import { GoalForm } from "@/components/profile/tracker";
@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { logoOf } from "@/lib/logos";
 import { whyNext } from "@/lib/career";
 import { asks, rising, rolesAsked } from "@/lib/market";
+import { jobNameIn } from "@/lib/job-names";
 import { roleOfOffer } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
 import { stages } from "@/lib/stages";
@@ -32,12 +33,14 @@ export const unstable_dynamicStaleTime = 30;
 const FIRST = 6, link = "text-primary underline underline-offset-4";
 
 // Owner: Aymane. Where this student stands, where they can go and what to learn next, on one page (ARCH-35).
-export default async function RoadmapPage() {
-  const viewer = await requireViewer();
+export default async function RoadmapPage({ searchParams }: { searchParams: Promise<{ name?: string }> }) {
+  const [viewer, { name }] = await Promise.all([requireViewer(), searchParams]);
   const [{ standings, choice, rows }, career, experiences, market, companies] = await Promise.all([
     careerMap(viewer), readCareer(viewer), listMyExperiences(viewer), recentOffers(viewer).catch(() => []), listCompanies(viewer).catch(() => [])]);
   const named = new Map(companies.map((c) => [c.id, c.name]));
-  const up = rising(market, new Date().toISOString().slice(0, 10));
+  const today = new Date().toISOString().slice(0, 10), up = rising(market, today);
+  const seen: SeenName[] = [...Map.groupBy(market.filter((job) => jobNameIn(job.title)), (job) => jobNameIn(job.title)!.id)].map(([id, jobs]) => ({ id, offers: jobs.length,
+    open: jobs.filter((job) => !job.expiresOn || job.expiresOn >= today).slice(0, 3).map((job) => ({ id: job.id, title: job.title, company: named.get(job.companyId) ?? "Company", companyId: job.companyId })) }));
   const chosen = standings.find((role) => role.id === choice.pathId);
   const shown = showsOf(rows), started = shown.size > 0;
   const { goal, goalMet, applications } = career;
@@ -58,11 +61,10 @@ export default async function RoadmapPage() {
     <PageHeader title="Career roadmap">What to learn, what to build and how to get into a company, from where you are today.</PageHeader>
     <Stages stages={stages({ skills: shown.size, path: chosen?.title, goal: goal?.skill, suggested: plan[0]?.skill,
       applications: applications.length, sent: applications.filter((a) => a.stage !== "saved").length, worked: experiences.filter((e) => e.startedWork).length })} />
-    <section id="map" aria-labelledby="map-title" className="map-section scroll-mt-5">
+    <CareerFinder key={name} roles={ordered} chosen={choice.pathId} seen={seen} first={name} intro={<>
       <h2 id="map-title">Where you can go</h2>
       <p>{started ? "Each score says how close your confirmed skills are to that work. Choose a role to see the way there." : "Every score starts at 0%. Confirm your skills and the map shows which roles you are closest to."} <Link href="/settings/career" className={link}>Change my preferences</Link></p>
-      <RoleMap roles={ordered} chosen={choice.pathId} />
-    </section>
+    </>} />
     <section id="next" aria-labelledby="next-title" className="mt-10 scroll-mt-5">
       <h2 id="next-title" className="text-2xl font-semibold">Learn what is missing</h2>
       <p className="mt-1 text-muted-foreground">One skill at a time. What the offers you track ask for comes first, and skills your path needs go before the others.</p>

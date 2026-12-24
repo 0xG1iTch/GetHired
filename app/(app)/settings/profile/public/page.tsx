@@ -17,7 +17,7 @@ export default async function PublicProfilePage() {
   const login = (provider: "github" | "42") => connections.find((c) => c.provider === provider && c.status === "connected")?.login ?? null;
   const mine = login("42"), preview = mine ? await studentProfile(viewer, mine) : null;
   return <>
-    <PageHeader title="What students see">You choose if other students can open your profile, and what is on it.</PageHeader>
+    <PageHeader title="What students see">Save your links once and your tailored CV uses them. Opening your profile to students is your choice, part by part.</PageHeader>
     <ProfileTabs at="public" />
     {!mine ? <Note title="Connect your 42 account first" href="/settings/connections" action="Connected accounts">Your profile opens under your 42 login, so students know you are one of them.</Note> : <>
       <PublicProfileForm saved={saved} login={mine} github={login("github")} />

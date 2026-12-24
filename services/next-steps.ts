@@ -5,6 +5,7 @@ import { whyNext, type SkillReason } from "@/lib/career";
 import { skillLabel } from "@/lib/skills";
 import { loadCareer } from "./career";
 import { listCompanies } from "./companies";
+import { myCv } from "./cv";
 import { skillBoard } from "./evidence";
 import { sourcePolicies } from "./jobs";
 import { careerPaths, suggestPathsFromEvidence } from "./paths";
@@ -24,6 +25,7 @@ export type Standing = {
   learn: ({ skill: string } & SkillReason)[];
   role?: RoleStanding; // the role they chose, or else the closest one
   company: (id: string) => string;
+  cv?: boolean; // left out for the AI: it never hears about the CV
 };
 
 const names = (skills: string[]) => {
@@ -63,12 +65,13 @@ export function nextSteps(s: Standing): NextStep[] {
   } else if (grow) {
     steps.push({ title: `${grow.again ? "Use" : "Add"} ${skillLabel(grow.skill)}${grow.again ? " in a second project" : ""}`, href: `/roadmap/${s.role!.id}`, label: "See the role", why: closer!.trim() });
   }
+  if (s.cv === false && s.confirmed.length) steps.push({ title: "Get your CV score", href: "/cv", label: "Check my CV", why: "You see what a recruiter's tool reads in it, which lines to write better, and a version for each offer." });
   return steps.slice(0, 3);
 }
 
 /** `forModel` leaves out roles whose source doesn't allow its facts in a prompt (SRC-10). Goals and applications never enter the text. */
 export async function standing(viewer: Viewer, forModel = false) {
-  const [career, cards, companies, policies] = await Promise.all([loadCareer(viewer, undefined, true), skillBoard(viewer), listCompanies(viewer), sourcePolicies(viewer)]);
+  const [career, cards, companies, policies, cv] = await Promise.all([loadCareer(viewer, undefined, true), skillBoard(viewer), listCompanies(viewer), sourcePolicies(viewer), forModel ? undefined : myCv(viewer).then((one) => !!one, () => undefined)]);
   const { rows, choice, projects } = career;
   const path: CareerPath | null = careerPaths.find((p) => p.id === choice.pathId) ?? null;
   const handled = new Set(career.decisions.map((d) => d.jobId));
@@ -87,7 +90,7 @@ export async function standing(viewer: Viewer, forModel = false) {
     // The same first skill as the roadmap and Live offers. The AI gets its own, because goals and applications never enter its text.
     learn: forModel ? nextSkills(liveFirst(matches), { path, evidence: rows, preferences: choice.preferences }) : career.summary.plan,
     role: standings.find((role) => role.id === choice.pathId) ?? standings[0],
-    company: (id) => byName.get(id) ?? "this company",
+    company: (id) => byName.get(id) ?? "this company", cv,
   };
   return { state, steps: nextSteps(state), standings, rows, projects, preferences: choice.preferences };
 }

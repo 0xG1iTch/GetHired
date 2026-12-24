@@ -1,7 +1,8 @@
 // Owner: Aymane. The student's own CV text. Nothing here reads anyone else's, and no agent tool imports this file.
 import { z } from "zod";
-import { AppError, type Evidence, type Project, type Viewer } from "@/lib/contracts";
+import { AppError, type Company, type Evidence, type Project, type Viewer } from "@/lib/contracts";
 import { cvLength } from "@/lib/cv";
+import { type CvJob, jobsIn } from "@/lib/cv-jobs";
 import type { Proof } from "@/lib/cv-tailor";
 import { databaseFailure, requireIdentitySession } from "./identity/session";
 
@@ -28,3 +29,6 @@ export async function deleteCv(viewer: Viewer): Promise<void> {
 /** Confirmed skills by project: the only facts a tailored CV or a message may add (PROD-06). */
 export const proofOf = (rows: readonly Evidence[], projects: readonly Pick<Project, "id" | "name">[]): Proof[] => projects
   .map(({ id, name }) => ({ project: name, skills: [...new Set(rows.filter((row) => row.projectId === id && row.status === "confirmed").map((row) => row.skill))] })).filter((one) => one.skills.length);
+
+/** The jobs in the student's own CV, in its order. A page opens one by its place in this list. */
+export const cvJobs = async (viewer: Viewer, companies: Company[]): Promise<CvJob[]> => jobsIn((await myCv(viewer))?.body ?? "", companies, new Date().getFullYear());

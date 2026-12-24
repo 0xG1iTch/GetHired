@@ -22,7 +22,8 @@ import { day } from "@/lib/day";
 import { fieldLabels } from "@/lib/experience";
 import { emailRoute } from "@/lib/apply";
 import { experienceText, MAX_FIT, provisional } from "@/lib/fit";
-import { aRole, askAbout, roleOfOffer } from "@/lib/roles";
+import { aRole, askAbout, roleOfOffer, titleMeans } from "@/lib/roles";
+import "@/components/paths/job-names.css";
 import { skillLabel } from "@/lib/skills";
 import { listed } from "@/components/paths/role-score";
 import { AskAgent } from "@/components/paths/ask-agent";
@@ -81,6 +82,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   const confirmed = new Set(rows.filter((r) => r.status === "confirmed").map((r) => r.skill));
   const capped = !!match.experience && match.experience.limit < MAX_FIT && match.fit >= match.experience.limit;
   const further = role?.further.filter((skill) => !confirmed.has(skill)) ?? [];
+  const means = titleMeans(job.title);
   const companyHref = `/companies/${encodeURIComponent(job.companyId)}`;
   const link = "text-primary underline underline-offset-4", email = emailRoute(job.applyUrl), told = job.isFictional ? 0 : formStoriesAt(job.companyId).length;
   return <>
@@ -88,6 +90,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
     <PageContext selected={{ kind: "job", id: jobId }} visibleJobIds={[]} label={`${job.title}${company ? ` at ${company.name}` : ""}`} />
     {company && <p className="mt-3 flex items-center gap-3"><CompanyLogo name={company.name} logo={company.logo} /><Link href={companyHref} className={`inline-block min-h-6 ${link}`}>{company.name}</Link></p>}
     <PageHeader title={job.title}>{job.isFictional ? "A fictional demo listing. There is nothing to apply to." : undefined}</PageHeader>
+    {means.name && <p className="title-means"><b>In plain words: {means.roles.map((one) => one.title).join(" + ")}.</b> {means.name.says} <Link href={`/roadmap?name=${means.name.id}#names`} className={link}>See what to learn for it</Link></p>}
     {offer && Object.hasOwn(offerMessages, offer) && <p role="status" className="mb-4">{offerMessages[offer]}</p>}
     {mine && <div className="mb-6"><OfferStatus jobId={jobId} submission={mine} /></div>}
     <dl className="role-facts">{known.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>

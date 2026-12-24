@@ -23,7 +23,7 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
   const experiences = all.filter((e) => e.startedWork); // a place where they only applied belongs to its story
   return (
     <>
-      <PageHeader title="My experiences">Places you worked: internships, jobs, freelance. Only you can see this page.</PageHeader>
+      <PageHeader title="My experiences">Places you worked: internships, jobs, freelance. <Link href="/cv" className="text-primary underline underline-offset-4">Your CV can fill them in</Link>. Only you can see this page.</PageHeader>
       {result && storyMessages[result] && <p role="status" className="mb-4">{storyMessages[result]}</p>}
       <div className="mb-8 flex flex-wrap items-center gap-4">
         <Button asChild size="lg" className="h-11 px-5"><Link href="/settings/experiences/new">Add an experience</Link></Button>
@@ -52,6 +52,16 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
                     : `Adds 1 to "from 1337 worked here", never your name. It covers the last 3 years and stays hidden while the group is small. Turn it off any time.${e.companyReviewed ? "" : " Counting starts once the company is reviewed."}`}
                   {!e.companyFictional && !viewer.has42 && <> Only 1337 students count, so <Link href="/settings/connections" className="underline">connect your 42 account</Link> first.</>}
                 </p>
+              </form>
+            )}
+            {e.startedWork && !e.companyFictional && (
+              <form action={setCountedAction} className="mt-3 flex flex-col items-start gap-2">
+                <input type="hidden" name="experienceId" value={e.id} /><input type="hidden" name="what" value="skills" />
+                <Button type="submit" role="switch" aria-checked={e.skillsConsent} aria-describedby={`skills-${e.id}`} name="enabled"
+                  value={String(!e.skillsConsent)} variant={e.skillsConsent ? "default" : "outline"} className="h-11 px-4">
+                  Use my skills for {e.companyName}: {e.skillsConsent ? "on" : "off"}
+                </Button>
+                <p id={`skills-${e.id}`} className="text-sm text-muted-foreground">Its page then shows what hired students have in common, next to what you still miss. A skill appears only when 3 of them confirmed it, never with a name or a number.</p>
               </form>
             )}
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">

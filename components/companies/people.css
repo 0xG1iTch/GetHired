@@ -28,3 +28,9 @@
 .note-facts small{font-size:14px;color:var(--muted-foreground)}
 .note-facts b{font-weight:570}
 .note-facts [data-none]{color:var(--miss)}
+/* Skills that students hired here have in common: green when the reader shows it, amber when it is still to learn. */
+.hired{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hired li{display:flex;gap:8px;align-items:baseline;padding:5px 12px;border:1px dashed var(--miss);border-radius:6px;font-size:15px}
+.hired [data-mine]{border:1px solid var(--have)}
+.hired small{font-size:14px;color:var(--miss)}
+.hired [data-mine] small{color:var(--have)}

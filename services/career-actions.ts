@@ -12,7 +12,7 @@ export async function changeCareer(viewer: Viewer, input: unknown) {
   const { client, user } = await requireIdentitySession(viewer);
   const user_id = user.id;
   if (change.action === "consent") {
-    const result = await client.from("experiences").update({aggregate_consent:change.enabled})
+    const result = await client.from("experiences").update(change.what === "skills" ? {skills_consent:change.enabled} : {aggregate_consent:change.enabled})
       .eq("user_id",user_id).eq("id",change.experienceId).select("id").maybeSingle();
     databaseFailure(result.error);
     if (!result.data) throw new AppError("not-found","Experience unavailable.");

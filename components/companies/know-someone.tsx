@@ -51,10 +51,10 @@ export function KnowSomeone({ companyId, company, note, asked, thisYear }: { com
     return <li key={key}>{change ? <button type="button" aria-label={`${names[key]}: ${value ?? "nothing yet"}. Change`} onClick={() => { setQuestions([key]); setAt(0); }}>{inside}</button> : inside}</li>; })}</ul>;
   return <section id="note" aria-labelledby="note-title" className="scroll-mt-5 rounded-lg border p-5">
     <h2 id="note-title" className="flex items-center gap-3 text-2xl font-semibold"><MessagesSquare size={22} className="shrink-0 text-saffron" aria-hidden="true" />Know something about {company}?</h2>
-    <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><Lock size={14} className="shrink-0" aria-hidden="true" />{note ? "Only you see this note, until you share it." : "Even a few words help. Nothing is shared until you say so."}</p>
+    <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><Lock size={14} className="shrink-0" aria-hidden="true" />{note ? "Only you see this note, until you share it." : "Keep it here and reread it before you apply. Only you see it."}</p>
     {stage === "view" && (note ? <>
       <p className="mt-4 text-sm font-semibold">{toldText[note.toldBy]}</p><p className="mt-1 whitespace-pre-line">{note.body}</p>{facts(note)}
-      <Button asChild variant="outline" className="mt-3 h-11 px-5"><Link href={`/stories/new?company=${encodeURIComponent(companyId)}&note=1`}>Share it with other students</Link></Button>
+      <Button asChild variant="outline" className="mt-3 h-11 px-5"><Link href={`/stories/new?company=${encodeURIComponent(companyId)}&note=1`}>Share it as a story</Link></Button>
       <div className="mt-3 flex flex-wrap items-start gap-x-6"><button type="button" className="min-h-11 underline underline-offset-4" onClick={() => write(note.toldBy)}>Change my note</button>
         <details><summary className="min-h-11 cursor-pointer py-2.5 underline underline-offset-4">Delete</summary><button type="button" disabled={saving} className="min-h-11 text-destructive underline underline-offset-4" onClick={() => start(async () => setProblem(await deleteNoteAction(companyId)))}>Delete for good, you can&apos;t undo it</button></details></div>
     </> : <div className="mt-4"><AskCard question="Who is it about?" options={[{ id: "me", label: "Me", hint: "I worked or applied here" }, { id: "friend", label: "A friend", hint: "They told me themselves" }, { id: "heard", label: "I heard it", hint: "At an event, in a group, from someone" }]}

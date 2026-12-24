@@ -18,11 +18,13 @@ export const places: Record<string, readonly [number, number]> = {
 const at = (id: string) => { const [column, row] = places[id]; return { x: column * 20 - 10, y: row * 20 - 10 }; };
 const short = (title: string) => title === "Data engineer" ? title : title.replace(/ (developer|engineer|programmer|administrator|consultant)$/, "");
 
-export function MapBoard({ roles, chosen, selected, select }: {
+export function MapBoard({ roles, chosen, selected, select, mix = [] }: {
   roles: Pick<RoleStanding, "id" | "title" | "score">[];
   chosen: string | null;
   selected: string;
   select: (id: string) => void;
+  /** The roles behind the job title they looked up. */
+  mix?: readonly string[];
 }) {
   const near = new Set(roleLinks.flatMap(([a,b]) => a === selected ? [b] : b === selected ? [a] : []));
   return <>
@@ -32,20 +34,20 @@ export function MapBoard({ roles, chosen, selected, select }: {
         return <line key={a + b} x1={from.x} y1={from.y} x2={to.x} y2={to.y} data-on={a === selected || b === selected || undefined} />;
       })}</svg>
       <ul>{roles.map((r) => <li key={r.id} style={{ left: `${at(r.id).x}%`, top: `${at(r.id).y}%` }}>
-        <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)}%${r.id === chosen ? ", your path" : ""}`} onClick={() => select(r.id)}>
+        <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} data-mix={mix.includes(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)}%${r.id === chosen ? ", your path" : ""}${mix.includes(r.id) ? ", part of the title you looked up" : ""}`} onClick={() => select(r.id)}>
           <span>{short(r.title)}</span><b>{rounded(r.score)}%</b><i aria-hidden="true" style={{ width: `${rounded(r.score)}%` }} /></button></li>)}</ul>
     </div>
-    <p className="map-key">The orange line in each box is how close you are. A line between two boxes means they share skills.</p>
+    <p className="map-key">The orange line in each box is how close you are. A line between two boxes means they share skills.{mix.length > 0 && " A blue box is part of the title you looked up."}</p>
   </>;
 }
 
 /** With `choose`, the map is a way to pick a direction. Without it, a way to explore. */
-export function RoleMap({ roles, chosen, choose }: { roles: RoleStanding[]; chosen: string | null; choose?: (id: string) => void }) {
+export function RoleMap({ roles, chosen, choose, mix }: { roles: RoleStanding[]; chosen: string | null; choose?: (id: string) => void; mix?: readonly string[] }) {
   const [selected, select] = useState(chosen ?? roles[0].id);
   const role = roles.find((r) => r.id === selected) ?? roles[0];
   const fresh = role.next.filter((step) => !step.again).slice(0, 3);
   return <div className="role-map">
-    <MapBoard roles={roles} chosen={chosen} selected={role.id} select={select} />
+    <MapBoard roles={roles} chosen={chosen} selected={role.id} select={select} mix={mix} />
     <section className="map-panel" aria-live="polite" aria-label="Selected role">
       <div className="map-head"><div><h3>{role.title}</h3><p>{role.about}</p></div><RoleScore score={role.score} /></div>
       <div className="map-skills"><h4>{role.shown.length ? `You show ${role.shown.length} of its skills` : "None of its skills is confirmed yet"}</h4>{role.shown.slice(0, 6).map(({ skill }) => <span key={skill} data-on="">{skillLabel(skill)}</span>)}{role.shown.length > 6 && <small>and {role.shown.length - 6} more</small>}</div>

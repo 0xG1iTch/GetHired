@@ -96,6 +96,7 @@ try {
     check(!(await db.rpc("offers_to_review")).data?.length, `${who} listed offers to review`);
     check(!(await db.rpc("events_to_review")).data?.length, `${who} listed events to review`);
     if (who === "signed out") check(Boolean((await db.rpc("career_placements", { company_ids: ["atlas-labs"], requested_field: "backend" })).error), "signed out reached the counts");
+    if (who === "signed out") check(Boolean((await db.rpc("hired_skills", { company: "atlas-labs" })).error), "signed out reached the skills of hired students");
   }
   for (const [table, [where]] of Object.entries(records)) // no change, no delete, and no copy written into A's account
     check(JSON.stringify(await must(admin.from(table).select().match(where))) === before[table], `${table}: A's record was changed`);

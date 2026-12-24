@@ -30,10 +30,10 @@ export async function deleteExperienceAction(form: FormData) {
   redirect(form.get("from") === "stories" ? "/stories?story=deleted" : "/settings/experiences?story=deleted");
 }
 
-// Y3. Consent is its own explicit choice, and turning it off is as easy as turning it on (UX-24, UX-26).
+// Y3. Each consent is its own explicit choice, and turning it off is as easy as turning it on (UX-24, UX-26, UX-75).
 export async function setCountedAction(form: FormData) {
   const viewer = await identity.getViewer();
   if (!viewer) redirect("/sign-in");
-  await changeCareer(viewer, { action: "consent", experienceId: form.get("experienceId"), enabled: form.get("enabled") === "true" });
+  await changeCareer(viewer, { action: "consent", experienceId: form.get("experienceId"), enabled: form.get("enabled") === "true", what: form.get("what") === "skills" ? "skills" : "count" });
   revalidatePath("/settings/experiences"); revalidatePath("/companies"); revalidatePath("/opportunities", "layout");
 }

@@ -175,6 +175,9 @@ test("a role question is answered without AI: what it is, the student's score wi
   expect(one).toMatch(/Your score is \d+%/);
   expect(one).toContain("You show Docker (");
   expect(one).toContain("takes you to");
+  expect(one).not.toContain("in plain words");
+  const fancy = await (await ask("What does a forward deployed engineer do?")).text(); // UX-74: the name first, then the roles behind it
+  expect(fancy).toMatch(/Forward deployed engineer, in plain words: \w+/i);
   const all = await (await ask("Which career should I explore?")).text();
   expect(all).toContain("closest to Backend developer");
   vi.mocked(evidence.listEvidence).mockResolvedValue([]);

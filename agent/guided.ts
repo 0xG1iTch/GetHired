@@ -5,6 +5,7 @@ import type { ChatContext, Viewer } from "@/lib/contracts";
 import { readCareer } from "@/services/career";
 import { brief, notices } from "./career-brief";
 import { createReadTools, AGENT_TIMEOUT_MS } from "./tools";
+import { jobNameIn } from "@/lib/job-names";
 import { rolesNamed } from "@/lib/roles";
 import { proofText, skillLabel } from "@/lib/skills";
 import type { ModelRole } from "@/services/career-map";
@@ -113,9 +114,9 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
       } else if (plan.action === "refuse") {
         say("I can help you review your options. Changes and applications require your own confirmation.");
       } else if (plan.action === "paths" || plan.action === "role") {
-        const args = plan.action === "role" ? { role: rolesNamed(text).map(role => role.title).join(", ").slice(0, 300) } : {};
+        const args = plan.action === "role" ? { role: [jobNameIn(text)?.name, ...rolesNamed(text).map(role => role.title)].filter(Boolean).join(", ").slice(0, 300) } : {};
         const result = await step("careerRoles", args, () => tools.careerRoles.execute!(args, options));
-        if ("roles" in result) say(plan.action === "role" ? result.roles.map(roleText).join("\n\n") : result.roles[0].shown.length
+        if ("roles" in result) say(plan.action === "role" ? [...(result.jobTitle ? [`${result.jobTitle.name}, in plain words: ${result.jobTitle.roles.join(" + ")}. ${result.jobTitle.means}`] : []), ...result.roles.map(roleText)].join("\n\n") : result.roles[0].shown.length
           ? `Your confirmed skills are closest to ${result.roles.slice(0, 3).map(role => `${role.title} (${role.score}%)`).join(", ")}. Ask me about any role to see what it is and what you would add.`
           : "No skill is confirmed yet, so every role starts at 0. Ask me about any role, or confirm one skill in Projects & skills to see where you stand.");
       } else if (plan.action === "profile") {

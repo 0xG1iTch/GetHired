@@ -1,9 +1,8 @@
 .cv,.cv-add{display:grid;gap:20px;max-width:860px}
 .cv>*,.cv-add>*{min-width:0}
-.cv textarea,.cv-add textarea,.message-maker :is(textarea,input,select),.cv-target select{display:block;width:100%;margin-top:6px;padding:11px 13px;border:1px solid var(--input);border-radius:5px;background:var(--background);color:var(--foreground);line-height:1.5}
+.cv textarea,.cv-add textarea,.message-maker :is(textarea,input,select),.cv-card select{display:block;width:100%;margin-top:6px;padding:11px 13px;border:1px solid var(--input);border-radius:5px;background:var(--background);color:var(--foreground);line-height:1.5}
 .cv summary,.cv-add summary{width:fit-content;min-height:32px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-.cv-target{font-weight:570}
-.cv-target select{max-width:560px;min-height:46px;font-weight:400;background:var(--card)}
+.cv-card select{max-width:560px;min-height:46px;font-weight:400;background:var(--card)}
 .cv .tabs button{min-height:44px;white-space:nowrap;color:var(--muted-foreground);border-bottom:2px solid transparent}
 .cv .tabs button:hover{color:var(--foreground)}
 .cv .tabs button[aria-current]{color:var(--foreground);font-weight:570;border-color:var(--hot)}
@@ -13,11 +12,11 @@
 .cv-drop svg{color:var(--hot)}
 .cv-drop b{font-size:18px;font-weight:600}
 .cv-drop span{color:var(--muted-foreground)}
-.cv-score{display:flex;align-items:center;gap:24px;padding:22px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.cv-score{display:flex;align-items:center;gap:24px}
 .cv h2{font-size:21px;font-weight:600;line-height:1.3}
-.cv :is(.cv-score,.cv-card) p{color:var(--muted-foreground)}
+.cv .cv-card p{color:var(--muted-foreground)}
 .cv .cv-fixes p{color:var(--foreground)}
-.cv-moved{margin-top:9px;padding-left:18px;list-style:disc}
+.cv-moved{display:grid;gap:4px;padding-left:18px;list-style:disc}
 .cv-card{display:grid;gap:12px;padding:20px 22px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
 .cv-card h2{display:flex;align-items:center;gap:10px}
 .cv-card h2 svg{color:var(--hot)}
@@ -26,14 +25,43 @@
 .cv-fixes li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start;padding:13px 0;border-top:1px solid var(--border)}
 .cv-fixes small{display:block;margin-top:3px;font-size:14px;color:var(--muted-foreground);overflow-wrap:anywhere}
 .cv-points{padding:3px 0;border:1px solid var(--have);border-radius:99px;color:var(--have);font-weight:600;text-align:center}
-.cv-strong{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-.cv-strong button{display:block;width:100%;height:100%;padding:13px 15px;border:1px solid var(--border);border-radius:8px;background:var(--background);text-align:left}
-.cv-strong button:hover,.cv-strong [aria-pressed=true]{border-color:var(--hot)}
-.cv-strong :is(b,small){display:block}
-.cv-strong small{color:var(--muted-foreground);font-size:14px}
+.cv-picks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.cv-picks button{display:flex;gap:12px;align-items:start;width:100%;height:100%;padding:13px 15px;border:1px solid var(--border);border-radius:8px;background:var(--background);text-align:left}
+.cv-picks button:hover{border-color:var(--hot)}
+.cv-picks [aria-pressed=true]{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
+.cv-picks :is(b,small){display:block;overflow-wrap:anywhere}
+.cv-picks b{font-size:15px;font-weight:570;line-height:1.35}
+.cv small{font-size:14px;color:var(--muted-foreground)}
+/* Section by section: a row to scan, and what is behind it when the student opens it. */
+.cv-parts>li{border-top:1px solid var(--border)}
+.cv .cv-parts summary{display:grid;grid-template-columns:19px minmax(0,1fr) 90px 76px;gap:14px;align-items:center;width:100%;min-height:52px;text-decoration:none;list-style:none}
+.cv-parts summary::-webkit-details-marker{display:none}
+.cv-parts summary:hover b{text-decoration:underline;text-underline-offset:4px}
+.cv-parts summary>svg{color:var(--muted-foreground)}
+.cv-parts summary b{font-weight:570}
+.cv-parts summary>i{height:6px;border-radius:9px;background:var(--track);overflow:hidden}
+.cv-parts summary>i>i{display:block;height:100%;background:var(--hot)}
+.cv-parts summary>span{color:var(--miss);font-size:14px;font-weight:570;text-align:right}
+.cv-parts summary>span[data-good]{color:var(--have)}
+.cv-parts details[open]{padding-bottom:16px}
+.cv-parts .cv-fixes li:first-child{border-top:0}
+.cv-good{display:grid;gap:7px;font-size:15px;color:var(--muted-foreground)}
+.cv-good li{display:flex;gap:10px;align-items:start}
+.cv-good svg{flex:none;margin-top:4px;color:var(--have)}
+.cv-entries{display:grid;gap:10px;margin:2px 0 10px}
+.cv-entries>li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;padding:11px 14px;border:1px solid var(--border);border-radius:8px;background:var(--background)}
+.cv-entries b{font-weight:570;overflow-wrap:anywhere}
+.cv-entries>li>span{display:flex;flex-wrap:wrap;gap:4px 14px}
+.cv .cv-entries small{display:inline-flex;gap:4px;align-items:center;color:var(--miss)}
+.cv .cv-entries small[data-on]{color:var(--have)}
+.cv-lines{display:grid;gap:14px}
+.cv-lines dl{display:grid;grid-template-columns:60px minmax(0,1fr);gap:8px 14px;overflow-wrap:anywhere}
+.cv-lines dt{color:var(--muted-foreground)}
+.cv-lines .cv-better{font-weight:570}
+.cv-lines mark{padding:1px 4px;border-radius:4px;background:color-mix(in srgb,var(--miss) 18%,transparent);color:inherit}
 .cv-messages{display:grid;gap:12px}
 .cv-messages>details{padding:14px 18px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
-.cv-messages>details>summary{width:100%;font-weight:570;text-decoration:none}
+.cv .cv-messages>details>summary{display:flex;gap:12px;align-items:center;width:100%;font-weight:570;text-decoration:none}
 .message-maker{display:grid;gap:14px;margin-top:10px}
 .message-maker p{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--miss)}
 .message-maker p[data-ready]{color:var(--have)}
@@ -52,7 +80,7 @@
 .cv-sheet h4{margin-top:8px;font-weight:650}
 .cv-sheet ul{padding-left:18px;list-style:disc}
 .cv-sheet ul[data-plain]{padding-left:0;list-style:none}
-@media(max-width:610px){.cv-score{align-items:flex-start;flex-direction:column;gap:14px}.cv-sheet{padding:20px 18px}}
+@media(max-width:610px){.cv-score{gap:16px}.cv .cv-parts summary{grid-template-columns:19px minmax(0,1fr) auto}.cv-parts summary>i{display:none}.cv-lines dl{grid-template-columns:1fr;gap:3px}.cv-lines dd{margin-bottom:8px}.cv-sheet{padding:20px 18px}}
 @media print{
   body:has(.cv-sheet) *:not(:has(.cv-sheet),.cv-sheet,.cv-sheet *){display:none!important}
   :is(html,body):has(.cv-sheet),body :has(.cv-sheet){display:block!important;position:static!important;height:auto!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;border:0!important;background:#fff!important}
@@ -60,3 +88,10 @@
   .cv-sheet h3,.cv-sheet h4{break-after:avoid}
   @page{margin:14mm}
 }
+/* Jobs found in the CV: who, then the two things to do with it. */
+.cv-places{display:grid;gap:10px;margin:14px 0}
+.cv-places li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--border);border-radius:8px;background:var(--background)}
+.cv-places :is(b,small){display:block;overflow-wrap:anywhere}
+.cv-places b{font-weight:570}
+.cv-places small{font-size:14px;color:var(--muted-foreground)}
+@container(max-width:760px){.cv-places li{grid-template-columns:44px minmax(0,1fr)}.cv-places li>:last-child{grid-column:1/-1}}

@@ -10,6 +10,6 @@ export function stages(s: { skills: number; path?: string; goal?: string | null;
     { title: "Choose a path", now: s.path ?? "Not chosen yet", done: !!s.path, href: "#all" },
     { title: "Learn what is missing", now: s.goal ? `Your goal: ${skillLabel(s.goal)}` : !s.skills ? "Starts once you confirm a skill" : s.suggested ? `We suggest ${skillLabel(s.suggested)}` : "No goal yet", done: !!s.goal, href: "#next" },
     { title: "Apply", now: s.sent ? `${many(s.sent, "application")} sent` : s.applications ? `${many(s.applications, "offer")} saved, not sent yet` : "Nothing saved yet", done: s.sent > 0, href: s.applications ? "/applications" : "#get-in" },
-    { title: "Start, then share your story", now: s.worked ? `${many(s.worked, "place")} worked` : "Your story helps the next student", done: s.worked > 0, href: "/stories" },
+    { title: "Start, and write down how it went", now: s.worked ? `${many(s.worked, "place")} worked` : "It is your answer in the next interview", done: s.worked > 0, href: "/stories" },
   ];
 }

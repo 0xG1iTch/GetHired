@@ -181,6 +181,40 @@ begin
 end $$;
 reset role;
 
+-- UX-75: skills hired students share. A separate yes, and only a skill that 3 different people confirmed.
+insert into public.projects (id, user_id, source, name)
+  select ('00000000-0000-4000-8000-0000000000' || who || '8')::uuid, ('00000000-0000-4000-8000-00000000000' || who)::uuid, 'manual', 'Check' from unnest(array['a', 'b', 'c']) who;
+insert into public.evidence (user_id, project_id, skill, claim, source_ref, status)
+  select ('00000000-0000-4000-8000-00000000000' || who)::uuid, ('00000000-0000-4000-8000-0000000000' || who || '8')::uuid, skill, 'Fictional', 'student-reported', status
+  from (values ('a', 'docker', 'confirmed'), ('b', 'docker', 'confirmed'), ('c', 'docker', 'confirmed'), ('a', 'java', 'confirmed'), ('b', 'java', 'confirmed'), ('c', 'java', 'proposed')) rows (who, skill, status);
+create function pg_temp.hired() returns text[] language sql as $$ select array_agg(skill) from public.hired_skills('check-count') $$;
+do $$
+begin
+  assert pg_temp.hired() is null, 'being counted is no yes for skills';
+  update public.experiences set skills_consent = true where company_id = 'check-count' and user_id <> '00000000-0000-4000-8000-00000000000c';
+  assert pg_temp.hired() is null, '2 people show no skill';
+  update public.experiences set skills_consent = true where company_id = 'check-count';
+  assert pg_temp.hired() = array['docker'], 'only the skill all 3 confirmed, not the one 2 did';
+  update public.experiences set year = extract(year from current_date) - 3, currently_working = false where company_id = 'check-count' and user_id = '00000000-0000-4000-8000-00000000000c';
+  assert pg_temp.hired() is null, 'older than 3 years is left out';
+  update public.experiences set year = extract(year from current_date) where company_id = 'check-count';
+  update public.companies set is_fictional = true where id = 'check-count';
+  assert pg_temp.hired() is null, 'a fictional company shows none';
+  update public.companies set is_fictional = false where id = 'check-count';
+end $$;
+set local role authenticated;
+do $$ begin
+  assert pg_temp.hired() = array['docker'], 'a student reads the names';
+  update public.experiences set skills_consent = false where company_id = 'check-count';
+  assert pg_temp.hired() is null, 'one person leaves and the skill is gone';
+  begin
+    update public.experiences set skills_consent = true, told_by = 'heard', started_work = false, outcome = 'pending' where company_id = 'check-count';
+    raise exception 'a second-hand story shows no skills';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+delete from public.projects where name = 'Check' and source = 'manual';
+
 -- Y4: the whole life of a story (ARCH-57 to 62). A writes, B reads, C reviews.
 insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
   values ('00000000-0000-4000-8000-0000000000e4', '00000000-0000-4000-8000-00000000000c', 'check', 'backend', 'job', 'Check', 2026, 'application', false, 'pending');
@@ -630,6 +664,7 @@ select pg_temp.refused($q$select * from public.offers_to_review()$q$);
 select pg_temp.refused($q$select public.review_offer('00000000-0000-4000-8000-0000000000b1', true)$q$);
 select pg_temp.refused($q$select public.take_ai_turn('question')$q$);
 select pg_temp.refused($q$select * from public.career_placements(array['check-count'], 'backend')$q$);
+select pg_temp.refused($q$select * from public.hired_skills('check-count')$q$);
 select pg_temp.refused($q$select public.submit_story('00000000-0000-4000-8000-0000000000e2', '{}')$q$);
 select pg_temp.refused($q$select public.review_story('00000000-0000-4000-8000-0000000000f1', true)$q$);
 select pg_temp.refused($q$select * from public.companies_to_review()$q$);

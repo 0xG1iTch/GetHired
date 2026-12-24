@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
+import { CvPlaces } from "@/components/cv/cv-places";
 import { CvWorkspace, type CvTarget } from "@/components/cv/cv-workspace";
 import { PageHeader } from "@/components/shell/page-header";
 import { emailRoute } from "@/lib/apply";
-import { roles } from "@/lib/roles";
-import { companyCards } from "@/services/companies";
+import { jobsIn } from "@/lib/cv-jobs";
+import { asks, rolesAsked } from "@/lib/market";
+import { roleOfOffer, roles } from "@/lib/roles";
+import { readCareer } from "@/services/career";
+import { listCompanies } from "@/services/companies";
 import { myCv, proofOf } from "@/services/cv";
 import { evidence } from "@/services/evidence";
+import { listMyExperiences } from "@/services/experiences";
 import { identity } from "@/services/identity";
+import { recentOffers } from "@/services/market";
 import { matching } from "@/services/matching";
 import { getPreferences } from "@/services/preferences";
 import { myPublicProfile } from "@/services/public-profile";
@@ -15,18 +21,27 @@ import { requireViewer } from "../viewer";
 export const metadata: Metadata = { title: "My CV" };
 
 // Owner: Aymane. Read, score, tailor and write messages. Everything about the CV is worked out in the browser with fixed rules (docs/cv-plan.md).
-export default async function CvPage({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
-  const [viewer, { for: wanted }] = await Promise.all([requireViewer(), searchParams]);
-  const [cv, rows, projects, choice, profile, matches] = await Promise.all([myCv(viewer), evidence.listEvidence(viewer), identity.listProjects(viewer), getPreferences(viewer), myPublicProfile(viewer), matching.findOpenings(viewer)]);
-  const live = matches.filter((m) => !m.job.isFictional && m.job.requiredSkills.length), chosen = live.find((m) => m.job.id === wanted);
-  const best = [...(chosen ? [chosen] : []), ...live.filter((m) => m !== chosen)].slice(0, 20);
-  const names = new Map((best.length ? await companyCards(viewer, [...new Set(best.map((m) => m.job.companyId))]) : []).map((c) => [c.id, c.name]));
+// `for` is an offer and `company` a company, with or without an open offer: the CV is tailored for it as soon as the page opens.
+export default async function CvPage({ searchParams }: { searchParams: Promise<{ for?: string; company?: string }> }) {
+  const [viewer, { for: wanted, company: at }] = await Promise.all([requireViewer(), searchParams]);
+  const [cv, rows, projects, choice, profile, matches, market, companies, career, worked] = await Promise.all([myCv(viewer), evidence.listEvidence(viewer), identity.listProjects(viewer), getPreferences(viewer), myPublicProfile(viewer), matching.findOpenings(viewer),
+    recentOffers(viewer).catch(() => []), listCompanies(viewer).catch(() => []), readCareer(viewer).catch(() => null), listMyExperiences(viewer).catch(() => [])]);
+  const path = roles.find((role) => role.id === choice.pathId), tracked = new Set(career?.applications.map((one) => one.jobId)), names = new Map(companies.map((c) => [c.id, c.name]));
+  const live = matches.filter((m) => !m.job.isFictional && m.job.requiredSkills.length), first = (id: string) => Number(id === wanted) * 2 + Number(tracked.has(id));
+  const offers = live.map((m, i) => ({ m, i })).sort((a, b) => first(b.m.job.id) - first(a.m.job.id) || a.i - b.i).slice(0, 25);
+  // A company is read from what it asked for lately, in the student's own kind of work when it hires for that.
+  const hiring = Map.groupBy(market.filter((job) => job.requiredSkills.length && names.has(job.companyId)), (job) => job.companyId);
+  const forCompany = (id: string): CvTarget => { const all = hiring.get(id) ?? [], own = all.filter((job) => roleOfOffer(job)?.id === path?.id), jobs = own.length ? own : all, name = names.get(id)!, role = own.length || !jobs.length ? path : rolesAsked(jobs)[0]?.role;
+    return { id: `company:${id}`, group: "company", label: name, role: role?.title ?? null, skills: jobs.length ? asks(jobs).slice(0, 8).map((ask) => ask.skill) : (path ?? roles[0]).coreSkills, company: { id, name }, offer: null }; };
   const targets: CvTarget[] = [
-    ...roles.map((role) => ({ id: role.id, label: role.title, skills: role.coreSkills, offer: null })),
-    ...best.map(({ job }) => { const company = names.get(job.companyId) ?? "this company"; return { id: job.id, label: `${job.title}, ${company}`, skills: job.requiredSkills, offer: { title: job.title, company, companyId: job.companyId, to: emailRoute(job.applyUrl)?.address ?? "" } }; }),
+    ...offers.map(({ m: { job } }): CvTarget => { const name = names.get(job.companyId) ?? "this company"; return { id: job.id, group: "offer", label: job.title, tracked: tracked.has(job.id), role: roleOfOffer(job)?.title ?? null, skills: job.requiredSkills, company: { id: job.companyId, name }, offer: { title: job.title, to: emailRoute(job.applyUrl)?.address ?? "" } }; }),
+    ...[...new Set([...(at && names.has(at) ? [at] : []), ...hiring.keys()])].map(forCompany).sort((a, b) => a.label.localeCompare(b.label)),
+    ...roles.map((role): CvTarget => ({ id: role.id, group: "role", label: role.title, role: role.title, skills: role.coreSkills, company: null, offer: null })),
   ];
-  const path = roles.find((role) => role.id === choice.pathId);
-  return <><PageHeader title="My CV">{cv ? "See its score, put it in the best order for one role, and write to companies." : "Add your CV to get its score, what to improve, and a version for each role."}</PageHeader>
-    <CvWorkspace cv={cv} targets={targets} first={chosen?.job.id ?? path?.id ?? roles[0].id} proof={proofOf(rows, projects)} role={path?.title ?? null} internship={choice.preferences.engagement === "internship"}
-      links={[profile.linkedin, profile.website].filter((link): link is string => !!link)} /></>;
+  const start = targets.find((one) => one.id === wanted) ?? targets.find((one) => at && one.id === `company:${at}`) ?? targets.find((one) => one.tracked) ?? targets.find((one) => one.id === path?.id) ?? targets[0];
+  const jobs = jobsIn(cv?.body ?? "", companies, new Date().getFullYear()).map((job, at) => ({ ...job, at }))
+    .filter((job) => !worked.some((one) => one.startedWork && one.companyName.toLowerCase() === job.company.toLowerCase() && (!job.year || Math.abs(one.year - job.year) < 2)));
+  return <><PageHeader title="My CV">{cv ? "Choose where you apply. The score, the CV and the message follow it." : "Add it once. You get a score, better lines, and a version for every offer and company."}</PageHeader>
+    <CvWorkspace cv={cv} targets={targets} first={start.id} proof={proofOf(rows, projects)} role={path?.title ?? null} internship={choice.preferences.engagement === "internship"}
+      links={[profile.linkedin, profile.website].filter((link): link is string => !!link)} /><CvPlaces jobs={jobs} /></>;
 }

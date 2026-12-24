@@ -79,3 +79,11 @@ export const community: CommunityService = {
   },
   suggestPractice: async (viewer, jobId) => (await personalPractice(viewer, jobId)).practice,
 };
+
+/** Skills at least 3 consenting students hired here share, from the last 3 years. Postgres returns names only: no numbers, no people (ARCH-52, UX-75). */
+export async function hiredSkills(viewer: Viewer, companyId: string): Promise<string[]> {
+  const { client } = await requireIdentitySession(viewer);
+  const { data, error } = await client.rpc("hired_skills", { company: companyId });
+  databaseFailure(error);
+  return (data ?? []).map((row: { skill: string }) => row.skill);
+}

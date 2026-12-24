@@ -4,15 +4,17 @@ import { saveExperienceAction } from "@/app/(app)/experiences/actions";
 import { forgetAnswers, keepAnswers, useKeptAnswers } from "@/components/keep-answers";
 import { Button } from "@/components/ui/button";
 import type { Company, Field } from "@/lib/contracts";
+import type { CvJob } from "@/lib/cv-jobs";
 import { fieldLabels, findCompany } from "@/lib/experience";
 
 const input = "mt-1 block w-full rounded-md border bg-background p-3";
 const check = "flex items-start gap-3 sm:col-span-2 [&_input]:mt-1";
 
-export function ExperienceForm({ companies, thisYear, draftKey }: { companies: Company[]; thisYear: number; draftKey: string }) {
+/** `given` comes from the student's CV. They still check every answer and tick the confirmations themselves. */
+export function ExperienceForm({ companies, thisYear, draftKey, given }: { companies: Company[]; thisYear: number; draftKey: string; given?: CvJob }) {
   const [state, action, pending] = useActionState(saveExperienceAction, null);
-  const [name, setName] = useState("");
-  const [field, setField] = useState<Field | "">("");
+  const [name, setName] = useState(given?.company ?? "");
+  const [field, setField] = useState<Field | "">(given?.field ?? "");
   const company = findCompany(name, companies);
   const form = useRef<HTMLFormElement>(null);
   useKeptAnswers(form, draftKey);
@@ -38,7 +40,7 @@ export function ExperienceForm({ companies, thisYear, draftKey }: { companies: C
           </label>
           <datalist id="known-companies">{companies.map((c) => <option key={c.id} value={c.name} />)}</datalist>
           <label>Your role
-            <input name="roleTitle" required minLength={2} maxLength={100} className={input} />
+            <input name="roleTitle" required minLength={2} maxLength={100} defaultValue={given?.role} className={input} />
           </label>
           <label>Field
             <select name="field" required value={field} onChange={(e) => setField(e.target.value as Field)} className={input}>
@@ -47,16 +49,16 @@ export function ExperienceForm({ companies, thisYear, draftKey }: { companies: C
             </select>
           </label>
           <label>Internship or job
-            <select name="engagement" required defaultValue="internship" className={input}>
+            <select name="engagement" required defaultValue={given?.engagement ?? "internship"} className={input}>
               <option value="internship">Internship</option>
               <option value="job">Job</option>
             </select>
           </label>
           <label>Year you started (about)
-            <input name="year" type="number" required min={2018} max={thisYear} defaultValue={thisYear} className={input} />
+            <input name="year" type="number" required min={2018} max={thisYear} defaultValue={given ? given.year ?? "" : thisYear} className={input} />
           </label>
           <label className={check}><input type="checkbox" name="startedWork" required /> I confirm I started working there</label>
-          <label className={check}><input type="checkbox" name="currentlyWorking" /> I still work there</label>
+          <label className={check}><input type="checkbox" name="currentlyWorking" defaultChecked={given?.current} /> I still work there</label>
           {typed.length >= 2 && field && (
             // The key unticks the box when the company or field changes: a confirmation never carries over (UX-17).
             <label key={`${company?.id ?? typed}-${field}`} className={check}>
