@@ -31,7 +31,7 @@ For numbers, a report or "what should I do": call insights and show it as charts
 Every change is logged. undo puts back what was there.`;
 /** What an assistant may not know from an earlier chat. A new tool, field or rule adds one line here, newest first (docs/admin-mcp.md). */
 export const WHATS_NEW = [
-  { date: "2026-12-24", what: "usage says what students open, search, press and prefer, as counts without who, with signals for what to improve next." },
+  { date: "2026-12-24", what: "usage says what students open, search, press and prefer, and the companies where at least 3 of them worked, as counts without who, with signals for what to improve next." },
   { date: "2026-12-24", what: "feedback lists what students wrote about the app and what they reported. answer_feedback answers one, and its author reads it on the site." },
   { date: "2026-12-24", what: "add_story publishes a story the team collected: from a friend who agreed, or from a page its author published. Students see it as a Team story. find, get, change, close, reopen and undo take kind story." },
   { date: "2026-12-24", what: "story_gaps lists the companies that are hiring and have no story. check_company says how many stories we have: look for one by default when it is 0." },

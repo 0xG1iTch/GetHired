@@ -73,6 +73,16 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
               </form>
             )}
             {e.startedWork && !e.companyFictional && (
+              <form action={setCountedAction} className="mt-3 flex flex-col items-start gap-2">
+                <input type="hidden" name="experienceId" value={e.id} /><input type="hidden" name="what" value="history" />
+                <Button type="submit" role="switch" aria-checked={e.historyConsent} aria-describedby={`history-${e.id}`} name="enabled"
+                  value={String(!e.historyConsent)} variant={e.historyConsent ? "default" : "outline"} className="h-11 px-4">
+                  Show when and what type at {e.companyName}: {e.historyConsent ? "on" : "off"}
+                </Button>
+                <p id={`history-${e.id}`} className="text-sm text-muted-foreground">Its page then shows the years 1337 students started there, and if they came as interns or in a job. Each one appears only when 3 of them share it, never with a name or a number.</p>
+              </form>
+            )}
+            {e.startedWork && !e.companyFictional && (
               <form action={setChoiceAction} className="mt-3 flex flex-col items-start gap-2">
                 <input type="hidden" name="experienceId" value={e.id} /><input type="hidden" name="what" value="ask" />
                 {login && (profile.isOpen || e.openToQuestions) ? <Button type="submit" role="switch" aria-checked={e.openToQuestions} aria-describedby={`ask-${e.id}`} name="enabled"

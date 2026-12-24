@@ -12,7 +12,8 @@ export type CvPlace = { at: number; role: string; company: string; companyId: st
 export function CvPlaces({ jobs, has42 }: { jobs: CvPlace[]; has42: boolean }) {
   const [problem, add, adding] = useActionState(addCvJobAction, null), [failed, count, counting] = useActionState(countCvJobsAction, null);
   if (!jobs.length) return null;
-  const saved = jobs.flatMap((job) => job.saved ? [{ ...job.saved, company: job.company }] : []), open = saved.filter((one) => !one.counted);
+  const saved = jobs.flatMap((job) => job.saved ? [{ ...job.saved, company: job.company }] : []), open = saved.filter((one) => !one.counted), counted = saved.filter((one) => one.counted);
+  const names = (list: typeof saved) => [...new Set(list.map((one) => one.company))].join(", ");
   return <section className="cv-card mt-6" aria-labelledby="cv-places"><h2 id="cv-places">Your jobs</h2>
     <p>{saved.length ? <>Read from your CV and saved in <Link href="/settings/experiences" className="underline underline-offset-4">My experiences</Link>. Only you see them.</> : "Read from your CV. Add them to My experiences, where only you see them."}</p>
     <ul className="cv-places">{jobs.map((job) => <li key={job.at}>
@@ -24,8 +25,10 @@ export function CvPlaces({ jobs, has42 }: { jobs: CvPlace[]; has42: boolean }) {
     </li>)}</ul>
     {open.length > 0 && (has42 ? <form action={count} className="cv-count">{open.map((one) => <input key={one.id} type="hidden" name="experienceId" value={one.id} />)}
       <Button type="submit" variant="outline" className="h-11 px-5" disabled={counting}>Count me, without my name</Button>
-      <p>Adds you to how many people from 1337 worked at {[...new Set(open.map((one) => one.company))].join(", ")}. It shows only from 3 people. Turn it off any time.</p></form>
+      <p>For {names(open)}. Helps the next students see how many people from 1337 worked there, in which years, as interns or in a job, and which skills they share. Each fact shows only from 3 people, never your name. Stop any time.</p></form>
       : <p><Link href="/settings/connections" className="underline underline-offset-4">Connect your 42 account</Link> if you want to be counted there, without your name.</p>)}
+    {counted.length > 0 && <form action={count} className="cv-count">{counted.map((one) => <input key={one.id} type="hidden" name="experienceId" value={one.id} />)}<input type="hidden" name="enabled" value="false" />
+      <Button type="submit" variant="outline" className="h-11 px-5" disabled={counting}>Stop counting me</Button><p>You are in the totals of {names(counted)}, without your name. Choose one by one in <Link href="/settings/experiences" className="underline underline-offset-4">My experiences</Link>.</p></form>}
     {(problem ?? failed) && <p role="alert" className="text-destructive">{problem ?? failed}</p>}
   </section>;
 }

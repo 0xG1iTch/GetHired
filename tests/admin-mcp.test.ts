@@ -331,11 +331,13 @@ test("UX-94: a hiring company without a story is listed and searched by default,
 
 test("UX-95: usage shows counts with names, hides what fewer than 3 people did, and says what to improve with its number", async () => {
   const many = Array.from({ length: 4 }, (_, i) => ({ user_id: `u${i}`, active_path_id: "backend", engagement: "internship", cities: ["Rabat"], interests: [] }));
-  Object.assign(db, { profiles: [...many, { user_id: "u9", active_path_id: "security", engagement: "job", cities: ["Oujda"], interests: [] }], cvs: many.slice(0, 2), projects: many,
+  Object.assign(db, { profiles: [...many, { user_id: "u9", active_path_id: "security", engagement: "job", cities: ["Oujda"], interests: [] }], cvs: many.slice(0, 2), projects: many, experiences: [{ user_id: "u1", company_id: "acme", aggregate_consent: true }, { user_id: "u2", company_id: "hidden", aggregate_consent: false }],
+    "rpc work_history": [{ part: "all", what: null, people: 4 }, { part: "year", what: "2026", people: null }],
     "rpc usage_between": [{ kind: "visit", what: "any page", times: "90", people: "12" }, { kind: "page", what: "/opportunities/*", times: 40, people: 8 }, { kind: "action", what: "apply", times: 1, people: 1 }, { kind: "company", what: "acme", times: 9, people: 5 }, { kind: "offer", what: offer.id, times: 4, people: 2 }, { kind: "search", what: "skill: rust", times: 6, people: 4 }, { kind: "search", what: "city: Oujda", times: 2, people: 1 }] });
   const seen = await tool("usage"), text = JSON.stringify(seen);
   expect(seen).toMatchObject({ visits: { people_per_day_added_up: 12, pages_opened: 90 }, companies_opened: [{ name: "Acme", people: 5, stories: 0 }], offers_opened: [], searches: [{ search: "skill: rust", live_offers: 0 }], preferences: { looking_for: [{ label: "internship", students: 4 }], cities: [{ label: "Rabat", students: 4 }] } });
   expect(seen.features_students_use).toEqual(expect.arrayContaining([{ feature: "Add a CV", students: "fewer than 3" }, { feature: "Bring in projects", students: 4 }]));
+  expect(seen.students_worked_at).toEqual([{ company: "Acme", students: 4, years: ["2026"], types: [] }]);
   expect(seen.signals.map((s: { do: string }) => s.do)).toEqual(expect.arrayContaining(["Find a story about Acme", "Look at the offer page", "Look at Events", expect.stringMatching(/offers that ask for/)]));
   expect(text).not.toMatch(/Oujda|"u\d"|user_id/);
 });

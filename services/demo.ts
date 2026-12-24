@@ -19,5 +19,5 @@ export async function demoAt(viewer: Viewer, companyId: string) {
   if (!await on(viewer)) return null;
   const people: CompanyPerson[] = demoStudents.filter((s) => s.at === companyId).map(({ profile, field, engagement }) => ({ login: profile.login, work: [{ field, engagement }] }));
   const questions: Question[] = demoQuestions.filter((q) => q.at === companyId).map((q, i) => ({ id: `demo-${i}`, body: q.body, answers: q.answers.map((a, j) => ({ id: `demo-${i}-${j}`, body: a.body, login: a.by, hasProfile: !!a.by })) }));
-  return { authors, people, board: { questions, mine: [] }, stories: demoStories.filter((s) => s.companyId === companyId), ...(demoSkills[companyId] ?? { hired: [], missed: [] }) };
+  return { authors, people, board: { questions, mine: [] }, stories: demoStories.filter((s) => s.companyId === companyId), ...(demoSkills[companyId] ?? { hired: [], missed: [], history: null }) };
 }

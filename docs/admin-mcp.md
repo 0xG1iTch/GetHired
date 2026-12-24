@@ -72,7 +72,7 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 |---|---|
 | `overview` | What is new in the tools and rules, counts, what waits, the last automatic check, switches, AI use today |
 | `insights` | Numbers for charts (offers by type, field, city, company and week, skills asked), what is closing, old or incomplete, and next steps. Nothing about students |
-| `usage` | What students open, search, press and prefer, with signals for what to improve. Counts, never who |
+| `usage` | What students open, search, press and prefer, where at least 3 of them worked, with signals for what to improve. Counts, never who |
 | `feedback`, `answer_feedback` | What students wrote about the app and what they reported, without who. Then an answer its author reads |
 | `cleanup` | Offers and events that may be out of date, and pairs that look the same, each with its link. The assistant opens the link, then closes or corrects |
 | `incomplete_companies` | Listed companies and what each one is missing, the ones with live offers first |

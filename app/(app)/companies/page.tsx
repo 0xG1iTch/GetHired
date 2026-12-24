@@ -14,6 +14,7 @@ import { companyCards, listCompanies, myCompanies, type CompanyCard, type MyComp
 import { matching } from "@/services/matching";
 import { companiesWithStories } from "@/services/community";
 import { liveOffers } from "@/services/jobs";
+import { OWN_SOURCE } from "@/lib/offers";
 import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { formStoriesAt } from "@/lib/survey";
 import { companiesForViewer } from "@/services/recommendations";
@@ -53,9 +54,11 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const params = await searchParams;
   const [q, sector, city] = [params.q, params.sector, params.city].map((value) => (typeof value === "string" ? value.trim().slice(0, 100) : ""));
   const filtering = Boolean(q || sector || city);
-  const [cards, offers, told, demo, names, mine] = await Promise.all([
+  const [cards, offers, told, { demo, fits }, names, mine] = await Promise.all([
     companyCards(viewer), liveOffers(viewer), companiesWithStories(viewer).catch(() => []),
-    matching.findOpenings(viewer).then((matches) => companiesForViewer(viewer, matches.filter((m) => m.job.isFictional))),
+    matching.findOpenings(viewer).then(async (matches) => ({ demo: await companiesForViewer(viewer, matches.filter((m) => m.job.isFictional)),
+      // The ranking of Live offers: your fit first, then how many 1337 students worked there. One place in the list for each company (UX-98).
+      fits: [...new Set(matches.filter((m) => !m.job.isFictional && m.job.sourceId !== OWN_SOURCE && !m.insufficientDetail).map((m) => m.job.companyId))] })),
     q ? listCompanies(viewer) : [], myCompanies(viewer),
   ]);
   const addHref = `/companies/new${q ? `?name=${encodeURIComponent(q)}` : ""}`;
@@ -67,6 +70,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   // One list, the most useful first. The tabs narrow it; a new search or filter starts again from all of it.
   const lists = [
     { id: "", title: "All", of: [...shown].sort((a, b) => rank(a.id) - rank(b.id)) },
+    { id: "you", title: "Best for you", of: fits.flatMap((id) => shown.find((c) => c.id === id) ?? []) },
     { id: "hiring", title: "Hiring now", of: shown.filter((c) => open.has(c.id)) },
     { id: "told", title: "With a story", of: shown.filter((c) => stories(c.id) > 0) },
   ].filter((list) => !list.id || list.of.length > 0);
@@ -96,6 +100,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
       {shown.length > 0 && <>
         <nav aria-label="Lists" className="tabs mt-4">{lists.map(({ id, title, of }) => <Link key={title} href={to({ list: id })} aria-current={id === list.id ? "page" : undefined} scroll={false}>{title}<small>{of.length}</small><Pending /></Link>)}</nav>
         <section aria-labelledby="list"><h2 id="list" className="sr-only">{list.title}</h2>
+          {list.id === "you" && <p className="my-3 text-sm text-muted-foreground">Ordered by your best offer at each company: how well it fits you, then how many 1337 students worked there. It is not your chance of being hired.</p>}
           <Cards cards={list.of.slice(0, visible)} open={open} stories={stories} />
           {left > 0 && <p className="mt-4"><Button asChild variant="outline" className="h-11 px-5"><Link href={to({ list: list.id, show: String(visible + STEP) })} replace scroll={false}>Show {Math.min(STEP, left)} more</Link></Button></p>}
           {list.of.slice(0, visible).some((c) => !open.has(c.id)) && <p className="mt-4 text-sm text-muted-foreground">No live offer on a card means we have none from them today. Their careers page is one tap away.</p>}</section></>}

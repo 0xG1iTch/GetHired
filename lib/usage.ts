@@ -1,6 +1,6 @@
 // UX-95: what we count, shared by the browser and services/usage.ts. Anything that isn't listed here is never sent or saved.
 export const pages: Record<string, string> = {
-  "/agent": "Career agent", "/roadmap": "Career roadmap", "/roadmap/*": "One role", "/applications": "Applications", "/cv": "My CV", "/opportunities": "Live offers", "/opportunities/new": "Add an offer", "/opportunities/*": "One offer",
+  "/agent": "Career agent", "/roadmap": "Career roadmap", "/roadmap/*": "One role", "/applications": "Applications", "/cv": "My CV", "/opportunities": "Live offers", "/opportunities/new": "Add an offer", "/opportunities/map": "Offers on the map", "/opportunities/*": "One offer",
   "/companies": "Companies", "/companies/new": "Add a company", "/companies/*": "One company", "/stories": "Student stories", "/stories/new": "Tell a story", "/stories/*": "Edit a story", "/events": "Events", "/events/new": "Add an event",
   "/people/*": "A student's public profile", "/feedback": "Send feedback", "/settings": "Settings", "/settings/*": "Settings, one part", "/connections": "Connect accounts",
 };

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, Search } from "lucide-react";
+import { ExternalLink, Search, MapPin } from "lucide-react";
 import { CompanyLogo } from "@/components/companies/logo";
 import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { PageHeader } from "@/components/shell/page-header";
@@ -64,7 +64,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const returnTo = `/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), ...(visible > PAGE && { show: String(visible) }) })}`;
   const text = lists[scope], kind = scope === "live" ? preferences.engagement : "offer";
   const confirmed = rows.some(r => r.status === "confirmed");
-  return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <Button asChild variant="outline" className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button>}>{text.about}</PageHeader>
+  return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <div className="flex flex-wrap gap-2">{scope === "live" && <Button asChild className="h-11 px-5"><Link href="/opportunities/map"><MapPin size={17} aria-hidden="true" />See the map</Link></Button>}<Button asChild variant="outline" className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button></div>}>{text.about}</PageHeader>
     <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} label={`${matches.length} ${matches.length === 1 ? "offer" : "offers"} on this page`} />
     <nav aria-label="Lists" className="tabs">{(["live", "mine", "demo", "42"] as const).filter(key => key !== "demo" || settings.demo).map(key =>
       <Link key={key} href={`/opportunities?scope=${key}&sort=${sort}`} aria-current={key === scope ? "page" : undefined}>{lists[key].label}<Pending /></Link>)}</nav>

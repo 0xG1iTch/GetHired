@@ -106,6 +106,7 @@ try {
     for (const name of ["company_people", "company_board", "missed_skills"]) { const { data, error } = await db.rpc(name, { company: "atlas-labs" }); check(who === "signed out" ? error : !error && !data.length, `${who}: unexpected answer from ${name}`); }
     if (who === "signed out") check(Boolean((await db.rpc("career_placements", { company_ids: ["atlas-labs"], requested_field: "backend" })).error), "signed out reached the counts");
     if (who === "signed out") check(Boolean((await db.rpc("hired_skills", { company: "atlas-labs" })).error), "signed out reached the skills of hired students");
+    if (who === "signed out") check(Boolean((await db.rpc("work_history", { company: "atlas-labs" })).error), "signed out reached the work history");
   }
   for (const [table, [where]] of Object.entries(records)) // no change, no delete, and no copy written into A's account
     check(JSON.stringify(await must(admin.from(table).select().match(where))) === before[table], `${table}: A's record was changed`);

@@ -4,6 +4,11 @@ import { allowedSkills } from "./paths";
 import { listJobs } from "./jobs";
 import { requireIdentitySession, databaseFailure } from "./identity/session";
 
+/** "all" is the one button under the CV: it names the number, the years, the type and the skills in its own text (UX-98). */
+const consents = (what: "count" | "skills" | "history" | "all", on: boolean) => ({
+  ...((what === "count" || what === "all") && {aggregate_consent:on}), ...((what === "skills" || what === "all") && {skills_consent:on}), ...((what === "history" || what === "all") && {history_consent:on}),
+});
+
 // Explicit user actions only. No agent tool imports this module.
 export async function changeCareer(viewer: Viewer, input: unknown) {
   const parsed = CareerChange.safeParse(input);
@@ -12,7 +17,7 @@ export async function changeCareer(viewer: Viewer, input: unknown) {
   const { client, user } = await requireIdentitySession(viewer);
   const user_id = user.id;
   if (change.action === "consent") {
-    const result = await client.from("experiences").update(change.what === "skills" ? {skills_consent:change.enabled} : {aggregate_consent:change.enabled})
+    const result = await client.from("experiences").update(consents(change.what, change.enabled))
       .eq("user_id",user_id).eq("id",change.experienceId).select("id").maybeSingle();
     databaseFailure(result.error);
     if (!result.data) throw new AppError("not-found","Experience unavailable.");

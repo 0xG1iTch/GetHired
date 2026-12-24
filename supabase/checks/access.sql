@@ -215,6 +215,47 @@ end $$;
 reset role;
 delete from public.projects where name = 'Check' and source = 'manual';
 
+-- UX-98: how many worked there, when and as what. The number is "Count me"; when and what type is its own yes, in names only.
+create function pg_temp.worked() returns text[] language sql as $$ select array_agg(part || ':' || coalesce(what, people::text) order by part, what) from public.work_history('check-count') $$;
+do $$
+declare this_year text := extract(year from current_date);
+begin
+  update public.experiences set aggregate_consent = true, told_by = 'me', started_work = true, outcome = 'started', field = 'backend', year = this_year::int where company_id = 'check-count';
+  assert (select bool_and(not history_consent) from public.experiences), 'nobody is moved to the new yes';
+  assert pg_temp.worked() = array['all:3'], 'the number alone, A''s two contracts once';
+  update public.experiences set history_consent = true where company_id = 'check-count' and user_id <> '00000000-0000-4000-8000-00000000000c';
+  assert pg_temp.worked() = array['all:3'], '2 people show no year and no type';
+  update public.experiences set history_consent = true where company_id = 'check-count';
+  assert pg_temp.worked() = array['all:3', 'type:job', 'year:' || this_year], '3 share the year and the job, only 1 was an intern';
+  update public.experiences set field = 'frontend' where company_id = 'check-count' and user_id = '00000000-0000-4000-8000-00000000000c';
+  assert 'all:3' = any(pg_temp.worked()), 'no field shows, so nothing can be subtracted';
+  insert into public.experiences (user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome, aggregate_consent)
+    values ('00000000-0000-4000-8000-00000000000c', 'check-count', 'backend', 'job', 'Second', this_year::int, 'work', true, 'started', true);
+  assert 'all:3' = any(pg_temp.worked()), 'someone in two fields counts once and leaves no rest';
+  delete from public.experiences where company_id = 'check-count' and role_title = 'Second';
+  insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000d7', 'check-d7@example.com');
+  insert into public.provider_identities (user_id, provider, provider_user_id, login, status) values ('00000000-0000-4000-8000-0000000000d7', '42', 'check-d7', 'student-d7', 'connected');
+  insert into public.experiences (user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome, aggregate_consent)
+    values ('00000000-0000-4000-8000-0000000000d7', 'check-count', 'backend', 'job', 'Fourth', this_year::int, 'work', true, 'started', true);
+  assert pg_temp.shown() = 3 and not coalesce('all:4' = any(pg_temp.worked()), false), '4 in all minus 3 in backend would point at one person, so the total stays hidden';
+  delete from auth.users where id = '00000000-0000-4000-8000-0000000000d7';
+  update public.experiences set field = 'backend' where company_id = 'check-count';
+  update public.companies set is_fictional = true where id = 'check-count';
+  assert pg_temp.worked() is null, 'a fictional company shows none';
+  update public.companies set is_fictional = false where id = 'check-count';
+end $$;
+set local role authenticated;
+do $$ begin
+  assert 'all:3' = any(pg_temp.worked()), 'a student reads the number';
+  update public.experiences set aggregate_consent = false, history_consent = false where company_id = 'check-count';
+  assert pg_temp.worked() is null, 'one person leaves and all of it is gone';
+  begin
+    update public.experiences set history_consent = true, told_by = 'heard', started_work = false, outcome = 'pending' where company_id = 'check-count';
+    raise exception 'a second-hand story has no history';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+
 -- Y4: the whole life of a story (ARCH-57 to 62). A writes, B reads, C reviews.
 insert into public.experiences (id, user_id, company_id, field, engagement, role_title, year, kind, started_work, outcome)
   values ('00000000-0000-4000-8000-0000000000e4', '00000000-0000-4000-8000-00000000000c', 'check', 'backend', 'job', 'Check', 2026, 'application', false, 'pending');
@@ -970,6 +1011,7 @@ select pg_temp.refused($q$select public.review_offer('00000000-0000-4000-8000-00
 select pg_temp.refused($q$select public.take_ai_turn('question')$q$);
 select pg_temp.refused($q$select * from public.career_placements(array['check-count'], 'backend')$q$);
 select pg_temp.refused($q$select * from public.hired_skills('check-count')$q$);
+select pg_temp.refused($q$select * from public.work_history('check-count')$q$);
 select pg_temp.refused($q$select public.submit_story('00000000-0000-4000-8000-0000000000e2', '{}')$q$);
 select pg_temp.refused($q$select public.review_story('00000000-0000-4000-8000-0000000000f1', true)$q$);
 select pg_temp.refused($q$select * from public.companies_to_review()$q$);

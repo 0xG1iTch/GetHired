@@ -39,4 +39,4 @@ export const demoQuestions: { at: string; body: string; answers: { by: string | 
 ];
 
 /** Only where at least 3 fictional people worked (`demoPeople`), like the real rule (ARCH-52). */
-export const demoSkills: Record<string, { hired: string[]; missed: string[] }> = { "north-stack": { hired: ["docker", "linux", "sql"], missed: ["docker"] } };
+export const demoSkills: Record<string, { hired: string[]; missed: string[]; history: { people: number; years: string[]; types: string[] } }> = { "north-stack": { hired: ["docker", "linux", "sql"], missed: ["docker"], history: { people: 12, years: ["2024", "2025", "2026"], types: ["internship", "job"] } } };
