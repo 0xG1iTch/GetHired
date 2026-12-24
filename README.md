@@ -9,7 +9,7 @@ A student who wrote an HTTP server can still spend hours applying to roles that 
 
 The signed-in home opens a career briefing. GetHired checks current matches, interviews and follow-ups before the student types. The conversation travels with them into role details. Applications, follow-ups and skill goals survive a reload.
 
-Students can resume a draft and approve a mission. A degree in a listing never hides a role or lowers its score: the role page quotes it, so the student can ask the employer. New offers arrive by themselves four times a day. The briefing itself is rebuilt on entry or refresh.
+Students can resume a draft and approve a mission. A degree in a listing never hides a role or lowers its score: the role page quotes it, so the student can ask the employer. An automatic check reads employers' own job boards and adds the clear offers. The briefing itself is rebuilt on entry or refresh.
 
 [Walk through the mission](docs/agent-workflows.md) · [See what changes in the build](docs/implementation-plan.md)
 
