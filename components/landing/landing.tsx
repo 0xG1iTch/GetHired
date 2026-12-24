@@ -8,33 +8,43 @@ import {Brand} from "./brand";
 import {Drawing, InkName} from "./drawing";
 import {Intro} from "./intro";
 
+import {people,type Person} from "./people";
 import {SearchStory} from "./search-story";
 import "./story.css";
 
 const questions=[
-  ["Who is GetHired for?","GetHired is built for 1337 students and alumni looking for internships and jobs in Morocco or through the 42 network."],
-  ["Do I need a 42 account?","You can start with GitHub alone. Linking 42 imports validated cursus projects. You can also add personal projects by hand."],
-  ["How do you calculate fit?","Your chosen path, confirmed skills, project evidence and preferences determine the score. Shared hiring history can help order closely matched roles. Fit measures alignment with the listing, not your chance of getting hired."],
-  ["Can the agent apply for me?","No. Your agent can explain requirements, compare roles and help you practise. You choose where to apply and submit each application yourself."],
-  ["Who can see my experience?","Your experiences are private by default. You can opt into anonymous counts or submit a separate story for review. You can withdraw either choice."],
+  ["Who is GetHired for?","1337 students and alumni: a first internship, a first job, or a better one. The offers are in Morocco, or remote from Morocco."],
+  ["Do I need a 42 account?","No. You can start with GitHub alone. Linking 42 adds your validated cursus projects, and you can add personal projects by hand."],
+  ["How do you calculate fit?","From your chosen path, the skills you confirmed, your projects and your preferences. It tells you how much of the offer you cover, not your chance of getting hired."],
+  ["What happens to my CV?","Your browser reads the file, so we never receive the file itself. We save its text for you alone, and you can delete it."],
+  ["Can the agent apply for me?","No. It explains offers, compares them and helps you practise. You choose where to apply, and you send every application yourself."],
+  ["Who can see my experience?","Only you, until you decide. You can be counted without your name, or share a story after a review. You can take back either choice."],
 ];
-const prompts=[
- ["Why does this role fit?","You’ve fixed bugs and written tests. Atlas Labs needs both. A 1337 student worked there before, but check whether your training qualifies for this opening."],
- ["How do I ask about eligibility?","Try this message. “Hi, I’ve finished the 1337 program and have experience debugging and testing software. Do you consider applicants without a bachelor’s degree for this role?”"],
- ["Practise an interview","Tell me about a bug you fixed with a teammate. How did you find the cause, and how did you check that the fix worked?"],
+const parts=[
+  ["Live offers","Internships and jobs from employers' own sites, checked several times a day."],
+  ["Career roadmap","What to learn next, with projects that show it and coding tests to practise."],
+  ["My CV","Checked section by section, then adapted to a role, an offer or a company."],
+  ["Companies and stories","Who hires, what they ask, and what 1337 people lived there."],
+  ["Events","Hackathons, contests and meetups that fit your path."],
+  ["Your applications","Every offer you follow, with the next thing to do."],
 ];
-function Example({preview=false}:{preview?:boolean}){
-  const [selected,setSelected]=useState(0);
+const promptsFor=(p:Person)=>[
+  ["Why does this offer fit me?",`You can prove ${p.have.map(([skill])=>skill).join(", ")}. ${p.miss} is the one skill left to show.`],
+  ["What do I learn first?",`${p.miss}. ${p.build}`],
+  ["Practise an interview",p.question],
+];
+function Example({person,preview=false}:{person:Person;preview?:boolean}){
+  const [selected,setSelected]=useState(0), prompts=promptsFor(person);
   return <div className="example">
-    <div className="example-head"><span className="micro">Job preview · Fictional role</span>
+    <div className="example-head"><span className="micro">Example, fictional offer</span>
       {preview&&<button className="end-tour" aria-label="Close demo" onClick={e=>e.currentTarget.closest("dialog")?.close()}><X size={20}/></button>}
     </div>
     <div className="example-main">
       <section className="demo-role">
-        <div className="role-title"><Briefcase/><div><h3>Junior Developer</h3><p>Atlas Labs · Casablanca</p></div></div>
-        <p>Work with the product team to fix bugs, write automated tests and review code changes.</p>
-        <div className="skill-summary micro">2 of 3 skills match</div>
-        <ul>{["Debugging","Testing","Code review"].map((skill,i)=><li key={skill}>{skill}<span>{i<2?<Check size={16}/>:<CornerDownRight size={16}/>}{i<2?"Confirmed":"To practise"}</span></li>)}</ul>
+        <div className="role-title"><Briefcase/><div><h3>{person.title}</h3><p>Atlas Labs, Casablanca</p></div></div>
+        <p>{person.plain}.</p>
+        <div className="skill-summary micro">3 of 4 skills match</div>
+        <ul>{person.have.map(([skill,proof])=><li key={skill}>{skill}<span><Check size={16}/>{proof}</span></li>)}<li>{person.miss}<span><CornerDownRight size={16}/>To learn next</span></li></ul>
       </section>
       <section><strong className="flex items-center gap-2"><Asterisk color="var(--hot)"/>Career agent</strong>
         <div className="response" aria-live="polite" aria-atomic="true"><b key={selected}>{prompts[selected][0]}</b><p>{prompts[selected][1]}</p></div>
@@ -47,6 +57,7 @@ export function Landing(){
   const dialog=useRef<HTMLDialogElement>(null);
   const [preview,setPreview]=useState(false);
   const [menu,setMenu]=useState(false);
+  const [id,choose]=useState(people[0].id), person=people.find((p)=>p.id===id)!;
   return <div className="landing">
     <Intro/>
     <header className="mast"><div className="wrap">
@@ -58,28 +69,33 @@ export function Landing(){
     <main>
       <section className="hero wrap">
         <div className="pitch">
-          <div className="kicker micro"><BriefcaseBusiness size={16} color="var(--hot)"/> Jobs & internships for 1337</div>
-          <h1>Finished<br/><span className="hero-word">1337?</span><br/>Now what?</h1>
-          <p>Find your first job or internship. GetHired compares each listing with your skills and shows where 1337 students have worked before.</p>
-          <div className="actions"><Link className="pill start" href="/sign-in">Build my profile <ArrowUpRight/></Link>
+          <div className="kicker micro"><BriefcaseBusiness size={16} color="var(--hot)"/> Internships and jobs for 1337</div>
+          <h1>Stop<br/>applying<br/><span className="hero-word">blind.</span></h1>
+          <p>See what an offer really asks, what you already have, and how someone from 1337 got in. Then apply with proof.</p>
+          <div className="actions"><Link className="pill start" href="/sign-in">Check where I stand <ArrowUpRight/></Link>
           <button className="watch" aria-haspopup="dialog" onClick={()=>{setPreview(true);dialog.current?.showModal()}}><span><Play size={13} fill="currentColor"/></span> Try the demo</button></div>
         </div>
         <Drawing/>
-        <div className="hero-foot micro"><a href="#how"><ArrowDown size={16}/> Follow the search</a><span>Fig. 01 <i/> From campus to career</span></div>
+        <div className="hero-foot micro"><a href="#how"><ArrowDown size={16}/> Find your story</a><span>Fig. 01 <i/> From campus to career</span></div>
       </section>
-      <SearchStory/>
+      <SearchStory who={person} choose={choose}/>
       <section id="agent" className="block-section"><div className="wrap">
-        <div className="micro section-id">02 / Career agent</div><h2>Ask about<br/>Atlas Labs<span>.</span></h2>
-        <p className="demo-note">Explore the role, check eligibility or practise your answer.</p><Example/>
+        <div className="micro section-id">02 / Career agent</div><h2>Not sure?<br/>Ask it<span>.</span></h2>
+        <p className="demo-note">The agent knows the offer and the skills you confirmed. Try a question.</p><Example person={person}/>
+      </div></section>
+      <section id="inside" className="block-section"><div className="wrap">
+        <div className="micro section-id">03 / What&apos;s inside</div><h2>All in one place</h2>
+        <dl className="parts">{parts.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl>
+        <p className="promise"><strong>Private until you say so.</strong> Your CV, goals and applications are yours. You can download or delete them at any time.</p>
       </div></section>
       <section id="faq" className="block-section"><div className="wrap faq-flex">
-        <div><div className="micro section-id">03 / FAQ</div><h2>Common questions</h2></div>
+        <div><div className="micro section-id">04 / FAQ</div><h2>Common questions</h2></div>
         <div>{questions.map(([title,answer])=><details key={title}><summary>{title}<Plus size={20}/></summary><p>{answer}</p></details>)}</div>
       </div></section>
     </main>
-    <footer><div className="wrap"><Brand/><Link className="pill start" href="/sign-in">Build my profile <ArrowRight/></Link></div><InkName/></footer>
+    <footer><div className="wrap"><Brand/><Link className="pill start" href="/sign-in">Check where I stand <ArrowRight/></Link></div><InkName/></footer>
     <dialog ref={dialog} className="tour" aria-label="Example job match and career agent" onClose={()=>setPreview(false)} onClick={e=>{if(e.target===dialog.current)dialog.current?.close()}}>
-      {preview&&<Example preview/>}
+      {preview&&<Example person={person} preview/>}
     </dialog>
   </div>;
 }
