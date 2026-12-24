@@ -12,7 +12,7 @@ const notes = {
 export function ReachOut({ company }: { company: string }) {
   const [school, setSchool] = useState("1337"), [language, setLanguage] = useState<"fr" | "en">("fr"), [copied, setCopied] = useState(false);
   const from = school.trim() || "1337", note = notes[language](from, company);
-  return <details className="mt-5 border-t pt-4"><summary className="w-fit cursor-pointer py-1 font-medium underline underline-offset-4">Talk to someone from 1337 who works there</summary>
+  return <details className="mt-5 border-t pt-4"><summary className="w-fit cursor-pointer py-1 font-medium underline underline-offset-4">Talk to someone who works there</summary>
     <ol className="steps">
       <li><strong>Find them on LinkedIn</strong><span>People whose profile names both your school and {company}. Look for someone in the kind of work you want.</span>
         <span className="mt-2 flex flex-wrap items-end gap-3"><label className="text-sm">School<input value={school} maxLength={60} onChange={(e) => setSchool(e.target.value)} className="mt-1 block h-11 w-40 rounded-md border bg-background px-3 text-foreground" /></label>

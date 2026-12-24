@@ -16,6 +16,8 @@ export function listed(skills: readonly string[], max = 3): string {
 export function shownText(shown: readonly { skill: string; projects: readonly string[] }[], max = 4): string {
   return proofText(shown.map(({ skill, projects }) => ({ skill: skillLabel(skill), projects })), max);
 }
+/** Why a skill comes first, in the same words on every page. */
+export const whyNext = (offers: number) => `${offers === 0 ? "It is the priority you chose" : offers === 1 ? "One of your live offers asks for it" : `${offers} of your live offers ask for it`}, and none of your projects shows it yet.`;
 export const stepText = (step: RoleStep) => `${skillLabel(step.skill)}${step.again ? " in a second project" : ""} brings you to ${rounded(step.score)}`;
 export function linkText(link: Pick<RoleLink, "keep" | "have" | "add">): string {
   return `Both use ${listed(link.keep)}. ${link.add.length ? `You would add ${listed(link.add)}.` : "You already show everything else it needs."}${link.add.length && link.have.length ? ` You already show ${listed(link.have)}.` : ""}`;

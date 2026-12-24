@@ -11,6 +11,7 @@ const SHOWN = 5;
 
 /** Every offer with its score, what proves it and what is missing, so the order explains itself (ARCH-42). */
 export function Offers({ offers, company, sources, open }: Props) {
+  const same = new Set(offers.map(({ match }) => match.job.sourceId)).size === 1; // one source is named once, under the list
   const row = ({ match, shown, gain }: Offer, i: number) => {
     const { job } = match;
     return <li key={job.id}>
@@ -21,9 +22,9 @@ export function Offers({ offers, company, sources, open }: Props) {
         <p>{fitText(match)}</p>
         <div className="max-w-sm py-1"><FitMeter match={match} /></div>
         <p>{shown.length ? <>You show {shownText(shown.map(s => ({ skill: s.skill, projects: s.projects ?? [] })), 3)}.</> : "None of the skills it names is confirmed in your profile."}</p>
-        {match.missing.length > 0 && <p>Still missing: {listed(match.missing)}.{gain && ` Adding ${skillLabel(gain.skill)} brings your fit to ${gain.fit}.`}</p>}
-        <small>{sources[job.sourceId]} · Checked {job.lastCheckedAt.slice(0, 10)}</small>
-        <div className="controls">{(["investigate", "track", "skip"] as const).map(mode => <button key={mode} type="button" className="capitalize" onClick={() => open(mode, i)}>{mode}</button>)}</div>
+        {match.missing.length > 0 && <p>Still missing: {listed(match.missing)}.{gain && ` Adding ${skillLabel(gain.skill)} brings this one to ${gain.fit}.`}</p>}
+        {!same && <small>{sources[job.sourceId]}</small>}
+        <div className="controls">{([["investigate", "See why"], ["track", "Track this offer"], ["skip", "Skip"]] as const).map(([mode, label]) => <button key={mode} type="button" onClick={() => open(mode, i)}>{label}</button>)}</div>
       </div>
     </li>;
   };
@@ -31,5 +32,6 @@ export function Offers({ offers, company, sources, open }: Props) {
     <ol>{offers.slice(0, SHOWN).map(row)}</ol>
     {offers.length > SHOWN && <details><summary className="w-fit cursor-pointer py-3">Show {offers.length - SHOWN} more</summary>
       <ol start={SHOWN + 1}>{offers.slice(SHOWN).map((offer, i) => row(offer, i + SHOWN))}</ol></details>}
+    {same && <small>{sources[offers[0].match.job.sourceId]}. Each offer shows when we last checked it.</small>}
   </>;
 }

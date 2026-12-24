@@ -22,7 +22,7 @@ export default async function SettingsPage() {
           <h2 className="text-xl">{login ? "@" + login : "Your account"}</h2>
           <p className="text-muted-foreground">{viewer.isReviewer ? "Student and reviewer" : "Student"}</p>
         </div>
-        <Link className="text-primary underline underline-offset-4" href="/settings/profile">View my profile</Link>
+        <Link className="inline-block min-h-6 text-primary underline underline-offset-4" href="/settings/profile">View my profile</Link>
       </div>
       <section className="flex flex-wrap items-center justify-between gap-4 border-b py-6">
         <div>

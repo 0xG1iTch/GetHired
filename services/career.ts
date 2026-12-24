@@ -39,7 +39,7 @@ export function careerSummary(matches: Match[], decisions: Decision[], goal: Goa
     skills.unshift({ skill: goal.skill, jobIds });
   }
   const plan = [...new Map(skills.map(s => [s.skill,s])).values()].slice(0,3).map(({ skill, jobIds }, index) => ({
-    skill, week: index + 1, sources: jobIds.slice(0,3).map(id => role(byId.get(id)!)),
+    skill, week: index + 1, jobIds, sources: jobIds.slice(0,3).map(id => role(byId.get(id)!)),
     steps: [
       exercise(skill),
       "Test a success and a failure case. Record what changed after testing.",

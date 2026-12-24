@@ -21,7 +21,7 @@ export function fitParts({ parts }: Pick<Match, "parts">): FitPart[] {
     { key: "skills", label: "Required skills", level: parts.skills, text: named(parts.skills, "required skills") },
     { key: "evidence", label: "Tasks", level: parts.evidence, text: named(parts.evidence, "tasks") },
     { key: "preferences", label: "City, dates and pay", level: parts.preferences, text: parts.preferences === null ? "You set no preference"
-      : amount(parts.preferences, "Fits what you asked for", "Fits most of what you asked for", "Fits part of what you asked for", "Doesn't fit, or the listing doesn't say") },
+      : amount(parts.preferences, "Fits what you asked for", "Fits most of what you asked for", "Fits part of what you asked for", "The listing confirms none of it") },
   ];
 }
 

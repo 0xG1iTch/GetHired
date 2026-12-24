@@ -9,7 +9,7 @@ import { requireIdentitySession } from "@/services/identity/session";
 import { choosePath } from "@/services/preferences";
 import { improvements, matchJob, type Student } from "@/services/ranking";
 import { places } from "@/components/paths/role-map";
-import { rankRoles, roleLink, roleScore, roleStandings, showsOf } from "@/services/roles";
+import { inOrder, rankRoles, roleLink, roleScore, roleStandings, showsOf } from "@/services/roles";
 vi.mock("@/services/identity/session", async (original) => ({ ...await original<typeof import("@/services/identity/session")>(), requireIdentitySession: vi.fn() }));
 
 const row = (skill: string, projectId = "p1", status: Evidence["status"] = "confirmed"): Evidence => ({ id: `${projectId}-${skill}`, projectId, skill, status, claim: "Fictional", sourceRef: "a" });
@@ -125,4 +125,11 @@ test("skills shown by the same project share one mention, and ones without a pro
   expect(proofText([{ skill: "Kafka", projects: [] }, { skill: "Docker", projects: ["Inception"] }, { skill: "C", projects: ["minishell"] }, { skill: "SQL", projects: ["Inception"] }, { skill: "Git", projects: [] }]))
     .toBe("Docker, SQL (Inception), C (minishell), Kafka and 1 more");
   expect(proofText([{ skill: "C", projects: ["Libft", "ft_printf", "minishell"] }])).toBe("C (Libft, ft_printf and 1 more)");
+});
+test("every page starts with the same next skill: the student's plan, then the points, then what offers ask for", () => {
+  const step = (skill: string, score: number) => ({ skill, score, again: false }), steps = [step("java", 40), step("sql", 40), step("docker", 30)];
+  const order = (first: string[], asked: { skill: string; offers: number }[] = []) => inOrder(steps, first, asked).map((s) => s.skill);
+  expect(order([])).toEqual(["java", "sql", "docker"]);
+  expect(order([], [{ skill: "sql", offers: 9 }])).toEqual(["sql", "java", "docker"]);
+  expect(order(["docker", "react"])).toEqual(["docker", "java", "sql"]);
 });

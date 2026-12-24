@@ -11,7 +11,7 @@ export function People1337({ company, isFictional, placements, stories, href }: 
     <h2 id="people-title" className="text-2xl font-semibold">1337 at {company}</h2>
     <div className="people-facts">
       {counted.length > 0 ? counted.map((p) => <p key={p.field}><strong>{p.count}</strong><span>{isFictional ? "fictional students" : p.count === 1 ? "student" : "students"} worked here in {fieldLabels[p.field].toLowerCase()}, self-reported</span></p>)
-        : <p><strong data-none="">Limited shared history</strong><span>We show how many from 3 students who agree to be counted. This says nothing about the company. <Link href="/settings/experiences/new" className="underline underline-offset-4">I worked here</Link></span></p>}
+        : <p><strong data-none="">Limited shared history</strong><span>A number appears once 3 students who worked here agree to be counted. Until then, this says nothing about the company. <Link href="/settings/experiences/new" className="underline underline-offset-4">I worked here</Link></span></p>}
       <p>{stories > 0 ? <><strong>{stories}</strong><span>{stories === 1 ? "student tells" : "students tell"} how it went. <Link href={href} className="underline underline-offset-4">Read {stories === 1 ? "the story" : "their stories"}</Link></span></> : <><strong data-none="">Tell the next student</strong><span>Worked or interviewed here? <Link href="/settings/experiences/new" className="underline underline-offset-4">Share how it went</Link></span></>}</p>
     </div>
     {!isFictional && <ReachOut company={company} />}

@@ -83,17 +83,15 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   return <>
     <BackLink href={backHref} label={backHref === "/agent" ? "Career agent" : "Live offers"} />
     <PageContext selected={{ kind: "job", id: jobId }} visibleJobIds={[]} label={`${job.title}${company ? ` at ${company.name}` : ""}`} />
-    {company && <p className="mt-3 flex items-center gap-3"><CompanyLogo name={company.name} logo={company.logo} /><Link href={companyHref} className={link}>{company.name}</Link></p>}
+    {company && <p className="mt-3 flex items-center gap-3"><CompanyLogo name={company.name} logo={company.logo} /><Link href={companyHref} className={`inline-block min-h-6 ${link}`}>{company.name}</Link></p>}
     <PageHeader title={job.title}>{job.isFictional ? "A fictional demo listing. There is nothing to apply to." : undefined}</PageHeader>
     {offer && Object.hasOwn(offerMessages, offer) && <p role="status" className="mb-4">{offerMessages[offer]}</p>}
     {mine && <div className="mb-6"><OfferStatus jobId={jobId} submission={mine} /></div>}
     <dl className="role-facts">{known.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
     {unknown.length > 0 && <p className="mt-3 text-sm text-muted-foreground">The listing doesn&apos;t give: {unknown.join(", ")}.</p>}
-    {!job.isFictional && <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">{email ? <a href="#apply" className="solid">Apply by email</a> : <a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer</a>}<a href="#application" className={link}>Track my application</a></p>}
+    {!job.isFictional && <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">{email ? <a href="#apply" className="solid">Apply by email</a> : <a href={job.applyUrl} rel="noreferrer" target="_blank" className="solid">Open original offer</a>}<a href="#application" className={link}>Track this offer</a></p>}
 
     <div className="mt-8 grid gap-6">
-      {company && <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" />}
-
       <section className="rounded-lg border p-5" aria-labelledby="fit">
         <div className="fit-head"><h2 id="fit" className="text-2xl font-semibold">How you fit</h2><FitNumber match={match} /></div>
         <FitBreakdown match={match} />
@@ -103,13 +101,16 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       </section>
 
       {(gains.length > 0 || role) && <section className="rounded-lg border p-5" aria-labelledby="stronger">
-        <h2 id="stronger" className="text-2xl font-semibold">{gains.length ? "What would raise your score" : "What would make you stand out"}</h2>
+        <h2 id="stronger" className="text-2xl font-semibold">{gains.length ? "What would raise your score here" : "What would make you stand out"}</h2>
+        {gains.length > 0 && career.plan[0] && <p className="mt-1 text-muted-foreground">For this offer only. Across all your offers, {skillLabel(career.plan[0].skill)} would help you most. <Link href="/roadmap#next" className={link}>See the plan</Link></p>}
         {gains.length > 0 && <ol className="steps">{gains.slice(0, 3).map((step) => <li key={step.skill}><strong>{skillLabel(step.skill)}</strong><span>Your fit goes from {match.fit} to {step.fit}.</span></li>)}</ol>}
         {capped && <p className="mt-3">Skills alone can&apos;t raise this score above {match.experience!.limit}, because of the experience it asks for. Internships and jobs you add in <Link href="/settings/experiences" className={link}>My experiences</Link> count.</p>}
         {!gains.length && !capped && further.length > 0 && <p className="mt-3">{match.insufficientDetail ? "The listing names no skill" : "You show every skill the listing names"}. In this kind of role, {listed(further)} would also help you.</p>}
         {role && <p className="mt-4">This is {aRole(role.title)} role. {role.about} <Link href={`/roadmap/${role.id}`} className={link}>See how close you are to it</Link></p>}
         <AskAgent className="mt-2 min-h-11 underline underline-offset-4" question={role ? askAbout(role.title) : "What should I do next?"}>Ask the agent</AskAgent>
       </section>}
+
+      {company && <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" />}
 
       <section className="rounded-lg border p-5">
         <h2 className="text-2xl font-semibold">Employer asks</h2>
@@ -129,7 +130,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
         <h2 className="text-2xl font-semibold">About {company.name}</h2>
         <p className="mt-3">{company.about ?? "We only know this company's name so far."}</p>
         {(company.sector || company.cities.length > 0) && <p className="mt-2 text-muted-foreground">{[company.sector, company.cities.join(", ")].filter(Boolean).join(" · ")}</p>}
-        <Link href={companyHref} className={`mt-3 inline-block ${link}`}>See the company, its other offers and student stories</Link>
+        <Link href={companyHref} className={`mt-3 inline-block min-h-6 ${link}`}>See the company, its other offers and student stories</Link>
       </section>}
 
       {email && <ApplyGuide to={email.address} subject={email.subject} title={job.title} company={company?.name ?? null} internship={job.engagement === "internship"} tracked

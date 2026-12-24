@@ -90,7 +90,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
                 <h1>{lead ? <>Start with <em>{company(first.job.companyId)}.</em></> : action.title}</h1>
                 <p>{lead ? <>{project ? <>You used {skill(proof.skill)} in <strong>{project}</strong>. </> : null}The <strong>{first.job.title}</strong> role is a {fitText(first).replace(/^F/, "f")}{first.missing.length ? <> and also asks for {skill(first.missing[0])}. Let’s find an example you can show.</> : ", and you show every skill it names."}</> : action.detail}</p>
                 <div className="controls">
-                  {lead ? <button className="solid" onClick={() => open("investigate")}>Investigate role <ArrowUpRight size={17}/></button> :
+                  {lead ? <button className="solid" onClick={() => open("investigate")}>See this role <ArrowUpRight size={17}/></button> :
                     <Link className="solid" href={action.href}>{action.label} <ArrowUpRight size={16}/></Link>}
                   {ids.length > 1 && <button onClick={() => open("compare")}>Compare roles <ArrowRight size={16}/></button>}
                 </div>
@@ -128,7 +128,7 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
                     <PlacementLine match={current.match}/>
                     <small>{sources[current.match.job.sourceId]} · Checked {day(current.match.job.lastCheckedAt)}</small>
                     <div className="controls"><Link className="solid" href={`/opportunities/${encodeURIComponent(current.match.job.id)}?back=/agent#practice`}>Prepare ↗</Link>
-                      <button onClick={() => setMode("track")}>Track</button><button onClick={() => setMode("skip")}>Skip</button></div>
+                      <button onClick={() => setMode("track")}>Track this offer</button><button onClick={() => setMode("skip")}>Skip</button></div>
                   </>}
                   {mode === "track" && <Tracker key={current.match.job.id} jobId={current.match.job.id}/>}
                   {mode === "skip" && <><p>Why skip this role? This only changes your shortlist.</p>
@@ -147,8 +147,8 @@ export function Workspace({guide,moves,offers,feedback,active,due,path,goal,sour
           <p>{prefs.engagement === "internship" ? "Internship" : "Job"} · {placesText(prefs.cities)}</p>
           {prefs.remoteOk && <p>Open to remote work</p>}
           {prefs.startFrom && <p>From {prefs.startFrom}</p>}
-          <Link href="/applications">{active.length} active · {due.length} due ↗</Link>
-          <Link href="/roadmap#next">{goal ? "Practise " + goal : "Career roadmap"} ↗</Link>
+          {active.length > 0 && <Link href="/applications">{active.length} active · {due.length} due ↗</Link>}
+          {goal && <Link href="/roadmap#next">Practise {goal} ↗</Link>}
           <button onClick={() => open("skills")}>Review skills ↗</button>
           {!!feedback.length && <button onClick={() => open("restore")}>Skipped ({feedback.length}) ↗</button>}
           {due.map(a => <Link key={a.jobId} href={"/applications#entry-" + a.jobId}>{a.role?.isFictional && "Demo · "}{a.role?.title ?? "Listing unavailable"} · {a.followUp}</Link>)}

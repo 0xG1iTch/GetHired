@@ -64,7 +64,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       {!company.isFictional && !facts?.checkedOn && !own && <p className="mb-6"><Link href={`/companies/new?name=${encodeURIComponent(company.name)}`} className={link}>Tell us more about it</Link></p>}
       {facts?.checkedOn && <section aria-label="Facts" className="mb-6">
         <dl className="role-facts">{known_.map(([name, value]) => value && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
-          {facts.website && <div><dt>Website</dt><dd className="break-words"><a href={facts.website} target="_blank" rel="noreferrer" className={link}>{new URL(facts.website).hostname.replace(/^www\./, "")}</a></dd></div>}
+          {facts.website && <div><dt>Website</dt><dd className="break-words"><a href={facts.website} target="_blank" rel="noreferrer" className={`inline-block min-h-6 ${link}`}>{new URL(facts.website).hostname.replace(/^www\./, "")}</a></dd></div>}
           <div><dt>Careers page</dt><dd>{facts.careersUrl ? <a href={facts.careersUrl} target="_blank" rel="noreferrer" className={link}>See all its openings</a> : "None found on its site"}</dd></div></dl>
         <p className="mt-3 text-sm text-muted-foreground">From public sources, mostly its own site, checked {day(facts.checkedOn)}. GetHired has no partnership with it.</p>
       </section>}

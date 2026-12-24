@@ -12,7 +12,7 @@ const pages: [string, string, string][] = [
   ["/opportunities", "Opening the offers", "Comparing each offer with the skills you confirmed."],
   ["/companies/", "Opening this company", "Collecting its facts, its offers and what students shared."],
   ["/companies", "Opening the companies", "Putting the ones that hire now first."],
-  ["/stories", "Opening student stories", "Reading what other 1337 students shared."],
+  ["/stories", "Opening student stories", "Reading what other students shared."],
   ["/roadmap/", "Opening this role", "Measuring how close you are to it."],
   ["/roadmap", "Opening your roadmap", "Scoring every role from your confirmed skills."],
   ["/settings/projects", "Opening your projects", "Matching each project with the skills it shows."],

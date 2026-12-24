@@ -79,7 +79,9 @@ export async function standing(viewer: Viewer, forModel = false) {
     projects: projects.length, confirmed, path: path?.title ?? null,
     waiting: cards.filter((c) => c.waiting).map((c) => ({ name: c.name, skills: c.chips.filter((chip) => chip.state === "suggested").map((chip) => chip.skill) })),
     points: topPath && top.evidenceIds.length ? { title: topPath.title, skills: topPath.coreSkills.filter((skill) => confirmed.includes(skill)) } : null,
-    matches, learn: nextSkills(liveFirst(matches), { path, evidence: rows, preferences: choice.preferences }),
+    matches,
+    // The same first skill as the roadmap and Live offers. The AI gets its own, because goals and applications never enter its text.
+    learn: forModel ? nextSkills(liveFirst(matches), { path, evidence: rows, preferences: choice.preferences }) : career.summary.plan.map(({ skill, jobIds }) => ({ skill, jobIds })),
     role: standings.find((role) => role.id === choice.pathId) ?? standings[0],
     company: (id) => byName.get(id) ?? "this company",
   };

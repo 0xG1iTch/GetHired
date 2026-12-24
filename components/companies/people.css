@@ -1,8 +1,8 @@
 /* What 1337 already knows about a company. The strongest part of the page, so it comes first. */
 .people{border:1px solid var(--hot);border-radius:5px;background:var(--card);padding:20px 22px}
 .people-facts{display:grid;gap:14px 30px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));margin-top:14px}
-.people-facts strong{display:block;font-size:34px;font-weight:570;line-height:1.15;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.people-facts strong[data-none]{font-size:19px;letter-spacing:-.02em;padding:9px 0 3px}
+.people-facts strong{display:block;font-size:24px;font-weight:570;line-height:1.15;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.people-facts strong[data-none]{font-size:18px;letter-spacing:-.02em;padding:9px 0 3px}
 .people-facts span{font-size:14px;color:var(--muted-foreground)}
 /* Skills and how many offers ask for them. The number and the words say it, the bar only helps the eye. */
 .asks{display:grid;gap:9px;margin-top:14px}
@@ -11,7 +11,7 @@
 .asks i{display:block;height:9px;background:var(--muted);border-radius:2px;overflow:hidden}
 .asks i::before{content:"";display:block;height:100%;width:var(--share);background:var(--input)}
 .asks [data-shown] i::before{background:var(--hot)}
-.asks small{font-size:13px;color:var(--muted-foreground);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.asks small{font-size:14px;color:var(--muted-foreground);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .kinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .kinds a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 13px;border:1px solid var(--input);border-radius:4px;font-size:15px}
 .kinds a:hover{border-color:var(--hot);text-decoration:none}

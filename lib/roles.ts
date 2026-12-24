@@ -11,10 +11,11 @@ export const roleById = (id: string | null | undefined) => roles.find((role) => 
 
 /** The lines on the map. tests/roles.test.ts fails if two linked roles share no skill, so no line is decoration. */
 export const roleLinks: readonly (readonly [string, string])[] = [
-  ["embedded", "systems"], ["systems", "game"], ["systems", "security"], ["security", "sysadmin"], ["security", "devops"], ["sysadmin", "cloud"], ["sysadmin", "devops"],
+  ["embedded", "systems"], ["embedded", "validation"], ["validation", "qa"], ["systems", "game"], ["systems", "security"], ["security", "soc-analyst"], ["security", "sysadmin"], ["security", "devops"],
+  ["network", "soc-analyst"], ["network", "it-support"], ["network", "sysadmin"], ["network", "cloud"], ["it-support", "sysadmin"], ["sysadmin", "cloud"], ["sysadmin", "devops"],
   ["cloud", "devops"], ["devops", "backend"], ["devops", "data-engineer"], ["devops", "qa"], ["backend", "fullstack"], ["backend", "data-engineer"], ["backend", "ai-engineer"], ["backend", "business-apps"],
-  ["fullstack", "frontend"], ["fullstack", "mobile"], ["fullstack", "qa"], ["frontend", "mobile"], ["frontend", "qa"],
-  ["data-engineer", "data-analyst"], ["data-engineer", "ml-engineer"], ["data-analyst", "ml-engineer"], ["ml-engineer", "ai-engineer"],
+  ["low-code", "business-apps"], ["low-code", "fullstack"], ["fullstack", "frontend"], ["fullstack", "mobile"], ["fullstack", "qa"], ["frontend", "mobile"], ["frontend", "qa"],
+  ["data-engineer", "data-analyst"], ["data-engineer", "ml-engineer"], ["data-analyst", "data-scientist"], ["data-scientist", "ml-engineer"], ["ml-engineer", "ai-engineer"],
 ];
 
 /** "a backend developer", "an AI engineer", "a DevOps engineer". */

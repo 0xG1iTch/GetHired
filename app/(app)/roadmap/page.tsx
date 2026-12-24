@@ -1,57 +1,83 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AskBars } from "@/components/companies/asks";
+import { GetIn, Hiring } from "@/components/paths/get-in";
+import { Basics, LearnSkill } from "@/components/paths/learn";
 import { RoleMap } from "@/components/paths/role-map";
-import { RoleScore, shownText, stepText } from "@/components/paths/role-score";
+import { RoleScore, shownText, stepText, whyNext } from "@/components/paths/role-score";
 import { Stages } from "@/components/paths/stages";
 import { GoalForm } from "@/components/profile/tracker";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
-import { asks, rising } from "@/lib/market";
+import { asks, rising, rolesAsked } from "@/lib/market";
+import { roleOfOffer } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
 import { stages } from "@/lib/stages";
 import { readCareer } from "@/services/career";
 import { careerMap } from "@/services/career-map";
+import { listCompanies } from "@/services/companies";
 import { listMyExperiences } from "@/services/experiences";
 import { recentOffers } from "@/services/market";
 import { allowedSkills } from "@/services/paths";
-import { showsOf } from "@/services/roles";
+import { showsOf, startWith } from "@/services/roles";
 import { requireViewer } from "../viewer";
 
 export const metadata: Metadata = { title: "Career roadmap" };
 // Reopens at once for 30 seconds. Any save clears it. Never add this to a page that shows another student's story (ARCH-60).
 export const unstable_dynamicStaleTime = 30;
-const link = "text-primary underline underline-offset-4";
+const FIRST = 6, link = "text-primary underline underline-offset-4";
 
 // Owner: Aymane. Where this student stands, where they can go and what to learn next, on one page (ARCH-35).
 export default async function RoadmapPage() {
   const viewer = await requireViewer();
-  const [{ standings, choice, rows }, career, experiences, market] = await Promise.all([
-    careerMap(viewer), readCareer(viewer), listMyExperiences(viewer), recentOffers(viewer).catch(() => [])]);
+  const [{ standings, choice, rows }, career, experiences, market, companies] = await Promise.all([
+    careerMap(viewer), readCareer(viewer), listMyExperiences(viewer), recentOffers(viewer).catch(() => []), listCompanies(viewer).catch(() => [])]);
   const up = rising(market, new Date().toISOString().slice(0, 10));
   const chosen = standings.find((role) => role.id === choice.pathId);
   const shown = showsOf(rows), started = shown.size > 0;
   const { goal, goalMet, applications } = career;
   const plan = started || goal ? career.plan : []; // with no skill confirmed, a suggestion would be a guess
+  const ordered = startWith(standings, plan.map((item) => item.skill), asks(market)), hiring = chosen ? market.filter((job) => roleOfOffer(job)?.id === chosen.id) : [];
+  const lately = new Map(rolesAsked(market).map(({ role, offers }) => [role.id, offers]));
+  const row = (role: (typeof ordered)[number]) => <li key={role.id}>
+    <div className="min-w-0">
+      <h3><Link href={`/roadmap/${role.id}`}>{role.title}</Link>{role.id === chosen?.id && <span className="micro"> Your path</span>}</h3>
+      <p>{role.about}</p>
+      {role.shown.length > 0 && <p className="why"><b>You show</b> {shownText(role.shown, 3)}</p>}
+      {role.next[0] && <p className="why"><b>Add next</b> {stepText(role.next[0])}</p>}
+      {lately.has(role.id) && <p className="why"><b>Offers lately</b> {lately.get(role.id)}</p>}
+    </div>
+    <RoleScore score={role.score} />
+  </li>;
   return <>
-    <PageHeader title="Career roadmap">From what you can do today to your first internship or job. Pick where you want to go, and we show what is missing.</PageHeader>
+    <PageHeader title="Career roadmap">What to learn, what to build and how to get into a company, from where you are today.</PageHeader>
     <Stages stages={stages({ skills: shown.size, path: chosen?.title, goal: goal?.skill, suggested: plan[0]?.skill,
       applications: applications.length, worked: experiences.filter((e) => e.startedWork).length })} />
-    <section id="map" aria-labelledby="map-title" className="map-section">
+    <section id="next" aria-labelledby="next-title" className="mt-10 scroll-mt-5">
+      <h2 id="next-title" className="text-2xl font-semibold">Learn what is missing</h2>
+      <p className="mt-1 text-muted-foreground">One skill at a time. The first one raises your best matches most.</p>
+      {goalMet && <p className="mt-2">Goal reached. You have confirmed evidence for {skillLabel(goal?.skill ?? "")}.</p>}
+      {!plan.length && <Note title="No skill to suggest yet" href="/settings/projects" action="Check my skills">Confirm the skills your projects show, and we choose the most useful ones for you.</Note>}
+      {plan.map((item, i) => <details key={item.skill} className="learn-card" open={i === 0}>
+        <summary><strong>{i + 1}. {skillLabel(item.skill)}</strong><span>{whyNext(item.jobIds.length)}</span></summary>
+        <LearnSkill skill={item.skill} roleId={chosen?.id}>
+          {item.sources.length > 0 && <div><dt>Who asks for it</dt><dd className="learn-links">{item.sources.map((s) => <Link key={s.jobId} href={s.href}>{s.title}{s.isFictional ? " (demo)" : ""}</Link>)}</dd></div>}
+          <div><dt>Then show it</dt><dd>Add the project and <Link href="/settings/projects" className={link}>confirm the skill</Link>. Your scores change at once.</dd></div>
+        </LearnSkill>
+      </details>)}
+      <details className="mt-4"><summary className="w-fit cursor-pointer py-2 underline underline-offset-4">{goal ? "Change my priority skill" : "Choose another skill myself"}</summary><GoalForm skills={[...allowedSkills].sort()} goal={goal} /></details>
+      <h3 className="get-in-title">Do these along the way</h3>
+      <Basics />
+    </section>
+    <section id="get-in" aria-labelledby="get-in-title" className="mt-12 scroll-mt-5">
+      <h2 id="get-in-title" className="text-2xl font-semibold">How to get into a company</h2>
+      <GetIn internship={choice.preferences.engagement === "internship"} />
+      {market.length > 0 && <><h3 className="get-in-title">{hiring.length ? `Companies that asked for a ${chosen!.title} lately` : "Companies with the most tech offers lately"}</h3><Hiring offers={hiring.length ? hiring : market} names={new Map(companies.map((c) => [c.id, c.name]))} /></>}
+    </section>
+    <section id="map" aria-labelledby="map-title" className="map-section scroll-mt-5">
       <h2 id="map-title">Where you can go</h2>
       <p>{started ? "Each score says how close your confirmed skills are to that work. Choose a role to see the way there." : "Every score starts at 0. Confirm your skills and the map shows which roles you are closest to."} <Link href="/settings/career" className={link}>Change my preferences</Link></p>
-      <RoleMap roles={standings} chosen={choice.pathId} />
-    </section>
-    <section id="next" aria-labelledby="next-title" className="mt-12">
-      <h2 id="next-title" className="text-2xl font-semibold">What to learn next</h2>
-      <p className="mt-1 mb-4 text-muted-foreground">Short weekly steps for one skill at a time. Leave it on Automatic and we use the skills your job matches ask for.</p>
-      <GoalForm skills={[...allowedSkills].sort()} goal={goal} />
-      {goalMet && <p className="my-5">Goal reached. You have confirmed evidence for {skillLabel(goal?.skill ?? "")}.</p>}
-      {!plan.length && <Note title="No steps yet" href="/settings/projects" action="Check my skills">Pick a priority skill above, or confirm the skills your projects show and we choose the most useful ones for you.</Note>}
-      {plan.map((item) => <article key={item.skill} className="chapter"><span className="micro">Week {item.week}</span><h3 className="text-xl font-semibold">{skillLabel(item.skill)}</h3>
-        <ol className="list-decimal space-y-2 pl-5">{item.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-        <div className="mt-5 flex flex-wrap gap-3 text-sm">{item.sources.map((s) => <Link key={s.jobId} className={link} href={s.href}>{s.title}{s.isFictional ? " (demo)" : ""}</Link>)}</div></article>)}
-      {plan.length > 0 && <p className="mt-4">Learned it? <Link href="/settings/projects" className={link}>Confirm it in Projects & skills</Link></p>}
+      <RoleMap roles={ordered} chosen={choice.pathId} />
     </section>
     {market.length > 0 && <section aria-labelledby="market" className="mt-12">
       <h2 id="market" className="text-2xl font-semibold">What the market asks for now</h2>
@@ -59,18 +85,11 @@ export default async function RoadmapPage() {
       <AskBars asks={asks(market)} of={market.length} shown={new Set(shown.keys())} max={10} />
       {up.length > 0 && <p className="mt-4"><strong>Asked for more in the last 3 weeks:</strong> {up.map((a) => skillLabel(a.skill)).join(", ")}.</p>}
     </section>}
-    <section aria-labelledby="all" className="mt-12">
-      <h2 id="all" className="text-2xl font-semibold">All {standings.length} roles, {started ? "closest first" : "in no special order"}</h2>
+    <section id="all" aria-labelledby="all-title" className="mt-12 scroll-mt-5">
+      <h2 id="all-title" className="text-2xl font-semibold">All {standings.length} roles, {started ? "closest first" : "in no special order"}</h2>
       <p className="mt-1 text-muted-foreground">Nobody reaches 100, because the last points come from doing the job.</p>
-      <ol className="role-list">{standings.map((role) => <li key={role.id}>
-        <div className="min-w-0">
-          <h3><Link href={`/roadmap/${role.id}`}>{role.title}</Link>{role.id === chosen?.id && <span className="micro"> Your path</span>}</h3>
-          <p>{role.about}</p>
-          {role.shown.length > 0 && <p className="why"><b>You show</b> {shownText(role.shown, 3)}</p>}
-          {role.next[0] && <p className="why"><b>Add next</b> {stepText(role.next[0])}</p>}
-        </div>
-        <RoleScore score={role.score} />
-      </li>)}</ol>
+      <ol className="role-list">{ordered.slice(0, FIRST).map(row)}</ol>
+      <details><summary className="w-fit cursor-pointer py-3 underline underline-offset-4">Show the other {ordered.length - FIRST} roles</summary><ol className="role-list" start={FIRST + 1}>{ordered.slice(FIRST).map(row)}</ol></details>
     </section>
   </>;
 }

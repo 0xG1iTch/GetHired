@@ -13,7 +13,8 @@ import { day } from "@/lib/day";
 import { skillLabel } from "@/lib/skills";
 import { companyCards } from "@/services/companies";
 import { matching } from "@/services/matching";
-import { suggestNextSkills } from "@/services/recommendations";
+import { whyNext } from "@/components/paths/role-score";
+import { readCareer } from "@/services/career";
 import { sourcePolicies } from "@/services/jobs";
 import { evidence } from "@/services/evidence";
 import { mySubmissions } from "@/services/offers";
@@ -30,7 +31,7 @@ export const unstable_dynamicStaleTime = 30;
 
 // Real offers and demo listings are two lists, never one (SRC-34).
 const lists = {
-  live: { label: "Live offers", about: "Real openings in Morocco, read from employers' own sites or added by students. The fit score compares your profile with the listing. It is not your chance of being hired.",
+  live: { label: "Live offers", about: "Real openings in Morocco. The score compares your skills with each offer. It is not your chance of being hired.",
     empty: "You see internships or jobs, depending on your career preferences. Switch to the other one to see more." },
   mine: { label: "Added by me", about: "Offers you found somewhere else. Only you see this list, and you decide which ones to share.",
     empty: "Found an offer on LinkedIn, in a group or from a friend? Paste its text and the AI fills in the form for you." },
@@ -50,7 +51,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const [check, rows, all, sources, submissions] = await Promise.all([scope === "live" ? lastCheck(viewer).catch(() => null) : null, evidence.listEvidence(viewer), matching.findOpenings(viewer, { scope: scope === "42" ? "42" : "morocco", sortByFitOnly: sort === "fit" }), sourcePolicies(viewer), mySubmissions(viewer)]);
   const listed = scope === "42" ? all : all.filter(m => scope === "mine" ? submissions.has(m.job.id) : m.job.isFictional === (scope === "demo") && m.job.sourceId !== OWN_SOURCE);
-  const [next, companies] = await Promise.all([suggestNextSkills(viewer, listed), companyCards(viewer, [...new Set(listed.map(m => m.job.companyId))])]);
+  const [next, companies] = await Promise.all([readCareer(viewer).then((career) => career.plan), companyCards(viewer, [...new Set(listed.map(m => m.job.companyId))])]);
   const company = new Map(companies.map(c => [c.id, c]));
   const matches = q ? listed.filter(({ job }) => plain([job.title, company.get(job.companyId)?.name, job.city, ...[...job.requiredSkills, ...job.tasks, ...job.preferredSkills].map(skillLabel)].join(" | ")).includes(plain(q))) : listed;
   const visible = Math.max(PAGE, Math.min(500, Number(params.show) || PAGE));
@@ -65,10 +66,9 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     <FilterForm action="/opportunities" values={{ q, sort }} className="offer-search">
       <input type="hidden" name="scope" value={scope} />
       <label className="offer-query"><span className="sr-only">Search</span><Search size={17} aria-hidden="true" /><input name="q" type="search" defaultValue={q} placeholder="Role, company, skill, city" /></label>
-      <label><span className="sr-only">Order</span><select name="sort" defaultValue={sort}><option value="history">Best fit, then where 1337 students worked</option><option value="fit">Best fit only</option></select></label>
+      <label><span className="sr-only">Order</span><select name="sort" defaultValue={sort}><option value="history">Fit, then shared history</option><option value="fit">Fit only</option></select></label>
     </FilterForm>
-    <p className="offer-status">{!q && matches.length > 0 && <>{matches.length} {matches.length === 1 ? "offer" : "offers"}, ranked for your <Link href="/settings/career">career preferences</Link>. </>}
-      {check && <>We check {check.boards} employers&apos; own job pages 4 times a day. Last check {day(check.finished_at)} at {clock(check.finished_at)}: {check.added} new, {check.closed} closed.</>}</p>
+    <p className="offer-status">{!q && matches.length > 0 && <>{matches.length} {matches.length === 1 ? "offer" : "offers"}, ranked for your <Link href="/settings/career">career preferences</Link>. Each bar shows your path, skills, tasks and preferences.</>}</p>
     {q && <p role="status" className="mt-4">{matches.length} of {listed.length} {listed.length === 1 ? "offer matches" : "offers match"} “{q}”. <Link href={`/opportunities?scope=${scope}&sort=${sort}`} className="text-primary underline">Clear the search<Pending /></Link></p>}
     {!matches.length && !q && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ "42": "/opportunities", mine: "/opportunities/new", live: "/settings/career", demo: "/settings/career" }[scope]} action={{ "42": "See the live offers", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
     {matches.length > 0 && !confirmed && <section className="tip">
@@ -81,7 +81,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     </section>}
     {confirmed && next.length>0 && !matches.some(provisional) && <section className="tip">
       <h2>{skillLabel(next[0].skill)} would help you most</h2>
-      <p>{next[0].jobIds.length===1?"One role here asks":`${next[0].jobIds.length} roles here ask`} for it, and none of your projects shows it yet. <Link href="/roadmap#next" className="text-primary underline">See how to practise it</Link></p>
+      <p>{whyNext(next[0].jobIds.length)} <Link href="/roadmap#next" className="text-primary underline">See how to practise it</Link></p>
     </section>}
     <ol className="job-list">{matches.slice(0, visible).map((m,i)=>{ const at = company.get(m.job.companyId); return <li id={m.job.id} key={m.job.id}>
       <CompanyLogo name={at?.name ?? "?"} logo={at?.logo} />
@@ -104,5 +104,6 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       </div>
     </li>; })}</ol>
     {matches.length > visible && <p className="mt-6"><Button asChild variant="outline" className="h-11 px-5"><Link scroll={false} href={`/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), show: String(visible + PAGE * 2) })}`}>Show more, {matches.length - visible} left</Link></Button></p>}
+    {check && <p className="offer-status">We read {check.boards} employers&apos; own job pages 4 times a day, and students add offers too. Last check {day(check.finished_at)} at {clock(check.finished_at)}: {check.added} new, {check.closed} closed.</p>}
   </>;
 }

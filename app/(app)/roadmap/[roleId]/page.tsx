@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AskBars } from "@/components/companies/asks";
 import { AskAgent } from "@/components/paths/ask-agent";
-import { linkText, listed, rounded, RoleScore } from "@/components/paths/role-score";
+import { Hiring } from "@/components/paths/get-in";
+import { LearnSkill } from "@/components/paths/learn";
+import { linkText, listed, rounded, RoleScore, whyNext } from "@/components/paths/role-score";
 import { SkillBoard } from "@/components/paths/skill-board";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
@@ -12,14 +14,15 @@ import { Button } from "@/components/ui/button";
 import { fitText } from "@/lib/fit";
 import { askAbout, roleById, roleOfOffer } from "@/lib/roles";
 import { asks } from "@/lib/market";
+import { booksFor, projectIdeas } from "@/lib/learn";
 import { skillLabel } from "@/lib/skills";
 import { formStories } from "@/lib/survey";
+import { loadCareer } from "@/services/career";
 import { careerMap } from "@/services/career-map";
-import { exercise } from "@/services/exercises";
+import { listCompanies } from "@/services/companies";
 import { recentOffers } from "@/services/market";
-import { matching } from "@/services/matching";
 import { liveFirst } from "@/services/ranking";
-import { showsOf } from "@/services/roles";
+import { showsOf, startWith } from "@/services/roles";
 import { requireViewer } from "@/app/(app)/viewer";
 import { choosePathAction } from "@/app/(app)/paths/actions";
 
@@ -32,10 +35,10 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
   const viewer = await requireViewer();
   const { roleId } = await params;
   if (!roleById(roleId)) notFound();
-  const [{ standings, choice, rows }, matches, { chosen }, market] = await Promise.all([careerMap(viewer), matching.findOpenings(viewer).catch(() => null), searchParams, recentOffers(viewer).catch(() => [])]);
-  const role = standings.find((standing) => standing.id === roleId)!;
-  const offers = matches && liveFirst(matches).filter((match) => roleOfOffer(match.job)?.id === role.id);
-  const mine = choice.pathId === role.id, lately = market.filter((job) => roleOfOffer(job)?.id === role.id), asked = asks(lately), usual = new Set([...role.coreSkills, ...role.tasks, ...role.further]);
+  const [{ standings, choice, rows }, career, { chosen }, market, companies] = await Promise.all([careerMap(viewer), loadCareer(viewer).catch(() => null), searchParams, recentOffers(viewer).catch(() => []), listCompanies(viewer).catch(() => [])]);
+  const matches = career?.matches ?? null, planned = career?.hasEvidence || career?.summary.goal ? career.summary.plan : [];
+  const offers = matches && liveFirst(matches).filter((match) => roleOfOffer(match.job)?.id === roleId);
+  const mine = choice.pathId === roleId, lately = market.filter((job) => roleOfOffer(job)?.id === roleId), asked = asks(lately), role = startWith([standings.find((standing) => standing.id === roleId)!], planned.map((item) => item.skill), asked)[0], usual = new Set([...role.coreSkills, ...role.tasks, ...role.further]);
   const surprise = asked.filter((a) => !usual.has(a.skill) && a.offers * 4 >= lately.length && a.offers > 1).slice(0, 4), told = formStories.filter((story) => story.field === role.field).length;
   const later = role.next.slice(3), fresh = later.filter((step) => !step.again).map((step) => step.skill), repeat = later.filter((step) => step.again).map((step) => step.skill);
   const link = "text-primary underline underline-offset-4";
@@ -57,11 +60,17 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="add">
         <h2 id="add" className="text-2xl font-semibold">What to add next</h2>
-        <ol className="steps">{role.next.slice(0, 3).map((step) => <li key={step.skill}>
-          <strong>{skillLabel(step.skill)}{step.again && " in a second project"}</strong><span>Your score goes from {rounded(role.score)} to {rounded(step.score)}.</span><p>{exercise(step.skill)}</p></li>)}</ol>
+        {role.next.slice(0, 3).map((step, i) => { const plan = planned.find((item) => item.skill === step.skill);
+          return <details key={step.skill} className="learn-card" open={i === 0}><summary><strong>{i + 1}. {skillLabel(step.skill)}{step.again && " in a second project"}</strong><span>Your score goes from {rounded(role.score)} to {rounded(step.score)}. {plan && whyNext(plan.jobIds.length)}</span></summary><LearnSkill skill={step.skill} roleId={role.id} /></details>; })}
         {fresh.length > 0 && <p className="mt-4">After that: {fresh.map(skillLabel).join(", ")}.</p>}
         {repeat.length > 0 && <p className="mt-2 text-muted-foreground">Using {listed(repeat, repeat.length)} in a second project also raises your score.</p>}
         {!role.next.length && <p className="mt-3">You show everything we can check. The rest comes from the job itself.</p>}
+      </section>
+      <section className="rounded-lg border p-5" aria-labelledby="build">
+        <h2 id="build" className="text-2xl font-semibold">Projects that prove it</h2>
+        <ul className="ideas">{projectIdeas[role.id].map((idea) => <li key={idea.title}><strong>{idea.title}</strong><p>{idea.what}</p><small>Shows {listed(idea.skills, 5)}</small></li>)}</ul>
+        <h3 className="get-in-title">Books worth your time</h3>
+        <ul className="books">{booksFor([...role.coreSkills, ...role.tasks]).map((book) => <li key={book.title}>{book.free ? <a href={book.free} target="_blank" rel="noreferrer" className={link}>{book.title}</a> : book.title}, by {book.by}{book.free && " (free online)"}</li>)}</ul>
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="market">
         <h2 id="market" className="text-2xl font-semibold">What employers ask for now</h2>
@@ -69,7 +78,9 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
           <AskBars asks={asked} of={lately.length} shown={new Set(showsOf(rows).keys())} />
           {surprise.length > 0 && <p className="mt-4">Offers also ask for {listed(surprise.map((a) => a.skill), 4)}, which our description of the role doesn&apos;t name.</p>}</>
           : <p className="mt-2">We have no real offer for this role right now, so the skills above come from our own description of it.</p>}
-        {told > 0 && <p className="mt-4"><Link href={`/stories?field=${role.field}`} className={link}>Read what 1337 students say about this kind of work</Link></p>}
+        {lately.length > 0 && <><h3 className="get-in-title">Who asks for it</h3><Hiring offers={lately} names={new Map(companies.map((c) => [c.id, c.name]))} /></>}
+        <p className="mt-4"><Link href="/roadmap#get-in" className={`inline-block min-h-6 ${link}`}>How to get into a company</Link></p>
+        {told > 0 && <p className="mt-2"><Link href={`/stories?field=${role.field}`} className={`inline-block min-h-6 ${link}`}>Read what students say about this kind of work</Link></p>}
       </section>
       <section className="rounded-lg border p-5" aria-labelledby="day"><h2 id="day" className="text-2xl font-semibold">A normal day</h2><p className="mt-3">{role.day}</p></section>
       <section className="rounded-lg border p-5" aria-labelledby="next">

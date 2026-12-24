@@ -9,7 +9,7 @@ export function stages(s: { skills: number; path?: string; goal?: string | null;
     { title: "Show your skills", now: s.skills ? `${many(s.skills, "skill")} confirmed` : "None confirmed yet", done: s.skills > 0, href: "/settings/projects" },
     { title: "Choose a path", now: s.path ?? "Not chosen yet", done: !!s.path, href: "#all" },
     { title: "Learn what is missing", now: s.goal ? `Your goal: ${skillLabel(s.goal)}` : !s.skills ? "Starts once you confirm a skill" : s.suggested ? `We suggest ${skillLabel(s.suggested)}` : "No goal yet", done: !!s.goal, href: "#next" },
-    { title: "Apply", now: s.applications ? `${many(s.applications, "offer")} tracked` : "Nothing tracked yet", done: s.applications > 0, href: s.applications ? "/applications" : "/opportunities" },
+    { title: "Apply", now: s.applications ? `${many(s.applications, "offer")} tracked` : "Nothing tracked yet", done: s.applications > 0, href: s.applications ? "/applications" : "#get-in" },
     { title: "Start, then share how", now: s.worked ? `${many(s.worked, "place")} worked` : "Your story helps the next student", done: s.worked > 0, href: "/stories" },
   ];
 }

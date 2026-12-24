@@ -28,19 +28,18 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const card = ({ event, why }: (typeof shown)[number]) => <EventCard key={event.id} event={event} why={why} today={today}>
     {viewer.isReviewer && <details className="!block !no-underline"><summary className="flex min-h-11 cursor-pointer items-center underline">Take it down</summary><form action={reviewEventAction} className="pb-2"><input type="hidden" name="eventId" value={event.id} /><input type="hidden" name="reason" value="The event is over" /><Button type="submit" name="decision" value="refuse" variant="outline" className="h-11 px-4">Remove it for everyone</Button></form></details>}</EventCard>;
   return <>
-    <PageHeader title="Events">Hackathons, contests and conferences in Morocco or online. We read each one on its organizer&apos;s page before it appears here.</PageHeader>
+    <PageHeader title="Events" action={<Button asChild variant="outline" className="h-11 px-5"><Link href="/events/new">Add an event</Link></Button>}>Hackathons, contests and conferences in Morocco or online. We checked each one on its organizer&apos;s page.</PageHeader>
     {done && Object.hasOwn(messages, done) && <p role="status" className="mb-4">{messages[done]}</p>}
-    <details className="rounded-lg border bg-card p-5" open={!interests.length || undefined}>
-      <summary className="cursor-pointer font-medium">{interests.length ? `What you like: ${interests.map((t) => topics[t]).join(", ")}` : "What do you like? Events that match come first"}</summary>
+    <div>
+      <nav aria-label="Kinds of event" className="filters"><Link href="/events" aria-current={kind ? undefined : "page"}>All<small>{open.length}</small></Link>{kinds.map((k) => <Link key={k} href={`/events?kind=${k}`} aria-current={k === kind ? "page" : undefined}>{eventKinds[k]}<small>{open.filter(({ event }) => event.kind === k).length}</small></Link>)}</nav>
+    </div>
+    <details className="personalise">
+      <summary>{interests.length ? `You like: ${interests.map((t) => topics[t]).join(", ")}` : "Personalise: put the events you like first"}</summary>
       <form action={saveInterestsAction} className="mt-4 grid gap-4">
         <Choices legend="Topics" hint="Only you see this. Your career path already counts." small>{Object.entries(topics).map(([value, title]) => <Choice key={value} type="checkbox" name="interests" value={value} title={title} defaultChecked={interests.includes(value as never)} />)}</Choices>
         <Button type="submit" className="h-11 w-fit px-5">Save</Button>
       </form>
     </details>
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-      <nav aria-label="Kinds of event" className="filters"><Link href="/events" aria-current={kind ? undefined : "page"}>All<small>{open.length}</small></Link>{kinds.map((k) => <Link key={k} href={`/events?kind=${k}`} aria-current={k === kind ? "page" : undefined}>{eventKinds[k]}<small>{open.filter(({ event }) => event.kind === k).length}</small></Link>)}</nav>
-      <Button asChild variant="outline" className="h-11 px-5"><Link href="/events/new">Add an event</Link></Button>
-    </div>
     {suited.length > 0 && <section aria-labelledby="suited" className="mt-8"><h2 id="suited" className="text-2xl font-semibold">For you</h2><ul className="events">{suited.map(card)}</ul></section>}
     {rest.length > 0 && <section aria-labelledby="rest" className="mt-8"><h2 id="rest" className="text-2xl font-semibold">{suited.length ? "More events" : "Coming up"}</h2><ul className="events">{rest.map(card)}</ul></section>}
     {!shown.length && <Note title="No event of this kind right now" href="/events/new" action="Add one you know">Seen one on LinkedIn or in a group? Paste its text and we fill in the form.</Note>}

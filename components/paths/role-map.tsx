@@ -9,10 +9,11 @@ import { rounded, RoleScore } from "./role-score";
 
 /** Column and row of each role. Close roles sit next to each other, and no line crosses a third role. */
 export const places: Record<string, readonly [number, number]> = {
-  embedded: [1, 1], sysadmin: [2, 1], cloud: [3, 1], qa: [4, 1], frontend: [5, 1],
-  systems: [1, 2], security: [2, 2], devops: [3, 2], fullstack: [4, 2], mobile: [5, 2],
-  game: [1, 3], "data-engineer": [2, 3], backend: [3, 3], "business-apps": [4, 3],
-  "data-analyst": [1, 4], "ml-engineer": [2, 4], "ai-engineer": [3, 4],
+  "it-support": [1, 1], "soc-analyst": [2, 1], game: [3, 1], systems: [4, 1], embedded: [5, 1],
+  network: [1, 2], sysadmin: [2, 2], security: [3, 2], validation: [4, 2],
+  cloud: [1, 3], "ai-engineer": [2, 3], devops: [3, 3], qa: [4, 3],
+  "ml-engineer": [1, 4], "data-engineer": [2, 4], backend: [3, 4], fullstack: [4, 4], frontend: [5, 4],
+  "data-scientist": [1, 5], "data-analyst": [2, 5], "business-apps": [3, 5], "low-code": [4, 5], mobile: [5, 5],
 };
 const at = (id: string) => { const [column, row] = places[id]; return { x: column * 20 - 10, y: row * 20 - 10 }; };
 const short = (title: string) => title === "Data engineer" ? title : title.replace(/ (developer|engineer|programmer|administrator|consultant)$/, "");
@@ -26,11 +27,11 @@ export function MapBoard({ roles, chosen, selected, select }: {
   const near = new Set(roleLinks.flatMap(([a,b]) => a === selected ? [b] : b === selected ? [a] : []));
   return (
     <div className="map-board">
-      <svg viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true">{roleLinks.map(([a, b]) => {
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{roleLinks.map(([a, b]) => {
         const from = at(a), to = at(b);
         return <line key={a + b} x1={from.x} y1={from.y} x2={to.x} y2={to.y} data-on={a === selected || b === selected || undefined} />;
       })}</svg>
-      <ul>{roles.map((r) => <li key={r.id} style={{ left: `${at(r.id).x}%`, top: `${at(r.id).y / 0.8}%` }}>
+      <ul>{roles.map((r) => <li key={r.id} style={{ left: `${at(r.id).x}%`, top: `${at(r.id).y}%` }}>
         <button type="button" aria-pressed={r.id === selected} data-near={near.has(r.id) || undefined} aria-label={`${r.title}, ${rounded(r.score)} out of 100${r.id === chosen ? ", your path" : ""}`} onClick={() => select(r.id)}>
           <span>{short(r.title)}</span><b>{rounded(r.score)}</b></button></li>)}</ul>
       <p className="map-key">A line means the two roles share skills.</p>
