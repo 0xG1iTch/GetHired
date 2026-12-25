@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companyPage, connectionsAt, peopleAt, recruiterWords } from "@/lib/people-links";
+import { companyPage, connectionsAt, peopleAt, schoolAt } from "@/lib/people-links";
 
 const filters = (href: string) => Object.fromEntries(new URL(href).searchParams);
 const page = "https://www.linkedin.com/company/acme-maroc";
@@ -13,22 +13,21 @@ describe("companyPage", () => {
 });
 
 describe("people links (UX-86)", () => {
-  it("opens the student's own connections, then friends of friends", () => {
-    expect(connectionsAt("Acme", "first")).toBe("https://www.linkedin.com/search/results/people/?keywords=%22Acme%22&company=Acme&network=%5B%22F%22%5D&origin=FACETED_SEARCH");
+  it("opens the student's own connections, then friends of friends, with no company filter", () => {
+    expect(connectionsAt("Acme", "first")).toBe("https://www.linkedin.com/search/results/people/?keywords=Acme&network=%5B%22F%22%5D&origin=FACETED_SEARCH");
     expect(filters(connectionsAt("Acme", "second")).network).toBe('["S"]');
   });
-  it.each(["Société Générale", "Ernst & Young", "A+B = C#", "L'Oréal (Maroc)"])("keeps the name %s whole", (name) => {
+  it.each(["Société Générale", "Ernst & Young", "A+B = C#"])("keeps the name %s whole, as a phrase", (name) => {
     const href = connectionsAt(name, "first");
     expect(href).not.toMatch(/[\s+]/);
-    expect(filters(href)).toEqual({ keywords: `"${name}"`, company: name, network: '["F"]', origin: "FACETED_SEARCH" });
+    expect(filters(href)).toEqual({ keywords: `"${name}"`, network: '["F"]', origin: "FACETED_SEARCH" });
   });
-  it("can't be broken by a quote in the name", () => expect(filters(connectionsAt(' The "Acme"  Lab ', "first")).keywords).toBe('"The Acme Lab"'));
-  it("searches by name with every word when the page isn't known", () => {
-    expect(filters(peopleAt("Acme", null, ["backend", "back end"])).keywords).toBe('"Acme" (backend OR "back end")');
-    expect(filters(peopleAt("Acme", null, ["1337"]))).toEqual({ keywords: '"Acme" 1337', company: "Acme", origin: "FACETED_SEARCH" });
-  });
-  it("uses the company's own People tab when the page is known", () => {
-    expect(peopleAt("Acme", page, recruiterWords)).toBe(`${page}/people/?keywords=recruiter`);
-    expect(peopleAt("Acme", page, ["42 & École"])).toBe(`${page}/people/?keywords=42%20%26%20%C3%89cole`);
+  it.each([["Danone (Centrale Danone)", "Danone"], ["TNT / FedEx", "TNT"], ["L'Oréal (Maroc)", "L'Oréal"], [' The "Acme"  Lab ', '"The Acme Lab"']])(
+    "searches %s as %s", (name, keywords) => expect(filters(connectionsAt(name, "first")).keywords).toBe(keywords));
+  it("uses LinkedIn's school filter", () =>
+    expect(filters(schoolAt("Acme", "1337"))).toEqual({ keywords: "Acme", schoolFreetext: '"1337"', origin: "FACETED_SEARCH" }));
+  it("searches by name with any of the words", () => {
+    expect(filters(peopleAt("Acme", ["backend", "back end"])).keywords).toBe('Acme (backend OR "back end")');
+    expect(filters(peopleAt("Acme Labs", ["back end"])).keywords).toBe('"Acme Labs" "back end"');
   });
 });
