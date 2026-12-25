@@ -8,6 +8,8 @@ A student chooses a role and needs to explain why their project matters. Start f
 | Repository uses Docker, contribution unknown | Ask who configured the container. | Wait for the student to confirm their role. |
 | Employer requests a master's degree | Preserve the student's actual training description. | Ask the employer whether equivalent training qualifies. |
 
+The AI may write about one chosen project (UX-101 in ui-ux.md). It reads the project, never the CV.
+
 ## Review sequence
 
 1. Pick one relevant requirement and trace it to confirmed work.

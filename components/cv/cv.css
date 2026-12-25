@@ -122,3 +122,27 @@
 .cv-count{display:grid;gap:8px;justify-items:start}
 .cv-job-add{display:flex;flex-wrap:wrap;gap:8px}
 .cv-card .cv-job-add select{flex:1 1 200px;width:auto;margin-top:0}
+/* UX-101: one project, said for a recruiter. */
+.cv-writer{border-color:var(--hot)}
+.cv-writer form,.cv-written{display:grid;gap:16px}
+.cv-writer label{font-weight:600}
+.cv-writer small{color:var(--muted-foreground);font-size:14px}
+.cv-writer select,.cv-writer textarea{font-weight:400}
+.cv-written{padding-top:18px;border-top:1px solid var(--border)}
+.cv-before{display:grid;gap:4px;margin-top:6px;padding-left:18px;list-style:disc;color:var(--muted-foreground)}
+.cv-after{display:grid;gap:10px;margin-top:8px}
+.cv-after li{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:start}
+.cv-after button{display:grid;place-items:center;height:44px;margin-top:6px;color:var(--muted-foreground)}
+.cv-after button:hover{color:var(--destructive)}
+.cv .cv-after textarea[data-open]{border-color:var(--hot)}
+.cv-asks{display:grid;gap:4px;margin-top:6px;padding-left:18px;list-style:disc}
+.cv .cv-writer .cv-say{margin-top:6px;font-size:18px;line-height:1.5;color:var(--foreground)}
+.cv-plain{display:grid;gap:8px;margin-top:8px}
+.cv-plain dt{font-weight:600}
+.cv-plain dd{color:var(--muted-foreground)}
+/* What a company's software searches for. */
+.cv-ats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.cv-ats ul{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cv-ats li{padding:3px 10px;border:1px solid var(--input);border-radius:4px;font-size:14px}
+.cv-ats [data-on=yes] li{border-color:var(--have);color:var(--have)}
+.cv-ats [data-on=prove] li{border-color:var(--hot)}
