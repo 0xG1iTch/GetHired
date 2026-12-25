@@ -157,8 +157,21 @@
 :is(.market-now,.ideas,.patterns) a svg{display:inline;vertical-align:-2px}
 .idea-proof{margin:6px 0}
 .idea-proof b{font-weight:600;color:var(--have)}
-/* The eight ideas behind coding tests, in order. */
-.patterns{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:10px;margin-top:14px}
+/* The eight ideas behind coding tests: what comes next, then each one with how well the student knows it (UX-104). */
+.practice-next{display:grid;gap:8px;margin-top:16px;padding:18px;border:1px solid var(--border);border-top:3px solid var(--hot);border-radius:8px;background:var(--card)}
+.practice-next h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.practice-next summary{display:flex;align-items:center;width:fit-content;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.practice-next ol{display:grid;gap:10px;padding-left:22px;list-style:decimal}
+.practice-next li span{display:block;font-size:14px;color:var(--muted-foreground)}
+.practice-links{display:flex;flex-wrap:wrap;gap:0 18px}
+.practice-links a{display:inline-flex;gap:5px;align-items:center;min-height:44px;color:var(--link);text-decoration:underline;text-underline-offset:4px}
+.practice-date{display:grid;gap:6px;width:fit-content;max-width:100%;margin-top:16px;font-weight:600}
+.practice-date small{font-weight:400;color:var(--muted-foreground)}
+.practice-date input{min-height:44px;width:200px;max-width:100%;padding:8px 12px;border:1px solid var(--input);border-radius:6px;background:var(--background);font:inherit;font-weight:400}
+.practice-level{display:flex;flex-wrap:wrap;gap:0 16px;min-width:0;margin-top:2px}
+.practice-level label{display:flex;gap:6px;align-items:center;min-width:44px;min-height:44px;cursor:pointer}
+.practice-level input{flex:none;width:18px;height:18px;accent-color:var(--have)}
+.patterns{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;margin-top:14px}
 .patterns li{display:grid;gap:3px;align-content:start;padding:13px 15px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
 .patterns strong{font-weight:600}
 .patterns span{font-size:14px;color:var(--muted-foreground)}
