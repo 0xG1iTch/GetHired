@@ -1,0 +1,26 @@
+/* UX-105. Orange is what employers write, green is what hired people have: the same two meanings as the rest of the app. */
+.research-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));margin-top:16px}
+.research{display:grid;gap:10px;align-content:start;min-width:0;padding:18px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.research h3{font-size:17px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.research>p{font-size:15px;color:var(--muted-foreground)}
+.research-key{display:flex;flex-wrap:wrap;gap:4px 16px}
+.research-key span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2px;background:var(--hot)}
+.research-key [data-other]::before{background:var(--have)}
+.research-bars{display:grid;gap:10px}
+.research-bars b{display:block;font-size:14px;font-weight:570}
+.research-bars li>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.research-bars i{height:9px;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--hot) var(--share),var(--muted) 0)}
+.research-bars [data-other] i{background:linear-gradient(90deg,var(--have) var(--share),var(--muted) 0)}
+.research-bars small{min-width:52px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.research-skills{display:flex;flex-wrap:wrap;gap:6px}
+.research-skills li{padding:2px 9px;border:1px solid var(--input);border-radius:4px;font-size:14px}
+.research-skills [data-have]{border-color:var(--have);color:var(--have)}
+.research footer{display:grid;gap:2px;margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:14px}
+.research footer a{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:28px;text-decoration:underline;text-underline-offset:4px}
+.research footer small{font-size:14px;color:var(--muted-foreground)}
+.cv-demand{width:100%;margin-top:12px;border-collapse:collapse;font-size:15px}
+.cv-demand :is(th,td){padding:9px 8px 9px 0;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.cv-demand thead th{font-size:14px;font-weight:500;color:var(--muted-foreground)}
+.cv-demand tbody th{font-weight:570}
+.cv-demand [data-on=yes]{color:var(--have)}
+.cv-demand [data-on=prove]{font-weight:570}

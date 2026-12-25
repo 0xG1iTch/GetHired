@@ -1,9 +1,12 @@
 "use client";
 import { useState } from "react";
 import { AlignLeft, Check, CircleUserRound, FolderGit2, LayoutList, PenLine, Plus, Target, Wrench } from "lucide-react";
+import Link from "next/link";
+import { ResearchItem } from "@/components/market/research";
 import { Button } from "@/components/ui/button";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { type BetterLine, type CvCheck, type CvFile, type CvPart, cvParts, type Fix } from "@/lib/cv-check";
+import { type Research, researchFor } from "@/lib/research";
 import { skillLabel } from "@/lib/skills";
 
 const icons: Record<CvPart, typeof Target> = { contact: CircleUserRound, summary: AlignLeft, structure: LayoutList, projects: FolderGit2, skills: Wrench, writing: PenLine, match: Target };
@@ -11,25 +14,31 @@ const cut = (text: string) => text.length > 110 ? `${text.slice(0, 110)}…` : t
 const FixRow = ({ fix }: { fix: Fix }) => <li><span className="cv-points">+{Math.max(1, Math.round(fix.points))}</span><div><p>{fix.text}</p>{fix.example && <small>Start here: “{cut(fix.example)}”</small>}</div></li>;
 const ticks = [["date", "Date"], ["tools", "Tools"], ["result", "Result"], ["link", "Link"]] as const;
 
-/** The words this target asks for: said, proven but not said, and not proven. A company's software searches for them. */
-function Software({ check, proven, file, name }: { check: CvCheck; proven: ReadonlySet<string>; file: CvFile; name: string }) {
-  const total = check.shown.length + check.missing.length;
-  if (!total) return null;
-  const groups = [["yes", "Your CV says it", check.shown], ["prove", "You proved it, say it", check.missing.filter((one) => proven.has(one))], ["no", "Not proven yet", check.missing.filter((one) => !proven.has(one))]] as const;
+export type Demand = { of: number; asked: Record<string, number> };
+/** The words this target asks for, the most wanted in Morocco first: said, proven but not said, and not proven. A company's software searches for them. */
+function Software({ check, proven, file, name, demand }: { check: CvCheck; proven: ReadonlySet<string>; file: CvFile; name: string; demand: Demand }) {
+  const asked = (skill: string) => demand.asked[skill] ?? 0, all = [...check.shown, ...check.missing].toSorted((one, two) => asked(two) - asked(one)), say = all.find((one) => check.missing.includes(one) && proven.has(one));
+  if (!all.length) return null;
+  const state = (skill: string) => check.shown.includes(skill) ? ["yes", "Your CV says it"] : proven.has(skill) ? ["prove", "You proved it, say it"] : ["no", "Not proven yet"];
   return <section className="cv-card" aria-labelledby="cv-ats"><h2 id="cv-ats">What hiring software finds</h2>
-    <p>Your CV says {check.shown.length} of the {total} skills we check for {name}. {file.columns === null ? "We only have its text, so we can't check the layout." : file.columns > 1 ? "It has columns, and many tools mix their lines. Use one column." : "It has one column of real text, so software can read it in order."}</p>
-    <div className="cv-ats">{groups.map(([id, title, skills]) => skills.length > 0 && <div key={id} data-on={id}><h3>{title}</h3><ul>{skills.map((skill) => <li key={skill}>{skillLabel(skill)}</li>)}</ul></div>)}</div></section>;
+    <p>Your CV says {check.shown.length} of the {all.length} skills we check for {name}. {say && <>Add <b>{skillLabel(say)}</b> first: you proved it and your CV doesn&apos;t say it. </>}{file.columns === null ? "We only have its text, so we can't check the layout." : file.columns > 1 ? "It has columns, and many tools mix their lines. Use one column." : "It has one column of real text, so software can read it in order."}</p>
+    <table className="cv-demand"><thead><tr><th scope="col">Skill</th><th scope="col">Your CV</th>{demand.of > 0 && <th scope="col">Offers in Morocco</th>}</tr></thead>
+      <tbody>{all.map((skill) => { const [on, words] = state(skill); return <tr key={skill}><th scope="row">{skillLabel(skill)}</th><td data-on={on}>{words}</td>{demand.of > 0 && <td>{asked(skill)} of {demand.of}</td>}</tr>; })}</tbody></table>
+    {demand.of > 0 && <p className="text-sm">Counted in the offers we read lately, for every kind of tech work.</p>}</section>;
 }
 
 /** The score, the three things that add the most, then each section of the CV with what is good and what to fix. */
-export function CvReview({ check, name, proven, file }: { check: CvCheck; name: string; proven: ReadonlySet<string>; file: CvFile }) {
+export function CvReview({ check, name, proven, file, demand, research, skills }: { check: CvCheck; name: string; proven: ReadonlySet<string>; file: CvFile; demand: Demand; research: Research[]; skills: string[] }) {
+  const studies = researchFor(research, skills).slice(0, 2), said = new Set(check.shown);
   const first = check.fixes.filter((fix) => !fix.skill).slice(0, 3); // the skills have their own card
   return <>
     <section className="cv-card"><div className="cv-score"><ScoreRing value={check.score} size="lg" label="CV score" />
       <div><h2>{first.length ? "Start with these" : "Nothing left to fix here"}</h2><p>Your CV for {name}. The green number is what each fix adds.</p></div></div>
       {first.length > 0 && <ol className="cv-fixes">{first.map((fix) => <FixRow key={fix.id} fix={fix} />)}</ol>}
       <details><summary>How the score works</summary><p className="mt-2">Fixed rules, so the same CV always gets the same score. They follow what Rezi, Enhancv, Jobscan, Resume Worded and Harvard&apos;s career office look for. Each company uses its own tool, so this is not the score a company sees, and it is not your chance of being hired.</p></details></section>
-    <Software check={check} proven={proven} file={file} name={name} />
+    <Software check={check} proven={proven} file={file} name={name} demand={demand} />
+    {studies.length > 0 && <section className="cv-card" aria-labelledby="cv-research"><h2 id="cv-research">What research in Morocco says</h2><p>Published studies that help you choose what to write. Green is what your CV says.</p>
+      <div className="research-grid">{studies.map((item) => <ResearchItem key={item.id} item={item} shown={said} />)}</div><p><Link href="/market#research" className="underline underline-offset-4">See all the research</Link></p></section>}
     <section className="cv-card" aria-labelledby="cv-parts"><h2 id="cv-parts">Section by section</h2>
       <ul className="cv-parts">{check.parts.map(({ part, level, good, fixes }) => { const Icon = icons[part]; return <li key={part}><details>
         <summary><Icon size={19} aria-hidden="true" /><b>{cvParts[part]}</b><i aria-hidden="true"><i style={{ width: `${level * 100}%` }} /></i><span data-good={fixes.length ? undefined : ""}>{fixes.length ? `${fixes.length} to fix` : "Good"}</span></summary>

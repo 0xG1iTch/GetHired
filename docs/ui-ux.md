@@ -62,3 +62,11 @@ In Projects & skills, a student says what they are working on: a project they ha
 ## Offer filters and dropdowns (UX-103)
 
 Opportunities has a search, Field, Date posted and Sort by (Recommended, Newest first, Best fit only). Each choice shows how many offers it leaves. What is on shows as a tag the student can remove, with Clear all when there are several. Filters live in the address, so Back and shared links keep them. Career preferences and study conditions work as before. Every dropdown shares one style where the browser allows it.
+
+## Adaptive coding practice (UX-104)
+
+In Career roadmap, Coding tests, a student marks each pattern New, Shaky or Solid. The page says what to practise next and why. A pattern comes after the ones it builds on until those are solid. A Shaky one comes back after 3 days, or after 1 day in the last week before an interview. A Solid one goes to the end. The chosen role moves a few patterns forward: this is our own suggestion, never an employer's list. With an interview date, the page says which patterns may not fit at one problem a day. The rules are fixed and use no AI (`lib/practice.ts`). Every pattern, problem and link stays on the page in one place, so nothing moves while the student marks. Marks and the date stay in the browser, and signing out clears them.
+
+## Research on the market (UX-105)
+
+Job market and My CV show what published studies say about jobs and skills in Morocco, apart from what we count in our offers. Each item MUST show its source, its publication month and the period of its data when known, and a goal MUST NOT read as a result. My CV shows at most two, the ones that name a skill of the target first, and lists each skill of the target with what the CV says and how many recent offers in Morocco ask for it. The numbers, news and resources are stored in `research` and change only through the admin connector, which logs each change and can undo it. The first ones come with the migration. If they can't be read, the rest of the page still works.

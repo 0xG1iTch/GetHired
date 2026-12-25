@@ -14,6 +14,7 @@ import { marketOn } from "./market";
 import { OWN_SOURCE } from "@/lib/offers";
 import { companyPage } from "@/lib/people-links";
 import { knownSkills, toSkill } from "@/lib/skills";
+import { researchFacts, ResearchInput, researchProblem } from "@/lib/research";
 import { formStoriesAt } from "@/lib/survey";
 import { CompanyInput, isLogo, listCompanies, listCompaniesToReview, reviewCompany, submitCompany } from "./companies";
 import { addEvent, EventFacts, EventInput, listEvents, listEventsToReview, reviewEvent } from "./events";
@@ -25,14 +26,15 @@ import { addOffer, cantPublish, listOffersToReview, OfferInput, reviewOffer } fr
 import { readSettings } from "./settings";
 import { listStoriesToReview } from "./stories";
 
-export type Kind = "offer" | "event" | "company" | "story";
-const A: Record<Kind, string> = { offer: "an offer", event: "an event", company: "a company", story: "a collected story" };
-const tables = { offer: "jobs", event: "events", company: "companies", story: "collected_stories" } as const;
+export type Kind = "offer" | "event" | "company" | "story" | "research";
+const A: Record<Kind, string> = { offer: "an offer", event: "an event", company: "a company", story: "a collected story", research: "a research item" };
+const tables = { offer: "jobs", event: "events", company: "companies", story: "collected_stories", research: "research" } as const;
 const shown = {
   offer: "id,title,company_id,field,engagement,city,remote,required_skills,preferred_skills,tasks,education_text,monthly_mad,min_years,starts_on,posted_on,expires_on,last_checked_at,apply_url,source_id,hidden",
   event: "id,title,kind,organizer,about,topics,starts_on,ends_on,register_by,place,city,country,url,published,checked_on",
   company: "id,name,website,careers_url,sector,about,cities,logo,hires,country,apply_email,linkedin,facts_checked_on,company_aliases(alias)",
   story: "id,title,company_id,kind,field,source,url,agreed_on,from_1337,year,route,steps,asked,ending,advice,published",
+  research: "id,kind,title,detail,points,series,unit,skills,cv,source,url,published_on,data_from,checked_on,published",
 } as const;
 type Row = Record<string, unknown> & { id: string };
 export const name = (row: Row) => String(row.title ?? row.name ?? row.id);
@@ -72,8 +74,8 @@ export const state = (kind: Kind, row: Row) => kind === "offer" ? row.hidden ? "
 export async function find(viewer: Viewer, kind: Kind, text: string, limit: number) {
   const { db } = await reviewer(viewer), [all, companies] = await Promise.all([rows(db, kind), kind === "offer" || kind === "story" ? rows(db, "company") : []]);
   const names = new Map(companies.map((c) => [c.id, String(c.name)])), wanted = plain(text).split(/\s+/).filter(Boolean);
-  const found = all.map((row) => ({ row, company: names.get(String(row.company_id)) })).filter(({ row, company }) => { const said = plain([name(row), company, row.city, row.organizer, row.sector, row.required_skills, row.cities, row.other_names, row.steps, row.asked, row.advice].flat().join(" ")); return wanted.every((w) => said.includes(w)); });
-  return { total: found.length, items: found.slice(0, limit).map(({ row, company }) => ({ id: row.id, name: name(row), ...(company && { company }), ...(kind === "offer" && { type: row.engagement, posted: row.posted_on }), ...(kind === "event" && { starts: row.starts_on }), ...(kind === "story" && { about: row.kind, source: row.source, link: row.url }), ...(kind === "company" ? { sector: row.sector } : { city: row.city }), state: state(kind, row) })) };
+  const found = all.map((row) => ({ row, company: names.get(String(row.company_id)) })).filter(({ row, company }) => { const said = plain([name(row), company, row.city, row.organizer, row.sector, row.required_skills, row.cities, row.other_names, row.steps, row.asked, row.advice, row.detail, row.source, row.skills].flat().join(" ")); return wanted.every((w) => said.includes(w)); });
+  return { total: found.length, items: found.slice(0, limit).map(({ row, company }) => ({ id: row.id, name: name(row), ...(company && { company }), ...(kind === "offer" && { type: row.engagement, posted: row.posted_on }), ...(kind === "event" && { starts: row.starts_on }), ...(kind === "story" && { about: row.kind, source: row.source, link: row.url }), ...(kind === "research" && { about: row.kind, source: row.source, link: row.url, published: row.published_on, data_from: row.data_from, checked_on: row.checked_on }), ...(kind === "company" ? { sector: row.sector } : { city: row.city }), state: state(kind, row) })) };
 }
 export async function get(viewer: Viewer, kind: Kind, id: string) {
   const { db } = await reviewer(viewer), row = await one(db, kind, id);
@@ -328,6 +330,7 @@ const editable: Record<Kind, Record<string, [z.ZodType, string]>> = {
   event: { title: [E.title, "title"], kind: [E.kind, "kind"], organizer: [E.organizer, "organizer"], about: [E.about, "about"], topics: [E.topics, "topics"], starts_on: [Day, "starts_on"], ends_on: [Day, "ends_on"], register_by: [Day, "register_by"], place: [E.place, "place"], city: [E.city, "city"], country: [E.country, "country"], url: [E.url, "url"] },
   company: { name: [C.name, "name"], website: [C.website, "website"], careers_url: [C.careersUrl, "careers_url"], sector: [C.sector, "sector"], about: [C.about, "about"], cities: [C.cities, "cities"], hires: [C.hires, "hires"], country: [C.country, "country"], apply_email: [C.applyEmail, "apply_email"], linkedin: [C.linkedin, "linkedin"], logo: [Logo, "logo"], other_names: [OtherNames, "other_names"] },
   story: { ...Object.fromEntries(Object.entries(storyFacts).map(([field, rule]) => [field, [rule, field]])), company: [z.string(), "company_id"] } as Record<string, [z.ZodType, string]>,
+  research: { ...Object.fromEntries(Object.entries(researchFacts).map(([field, rule]) => [field, [rule, field]])), skills: [Skills, "skills"] } as Record<string, [z.ZodType, string]>,
 };
 export const editableFields = (kind: Kind) => Object.keys(editable[kind]);
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -377,6 +380,8 @@ export async function change(viewer: Viewer, kind: Kind, id: string, changes: Re
   const refusal = kind === "offer" && ["title", "field", "required_skills", "tasks", "apply_url"].some((c) => c in after) && cantPublish({ title: next.title, field: next.field, requiredSkills: next.required_skills, tasks: next.tasks, applyUrl: next.apply_url } as Parameters<typeof cantPublish>[0]);
   if (refusal) throw new AppError("invalid", refusal);
   if (kind === "offer" && ("city" in after || "remote" in after)) { const city = inMorocco(String(next.city ?? ""), next.remote === "morocco-only") || null; if ("city" in after) after.city = city; }
+  const wrong = kind === "research" ? researchProblem(next as Parameters<typeof researchProblem>[0]) : null;
+  if (wrong) throw new AppError("invalid", wrong);
   const called = kind === "company" ? ["name" in after && String(after.name), ...((after.other_names ?? []) as string[])].filter((n) => !!n) : [], others = called.length ? (await listCompanies(viewer)).filter((c) => c.id !== id) : [];
   const twin = called.map((n) => findCompany(String(n), others)).find((c) => !!c);
   if (twin) throw new AppError("invalid", `Another company is already called ${twin.name} (${twin.id}). Two companies can't share a name.`);
@@ -385,12 +390,28 @@ export async function change(viewer: Viewer, kind: Kind, id: string, changes: Re
   const notSeen = Object.keys(lost).filter((column) => !same(lost[column], replaces[column]));
   if (notSeen.length) throw new AppError("invalid", `Nothing was saved: this would replace ${notSeen.map((column) => `${column} (now ${JSON.stringify(lost[column]).slice(0, 120)})`).join(", ")}. Show the person both values. If they choose the new one, send the change again with replaces: the replaces of a fresh preview.`);
   if (kind === "company" && Object.keys(after).some((column) => !["logo", "name", "other_names"].includes(column))) { before.facts_checked_on = row.facts_checked_on ?? null; after.facts_checked_on = today(); }
+  if (kind === "research") { before.checked_on = row.checked_on; after.checked_on = today(); }
   await save(db, kind, id, after);
   return { changed: name(row), before: light(before), after: light(after), change_id: await log(viewer, "change", kind, id, name(row), before, after) };
 }
+/** UX-105: a published fact about the job market in Morocco, with its page. The same page can give several facts, each with its own title. */
+export async function createResearch(viewer: Viewer, input: Record<string, unknown>, dryRun: boolean) {
+  const { db } = await reviewer(viewer), parsed = ResearchInput.extend({ skills: Skills }).safeParse(input);
+  if (!parsed.success) throw problem(parsed.error);
+  const facts = parsed.data, wrong = researchProblem(facts), there = await rows(db, "research");
+  if (wrong) throw new AppError("invalid", wrong);
+  const again = there.find((r) => plain(name(r)) === plain(facts.title));
+  if (again) throw new AppError("invalid", `We already have this title (${again.id}, ${state("research", again)}). Use change to update its numbers, or reopen.`);
+  const same_page = there.filter((r) => sameLink(String(r.url), facts.url)).map((r) => ({ id: r.id, name: name(r), state: state("research", r) }));
+  if (dryRun) return { would_publish: facts, students_see_it_on: ["/market", ...(facts.cv ? ["/cv"] : [])], from_the_same_page: same_page };
+  const { data, error } = await db.from("research").insert({ ...facts, checked_on: today(), published: true }).select("id").single();
+  if (error?.code === "23514" || error?.code === "23505") throw new AppError("invalid", "The database refused this: a text is too long, or we already have it.");
+  databaseFailure(error);
+  return { published: data!.id, page: "/market#research", change_id: await log(viewer, "add", "research", String(data!.id), facts.title, null, null) };
+}
 /** Hides an offer or an event from everyone, or shows it again. For a company: all of its live offers. */
 export async function setOpen(viewer: Viewer, kind: Kind, id: string, open: boolean, dryRun: boolean) {
-  const { db } = await reviewer(viewer), row = await one(db, kind, id), shows = kind === "event" || kind === "story", column = shows ? "published" : "hidden", value = shows ? open : !open;
+  const { db } = await reviewer(viewer), row = await one(db, kind, id), shows = kind === "event" || kind === "story" || kind === "research", column = shows ? "published" : "hidden", value = shows ? open : !open;
   const targets = kind === "company" ? (await rows(db, "offer")).filter((o) => o.company_id === id && o.hidden !== value) : row[column] === value ? [] : [row];
   const word = open ? "reopen" : "close";
   if (!targets.length) return { nothing_to_change: name(row), state: state(kind, row) };
@@ -402,14 +423,14 @@ export async function setOpen(viewer: Viewer, kind: Kind, id: string, open: bool
   }
   return { [open ? "reopened" : "closed"]: done };
 }
-const Change = z.object({ id: z.uuid(), at: z.string(), action: z.string(), kind: z.enum(["offer", "event", "company", "story", "feedback", "setting"]), item_id: z.string(), label: z.string(), before: z.record(z.string(), z.unknown()).nullable(), after: z.record(z.string(), z.unknown()).nullable(), undone_at: z.string().nullable() });
+const Change = z.object({ id: z.uuid(), at: z.string(), action: z.string(), kind: z.enum(["offer", "event", "company", "story", "research", "feedback", "setting"]), item_id: z.string(), label: z.string(), before: z.record(z.string(), z.unknown()).nullable(), after: z.record(z.string(), z.unknown()).nullable(), undone_at: z.string().nullable() });
 export async function history(viewer: Viewer, limit: number) {
   const { db } = await reviewer(viewer), { data, error } = await db.from("admin_changes").select("id,at,action,kind,item_id,label,before,after,undone_at").order("at", { ascending: false }).limit(limit);
   databaseFailure(error);
   return z.array(Change).parse(data ?? []).map((c) => ({ ...c, before: light(c.before), after: light(c.after) }));
 }
 /** What hides an item from students. Other pages may use a company, so it is never hidden. */
-const unseen = (kind: Kind) => kind === "offer" ? { hidden: true } : kind === "event" || kind === "story" ? { published: false } : null;
+const unseen = (kind: Kind) => kind === "offer" ? { hidden: true } : kind === "event" || kind === "story" || kind === "research" ? { published: false } : null;
 /** Puts back what was there. An added item is hidden, because students may already follow it. */
 export async function undo(viewer: Viewer, changeId: string) {
   const { db } = await reviewer(viewer), id = z.uuid().safeParse(changeId);

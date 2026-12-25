@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { BadgeCheck, Copy, ExternalLink, Sparkles, TrendingUp } from "lucide-react";
 import { planAction } from "@/app/(app)/roadmap/plan-action";
 import { Button } from "@/components/ui/button";
-import { marketNow, resourcesFor } from "@/lib/learn";
+import { resourcesFor } from "@/lib/learn";
 import type { SavedPlan } from "@/lib/plan";
 import { skillLabel } from "@/lib/skills";
 import type { PlanProject } from "@/services/plan";
@@ -55,13 +55,13 @@ export function PersonalPlan({ userId, roleId, title, projects, shown }: { userI
         <p className="plan-small">Written by AI on {kept.madeOn}{kept.read ? ", after reading the project's files" : ", from your confirmed skills only: this project has no public code we can read"}. Check each idea against your code.</p></header>
 
       <section aria-labelledby="plan-features"><h2 id="plan-features">Add these to {kept.project}</h2>
-        <ol className="plan-features">{plan.features.map((feature, i) => { const wanted = feature.skills.map((skill) => ({ skill, by: asks(skill) })).filter((one) => one.by), fact = feature.trend === null ? null : marketNow[feature.trend];
+        <ol className="plan-features">{plan.features.map((feature, i) => { const wanted = feature.skills.map((skill) => ({ skill, by: asks(skill) })).filter((one) => one.by), fact = feature.trend === null ? null : kept.facts?.[feature.trend];
           return <li key={feature.title}><span className="plan-number" aria-hidden="true">{i + 1}</span><div>
             <h3>{feature.title}</h3><p>{feature.what}</p>
             <p><b>Why it counts:</b> {feature.why}</p>
             <ul className="plan-skills" aria-label="Skills it shows">{feature.skills.map((skill) => <li key={skill} data-have={shown.includes(skill) || undefined}>{skillLabel(skill)}{!shown.includes(skill) && <small> new</small>}</li>)}</ul>
             {wanted[0] && <p className="plan-market"><TrendingUp size={16} aria-hidden="true" />{wanted.slice(0, 2).map((one) => `${one.by} for this role ask for ${skillLabel(one.skill)}`).join(", ")}.</p>}
-            {fact && <p className="plan-market"><TrendingUp size={16} aria-hidden="true" /><span>{fact.fact} {out(fact.source.url, fact.source.title)}</span></p>}
+            {fact && <p className="plan-market"><TrendingUp size={16} aria-hidden="true" /><span>{fact.fact} {out(fact.url, fact.source)}</span></p>}
             <details open={i === 0}><summary>How to build it</summary><ol>{feature.steps.map((step) => <li key={step}>{step}</li>)}</ol></details>
             <p className="plan-proof"><BadgeCheck size={17} aria-hidden="true" /><span><b>Proof to show:</b> {feature.proof}</span></p>
           </div></li>; })}</ol></section>

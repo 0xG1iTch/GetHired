@@ -72,7 +72,7 @@ test("a student with a good token is refused, also when they stop being a review
 });
 test("an assistant sees every tool, with reading and writing told apart", async () => {
   const { tools } = await result(await call({ method: "tools/list" })) as { tools: { name: string; annotations: { readOnlyHint: boolean }; inputSchema: { properties?: object } }[] };
-  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "add_story", "answer_feedback", "change", "check_company", "check_offers_now", "cleanup", "close", "feedback", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "skip_openings", "story_gaps", "undo", "usage"]);
+  expect(tools.map((t) => t.name).sort()).toEqual(["add_company", "add_event", "add_offer", "add_research", "add_story", "answer_feedback", "change", "check_company", "check_offers_now", "cleanup", "close", "feedback", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "reopen", "review", "review_queue", "set_switch", "skip_openings", "story_gaps", "undo", "usage"]);
   expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual(["check_company", "cleanup", "feedback", "find", "get", "history", "incomplete_companies", "insights", "overview", "read_text", "review_queue", "story_gaps", "usage"]);
   for (const t of tools.filter((x) => /^(add_|change|close|reopen)/.test(x.name))) expect(t.inputSchema.properties, t.name).toHaveProperty("dry_run");
 });
@@ -350,4 +350,28 @@ test("UX-96: feedback is read without its author, answered after a preview, and 
   const { change_id } = await tool("answer_feedback", answer); expect(db.feedback[0]).toMatchObject({ status: "planned", answer: answer.answer });
   await tool("undo", { change_id }); expect(db.feedback[0]).toMatchObject({ status: "new", answer: null });
   expect((await tool("answer_feedback", { ...answer, id: "nope" })).error).toMatch(/No feedback/);
+});
+
+test("UX-105: research is previewed, published, updated with its old numbers shown, and undone", async () => {
+  const fact = { kind: "figure", title: "SQL shows up on hired profiles", detail: "SQL is in few posts, but many hired people list it.", points: [{ label: "SQL", value: 10, other: 30 }], series: ["In posts", "Hired"], unit: "%", skills: ["sql"], cv: true, source: "World Bank", url: "https://www.worldbank.org/study", published_on: "2026-06-01", data_from: "LinkedIn, 2023" };
+  expect(await tool("add_research", { ...fact, dry_run: true })).toMatchObject({ would_publish: { title: fact.title }, students_see_it_on: ["/market", "/cv"] });
+  expect(db.research ?? []).toHaveLength(0);
+  const added = await tool("add_research", fact), id = added.published as string;
+  expect(db.research[0]).toMatchObject({ published: true, points: [{ label: "SQL", value: 10, other: 30 }] });
+  expect((await tool("add_research", fact)).error).toMatch(/already have this title/);
+  const points = [{ label: "SQL", other: 35, value: 12 }], preview = await tool("change", { kind: "research", id, changes: { points }, dry_run: true });
+  expect((await tool("change", { kind: "research", id, changes: { points } })).error).toMatch(/Nothing was saved/);
+  const changed = await tool("change", { kind: "research", id, changes: { points }, replaces: preview.replaces });
+  expect(db.research[0].points).toEqual(points);
+  await tool("undo", { change_id: changed.change_id });
+  expect(db.research[0].points).toEqual([{ label: "SQL", value: 10, other: 30 }]);
+  await tool("undo", { change_id: added.change_id });
+  expect(db.research[0].published).toBe(false);
+});
+test("UX-105: research needs an https page, a real date and pairs that match their names", async () => {
+  const fact = { kind: "news", title: "A plan for digital jobs", detail: "It is a goal, not a result yet.", source: "Ministry", url: "https://www.mmsp.gov.ma/plan", published_on: "2026-06-01" };
+  expect((await tool("add_research", { ...fact, url: "http://plain.example" })).error).toMatch(/https/);
+  expect((await tool("add_research", { ...fact, published_on: "2999-01-01" })).error).toMatch(/future/);
+  expect((await tool("add_research", { ...fact, points: [{ label: "A", value: 1 }], series: ["One", "Two"] })).error).toMatch(/value and other/);
+  expect(db.research ?? []).toHaveLength(0);
 });

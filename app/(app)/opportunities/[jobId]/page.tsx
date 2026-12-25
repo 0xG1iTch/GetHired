@@ -161,7 +161,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
       {(company.sector || company.cities.length > 0) && <p className="mt-2 text-muted-foreground">{[company.sector, company.cities.join(", ")].filter(Boolean).join(", ")}</p>}
       <Link href={companyHref} className={`mt-3 inline-block min-h-6 ${link}`}>Open its page</Link>
     </section>}
-    <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" writeHref={`${companyHref}#write`} tellHref={`/stories/new?company=${encodeURIComponent(job.companyId)}`} linkedin={company.linkedin} role={path && { title: path.title, names: path.names }} />
+    <People1337 company={company.name} isFictional={job.isFictional} placements={[match.placement]} stories={stories.length + told} href="#stories" writeHref={`${companyHref}#write`} tellHref={`/stories/new?company=${encodeURIComponent(job.companyId)}`} role={path && { title: path.title, names: path.names }} />
     {(!job.isFictional || demo) && <section className="rounded-lg border p-5" aria-labelledby="ask">
       <h2 id="ask" className="text-xl font-semibold">Ask a student who worked here {demo && <DemoMark />}</h2>
       {people.length > 0 && <PeopleToAsk people={people} company={company.name} />}

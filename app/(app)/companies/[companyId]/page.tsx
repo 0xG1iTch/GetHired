@@ -85,7 +85,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       {kinds.length > 0 && <div className="kinds">{kinds.slice(0, 4).map(({ role, offers: n }) => <Link key={role.id} href={`/roadmap/${role.id}`}>{role.title}<b>{n}</b></Link>)}</div>}
       {wanted.length > 0 ? <AskBars asks={wanted} of={lately.length} shown={shown} max={5} /> : <p className="mt-3 text-muted-foreground">Its offers name no skill we know.</p>}
     </section>}
-    <People1337 history={history} hired={hired.map((skill) => ({ skill, mine: shown.has(skill) }))} missed={missed.map((skill) => ({ skill, mine: shown.has(skill) }))} company={company.name} isFictional={company.isFictional} placements={placements} stories={storyCount} href="#stories" tellHref={tell} linkedin={facts?.linkedin} role={path && { title: path.title, names: path.names }} />
+    <People1337 history={history} hired={hired.map((skill) => ({ skill, mine: shown.has(skill) }))} missed={missed.map((skill) => ({ skill, mine: shown.has(skill) }))} company={company.name} isFictional={company.isFictional} placements={placements} stories={storyCount} href="#stories" tellHref={tell} role={path && { title: path.title, names: path.names }} />
     {facts?.checkedOn && <p className="text-sm text-muted-foreground">Facts from public sources, mostly its own site, checked {day(facts.checkedOn)}. GetHired has no partnership with it.</p>}
   </>;
   const openings_ = <section id="offers" className="rounded-lg border p-5">

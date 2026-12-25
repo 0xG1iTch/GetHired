@@ -6,21 +6,22 @@ export function companyPage(text: string): string | null {
   return name ? `https://www.linkedin.com/company/${name.toLowerCase()}` : null;
 }
 
-const search = (company: string, words = "", network?: "F" | "S") => {
-  const name = company.replace(/"/g, " ").replace(/\s+/g, " ").trim();
-  // LinkedIn silently drops a filter it stops knowing, so the company's name is in the keywords too: the list gets wider, not wrong.
-  const filters = new URLSearchParams({ keywords: `"${name}"${words && ` ${words}`}`, company: name, ...(network && { network: `["${network}"]` }), origin: "FACETED_SEARCH" });
+// What LinkedIn does with these addresses, checked on the site on 25 Dec 2026: its `company` filter empties a list of connections,
+// a company page's People tab drops `keywords`, and a school typed as a keyword rarely matches the school.
+/** The name people write in their profile: "Danone (Centrale Danone)" and "TNT / FedEx" match nobody as one phrase. */
+const shortName = (company: string) => company.replace(/"/g, " ").replace(/\s+/g, " ").trim().split(/ [/(]/)[0];
+const phrase = (words: string) => (words.includes(" ") ? `"${words}"` : words);
+const search = (company: string, words = "", filter: Record<string, string> = {}) => {
+  const filters = new URLSearchParams({ keywords: `${phrase(shortName(company))}${words && ` ${words}`}`, ...filter, origin: "FACETED_SEARCH" });
   return `https://www.linkedin.com/search/results/people/?${filters.toString().replace(/\+/g, "%20")}`;
 };
 /** People at a company the student is connected to: "first" are their own connections, "second" are friends of friends. */
-export const connectionsAt = (company: string, degree: "first" | "second") => search(company, "", degree === "first" ? "F" : "S");
-/**
- * People at a company whose profile has one of these words, the most useful word first. With its LinkedIn page we open the page's own
- * People tab, which lists only its members but is not known to understand OR, so it gets the first word. Without it, a search with all of them.
- */
-export function peopleAt(company: string, page: string | null, words: string[]): string {
-  if (page) return `${page}/people/?keywords=${encodeURIComponent(words[0])}`;
-  const each = words.map((word) => word.includes(" ") ? `"${word}"` : word);
-  return search(company, each.length > 1 ? `(${each.join(" OR ")})` : words[0]);
+export const connectionsAt = (company: string, degree: "first" | "second") => search(company, "", { network: `["${degree === "first" ? "F" : "S"}"]` });
+/** People at a company who studied at a school, with LinkedIn's own school filter. */
+export const schoolAt = (company: string, school: string) => search(company, "", { schoolFreetext: `"${school.replace(/"/g, " ").trim()}"` });
+/** People at a company whose profile has one of these words. */
+export function peopleAt(company: string, words: string[]): string {
+  const each = words.map(phrase);
+  return search(company, each.length > 1 ? `(${each.join(" OR ")})` : each[0]);
 }
 export const recruiterWords = ["recruiter", "talent acquisition", "recruteur", "recrutement", "RH"];

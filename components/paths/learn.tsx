@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { BadgeCheck, Dumbbell, ExternalLink, GraduationCap, Hammer } from "lucide-react";
-import { basics, bookFor, marketNow, patterns, practiceSites, problemUrl, projectFor, type ProjectIdea, resourcesFor } from "@/lib/learn";
+import { basics, bookFor, practiceSites, projectFor, type ProjectIdea, resourcesFor } from "@/lib/learn";
+import type { Research } from "@/lib/research";
+import type { Role } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
 import { askedAlgorithms } from "@/lib/survey";
 import { exercise } from "@/services/exercises";
+import { CodingPractice } from "./coding-practice";
 
 const out = (url: string, title: string) => <a key={url} href={url} target="_blank" rel="noreferrer">{title} <ExternalLink size={14} aria-hidden="true" /></a>;
 
@@ -20,11 +23,11 @@ export function Idea({ idea }: { idea: ProjectIdea }) {
   return <><strong>{idea.title}</strong><p>{idea.what}</p><p className="idea-proof"><b>Show it works:</b> {idea.proof}</p><p>{out(idea.start.url, idea.start.title)}</p></>;
 }
 /** One piece of advice from the market, with the facts and sources behind it one tap away. `here` comes from the real offers in Morocco. */
-export function MarketNow({ here }: { here: string | null }) {
+export function MarketNow({ here, research }: { here: string | null; research: Research[] }) {
   return <div className="market-now"><p><b>One project that uses AI and proves it works beats five small exercises.</b> {here}</p>
-    <details><summary>Where this comes from</summary>
-      <ul>{marketNow.map(({ fact, source }) => <li key={source.url}>{fact} {out(source.url, source.title)}</li>)}</ul>
-      <p>The advice is ours. No employer wrote it as a rule.</p></details></div>;
+    {research.length > 0 && <details><summary>What research in Morocco says</summary>
+      <ul>{research.map((one) => <li key={one.id}>{one.title}. {out(one.url, one.source)}</li>)}</ul>
+      <p>The advice is ours. No employer wrote it as a rule.</p></details>}</div>;
 }
 /** One skill in three steps: learn it, practise it, build with it. Our own suggestions, never an employer's list. */
 export function LearnSkill({ skill, roleId, children }: { skill: string; roleId?: string | null; children?: React.ReactNode }) {
@@ -37,10 +40,10 @@ export function LearnSkill({ skill, roleId, children }: { skill: string; roleId?
     {children}
   </dl>;
 }
-/** Algorithms, for the coding test that often comes first. Eight ideas and where to practise each one. */
-export function CodingTests() {
-  return <><p className="mt-1 text-muted-foreground">{askedAlgorithms.said} of the {askedAlgorithms.of} students who described their interview were asked about algorithms. Do one problem a day in this order, without AI, and explain it aloud.</p>
-    <ol className="patterns">{patterns.map(({ title, use, problems }, i) => <li key={title}><strong>{i + 1}. {title}</strong><span>{use}</span><p>{problems.map(([name, slug]) => out(problemUrl(slug), name))}</p></li>)}</ol>
+/** Algorithms, for the coding test that often comes first. Eight ideas, in the order that suits this student (UX-104). */
+export function CodingTests({ userId, role }: { userId: string; role?: Pick<Role, "title" | "field"> }) {
+  return <><p className="mt-1 text-muted-foreground">{askedAlgorithms.said} of the {askedAlgorithms.of} students who described their interview were asked about algorithms. Do one problem a day, without AI, and explain it aloud.</p>
+    <CodingPractice userId={userId} role={role && { title: role.title, field: role.field }} />
     <p className="learn-links mt-3">{practiceSites.map((l) => out(l.url, l.title))}</p></>;
 }
 /** The rest of the same step: what every first job here asks for, whatever the skill. */

@@ -13,7 +13,8 @@ import { proofFor } from "@/lib/messages";
 import { skillLabel } from "@/lib/skills";
 import { CompanyLogo } from "@/components/companies/logo";
 import { logoOf } from "@/lib/logos";
-import { BetterLines, CvReview } from "./cv-review";
+import type { Research } from "@/lib/research";
+import { BetterLines, CvReview, type Demand } from "./cv-review";
 import { ContactCard } from "./contact-card";
 import { CvPage } from "./cv-sheet";
 import { type CvTarget, targetName, TargetPicker } from "./cv-target";
@@ -54,7 +55,7 @@ function AddCv({ onSaved }: { onSaved?: () => void }) {
   </section>;
 }
 
-export function CvWorkspace({ cv, projects: own, targets, first, proof, links, role, internship }: { cv: Saved | null; projects: WriterProject[]; targets: CvTarget[]; first: string; proof: Proof[]; links: string[]; role: string | null; internship: boolean }) {
+export function CvWorkspace({ cv, projects: own, targets, first, proof, links, role, internship, demand, research }: { demand: Demand; research: Research[]; cv: Saved | null; projects: WriterProject[]; targets: CvTarget[]; first: string; proof: Proof[]; links: string[]; role: string | null; internship: boolean }) {
   const [view, setView] = useState<View>("check"), [targetId, setTargetId] = useState(first), [accepted, setAccepted] = useState<string[]>([]), [written, setWritten] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState<string | null>(null), [problem, setProblem] = useState<string | null>(null), [busy, start] = useTransition(), [copied, setCopied] = useState(false), [picking, setPicking] = useState(false), top = useRef<HTMLDivElement>(null);
   const target = targets.find((one) => one.id === targetId) ?? targets[0], body = cv?.body ?? "";
@@ -82,7 +83,7 @@ export function CvWorkspace({ cv, projects: own, targets, first, proof, links, r
     <nav className="tabs cv-steps" aria-label="Three steps">{steps.map(([id, label], i) => <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => setView(id)}><b aria-hidden="true">{i + 1}</b>{label}</button>)}
       <button type="button" className="cv-edit" aria-current={view === "text" ? "page" : undefined} onClick={() => setView("text")}>Edit or replace</button></nav>
 
-    {view === "check" && <><CvReview check={check} name={name} proven={new Set(confirmed.keys())} file={file} />
+    {view === "check" && <><CvReview check={check} name={name} proven={new Set(confirmed.keys())} file={file} demand={demand} research={research} skills={target.skills} />
       <Button type="button" className="h-11 w-fit px-5" onClick={() => go("fix")}>Next: fix it <ArrowRight size={17} aria-hidden="true" /></Button></>}
 
     {view === "fix" && <>

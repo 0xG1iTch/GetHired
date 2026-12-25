@@ -14,6 +14,7 @@ import { roleStandings } from "@/services/roles";
 vi.mock("@/lib/model", () => ({ createModelFromEnv: vi.fn() }));
 vi.mock("@/services/ai-limits", () => ({ takeAiTurn: vi.fn() }));
 vi.mock("@/services/jobs", () => ({ sourcePolicies: async () => [] }));
+vi.mock("@/services/research", () => ({ listResearch: async () => ["First fact", "Second fact"].map((title) => ({ kind: "figure", title, source: "HCP", url: "https://www.hcp.ma/" })) }));
 vi.mock("@/services/market", () => ({ recentOffers: async () => [] }));
 vi.mock("@/services/career-map", () => ({ careerMap: vi.fn() }));
 vi.mock("@/services/projects", () => ({ projectSourceForExtraction: vi.fn() }));
