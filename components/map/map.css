@@ -18,8 +18,8 @@
 [data-lit="3"]{--lit:.56}
 [data-lit="4"]{--lit:.36}
 [data-lit="5"]{--lit:.2}
-.map-beam{fill:none;stroke:#ffe2d2;stroke-width:1.4px;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:0;transition:opacity .35s;pointer-events:none}
-[data-lamp] .map-beam{opacity:.95}
+.map-beam{fill:none;stroke:#ffe2d2;stroke-width:1.4px;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;pointer-events:none}
+[data-lamp] .map-beam{opacity:.95;visibility:visible}
 .map-spark{fill:#ffd9c4;opacity:0;pointer-events:none}
 .map-link{stroke:#ffb48f;stroke-width:calc(1.3px*var(--px));opacity:.45}
 .map-light{stroke:#fff1e8;stroke-width:calc(2.6px*var(--px));stroke-dasharray:7 113;stroke-dashoffset:7}
@@ -64,22 +64,24 @@
 .map-list summary{color:#ffb48f}
 @container (max-width:420px){.map-sum{left:16px;top:12px}.map-sum br{display:none}.map-sum b{display:inline;margin-right:4px;font-size:32px}}
 @container (min-width:640px){.map-desk{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);height:clamp(420px,68vh,640px)}.map-frame>svg{height:100%}.map-list{overflow-y:auto;border-top:0;border-left:1px solid var(--border);scrollbar-color:#5b534d transparent}}
+/* Every loop ends, and none runs before the map is on screen: an endless one redraws the whole net at every frame and slows the page. */
 @media (prefers-reduced-motion:no-preference){
-  .map-net[data-lit]{animation:map-wave 3.6s ease-in-out infinite}
+  .map-frame:not([data-seen]) *{animation-play-state:paused!important}
+  .map-net[data-lit]{animation:map-wave 3.6s ease-in-out 2}
   [data-lit="1"]{animation-delay:.18s!important}
   [data-lit="2"]{animation-delay:.36s!important}
   [data-lit="3"]{animation-delay:.54s!important}
   [data-lit="4"]{animation-delay:.72s!important}
   [data-lit="5"]{animation-delay:.9s!important}
-  .map-light{animation:map-run 4.2s linear infinite}
+  .map-light{animation:map-light-run 4.2s linear 4 both}
   [data-on] .map-light{animation-duration:1.4s}
-  .map-spark{animation:map-spark 5s ease-in-out infinite}
-  .map-pulse{animation:map-pulse 3.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+  .map-spark{animation:map-spark 5s ease-in-out 2}
+  .map-pulse{animation:map-pulse 3.6s ease-out 3 both;transform-box:fill-box;transform-origin:center}
   .map-list li{animation:map-in .35s ease-out backwards}
 }
 @media (prefers-reduced-motion:reduce){.map-world,.map-city,.map-glow{transition:none}.map-light{display:none}}
 @keyframes map-wave{50%{opacity:calc(var(--lit)*.5)}}
 @keyframes map-spark{0%,62%,100%{opacity:0}78%{opacity:.95}}
-@keyframes map-run{to{stroke-dashoffset:-113}}
+@keyframes map-light-run{to{stroke-dashoffset:-113}}
 @keyframes map-in{from{opacity:0}}
 @keyframes map-pulse{from{transform:scale(1);opacity:.8}to{transform:scale(3);opacity:0}}

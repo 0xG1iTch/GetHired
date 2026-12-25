@@ -73,6 +73,14 @@ Student stories is one list, with no section per source and no survey totals. Ea
 
 One bar works like the one on Opportunities (UX-103): a search over company, role and story text, then About, Field, From and Sort by (Student stories first, Newest first, Company A to Z). What is on shows as a tag the student can remove. The choices live in the address. A story without a field shows only when no Field is chosen, and one without a year comes after the dated ones in Newest first. Demo rows stay last in every order.
 
+## A CV starts with who it is for (UX-107)
+
+My CV first asks who the CV is for: an offer, a company with or without an open offer, or a kind of work, with one search over the three. Nothing is scored before that choice. A link from an offer or a company makes the choice, and the address keeps it. Then the page shows what the target asks for. A student with no CV starts from their confirmed projects and skills, the closest to the target first, or adds a file. The first version MUST hold only confirmed facts: it names the skills a project shows and never says what the student did in it. The student writes that in Fix.
+
+## Motion (UX-108)
+
+An animation MUST end or stop off screen. The only endless one is the loading line. Every `@keyframes` name is used once in the app, because a second one with the same name replaces the first.
+
 ## The map of offers (UX-97)
 
 The map of live offers by city is a section of Job market and appears nowhere else. `/opportunities/map` leads to it. The map also lists each city with its number of offers, so Job market has no separate Cities chart.

@@ -75,7 +75,7 @@ export function SearchStory({who, choose}:{who:Person; choose:(id:string)=>void}
   useEffect(()=>{
     const section=root.current!;
     const mast=document.querySelector(".landing .mast");
-    let frame=0, shown=-1, target=0;
+    let frame=0, shown=-1, target=0, rose=false;
     /** The camera follows the scroll with a little weight. */
     function glide(){
       shown=shown<0||Math.abs(target-shown)<.0004?target:shown+(target-shown)*.24;
@@ -91,7 +91,7 @@ export function SearchStory({who, choose}:{who:Person; choose:(id:string)=>void}
       if(span<=1){look(Number(section.dataset.scene)/(chapters.length-1));return}
       const progress=Math.max(0,Math.min(1,-top/span));
       section.style.setProperty("--read",String(progress));
-      target=progress; glide();
+      target=progress; if(target!==shown||live.current!==rose){rose=live.current;glide();}
     }
     function request(){cancelAnimationFrame(frame);frame=requestAnimationFrame(sync)}
     sync();

@@ -20,15 +20,15 @@ const example=[["Python",92],["SQL",74],["Docker",58]] as const;
 export function Night(){
   const root=useRef<HTMLElement>(null),svg=useRef<SVGSVGElement>(null),lamp=useRef<SVGCircleElement>(null);
   useEffect(()=>{
-    let frame=0;
+    let frame=0,last=-1; // off screen the place never changes, so nothing is drawn again
     const sync=()=>{ frame=0; const section=root.current!,span=section.offsetHeight-section.firstElementChild!.clientHeight,p=span<=1?1:Math.max(0,Math.min(1,-section.getBoundingClientRect().top/span));
-      section.style.setProperty("--p",p.toFixed(4)); section.dataset.beat=String(Math.min(beats.length-1,Math.floor(p*beats.length))); };
+      if(p===last)return; last=p; section.style.setProperty("--p",p.toFixed(4)); section.dataset.beat=String(Math.min(beats.length-1,Math.floor(p*beats.length))); };
     const ask=()=>{ frame||=requestAnimationFrame(sync); };
     sync(); addEventListener("scroll",ask,{passive:true}); addEventListener("resize",ask);
     return ()=>{ cancelAnimationFrame(frame); removeEventListener("scroll",ask); removeEventListener("resize",ask); };
   },[]);
-  const light=(e:React.PointerEvent)=>{ const world=svg.current?.querySelector<SVGGElement>(".night-world")?.getScreenCTM(); if(!world||!lamp.current)return; const at=new DOMPoint(e.clientX,e.clientY).matrixTransform(world.inverse()); lamp.current.setAttribute("cx",String(at.x)); lamp.current.setAttribute("cy",String(at.y)); };
-  return <section id="market" ref={root} className="night" data-beat="0" aria-label="The offers of Morocco on one map" onPointerMove={light}>
+  const light=(e:React.PointerEvent)=>{ const world=svg.current?.querySelector<SVGGElement>(".night-world")?.getScreenCTM(); if(!world||!lamp.current)return; const at=new DOMPoint(e.clientX,e.clientY).matrixTransform(world.inverse()); lamp.current.setAttribute("cx",String(at.x)); lamp.current.setAttribute("cy",String(at.y)); root.current!.dataset.lamp=""; };
+  return <section id="market" ref={root} className="night" data-beat="0" aria-label="The offers of Morocco on one map" onPointerMove={light} onPointerLeave={()=>{ delete root.current!.dataset.lamp; }}>
     <div className="night-frame">
       <svg ref={svg} viewBox={`0 0 ${MAP.width} ${MAP.height}`} aria-hidden="true">
         <defs><linearGradient id="night-ground" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#38302b"/><stop offset="1" stopColor="#211f1d"/></linearGradient>
