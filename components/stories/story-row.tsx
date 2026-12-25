@@ -14,7 +14,7 @@ export function StoryRow({ id, company, companyId, about, fact, children }: { id
   </details></li>;
 }
 
-export const SHOWN = 6;
+const SHOWN = 6;
 /** The first rows, then one button for the rest. They all stay in the page, so a link to a hidden one still finds it. */
 export function StoryRows({ children: rows, first = SHOWN }: { children: React.ReactElement[]; first?: number }) {
   const rest = rows.length - first;

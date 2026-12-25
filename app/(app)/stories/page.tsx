@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { Note } from "@/components/shell/note";
 import { PageHeader } from "@/components/shell/page-header";
@@ -7,14 +8,14 @@ import { ReportableStory } from "@/components/stories/reportable-story";
 import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { FormStoryBody, TeamStoryBody, didText } from "@/components/stories/form-story";
 import { OpenRows } from "@/components/stories/open-rows";
-import { SHOWN, StoryRow, StoryRows } from "@/components/stories/story-row";
+import { StoryRow, StoryRows } from "@/components/stories/story-row";
 import { StoryText } from "@/components/stories/story-text";
 import { Button } from "@/components/ui/button";
-import { day } from "@/lib/day";
 import { fieldLabels } from "@/lib/experience";
-import { type FormStory, findings, formStories, surveyDay, surveyPeople } from "@/lib/survey";
+import { type ListedStory, filterStories, kinds, oneOf, origins, storySorts } from "@/lib/story-filter";
+import { type FormStory, formStories } from "@/lib/survey";
 import { allDemoStories } from "@/services/demo";
-import { DemoMark, TeamMark } from "@/components/ui/marks";
+import { DemoMark, FormMark, StudentMark, TeamMark } from "@/components/ui/marks";
 import type { PublicStory } from "@/lib/contracts";
 import { publishedStories } from "@/services/community";
 import { collectedStories } from "@/services/collected";
@@ -42,15 +43,38 @@ const factOf = (s: PublicStory): [string, string] | undefined => s.themes.length
 const toldFact = (s: FormStory): [string, string] | undefined => s.asked.length ? ["Asked about:", brief(s.asked)] : s.end ? ["How it went:", s.end] : undefined;
 
 // Approved versions only, and a login only when its author shows it (ARCH-57). Reading and writing start from the same page.
-export default async function StoriesPage({ searchParams }: { searchParams: Promise<{ field?: string; kind?: string; story?: string }> }) {
+export default async function StoriesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const viewer = await requireViewer();
-  const [all, own, demo, team, { field, kind, story: result }] = await Promise.all([publishedStories(viewer), listMyExperiences(viewer), allDemoStories(viewer), collectedStories(viewer), searchParams]);
+  const [all, own, demo, team, params] = await Promise.all([publishedStories(viewer), listMyExperiences(viewer), allDemoStories(viewer), collectedStories(viewer), searchParams]);
   const authors = await storyAuthors(viewer, all.map((s) => s.id));
   const mine = own.filter((e) => e.story.label || !e.startedWork);
-  const wanted = (s: { field: string | null; kind: string }) => (!field || s.field === field) && (!kind || s.kind === kind);
-  const stories = all.filter(wanted), told = formStories.filter(wanted), collected = team.filter(wanted), examples = demo.stories.filter(wanted);
-  const finding = ({ said: [some, of], text }: (typeof findings)[number]) => <li key={text}><strong>{some} of {of}</strong><span>{text}</span></li>;
-  const select = "ml-2 rounded border bg-background p-2";
+  const result = typeof params.story === "string" ? params.story : "";
+  const chosen = { q: typeof params.q === "string" ? params.q.trim().slice(0, 80) : "", field: oneOf(fieldLabels, params.field), kind: oneOf(kinds, params.kind), from: oneOf(origins, params.from), sort: oneOf(storySorts, params.sort) || "recommended" as const };
+  const { q, field, kind, from, sort } = chosen;
+  const publishedText = (s: PublicStory) => [fieldLabels[s.field], s.engagement, s.applicationRoute, ...s.stages, s.assessmentFormat, ...s.themes, s.advice].filter(Boolean).join(" ");
+  const toldWords = (s: FormStory) => [s.role, s.route, ...s.steps, ...s.asked, s.end, s.quote, s.advice].filter(Boolean).join(" ");
+  const listed: (ListedStory & { row: React.ReactElement })[] = [
+    ...all.map((s) => ({ origin: s.isFictional ? "demo" as const : "student" as const, kind: s.kind, field: s.field, company: s.companyName, year: s.year, text: publishedText(s),
+      row: <StoryRow key={s.id} id={`story-${s.id}`} company={s.companyName} companyId={s.companyId} fact={factOf(s)}
+        about={<>{s.isFictional ? <DemoMark /> : <StudentMark />}{[didText[s.kind], fieldLabels[s.field], s.engagement, s.year, toldText[s.toldBy]].filter(Boolean).join(" · ")}</>}>
+        <StoryBy toldBy={s.toldBy} author={authors.get(s.id)} />
+        <ReportableStory id={s.id}><StoryText story={s} /></ReportableStory>
+      </StoryRow> })),
+    ...team.map((s) => ({ origin: "team" as const, kind: s.kind, field: s.field, company: s.where, year: s.year, text: toldWords(s),
+      row: <StoryRow key={s.id} id={s.id} company={s.where} companyId={s.companyId} about={<><TeamMark />{didText[s.kind]} · {s.role}</>} fact={toldFact(s)}><TeamStoryBody story={s} /></StoryRow> })),
+    ...formStories.map((s) => ({ origin: "form" as const, kind: s.kind, field: s.field, company: s.where, year: null, text: toldWords(s),
+      row: <StoryRow key={s.id} id={s.id} company={s.where} companyId={s.companyId} about={<><FormMark />{didText[s.kind]} · {s.role}</>} fact={toldFact(s)}><FormStoryBody story={s} /></StoryRow> })),
+    ...demo.stories.map((s) => ({ origin: "demo" as const, kind: s.kind, field: s.field, company: s.companyName, year: s.year, text: publishedText(s),
+      row: <StoryRow key={s.id} id={`story-${s.id}`} company={s.companyName} companyId={s.companyId} fact={factOf(s)}
+        about={<><DemoMark />{[didText[s.kind], fieldLabels[s.field], s.engagement, s.year].join(" · ")}</>}>
+        <p className="text-sm text-muted-foreground">Made up, to show what a shared story looks like.</p>
+        <StoryBy author={demo.authors.get(s.id)} /><StoryText story={s} />
+      </StoryRow> })),
+  ];
+  const found = filterStories(listed, chosen);
+  const link = (change: Partial<Record<keyof typeof chosen, string>>) => { const kept = Object.entries({ ...chosen, sort: sort === "recommended" ? "" : sort, ...change }).filter(([, value]) => value); return `/stories${kept.length ? `?${new URLSearchParams(kept)}` : ""}`; };
+  const active = [q && { name: `“${q}”`, href: link({ q: "" }) }, field && { name: fieldLabels[field], href: link({ field: "" }) }, kind && { name: kinds[kind], href: link({ kind: "" }) }, from && { name: origins[from], href: link({ from: "" }) }].filter((one) => one !== "");
+  const options = (labels: Record<string, string>) => Object.entries(labels).map(([id, label]) => <option key={id} value={id}>{label}</option>);
   return <>
     <PageHeader title="Student stories" action={<Button asChild className="h-11 px-5"><Link href="/stories/new">Tell a story</Link></Button>}>
       How other students got in and what interviews asked. A reviewer reads every story first.
@@ -66,43 +90,19 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
         {!e.startedWork && !e.story.canWithdraw && <form action={deleteExperienceAction}><input type="hidden" name="experienceId" value={e.id} /><input type="hidden" name="from" value="stories" /><details><summary className="min-h-11 cursor-pointer py-2.5 underline" aria-label={`Delete the story about ${e.companyName}`}>Delete</summary><button className="min-h-11 underline">Delete for good, you can&apos;t undo it</button></details></form>}
       </li>)}</ul>
     </details>}
-    <FilterForm action="/stories" values={{ field: field ?? "", kind: kind ?? "" }} className="sorting story-filters">
-      <label>Field<select name="field" defaultValue={field ?? ""} className={select}><option value="">All fields</option>{Object.entries(fieldLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      <label>About<select name="kind" defaultValue={kind ?? ""} className={select}><option value="">Everything</option><option value="application">Applying and interviews</option><option value="work">Working there</option></select></label>
-      {(field || kind) && <Link href="/stories" scroll={false} className="inline-flex min-h-11 items-center text-primary underline">Clear<Pending /></Link>}
+    <FilterForm action="/stories" values={{ q, field, kind, from, sort }} className="offer-search">
+      <label className="offer-query"><span className="sr-only">Search</span><Search size={17} aria-hidden="true" /><input name="q" type="search" defaultValue={q} maxLength={80} placeholder="Company, topic or role" /></label>
+      <label><span>About</span><select name="kind" defaultValue={kind} data-on={kind ? "" : undefined}><option value="">Everything</option>{options(kinds)}</select></label>
+      <label><span>Field</span><select name="field" defaultValue={field} data-on={field ? "" : undefined}><option value="">All fields</option>{options(fieldLabels)}</select></label>
+      <label><span>From</span><select name="from" defaultValue={from} data-on={from ? "" : undefined}><option value="">Everyone</option>{options(origins)}</select></label>
+      <label><span>Sort by</span><select name="sort" defaultValue={sort}>{options(storySorts)}</select></label>
     </FilterForm>
-    {!stories.length && !told.length && !collected.length && !examples.length && <Note title="No story matches these filters" href="/stories" action="Show all stories" />}
-    {stories.length > 0 && <RefreshOnReturn />}
-    <OpenRows>
-      {stories.length > 0 && <StoryRows>{stories.map((s) => <StoryRow key={s.id} id={`story-${s.id}`} company={s.companyName} companyId={s.companyId} fact={factOf(s)}
-        about={<>{s.isFictional && <DemoMark />}{[didText[s.kind], fieldLabels[s.field], s.engagement, s.year, toldText[s.toldBy]].filter(Boolean).join(" · ")}</>}>
-        <StoryBy toldBy={s.toldBy} author={authors.get(s.id)} />
-        <ReportableStory id={s.id}><StoryText story={s} /></ReportableStory>
-      </StoryRow>)}</StoryRows>}
-      {collected.length > 0 && <section aria-labelledby="team" className="mt-6">
-        <h2 id="team" className="scroll-mt-5 text-xl font-semibold">{collected.length} collected by our team</h2>
-        <p className="mt-1 text-sm text-muted-foreground">From friends who agreed, and from pages their authors published. Is one yours? Tell us and we take it down.</p>
-        <StoryRows first={3}>{collected.map((s) => <StoryRow key={s.id} id={s.id} company={s.where} companyId={s.companyId} about={<><TeamMark />{didText[s.kind]} · {s.role}</>} fact={toldFact(s)}><TeamStoryBody story={s} /></StoryRow>)}</StoryRows>
-      </section>}
-      {told.length > 0 && <section aria-labelledby="form" className="mt-6">
-        <h2 id="form" className="scroll-mt-5 text-xl font-semibold">{told.length} from our student form</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Without names. We leave out the year and the city too.</p>
-        <StoryRows first={Math.max(3, SHOWN - stories.length)}>{told.map((s) => <StoryRow key={s.id} id={s.id} company={s.where} companyId={s.companyId} about={`${didText[s.kind]} · ${s.role}`} fact={toldFact(s)}><FormStoryBody story={s} /></StoryRow>)}</StoryRows>
-      </section>}
-      {examples.length > 0 && <section aria-labelledby="examples" className="mt-8">
-        <h2 id="examples" className="scroll-mt-5 text-xl font-semibold">Example stories <DemoMark /></h2>
-        <p className="mt-1 text-sm text-muted-foreground">Made up, to show what a shared story looks like. They are in no number on this page.</p>
-        <StoryRows first={3}>{examples.map((s) => <StoryRow key={s.id} id={`story-${s.id}`} company={s.companyName} companyId={s.companyId} fact={factOf(s)}
-          about={<><DemoMark />{[didText[s.kind], fieldLabels[s.field], s.engagement, s.year].join(" · ")}</>}>
-          <StoryBy author={demo.authors.get(s.id)} /><StoryText story={s} />
-        </StoryRow>)}</StoryRows>
-      </section>}
-    </OpenRows>
-    <section aria-labelledby="findings" className="mt-10">
-      <h2 id="findings" className="text-xl font-semibold">What {surveyPeople} students told us</h2>
-      <ul className="findings">{findings.map(finding)}</ul>
-      <p className="mt-2 text-sm text-muted-foreground">From our student form, {day(surveyDay)}. We quote only students who agreed. If one answer is yours and you changed your mind, write to us where you got the form and we remove it.</p>
-    </section>
-    {(stories.length > 0 || told.length > 0 || collected.length > 0) && <p className="mt-6 text-sm text-muted-foreground">Each story is one person&apos;s experience, or what they heard when it says so. It is not an employer requirement.</p>}
+    {active.length > 0 && <div className="offer-active">
+      {active.map((one) => <Link key={one.name} href={one.href} scroll={false} aria-label={`Remove ${one.name}`}>{one.name}<X size={15} aria-hidden="true" /><Pending /></Link>)}
+      {active.length > 1 && <Link href={link({ q: "", field: "", kind: "", from: "" })} scroll={false} data-clear="">Clear all<Pending /></Link>}</div>}
+    {!found.length && <Note title="No story matches these filters" href="/stories" action="Show all stories" />}
+    {found.some((s) => s.origin === "student") && <RefreshOnReturn />}
+    {found.length > 0 && <OpenRows><StoryRows>{found.map((s) => s.row)}</StoryRows></OpenRows>}
+    {found.some((s) => s.origin !== "demo") && <p className="mt-6 text-sm text-muted-foreground">Each story is one person&apos;s experience, not an employer requirement. Is one yours? Tell us and we take it down.</p>}
   </>;
 }

@@ -1,5 +1,5 @@
 /* A list of stories: one closed row each, the story opens under it. */
-.work-area :is(.story-filters,.story-report) select{min-height:44px}
+.work-area .story-report select{min-height:44px}
 .story-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px}
 .story-row{border:1px solid var(--border);border-radius:8px;background:var(--card)}
 .story-row>summary{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;border-radius:8px;list-style:none}
@@ -21,3 +21,4 @@
 /* Orange is for actions: inside a story the icons and the quote stay quiet. */
 .work-area .story-part h4 svg{color:var(--muted-foreground)}
 .work-area .story-quote{border-color:var(--input)}
+.offer-search+.offer-active{margin-top:14px}

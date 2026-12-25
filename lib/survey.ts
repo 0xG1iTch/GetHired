@@ -4,16 +4,6 @@
 // These never count in "worked here". That number needs the student's own Count me (ARCH-49).
 import type { Field } from "./contracts";
 
-export const surveyDay = "2026-12-23";
-export const surveyPeople = 14;
-/** [how many said it, out of how many who answered that question] */
-export const findings: readonly { said: [number, number]; text: string }[] = [
-  { said: [10, 13], text: "want to know what interviews really ask, or how other students got in, before they apply." },
-  { said: [7, 10], text: "who worked or applied somewhere say nobody asked about a diploma." },
-  { said: [6, 9], text: "were asked about their own projects in interviews. Web and APIs came next, with past work." },
-  { said: [4, 7], text: "say what got them the yes was how they explained their work." },
-  { said: [5, 10], text: "who applied never got a real answer." },
-];
 export const noDiploma = "In our student form, 7 of the 10 who worked or applied somewhere said nobody asked about a diploma.";
 export const interviewTopics = "In our student form, interviews asked most about the student's own projects (6 of 9 people), then web and APIs (5), past work (5) and 42 projects (4).";
 
