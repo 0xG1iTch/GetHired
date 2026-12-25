@@ -20,6 +20,7 @@ import { roleById, roleOfOffer } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
 import { stages } from "@/lib/stages";
 import { readCareer } from "@/services/career";
+import { listResearch } from "@/services/research";
 import { careerMap } from "@/services/career-map";
 import { listCompanies } from "@/services/companies";
 import { listMyExperiences } from "@/services/experiences";
@@ -36,8 +37,8 @@ const FIRST = 6, link = "text-primary underline underline-offset-4";
 // Owner: Aymane. Where this student stands, where they can go and what to learn next, on one page (ARCH-35).
 export default async function RoadmapPage({ searchParams }: { searchParams: Promise<{ name?: string }> }) {
   const [viewer, { name }] = await Promise.all([requireViewer(), searchParams]);
-  const [{ standings, choice, rows }, career, experiences, market, companies] = await Promise.all([
-    careerMap(viewer), readCareer(viewer), listMyExperiences(viewer), recentOffers(viewer).catch(() => []), listCompanies(viewer).catch(() => [])]);
+  const [{ standings, choice, rows }, career, experiences, market, companies, research] = await Promise.all([
+    careerMap(viewer), readCareer(viewer), listMyExperiences(viewer), recentOffers(viewer).catch(() => []), listCompanies(viewer).catch(() => []), listResearch(viewer).catch(() => [])]);
   const named = new Map(companies.map((c) => [c.id, c.name]));
   const today = new Date().toISOString().slice(0, 10), up = rising(market, today);
   const topAsked = asks(market).slice(0, 4).map((ask) => ask.skill);
@@ -73,7 +74,7 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
   const learnTab = <section id="next" aria-labelledby="next-title">
       <h2 id="next-title" className="text-2xl font-semibold">Learn what is missing</h2>
       <HaveNext have={[...shown.keys()]} next={plan.map((item) => item.skill)} to={chosen ?? ordered[0] ?? null} />
-      <MarketNow here={topAsked.length ? `In Morocco, the ${market.length} offers we read lately ask most for ${listed(topAsked, 4)}.` : null} />
+      <MarketNow here={topAsked.length ? `In Morocco, the ${market.length} offers we read lately ask most for ${listed(topAsked, 4)}.` : null} research={research.filter((r) => r.kind === "figure").slice(0, 4)} />
       {goalMet && <p className="mt-2">Goal reached. You have confirmed evidence for {skillLabel(goal?.skill ?? "")}.</p>}
       {!plan.length && <Note title="No skill to suggest yet" href="/settings/projects" action="Check my skills">Confirm the skills your projects show, and we choose the most useful ones for you.</Note>}
       {plan.map((item, i) => <details key={item.skill} className="learn-card" open={i === 0}>

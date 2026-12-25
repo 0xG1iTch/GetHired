@@ -25,4 +25,5 @@ export const Plan = z.object({
   say: line(500),
 });
 export type Plan = z.infer<typeof Plan>;
-export type SavedPlan = { plan: Plan; project: string; read: boolean; asked: Record<string, number>; of: number; madeOn: string };
+/** `facts`: a copy of the research this plan points to with `trend`, so a later change to it never rewrites a plan. Plans from before UX-105 have none. */
+export type SavedPlan = { facts?: { fact: string; source: string; url: string }[]; plan: Plan; project: string; read: boolean; asked: Record<string, number>; of: number; madeOn: string };

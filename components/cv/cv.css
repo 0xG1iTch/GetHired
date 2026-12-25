@@ -141,8 +141,3 @@
 .cv-plain dt{font-weight:600}
 .cv-plain dd{color:var(--muted-foreground)}
 /* What a company's software searches for. */
-.cv-ats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
-.cv-ats ul{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.cv-ats li{padding:3px 10px;border:1px solid var(--input);border-radius:4px;font-size:14px}
-.cv-ats [data-on=yes] li{border-color:var(--have);color:var(--have)}
-.cv-ats [data-on=prove] li{border-color:var(--hot)}

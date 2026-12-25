@@ -89,6 +89,7 @@ In Claude Code, `claude mcp list` must show `gethired` as connected.
 | `read_text` | Reads a pasted post with our own rules: what it is, its facts, what is missing |
 | `add_offer`, `add_event`, `add_company` | Publishes one. A new company is added with its offer, by name only. One that looks like a company we have is refused until you say it is another one |
 | `add_story` | Publishes a story the team collected, with its origin. See "Collected stories" |
+| `add_research` | Publishes a figure, a news item or a resource about the job market in Morocco, with its page and the age of its data. Say **research** and the assistant opens each page again and looks for newer numbers |
 | `change` | Changes the facts of one, also the company of an offer, and the logo, the LinkedIn page and the other names of a company |
 | `close`, `reopen` | Hides an offer or an event, or all offers of a company, and shows them again |
 | `review_queue`, `review` | What students sent, with what each item lacks and may double, then publish or refuse with a reason |

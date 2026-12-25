@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BadgeCheck, Dumbbell, ExternalLink, GraduationCap, Hammer } from "lucide-react";
-import { basics, bookFor, marketNow, practiceSites, projectFor, type ProjectIdea, resourcesFor } from "@/lib/learn";
+import { basics, bookFor, practiceSites, projectFor, type ProjectIdea, resourcesFor } from "@/lib/learn";
+import type { Research } from "@/lib/research";
 import type { Role } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
 import { askedAlgorithms } from "@/lib/survey";
@@ -22,11 +23,11 @@ export function Idea({ idea }: { idea: ProjectIdea }) {
   return <><strong>{idea.title}</strong><p>{idea.what}</p><p className="idea-proof"><b>Show it works:</b> {idea.proof}</p><p>{out(idea.start.url, idea.start.title)}</p></>;
 }
 /** One piece of advice from the market, with the facts and sources behind it one tap away. `here` comes from the real offers in Morocco. */
-export function MarketNow({ here }: { here: string | null }) {
+export function MarketNow({ here, research }: { here: string | null; research: Research[] }) {
   return <div className="market-now"><p><b>One project that uses AI and proves it works beats five small exercises.</b> {here}</p>
-    <details><summary>Where this comes from</summary>
-      <ul>{marketNow.map(({ fact, source }) => <li key={source.url}>{fact} {out(source.url, source.title)}</li>)}</ul>
-      <p>The advice is ours. No employer wrote it as a rule.</p></details></div>;
+    {research.length > 0 && <details><summary>What research in Morocco says</summary>
+      <ul>{research.map((one) => <li key={one.id}>{one.title}. {out(one.url, one.source)}</li>)}</ul>
+      <p>The advice is ours. No employer wrote it as a rule.</p></details>}</div>;
 }
 /** One skill in three steps: learn it, practise it, build with it. Our own suggestions, never an employer's list. */
 export function LearnSkill({ skill, roleId, children }: { skill: string; roleId?: string | null; children?: React.ReactNode }) {

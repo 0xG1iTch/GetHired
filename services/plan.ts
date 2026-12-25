@@ -2,7 +2,7 @@
 import { generateText, Output } from "ai";
 import { AppError, type Viewer } from "@/lib/contracts";
 import { logAiFailure } from "@/lib/ai-failure";
-import { marketNow, resourcesFor } from "@/lib/learn";
+import { resourcesFor } from "@/lib/learn";
 import { asks } from "@/lib/market";
 import { createModelFromEnv } from "@/lib/model";
 import { Plan, PlanDraft, type SavedPlan } from "@/lib/plan";
@@ -13,6 +13,7 @@ import { careerMap } from "./career-map";
 import { evidence, skillBoard } from "./evidence";
 import { sourcePolicies } from "./jobs";
 import { recentOffers } from "./market";
+import { listResearch } from "./research";
 import { projectSourceForExtraction } from "./projects";
 
 export type PlanProject = { id: string; name: string; skills: number; readable: boolean };
@@ -32,10 +33,11 @@ export async function personalPlan(viewer: Viewer, input: { roleId: string; proj
   const down = new AppError("model-unavailable", "The AI isn't answering right now. The steps under What to add still work.");
   if (!model) throw down;
   const repository = card.links.find(onGithub);
-  const [{ standings }, rows, offers, policies, source] = await Promise.all([
+  const [{ standings }, rows, offers, policies, source, research] = await Promise.all([
     careerMap(viewer), evidence.listEvidence(viewer), recentOffers(viewer).catch(() => []), sourcePolicies(viewer),
-    repository ? projectSourceForExtraction(viewer, repository.id).catch(() => null) : null,
+    repository ? projectSourceForExtraction(viewer, repository.id).catch(() => null) : null, listResearch(viewer).catch(() => []),
   ]);
+  const facts = research.filter((one) => one.kind === "figure").slice(0, 8).map((one) => ({ fact: `${one.title}.`, source: one.source, url: one.url }));
   const forModel = new Set(policies.filter((p) => p.allow.sendToModel).map((p) => p.id));
   const lately = offers.filter((job) => forModel.has(job.sourceId) && roleOfOffer(job)?.id === role.id), asked = asks(lately);
   const standing = standings.find((one) => one.id === role.id)!;
@@ -64,13 +66,13 @@ export async function personalPlan(viewer: Viewer, input: { roleId: string; proj
         project: { name: card.name, confirmed: confirmed.filter((row) => row.projectId === card.id).map(({ skill, claim }) => ({ skill, claim })), files: source?.paths.filter((path) => !generatedPath.test(path)).slice(0, 220) ?? [], readme: readme?.slice(0, 7000) ?? null, extract: source?.excerpt.slice(0, 20_000) ?? null },
         otherConfirmedSkills: [...new Set(confirmed.filter((row) => row.projectId !== card.id).map((row) => row.skill))].slice(0, 40),
         missingFirst: standing.next.slice(0, 8).map((step) => step.skill), offersAskFor: asked.slice(0, 12).map((a) => a.skill),
-        allowedSkills: choices.slice(0, 60), marketFacts: marketNow.map(({ fact }, index) => ({ index, fact })), wish: input.wish || null, alreadySuggested: input.before,
+        allowedSkills: choices.slice(0, 60), marketFacts: facts.map(({ fact }, index) => ({ index, fact })), wish: input.wish || null, alreadySuggested: input.before,
       }),
     });
     const plan = Plan.parse(output);
     return {
-      plan: { ...plan, features: plan.features.map((f) => ({ ...f, trend: f.trend !== null && marketNow[f.trend] ? f.trend : null })), hard: plan.hard.toSorted((a, b) => Number(resourcesFor(b.skill).length > 0) - Number(resourcesFor(a.skill).length > 0)) },
-      project: card.name, read: !!source, asked: Object.fromEntries(asked.map((a) => [a.skill, a.offers])), of: lately.length, madeOn: new Date().toISOString().slice(0, 10),
+      plan: { ...plan, features: plan.features.map((f) => ({ ...f, trend: f.trend !== null && facts[f.trend] ? f.trend : null })), hard: plan.hard.toSorted((a, b) => Number(resourcesFor(b.skill).length > 0) - Number(resourcesFor(a.skill).length > 0)) },
+      facts, project: card.name, read: !!source, asked: Object.fromEntries(asked.map((a) => [a.skill, a.offers])), of: lately.length, madeOn: new Date().toISOString().slice(0, 10),
     };
   } catch (error) {
     logAiFailure("plan", error);

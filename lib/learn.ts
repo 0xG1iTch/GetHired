@@ -77,7 +77,7 @@ export const booksFor = (skills: readonly string[], max = 3): Book[] => [...new 
 /** `proof`: what to show at the end, so a project is a result and not a copy of a tutorial. `start`: one place to begin. */
 export type ProjectIdea = { title: string; what: string; proof: string; start: Resource; skills: string[] };
 const p = (title: string, what: string, proof: string, start: Resource, skills: string): ProjectIdea => ({ title, what, proof, start, skills: skills.split(" ") });
-/** Two per role, close to what teams build at the end of 2026. Sources: `marketNow`. */
+/** Two per role, close to what teams build at the end of 2026. */
 export const projectIdeas: Record<string, readonly [ProjectIdea, ProjectIdea]> = {
   backend: [
     p("Support inbox with AI triage", "An API receives customer messages. A model gives each one a type and a priority in a fixed format, and a person can correct it. Add accounts and roles.", "50 messages with the right answer, and how many the model gets right.", r("Promptfoo, to test AI answers", "https://www.promptfoo.dev/docs/intro/"), "rest-api api-endpoints sql database-queries auth testing nodejs java python"),
@@ -172,12 +172,6 @@ export const projectIdeas: Record<string, readonly [ProjectIdea, ProjectIdea]> =
     p("Invoices in, entries out", "A model reads supplier invoices, checks them against the orders and prepares the entry. A person approves it.", "40 invoices: how many were right, and what blocked the others.", r("SAP Learning", "https://learning.sap.com/"), "rest-api sql database-queries testing automation java javascript"),
   ],
 };
-/** Where the market moves, each with the page that says it. Read on 24 December 2026. */
-export const marketNow: readonly { fact: string; source: Resource }[] = [
-  { fact: "Python is now the language most developers use: 65%.", source: r("JetBrains, 2026", "https://blog.jetbrains.com/research/2026/11/state-of-developer-ecosystem-2026/") },
-  { fact: "Offers for AI engineers ask for Python (71%), language models (66%) and answers from documents, called RAG (40%).", source: r("3,449 offers, May 2026", "https://dev.to/gnana_6392e836fd500a957dc/ai-engineer-skills-companies-want-in-2026-3449-posting-analysis-5f9l") },
-  { fact: "AI offers that mention agents went from under 1% to almost 19% in one year.", source: r("Stanford, quoted by KDnuggets", "https://www.kdnuggets.com/the-ai-skills-that-actually-show-up-in-job-postings-right-now") },
-];
 /** The idea that uses this skill, for this role first. */
 export const projectFor = (skill: string, roleId?: string | null): ProjectIdea | null => (roleId && projectIdeas[roleId]?.find((idea) => idea.skills.includes(skill))) || Object.values(projectIdeas).flat().find((idea) => idea.skills.includes(skill)) || null;
 export type Basic = { title: string; why: string; todo: string[]; links: Resource[] };
