@@ -44,3 +44,7 @@ Show the GetHired wordmark, a route label and a single orange rule in the curren
 ## Review before shipping
 
 Check keyboard focus, dark mode, reduced motion, 320px width, long French titles, an unknown degree condition and an offline save. Verify pending and confirmed states are distinguishable without color. Use the [historical usability report](ux/2026-12-24/report.md) for regression cases.
+
+## Personal plan (UX-100)
+
+Each role page opens on **My plan**. The student picks one of their own projects and, if they want, says what they would like to work on. The AI MUST extend that project and MUST NOT propose a new one. It gets the project's file list and README, confirmed skills only, the skills offers ask for and our sourced market facts. Skill names, offer counts and learning links MUST come from our data, never from the model. A plan uses one AI question, stays in the student's browser and goes away when they sign out. Without AI, **What to add** still works (ARCH-25).
