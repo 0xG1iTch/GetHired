@@ -73,6 +73,10 @@ Student stories is one list, with no section per source and no survey totals. Ea
 
 One bar works like the one on Opportunities (UX-103): a search over company, role and story text, then About, Field, From and Sort by (Student stories first, Newest first, Company A to Z). What is on shows as a tag the student can remove. The choices live in the address. A story without a field shows only when no Field is chosen, and one without a year comes after the dated ones in Newest first. Demo rows stay last in every order.
 
+## The map of offers (UX-97)
+
+The map of live offers by city is a section of Job market and appears nowhere else. `/opportunities/map` leads to it. The map also lists each city with its number of offers, so Job market has no separate Cities chart.
+
 ## Research on the market (UX-105)
 
 Job market and My CV show what published studies say about jobs and skills in Morocco, apart from what we count in our offers. Each item MUST show its source, its publication month and the period of its data when known, and a goal MUST NOT read as a result. My CV shows at most two, the ones that name a skill of the target first, and lists each skill of the target with what the CV says and how many recent offers in Morocco ask for it. The numbers, news and resources are stored in `research` and change only through the admin connector, which logs each change and can undo it. The first ones come with the migration. If they can't be read, the rest of the page still works.
