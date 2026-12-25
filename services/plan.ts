@@ -61,7 +61,7 @@ export async function personalPlan(viewer: Viewer, input: { roleId: string; proj
       ].join("\n"),
       prompt: JSON.stringify({
         role: { title: role.title, about: role.about, normalDay: role.day },
-        project: { name: card.name, confirmed: confirmed.filter((row) => row.projectId === card.id).map(({ skill, claim }) => ({ skill, claim })), files: source?.paths.filter((path) => !generatedPath.test(path)).slice(0, 220) ?? [], readme: readme?.slice(0, 7000) ?? null, extract: source?.excerpt.slice(0, 9000) ?? null },
+        project: { name: card.name, confirmed: confirmed.filter((row) => row.projectId === card.id).map(({ skill, claim }) => ({ skill, claim })), files: source?.paths.filter((path) => !generatedPath.test(path)).slice(0, 220) ?? [], readme: readme?.slice(0, 7000) ?? null, extract: source?.excerpt.slice(0, 20_000) ?? null },
         otherConfirmedSkills: [...new Set(confirmed.filter((row) => row.projectId !== card.id).map((row) => row.skill))].slice(0, 40),
         missingFirst: standing.next.slice(0, 8).map((step) => step.skill), offersAskFor: asked.slice(0, 12).map((a) => a.skill),
         allowedSkills: choices.slice(0, 60), marketFacts: marketNow.map(({ fact }, index) => ({ index, fact })), wish: input.wish || null, alreadySuggested: input.before,

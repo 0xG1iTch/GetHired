@@ -1,7 +1,7 @@
 // What other students may see of a student. The database applies the same rule: supabase/migrations/20261224100000_told_by_and_profiles.sql.
 import { z } from "zod";
 
-export const profileParts = ["42", "github", "linkedin", "website", "path", "skills", "stories"] as const;
+export const profileParts = ["42", "github", "linkedin", "website", "path", "skills", "stories", "projects"] as const;
 export type ProfilePart = (typeof profileParts)[number];
 
 /** Any LinkedIn profile address, with or without https, a country or tracking, to one form. Null when it isn't a person's page. */
@@ -29,9 +29,15 @@ export const PublicProfileInput = z.strictObject({
 export type PublicProfileSettings = z.output<typeof PublicProfileInput>;
 export const closedProfile: PublicProfileSettings = { isOpen: false, about: null, linkedin: null, website: null, shows: [] };
 
+/** Where a project stands, in the order a student goes through them (UX-102). */
+export const stages = { planning: "Planning", working: "Working on it", finished: "Finished" } as const;
+export const Stage = z.enum(["planning", "working", "finished"]);
+export type Stage = z.infer<typeof Stage>;
+
 export const StudentProfile = z.object({
   login: z.string(), open: z.boolean(), about: z.string().nullable(), intra: z.boolean(), github: z.string().nullable(), linkedin: z.string().nullable(), website: z.string().nullable(),
   path: z.object({ id: z.string().nullable(), engagement: z.enum(["internship", "job"]), cities: z.array(z.string()), remote: z.boolean() }).nullable(),
   skills: z.array(z.string()).nullable(), stories: z.array(z.object({ id: z.uuid(), company: z.string() })).nullable(),
+  projects: z.array(z.object({ name: z.string(), about: z.string().nullable(), stage: Stage, url: z.string().nullable(), skills: z.array(z.string()) })).nullish(),
 });
 export type StudentProfile = z.infer<typeof StudentProfile>;

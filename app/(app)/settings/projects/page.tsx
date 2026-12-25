@@ -4,6 +4,8 @@ import { ByHand, ConfirmAll, SkillCard } from "@/components/profile/skill-cards"
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { skillLabel } from "@/lib/skills";
+import { WorkingOn } from "@/components/profile/working-on";
+import { projectStages } from "@/services/project-stage";
 import { skillBoard } from "@/services/evidence";
 import type { ProjectCard } from "@/services/project-skills";
 import { requireViewer } from "@/app/(app)/viewer";
@@ -39,7 +41,7 @@ function CardList({ cards }: { cards: ProjectCard[] }) {
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string; added?: string; ai?: string; unread?: string }> }) {
   const { saved, added, ai, unread } = await searchParams;
   const viewer = await requireViewer();
-  const board = await skillBoard(viewer);
+  const [board, staged] = await Promise.all([skillBoard(viewer), projectStages(viewer)]);
   const size = (card: ProjectCard) => card.chips.filter(chip => chip.state === "suggested" || chip.state === "confirmed").length;
   const cards = board.toSorted((a, b) => b.links.length - a.links.length || size(b) - size(a));
   const waiting = cards.filter(card => card.waiting > 0);
@@ -61,6 +63,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         {unread && " We couldn't read some repositories. Tick their skills yourself, or try again later."}</p>}
       {!cards.length && <p className="mt-6 rounded-lg border border-primary p-5">Add a GitHub repository or connect 42, and we find your skills for you.</p>}
 
+      <WorkingOn projects={cards.filter((card) => card.name !== "Learned elsewhere").map((card) => ({ id: card.id, name: card.name, onGithub: card.links.some((link) => link.url?.startsWith("https://github.com/")), waiting: card.waiting, ...(staged.get(card.id) ?? { stage: null, about: null }) }))} />
       <section aria-labelledby="waiting" className="grid gap-4">
         {count > 0 && <>
           <h2 id="waiting" className="text-xl font-semibold">Are these right?</h2>

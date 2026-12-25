@@ -54,3 +54,11 @@ Each role page opens on **My plan**. The student picks one of their own projects
 In My CV, under Fix, the student chooses one project and says what they built in it. The AI reads that project's files, the confirmed skills and the answer, then writes the CV lines, a 15 second pitch and the meaning of terms a recruiter may not know. The CV itself is never sent. A number the project doesn't contain becomes a [number] blank, and the lines can't be saved while a blank is open. The student edits, then replaces the old lines or adds the project. Without the AI, the fixed rules of the page still work.
 
 "What hiring software finds" lists the skills the target asks for in three groups: the CV says it, the student proved it and doesn't say it, and not proven yet.
+
+## Project status (UX-102)
+
+In Projects & skills, a student says what they are working on: a project they have or a new one, one line on its idea, and Planning, Working on it or Finished. A finished project gives the next step: put it on GitHub so we can read it, or confirm its skills, then write it for the CV. Everything is private until the student opens their public profile and ticks My projects. Then others see only the projects with a status, with their confirmed skills and GitHub link.
+
+## Offer filters and dropdowns (UX-103)
+
+Opportunities has a search, Field, Date posted and Sort by (Recommended, Newest first, Best fit only). Each choice shows how many offers it leaves. What is on shows as a tag the student can remove, with Clear all when there are several. Filters live in the address, so Back and shared links keep them. Career preferences and study conditions work as before. Every dropdown shares one style where the browser allows it.

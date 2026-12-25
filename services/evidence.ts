@@ -100,7 +100,8 @@ export async function extractSkillsWithModel(input: {
     abortSignal: AbortSignal.timeout(30_000),
     maxRetries: 1,
     instructions: [
-      "Extract candidate technical skills from the project files below. A project usually shows several skills.",
+      "First work out what this project is for, who uses it and what its code really does. Then extract the technical skills it shows, engineering concepts as well as tools. A project usually shows several skills.",
+      "Each claim says in simple words what the code does with that skill in this project, not only that a file or package is there.",
       "There can be several repositories: each file path starts with its repository's folder. Cover every repository.",
       `Only use skill slugs from this exact list: ${skillList}.`,
       "Return a JSON object with a proposals array of up to 60 items, one per skill and repository. Each item has skill, claim (at most 300 characters), and sourceFile strings.",

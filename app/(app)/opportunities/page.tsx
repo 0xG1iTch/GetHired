@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, Search, MapPin } from "lucide-react";
+import { ExternalLink, Search, MapPin, X } from "lucide-react";
 import { CompanyLogo } from "@/components/companies/logo";
 import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { PageHeader } from "@/components/shell/page-header";
@@ -10,6 +10,7 @@ import { studyAdvice } from "@/lib/opportunity-advice";
 import { FitBreakdown, FitNumber } from "@/components/opportunities/fit";
 import { ProofSummary } from "@/components/opportunities/proof-list";
 import { Note } from "@/components/shell/note";
+import { filterOffers, type Since, sinces, sortOf, sorts } from "@/lib/offer-filter";
 import { hasWords } from "@/lib/search";
 import { day } from "@/lib/day";
 import { jobNameIn } from "@/lib/job-names";
@@ -53,11 +54,11 @@ const PAGE = 20;
 const old = (iso: string) => Date.now() - Date.parse(iso) > 60 * 864e5; // an offer can stay open for months, so an old date says when we last saw it
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
 
-export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<{ sort?: string; intra?: string; scope?: string; offer?: string; q?: string | string[]; show?: string }> }) {
+export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<{ sort?: string; intra?: string; scope?: string; offer?: string; q?: string | string[]; show?: string; field?: string; since?: string }> }) {
   const viewer = await requireViewer(); const params = await searchParams;
   const settings = await readSettings(viewer), asked = params.scope === "demo" && !settings.demo ? "live" : params.scope; // an old link to the demo list, switched off
   const scope = asked === "morocco" || asked === "42" || asked === "demo" || asked === "mine" ? asked : "live";
-  const sort = params.sort === "fit" ? "fit" : "history";
+  const sort = sortOf(params.sort), role = roleById(params.field ?? "")?.id ?? "", since = (typeof params.since === "string" && params.since in sinces ? params.since : "") as Since | "";
   const env = getServerEnv();
   const hasOAuth = Boolean(env.APP_URL && env.FORTYTWO_CLIENT_ID && env.FORTYTWO_CLIENT_SECRET);
   const tabs = (<nav aria-label="Lists" className="tabs">{(["live", "42", "morocco", "mine", "demo"] as const).filter(key => key !== "demo" || settings.demo).map(key =>
@@ -77,23 +78,30 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const listed = all.filter(m => scope === "mine" ? submissions.has(m.job.id) : m.job.isFictional === (scope === "demo") && m.job.sourceId !== OWN_SOURCE);
   const [{ plan: next, preferences }, companies] = await Promise.all([readCareer(viewer), companyCards(viewer, [...new Set(listed.map(m => m.job.companyId))])]);
   const company = new Map(companies.map(c => [c.id, c]));
-  const matches = q ? listed.filter(({ job }) => hasWords([job.title, company.get(job.companyId)?.name, job.city, ...[...job.requiredSkills, ...job.tasks, ...job.preferredSkills].map(skillLabel)].join(" | "), q)) : listed;
+  const searched = q ? listed.filter(({ job }) => hasWords([job.title, company.get(job.companyId)?.name, job.city, ...[...job.requiredSkills, ...job.tasks, ...job.preferredSkills].map(skillLabel)].join(" | "), q)) : listed;
+  const { found: matches, ...choices } = filterOffers(searched, { role, since, sort });
+  const link = (change: { q?: string; field?: string; since?: string; show?: string }) => `/opportunities?${new URLSearchParams(Object.entries({ scope, sort, q, field: role, since, ...change }).filter(([, value]) => value))}`;
+  const active = [q && { name: `“${q}”`, href: link({ q: "" }) }, role && { name: roleById(role)!.title, href: link({ field: "" }) }, since && { name: sinces[since], href: link({ since: "" }) }].filter((one) => !!one);
   const visible = Math.max(PAGE, Math.min(500, Number(params.show) || PAGE));
-  const returnTo = `/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), ...(visible > PAGE && { show: String(visible) }) })}`;
+  const returnTo = link({ show: visible > PAGE ? String(visible) : "" });
   const text = lists[scope], kind = scope === "live" ? preferences.engagement : "offer";
   const confirmed = rows.some(r => r.status === "confirmed");
   return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <div className="flex flex-wrap gap-2">{scope === "live" && <Button asChild className="h-11 px-5"><Link href="/opportunities/map"><MapPin size={17} aria-hidden="true" />See the map</Link></Button>}<Button asChild variant="outline" className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button></div>}>{text.about}</PageHeader>
     <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} label={`${matches.length} ${matches.length === 1 ? "offer" : "offers"} on this page`} />
     {tabs}
     {params.offer === "deleted" && <p role="status" className="mt-4">Offer deleted.</p>}{params.offer === "gone" && <p role="alert" className="mt-4">That offer changed in the meantime, so nothing was done.</p>}
-    <FilterForm action="/opportunities" values={{ q, sort }} className="offer-search">
+    <FilterForm action="/opportunities" values={{ q, sort, field: role, since }} className="offer-search">
       <input type="hidden" name="scope" value={scope} />
       <label className="offer-query"><span className="sr-only">Search</span><Search size={17} aria-hidden="true" /><input name="q" type="search" defaultValue={q} placeholder="Role, company, skill, city" /></label>
-      <label><span className="sr-only">Order</span><select name="sort" defaultValue={sort}><option value="history">Best fit, then 1337 history</option><option value="fit">Best fit only</option></select></label>
+      <label><span>Field</span><select name="field" defaultValue={role} data-on={role ? "" : undefined}><option value="">All fields</option>{choices.roles.map((one) => <option key={one.id} value={one.id}>{one.title} ({one.count})</option>)}</select></label>
+      <label><span>Date posted</span><select name="since" defaultValue={since} data-on={since ? "" : undefined}><option value="">Any time</option>{choices.sinces.map((one) => <option key={one.id} value={one.id} disabled={!one.count && one.id !== since}>{one.title} ({one.count})</option>)}</select></label>
+      <label><span>Sort by</span><select name="sort" defaultValue={sort}>{Object.entries(sorts).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
     </FilterForm>
-    <p className="offer-status">{!q && matches.length > 0 && <>{matches.length} {kind}{matches.length === 1 ? "" : "s"}, ranked for your <Link href="/settings/career">career preferences</Link>.{scope === "live" && ` ${kind === "internship" ? "Jobs" : "Internships"} are hidden.`}</>}</p>
-    {q && <p role="status" className="mt-4">{matches.length} of {listed.length} {listed.length === 1 ? "offer matches" : "offers match"} “{q}”. <Link href={`/opportunities?scope=${scope}&sort=${sort}`} className="text-primary underline">Clear the search<Pending /></Link></p>}
-    {!matches.length && !q && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ morocco: "/settings/career", mine: "/opportunities/new", live: "/settings/career", demo: "/settings/career" }[scope]} action={{ morocco: "Change my career preferences", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
+    <p className="offer-status">{!active.length && matches.length > 0 && <>{matches.length} {kind}{matches.length === 1 ? "" : "s"}, {sort === "date" ? "newest first, for your" : "ranked for your"} <Link href="/settings/career">career preferences</Link>.{scope === "live" && ` ${kind === "internship" ? "Jobs" : "Internships"} are hidden.`}</>}</p>
+    {active.length > 0 && <div className="offer-active"><p role="status"><b>{matches.length}</b> of {listed.length} {listed.length === 1 ? "offer" : "offers"}</p>
+      {active.map((one) => <Link key={one.name} href={one.href} scroll={false} aria-label={`Remove ${one.name}`}>{one.name}<X size={15} aria-hidden="true" /><Pending /></Link>)}
+      {active.length > 1 && <Link href={link({ q: "", field: "", since: "" })} scroll={false} data-clear="">Clear all<Pending /></Link>}</div>}
+    {!matches.length && !active.length && <Note title={scope === "mine" ? "You haven't added an offer yet" : "Nothing to show here right now"} href={{ morocco: "/settings/career", mine: "/opportunities/new", live: "/settings/career", demo: "/settings/career" }[scope]} action={{ morocco: "Change my career preferences", mine: "Add an offer", live: "Change my career preferences", demo: "Change my career preferences" }[scope]}>{text.empty}</Note>}
     {matches.length > 0 && !confirmed && <section className="tip">
       <h2>Start with your skills</h2>
       <p className="mt-1">Nothing is compared yet. Confirm the skills your projects show, and this list is ranked for you. <Link className="text-primary underline" href="/settings/projects">Check my skills</Link></p>
@@ -118,7 +126,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         <ProofSummary {...roleProof(m.job, rows, [])} bonus={m.job.preferredSkills}/>
         {m.placement.visible && <PlacementLine match={m}/>}
       </div>
-      <div className="job-fit">{confirmed && <small>No. {i+1}</small>}{confirmed ? <FitNumber match={m}/> : <small>Not compared yet</small>}</div>
+      <div className="job-fit">{confirmed && sort !== "date" && <small>No. {i+1}</small>}{confirmed ? <FitNumber match={m}/> : <small>Not compared yet</small>}</div>
       <div className="job-actions">
         {!m.job.isFictional && (emailRoute(m.job.applyUrl) ? <Link href={`/opportunities/${encodeURIComponent(m.job.id)}#apply`}>Apply by email</Link>
           : <a href={m.job.applyUrl} target="_blank" rel="noreferrer" data-use="apply">Open original offer <ExternalLink size={14} className="ml-1 inline" aria-hidden="true" /></a>)}
@@ -128,7 +136,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         </details>
       </div>
     </li>; })}</ol>
-    {matches.length > visible && <p className="mt-6"><Button asChild variant="outline" className="h-11 px-5"><Link scroll={false} href={`/opportunities?${new URLSearchParams({ scope, sort, ...(q && { q }), show: String(visible + PAGE * 2) })}`}>Show more, {matches.length - visible} left</Link></Button></p>}
+    {matches.length > visible && <p className="mt-6"><Button asChild variant="outline" className="h-11 px-5"><Link scroll={false} href={link({ show: String(visible + PAGE * 2) })}>Show more, {matches.length - visible} left</Link></Button></p>}
     {check && <p className="offer-status">We read {check.boards} employers&apos; own job pages, and students add offers too. Last check {day(check.finished_at)} at {clock(check.finished_at)}: {check.added} new, {check.closed} closed.</p>}
   </>;
 }
