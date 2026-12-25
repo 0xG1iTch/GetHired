@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Author } from "@/services/stories";
 import type { ToldStory } from "@/services/community";
 import type { PublicStory } from "@/lib/contracts";
@@ -39,7 +38,7 @@ export function OthersEncountered({ companyId, stories, collected = [], authors,
       {collected.map((s) => <article id={s.id} key={s.id} className="mt-4 scroll-mt-5 border-t pt-4"><TeamStoryCard story={s} /></article>)}
       {collected.length > 0 && <p className="mt-2 text-sm">Collected by our team. We can&apos;t confirm it, it is not an employer requirement, and it is not in the count of 1337 students.</p>}
       {told.map((s) => <article key={s.id} className="mt-4 border-t pt-4"><FormStoryCard story={s} /></article>)}
-      {told.length > 0 && <p className="mt-4 text-sm">One person&apos;s experience each, from our student form. It is not an employer requirement, and it is not in the count of 1337 students. <Link href="/stories#form" className="text-primary underline">About the form</Link></p>}
+      {told.length > 0 && <p className="mt-4 text-sm">One person&apos;s experience each, from our student form. It is not an employer requirement, and it is not in the count of 1337 students.</p>}
     </section>
   );
 }

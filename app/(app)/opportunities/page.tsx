@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, Search, MapPin, X } from "lucide-react";
+import { ExternalLink, Search, X } from "lucide-react";
 import { CompanyLogo } from "@/components/companies/logo";
 import { FilterForm, Pending } from "@/components/shell/filter-form";
 import { PageHeader } from "@/components/shell/page-header";
@@ -86,7 +86,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const returnTo = link({ show: visible > PAGE ? String(visible) : "" });
   const text = lists[scope], kind = scope === "live" ? preferences.engagement : "offer";
   const confirmed = rows.some(r => r.status === "confirmed");
-  return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <div className="flex flex-wrap gap-2">{scope === "live" && <Button asChild className="h-11 px-5"><Link href="/opportunities/map"><MapPin size={17} aria-hidden="true" />See the map</Link></Button>}<Button asChild variant="outline" className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button></div>}>{text.about}</PageHeader>
+  return <><PageHeader title={text.label} action={(scope === "live" || scope === "mine") && <div className="flex flex-wrap gap-2"><Button asChild variant="outline" className="h-11 px-5"><Link href="/opportunities/new">Add an offer</Link></Button></div>}>{text.about}</PageHeader>
     <PageContext selected={null} visibleJobIds={matches.slice(0, 50).map(m => m.job.id)} label={`${matches.length} ${matches.length === 1 ? "offer" : "offers"} on this page`} />
     {tabs}
     {params.offer === "deleted" && <p role="status" className="mt-4">Offer deleted.</p>}{params.offer === "gone" && <p role="alert" className="mt-4">That offer changed in the meantime, so nothing was done.</p>}

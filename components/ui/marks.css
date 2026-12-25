@@ -3,3 +3,4 @@
 .team-mark{background:#dcefe9;color:#1b5e4e}
 html[data-theme=night] .demo-mark{background:#2f2b4a;color:#c9c1ff}
 html[data-theme=night] .team-mark{background:#1d3a33;color:#a5e0ce}
+.student-mark{background:var(--muted);color:var(--foreground)}

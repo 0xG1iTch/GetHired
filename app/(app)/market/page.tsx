@@ -2,21 +2,27 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContext } from "@/components/chat/page-context";
 import { AskBars } from "@/components/companies/asks";
+import { MoroccoMap, type MapOffer } from "@/components/map/morocco-map";
 import { ResearchItem } from "@/components/market/research";
 import { PageHeader } from "@/components/shell/page-header";
 import { Note } from "@/components/shell/note";
-import { Button } from "@/components/ui/button";
+import { findCity } from "@/lib/cities";
 import { day } from "@/lib/day";
 import { fieldLabels } from "@/lib/experience";
+import { logoOf } from "@/lib/logos";
 import { asks, countMarket, daysBefore, moves, periods, posted, rising, rolesAsked, type By, type Count } from "@/lib/market";
+import { placeOffer } from "@/lib/offer-map";
 import { researchKinds } from "@/lib/research";
 import { skillLabel } from "@/lib/skills";
+import { companyCards } from "@/services/companies";
 import { evidence } from "@/services/evidence";
 import { liveOffers } from "@/services/jobs";
 import { marketBefore, recentOffers } from "@/services/market";
+import { getPreferences } from "@/services/preferences";
 import { listResearch } from "@/services/research";
 import { showsOf } from "@/services/roles";
 import { requireViewer } from "../viewer";
+import "@/components/events/events.css";
 import "@/components/market/market.css";
 
 export const metadata: Metadata = { title: "Job market" };
@@ -36,13 +42,18 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
     {research?.length ? (["figure", "news", "resource"] as const).map((kind) => { const all = research.filter((r) => r.kind === kind); return all.length > 0 && <div key={kind} className="mt-5">{kind !== "figure" && <h3 className="font-semibold">{researchKinds[kind]}{kind === "resource" && "s"}</h3>}
       <div className="research-grid">{all.map((item) => <ResearchItem key={item.id} item={item} shown={shown} />)}</div></div>; }) : <p>{research ? "No study is published here yet." : "We couldn't load the studies. Open this page again in a minute."}</p>}</section>;
   if (!live.length) return <><PageHeader title="Job market" /><Note title="No live offer right now" href="/opportunities" action="Back to Live offers" />{studies}</>;
+  // UX-97: the map lives here only. An offer that names no city says so.
+  const [cards, preferences] = await Promise.all([companyCards(viewer, [...new Set(live.map((j) => j.companyId))]), getPreferences(viewer)]);
+  const companies = new Map(cards.map((c) => [c.id, c])), logos = Object.fromEntries(cards.map((c) => [c.name, c.logo ?? logoOf(c.id)]));
+  const placed: MapOffer[] = live.map((j) => { const company = companies.get(j.companyId); return { id: j.id, title: j.title, company: company?.name ?? "Company", type: j.engagement, ...placeOffer(j, company) }; });
+  const home = preferences.preferences.cities.map(findCity).find((city) => placed.some((o) => o.city === city)) ?? null;
   const now = countMarket(live), columns = posted(recent, by, today), most = Math.max(1, ...columns.map((c) => c.offers)), up = rising(recent, today), top = asks(live).slice(0, 10), have = top.filter((a) => shown.has(a.skill)), next = top.find((a) => !shown.has(a.skill));
   const moved = before?.day ? (["skill", "field", "city"] as const).map((kind) => ({ kind, all: moves(now, before.counts, kind).slice(0, 5) })).filter((m) => m.all.length > 0) : [];
   const total = before?.day ? live.length - (before.counts.find((c) => c.kind === "all")?.offers ?? 0) : null, last = columns.at(-1)!, previous = columns.at(-2)!;
-  const interns = live.filter((j) => j.engagement === "internship").length, kinds = rolesAsked(live).slice(0, 6), cities = now.filter((c) => c.kind === "city").toSorted((a, b) => b.offers - a.offers).slice(0, 5);
+  const interns = live.filter((j) => j.engagement === "internship").length, kinds = rolesAsked(live).slice(0, 6);
   const bars = (all: { key: string; href: string; name: string; offers: number }[]) => <ul className="market-bars">{all.map((b) => <li key={b.key}><Link href={b.href}>{b.name}</Link><i style={{ "--share": `${(b.offers / all[0].offers) * 100}%` } as React.CSSProperties} /><small>{b.offers}</small></li>)}</ul>;
   return <>
-    <PageHeader title="Job market" action={<Button asChild variant="outline" className="h-11 px-5"><Link href="/opportunities/map">See the map</Link></Button>}>What employers in Morocco ask for: the live offers, read 4 times a day, and what published research says.</PageHeader>
+    <PageHeader title="Job market">What employers in Morocco ask for: the live offers, read 4 times a day, and what published research says.</PageHeader>
     <PageContext selected={null} visibleJobIds={live.slice(0, 50).map((j) => j.id)} label={`the job market, ${plural(live.length)}`} />
     <div className="market">
       <section className="market-now" aria-labelledby="posted">
@@ -58,10 +69,10 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           : <p>{before?.since ? `We save the market once a day since ${day(before.since)}. This comparison starts on ${day(daysBefore(before.since, -period.days))}.` : "We save the market once a day, after the next check of the job sites. The first comparison comes a day later."}</p>}
         {up.length > 0 && <p className="mt-3"><strong>Asked for more in the last 3 weeks:</strong> {up.map((a) => skillLabel(a.skill)).join(", ")}.</p>}</section>
       <section className="market-card" aria-labelledby="skills"><h2 id="skills">Skills they ask for</h2><p>You show {have.length} of the {top.length} skills asked most.{next && <> The next one to prove is <strong>{skillLabel(next.skill)}</strong>, in {next.offers} of {plural(live.length)}.</>} Choose one to see its offers.</p><AskBars asks={asks(live)} of={live.length} shown={shown} max={10} /></section>
-      <div className="market-two">
-        <section className="market-card" aria-labelledby="kinds"><h2 id="kinds">Kinds of work</h2>{bars(kinds.map(({ role, offers }) => ({ key: role.id, href: `/roadmap/${role.id}`, name: role.title, offers })))}</section>
-        <section className="market-card" aria-labelledby="cities"><h2 id="cities">Cities</h2>{bars(cities.map((c) => ({ key: c.what, href: "/opportunities/map", name: c.what, offers: c.offers })))}</section>
-      </div>
+      <section id="map" className="scroll-mt-5" aria-labelledby="map-title"><h2 id="map-title" className="text-xl font-semibold">Where the offers are</h2>
+        <p className="mb-4 mt-1 text-sm text-muted-foreground">Tap a city to see its live offers. A brighter city has more. The links only join the cities. Map shape from Natural Earth.</p>
+        <MoroccoMap all={placed} logos={logos} start={home} /></section>
+      <section className="market-card" aria-labelledby="kinds"><h2 id="kinds">Kinds of work</h2>{bars(kinds.map(({ role, offers }) => ({ key: role.id, href: `/roadmap/${role.id}`, name: role.title, offers })))}</section>
       {studies}
     </div>
   </>;

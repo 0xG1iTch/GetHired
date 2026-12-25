@@ -37,8 +37,14 @@ export function MoroccoMap({ all, logos, start }: { all: MapOffer[]; logos: Reco
   // The light follows the pointer or the finger. It moves the lamp directly, so the map isn't drawn again at every step.
   const light = (e: React.PointerEvent) => { const at = point(e), l = lamp.current; if (!l) return; l.setAttribute("cx", String((at[0] - view.x) / view.k)); l.setAttribute("cy", String((at[1] - view.y) / view.k)); svg.current!.dataset.lamp = "on"; };
   const dim = () => { delete svg.current!.dataset.lamp; };
-  // Opens on all of Morocco, then goes to the cities that hire.
-  useEffect(() => { const go = setTimeout(() => setView((v) => (v === whole ? home : v)), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900); return () => clearTimeout(go); }, [home]);
+  // Once it is on screen: opens on all of Morocco, then goes to the cities that hire.
+  useEffect(() => {
+    let go: ReturnType<typeof setTimeout> | undefined;
+    const box = svg.current!.parentElement!, seen = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) return; seen.disconnect(); box.dataset.seen = "";
+      go = setTimeout(() => setView((v) => (v === whole ? home : v)), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900); }, { threshold: 0.2 });
+    seen.observe(box);
+    return () => { seen.disconnect(); clearTimeout(go); };
+  }, [home]);
   // A name is written only where it has room at this zoom, the busiest city first: on the right of its circle, else on the left, above or below. Never cut by the frame, never on the total.
   const named = useMemo(() => { const small = frame.width < 380, taken = [small ? [0, 0, 230, 52] : [0, 0, 115, 100]], names = new Map<string, { x: number; y: number; anchor: "start" | "end" | "middle" }>(), left = (frame.width - MAP.width / unit) / 2, up = (frame.height - MAP.height / unit) / 2;
     const spots = cities.map((c) => ({ name: c.name, n: c.list.length, x: (c.at[0] * view.k + view.x) / unit + left, y: (c.at[1] * view.k + view.y) / unit + up, r: 5 + 11 * Math.sqrt(c.list.length / top) }));

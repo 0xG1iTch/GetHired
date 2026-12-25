@@ -67,6 +67,24 @@ Opportunities has a search, Field, Date posted and Sort by (Recommended, Newest 
 
 In Career roadmap, Coding tests, a student marks each pattern New, Shaky or Solid. The page says what to practise next and why. A pattern comes after the ones it builds on until those are solid. A Shaky one comes back after 3 days, or after 1 day in the last week before an interview. A Solid one goes to the end. The chosen role moves a few patterns forward: this is our own suggestion, never an employer's list. With an interview date, the page says which patterns may not fit at one problem a day. The rules are fixed and use no AI (`lib/practice.ts`). Every pattern, problem and link stays on the page in one place, so nothing moves while the student marks. Marks and the date stay in the browser, and signing out clears them.
 
+## One list of stories (UX-106)
+
+Student stories is one list, with no section per source and no survey totals. Each row carries exactly one origin label: **Student story** (its author published it here), **Team story**, **Student form** (SRC-54) or **Demo**. Demo rows come last and say inside that they are made up. The list MUST NOT show how many stories come from each source.
+
+One bar works like the one on Opportunities (UX-103): a search over company, role and story text, then About, Field, From and Sort by (Student stories first, Newest first, Company A to Z). What is on shows as a tag the student can remove. The choices live in the address. A story without a field shows only when no Field is chosen, and one without a year comes after the dated ones in Newest first. Demo rows stay last in every order.
+
+## A CV starts with who it is for (UX-107)
+
+My CV first asks who the CV is for: an offer, a company with or without an open offer, or a kind of work, with one search over the three. Nothing is scored before that choice. A link from an offer or a company makes the choice, and the address keeps it. Then the page shows what the target asks for. A student with no CV starts from their confirmed projects and skills, the closest to the target first, or adds a file. The first version MUST hold only confirmed facts: it names the skills a project shows and never says what the student did in it. The student writes that in Fix.
+
+## Motion (UX-108)
+
+An animation MUST end or stop off screen. The only endless one is the loading line. Every `@keyframes` name is used once in the app, because a second one with the same name replaces the first.
+
+## The map of offers (UX-97)
+
+The map of live offers by city is a section of Job market and appears nowhere else. `/opportunities/map` leads to it. The map also lists each city with its number of offers, so Job market has no separate Cities chart.
+
 ## Research on the market (UX-105)
 
 Job market and My CV show what published studies say about jobs and skills in Morocco, apart from what we count in our offers. Each item MUST show its source, its publication month and the period of its data when known, and a goal MUST NOT read as a result. My CV shows at most two, the ones that name a skill of the target first, and lists each skill of the target with what the CV says and how many recent offers in Morocco ask for it. The numbers, news and resources are stored in `research` and change only through the admin connector, which logs each change and can undo it. The first ones come with the migration. If they can't be read, the rest of the page still works.

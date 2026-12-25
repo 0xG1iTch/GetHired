@@ -141,7 +141,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   const prepare = <>
     <section id="practice" className="rounded-lg border p-5">
       <h2 className="text-2xl font-semibold">Practise for this role</h2>
-      <p className="mt-2">{interviewTopics} <Link href="/stories#form" className={link}>Read their stories</Link></p>
+      <p className="mt-2">{interviewTopics} <Link href="/stories" className={link}>Read their stories</Link></p>
       <PracticeCard jobId={jobId} approvedIds={stories.map((s) => s.id)}>
         <p>{practice.action}</p><p className="text-muted-foreground">{practice.why}</p>
         {practice.communityTip && <p>Others encountered “{practice.communityTip.theme}”. Treat this as an example, not a requirement.</p>}

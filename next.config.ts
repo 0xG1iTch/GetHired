@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     { source: "/profile/:path*", destination: "/settings/projects/:path*", permanent: false },
     { source: "/paths/:path*", destination: "/roadmap/:path*", permanent: false },
     { source: "/settings/career/:roleId", destination: "/roadmap/:roleId", permanent: false },
+    { source: "/opportunities/map", destination: "/market#map", permanent: false },
     { source: "/plan", destination: "/roadmap#next", permanent: false },
     { source: "/settings/experiences/:id/story", destination: "/stories/:id", permanent: false },
     { source: "/experiences/:id/story", destination: "/stories/:id", permanent: false },
