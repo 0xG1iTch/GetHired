@@ -25,9 +25,9 @@ export function Tracker({jobId,entry,tell}:{jobId:string;entry?:Decision;tell?:b
       {["saved","applied","interview","offer","accepted","rejected","withdrawn"].map(s=><option key={s} value={s}>{s==="saved"&&!entry?"Save for later":s[0].toUpperCase()+s.slice(1)}</option>)}
     </select></label>
     {["saved","applied","interview","offer"].includes(stage)&&<label>{stage==="saved"?"Remind me to apply on":"Remind me to contact them on"}<input type="date" name="followUp" defaultValue={entry?.followUp??""}/></label>}
-    <button disabled={busy} className="solid">{busy?"Saving…":entry?"Save changes":"Track this offer"}</button>
+    <button disabled={busy} className="solid">{busy?"Saving…":entry||message==="Saved"?"Save changes":"Track this offer"}</button>
     {entry&&<button disabled={busy} name="operation" value="remove" className="underline">Stop tracking</button>}
-    <span role="status">{message==="Saved"?<>Saved. Only you see it. <Link className="underline" href="/applications">View applications</Link></>:message}</span>
+    <span role="status">{message==="Saved"?<><b className="text-[var(--have)]">✓ Saved.</b> Only you see it. <Link className="underline" href="/applications">View applications</Link></>:message}</span>
   </form>
   <div role="status">{(message==="Saved"?saved.tell:tell)&&<p className="mb-4"><Link className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href={`/stories/new?offer=${encodeURIComponent(jobId)}`}>Write down what they asked</Link>
     <span className="block text-sm text-muted-foreground">Your notes are ready for your next interview. Only you see them, unless you choose to share.</span></p>}</div></>;

@@ -1,10 +1,10 @@
 /* The list of companies: the whole card opens the company. */
 .company-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.company-list>li{position:relative;display:flex;gap:14px;min-width:0;padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.company-list>li{position:relative;display:flex;gap:14px;min-width:0;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 .company-list>li>div{min-width:0;font-size:14px;color:var(--muted-foreground)}
 .company-list h3{font-size:17px;font-weight:600;line-height:1.3;color:var(--foreground)}
 .company-list h3 a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-.company-list h3 a::after{content:"";position:absolute;inset:0;border-radius:8px}
+.company-list h3 a::after{content:"";position:absolute;inset:0;border-radius:14px}
 .company-list>li:has(a:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
 .company-list a:focus-visible{outline:0}
 .company-about{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:2px;color:var(--foreground);font-size:15px;line-height:1.4}

@@ -21,7 +21,7 @@ export function RefreshBriefing() {
   }, [router]);
   return <button className="flex items-center gap-2 text-sm" disabled={pending}
     onClick={() => start(() => router.refresh())}>
-    <RefreshCw size={14} aria-hidden="true" />
+    <RefreshCw size={16} aria-hidden="true" />
     <span aria-live="polite">{pending ? "Checking…" : "Refresh"}</span>
   </button>;
 }

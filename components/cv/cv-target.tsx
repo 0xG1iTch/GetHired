@@ -20,7 +20,7 @@ export function TargetPicker({ targets, target, pick, shown }: { targets: CvTarg
   const row = (one: CvTarget) => <li key={one.id}><button type="button" aria-pressed={one.id === target?.id} onClick={() => pick(one.id)}>
     {one.company && <CompanyLogo name={one.company.name} logo={logoOf(one.company.id)} size="sm" />}<span><b>{one.label}</b>{hint(one) && <small>{hint(one)}</small>}</span></button></li>;
   return <div className="cv-targets">
-    <label className="offer-query"><span className="sr-only">Search an offer, a company or a role</span><Search size={17} aria-hidden="true" /><input type="search" value={typed} maxLength={60} autoComplete="off" placeholder="Search an offer, a company or a role" onChange={(e) => setTyped(e.target.value)} /></label>
+    <label className="offer-query"><span className="sr-only">Search an offer, a company or a role</span><Search size={17} aria-hidden="true" /><input type="search" value={typed} maxLength={60} autoComplete="off" placeholder="Offer, company or role" onChange={(e) => setTyped(e.target.value)} /></label>
     {groups.map(([id, name]) => { const all = found.filter((one) => one.group === id); return all.length > 0 && <section key={id} aria-label={name}><h3>{name}</h3>
       <ul className="cv-picks">{all.slice(0, FIRST).map(row)}</ul>
       {all.length > FIRST && <details><summary>Show {all.length - FIRST} more</summary><ul className="cv-picks">{all.slice(FIRST).map(row)}</ul></details>}</section>; })}

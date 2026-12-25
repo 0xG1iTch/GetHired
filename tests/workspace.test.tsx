@@ -18,7 +18,7 @@ vi.mock("@/services/jobs", () => ({ sourcePolicies: async () => [] }));
 vi.mock("@/services/career", { spy: true });
 vi.mock("@/services/companies", () => ({ listCompanies: async () => [] }));
 vi.mock("@/services/evidence", async original => ({ ...await original<typeof import("@/services/evidence")>(), skillBoard: async () => [] }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/agent" }));
 vi.mock("@/components/chat/page-context", () => ({
   PageContext: ({ visibleJobIds }: { visibleJobIds: string[] }) => <output>{visibleJobIds.join(",")}</output>,
   usePageContext: () => ({ visibleJobIds: [], selected: null }),
@@ -76,7 +76,7 @@ test("the authenticated home renders a briefing and passes only the numbered rol
   expect(loadCareer).toHaveBeenCalledWith(viewer, undefined, true);
   expect(html).not.toContain("Apply to these");
   expect(html).toContain("2 to consider");
-  expect(html).toContain("Decisions (2)");
+  expect(html).toContain("My shortlist (2)");
   expect(html.match(/>See why</g)?.length).toBeGreaterThanOrEqual(2);
   expect(html).toContain("Fictional");
   expect(html).toContain("<output>" + matches.slice(1).map(m => m.job.id).join(",") + "</output>");
@@ -152,6 +152,7 @@ test("new students with confirmed evidence can launch a search from the directio
   vi.mocked(loadCareer).mockResolvedValueOnce(state);
   const html = renderToStaticMarkup(<ConversationProvider>{await AgentPage()}</ConversationProvider>);
   expect(html).toContain("Start my search");
+  expect(html).toContain('id="assistant-input"'); // the chat stays usable during the setup (UX-110)
   expect(html).toContain("Edit location, dates or pay");
   expect(html.indexOf("Start my search")).toBeLessThan(html.indexOf("Other directions"));
   expect(html).toContain("On the job");

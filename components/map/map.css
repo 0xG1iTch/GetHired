@@ -49,7 +49,7 @@
 .map-names small{margin-left:7px;font-variant-numeric:tabular-nums;color:#ffb48f}
 .map-names [aria-pressed=true] small{color:inherit}
 .map-tools{position:absolute;right:14px;bottom:88px;display:grid;gap:6px}
-.map-tools button{display:grid;place-items:center;width:44px;height:44px;border:1px solid rgb(255 255 255/.22);border-radius:8px;background:#242120;color:#fff}
+.map-tools button{display:grid;place-items:center;width:44px;height:44px;border:1px solid rgb(255 255 255/.22);border-radius:14px;background:#242120;color:#fff}
 .map-tools button:hover:not(:disabled){background:var(--hot);color:#141312}
 .map-tools button:disabled{opacity:.45}
 .map-list{min-width:0;padding:18px 20px;border-top:1px solid var(--border);background:#1c1a19}

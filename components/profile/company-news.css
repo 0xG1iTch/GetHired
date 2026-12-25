@@ -1,4 +1,4 @@
-.company-news{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:4px 20px;margin-bottom:20px;font-size:15px}
+.company-news{border:1px solid var(--border);border-radius:14px;background:var(--card);padding:4px 20px;margin-bottom:20px;font-size:15px}
 .company-news header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:16px}
 .company-news h2{font-size:15px;font-weight:600}
 .company-news li{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px}

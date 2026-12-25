@@ -80,7 +80,7 @@ export function Navigation({mobile,reviewer,waiting}:{mobile?:boolean;reviewer:b
     {item("/applications")}
     {item("/roadmap","Progress")}
     {item("/stories","Community")}
-    <details open={["/companies","/events","/cv","/market"].some(current) || undefined}>
+    <details open={mobile || ["/companies","/events","/cv","/market"].some(current) || undefined}>
       <summary className="cursor-pointer px-3 py-3 text-sm">More tools</summary>
       {item("/cv")}{item("/companies")}{item("/market","Market")}{item("/events")}
     </details>

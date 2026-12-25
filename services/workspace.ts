@@ -64,7 +64,7 @@ export function workspace({ summary, matches, hasEvidence }: Snapshot, names: Re
     kind: "investigate", title: labels[shortlist[0].advice.kind] + " · " + first.title,
     detail: (first.isFictional ? "Fictional listing · " : "") + company(first.companyId) + ", a " + Math.round(first.fit) + "% fit. " + first.reason + "." +
       (first.missing.length ? " It also asks for " + skillLabel(first.missing[0]) + "." : ""),
-    href: first.href + "?back=/agent", label: "Investigate role",
+    href: first.href + "?back=/agent", label: "Check this role",
   });
   const saved = active.find(a => a.stage === "saved" && a.role)?.role;
   if (saved) moves.push({ kind: "saved", title: "Revisit a saved role.", detail: roleName(saved), href: saved.href + "?back=/agent", label: "Review role" });

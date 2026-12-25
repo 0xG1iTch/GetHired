@@ -1,9 +1,9 @@
 /* Connected accounts: one card each, with its state, what it brings and one clear next step. */
 .accounts{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
-.account{display:flex;flex-direction:column;gap:16px;padding:22px;border:1px solid var(--border);border-radius:5px;background:var(--card)}
+.account{display:flex;flex-direction:column;gap:16px;padding:22px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
 .account[data-status=connected]{border-color:var(--hot)}
 .account-head{display:flex;align-items:center;gap:14px}
-.account-mark{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:5px;background:var(--foreground);color:var(--background);font-weight:650;font-size:19px;letter-spacing:-.04em}
+.account-mark{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:10px;background:var(--foreground);color:var(--background);font-weight:650;font-size:19px;letter-spacing:-.04em}
 .account-name{font-size:21px}
 .account-state{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted-foreground)}
 .account[data-status=connected] .account-state svg{color:var(--hot)}

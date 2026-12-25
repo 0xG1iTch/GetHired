@@ -45,5 +45,6 @@ export function AnswerMode({ guided, setGuided, asking, onAsk, busy }: Props) {
         <input type="radio" name="answer-mode" checked={guided === on} onChange={() => { setGuided(on); if (on) onAsk(); }} />{name}</label>)}
     </fieldset>
     {guided && !asking && <button type="button" className="chat-next" disabled={busy} onClick={onAsk}>Choose the next step</button>}
+    {!guided && <small className="chat-warning">AI can be wrong. Check the offer itself.</small>}
   </div>;
 }

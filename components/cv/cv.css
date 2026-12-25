@@ -1,6 +1,6 @@
 .cv,.cv-add{display:grid;gap:20px;max-width:860px}
 .cv>*,.cv-add>*{min-width:0}
-.cv textarea,.cv-add textarea,.message-maker :is(textarea,input,select),.cv-card select,.cv-contact input{display:block;width:100%;margin-top:6px;padding:11px 13px;border:1px solid var(--input);border-radius:5px;background:var(--background);color:var(--foreground);line-height:1.5}
+.cv textarea,.cv-add textarea,.message-maker :is(textarea,input,select),.cv-card select,.cv-contact input{display:block;width:100%;margin-top:6px;padding:11px 13px;border:1px solid var(--input);border-radius:10px;background:var(--background);color:var(--foreground);line-height:1.5}
 .cv summary,.cv-add summary{width:fit-content;min-height:32px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .cv-card select{max-width:560px;min-height:46px;font-weight:400;background:var(--card)}
 .cv-drop{display:grid;justify-items:center;gap:5px;padding:38px 20px;border:2px dashed var(--input);border-radius:10px;background:var(--card);text-align:center;cursor:pointer}
@@ -25,9 +25,9 @@
 .cv-targets,.cv-targets>section{display:grid;gap:12px}
 .cv-targets{gap:20px}
 .cv-targets details>ul{margin-top:10px}
-.cv-card>label>input{display:block;width:100%;max-width:420px;margin-top:6px;padding:11px 13px;border:1px solid var(--input);border-radius:5px;background:var(--background);color:var(--foreground)}
+.cv-card>label>input{display:block;width:100%;max-width:420px;margin-top:6px;padding:11px 13px;border:1px solid var(--input);border-radius:10px;background:var(--background);color:var(--foreground)}
 .cv-picks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-.cv-picks button{display:flex;gap:12px;align-items:start;width:100%;height:100%;padding:13px 15px;border:1px solid var(--border);border-radius:8px;background:var(--background);text-align:left}
+.cv-picks button{display:flex;gap:12px;align-items:start;width:100%;height:100%;padding:13px 15px;border:1px solid var(--border);border-radius:14px;background:var(--background);text-align:left}
 .cv-picks button:hover{border-color:var(--hot)}
 .cv-picks [aria-pressed=true]{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
 .cv-picks :is(b,small){display:block;overflow-wrap:anywhere}
@@ -50,7 +50,7 @@
 .cv-parts summary:hover b{text-decoration:underline;text-underline-offset:4px}
 .cv-parts summary>svg{color:var(--muted-foreground)}
 .cv-parts summary b{font-weight:570}
-.cv-parts summary>i{height:6px;border-radius:9px;background:var(--track);overflow:hidden}
+.cv-parts summary>i{height:6px;border-radius:12px;background:var(--track);overflow:hidden}
 .cv-parts summary>i>i{display:block;height:100%;background:var(--hot)}
 .cv-parts summary>span{color:var(--miss);font-size:14px;font-weight:570;text-align:right}
 .cv-parts summary>span[data-good]{color:var(--have)}
@@ -60,7 +60,7 @@
 .cv-good li{display:flex;gap:10px;align-items:start}
 .cv-good svg{flex:none;margin-top:4px;color:var(--have)}
 .cv-entries{display:grid;gap:10px;margin:2px 0 10px}
-.cv-entries>li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;padding:11px 14px;border:1px solid var(--border);border-radius:8px;background:var(--background)}
+.cv-entries>li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;padding:11px 14px;border:1px solid var(--border);border-radius:14px;background:var(--background)}
 .cv-entries b{font-weight:570;overflow-wrap:anywhere}
 .cv-entries>li>span{display:flex;flex-wrap:wrap;gap:4px 14px}
 .cv .cv-entries small{display:inline-flex;gap:4px;align-items:center;color:var(--miss)}
@@ -69,7 +69,7 @@
 .cv-lines dl{display:grid;grid-template-columns:60px minmax(0,1fr);gap:8px 14px;overflow-wrap:anywhere}
 .cv-lines dt{color:var(--muted-foreground)}
 .cv-lines .cv-better{font-weight:570}
-.cv-lines mark{padding:1px 4px;border-radius:4px;background:color-mix(in srgb,var(--miss) 18%,transparent);color:inherit}
+.cv-lines mark{padding:1px 4px;border-radius:10px;background:color-mix(in srgb,var(--miss) 18%,transparent);color:inherit}
 .cv-messages{display:grid;gap:12px}
 .cv-messages>details{padding:14px 18px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
 .cv .cv-messages>details>summary{display:flex;gap:12px;align-items:center;width:100%;font-weight:570;text-decoration:none}
@@ -80,7 +80,7 @@
 .message-top strong{font-size:17px;font-weight:600}
 .message-top button{min-height:32px}
 .message-options{display:flex;flex-wrap:wrap;align-items:end;gap:12px 18px}
-.message-options>span{display:inline-flex;border:1px solid var(--input);border-radius:6px;overflow:hidden}
+.message-options>span{display:inline-flex;border:1px solid var(--input);border-radius:10px;overflow:hidden}
 .message-maker .message-language{display:block;font-size:14px;color:var(--muted-foreground)}.message-maker .message-language b{font-weight:570;color:var(--foreground)}
 .message-options button{min-height:40px;padding:0 15px}
 .message-options button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
@@ -117,7 +117,7 @@
 }
 /* Jobs found in the CV: who, then the two things to do with it. */
 .cv-places{display:grid;gap:10px;margin:14px 0}
-.cv-places li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--border);border-radius:8px;background:var(--background)}
+.cv-places li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--background)}
 .cv-places :is(b,small){display:block;overflow-wrap:anywhere}
 .cv-places b{font-weight:570}
 .cv-places small{font-size:14px;color:var(--muted-foreground)}

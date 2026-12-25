@@ -81,6 +81,9 @@ test("unseen recommendations exclude dismissed, seen and tracked roles, with due
   expect(summary.applications[0].due).toBe(true);
   expect(summary.applications[1]).toMatchObject({ due:false,role:null,next:null });
   expect(brief({...summary,practice:null},"tracking")).toContain("Due " + today);
+  const lesson = brief({...summary,practice:null},"learning");
+  expect(lesson).toMatch(/^\*\*Learn .+ next\.\*\*/m); // the answer comes first, then one week only
+  expect(lesson.match(/This week/g)).toHaveLength(1);
   expect(summary.plan.flatMap(p => p.sources.map(s => s.jobId))).not.toContain(matches[0].job.id);
 });
 
