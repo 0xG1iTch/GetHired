@@ -5,6 +5,7 @@ import { AskBars } from "@/components/companies/asks";
 import { AskAgent } from "@/components/paths/ask-agent";
 import { Hiring } from "@/components/paths/get-in";
 import { Idea, LearnSkill } from "@/components/paths/learn";
+import { PersonalPlan } from "@/components/paths/personal-plan";
 import { linkText, listed, rounded, RoleScore } from "@/components/paths/role-score";
 import { SkillBoard } from "@/components/paths/skill-board";
 import { Note } from "@/components/shell/note";
@@ -25,6 +26,7 @@ import { loadCareer } from "@/services/career";
 import { careerMap } from "@/services/career-map";
 import { listCompanies } from "@/services/companies";
 import { recentOffers } from "@/services/market";
+import { planProjects } from "@/services/plan";
 import { liveFirst } from "@/services/ranking";
 import { showsOf, startWith } from "@/services/roles";
 import { requireViewer } from "@/app/(app)/viewer";
@@ -39,7 +41,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
   const viewer = await requireViewer();
   const { roleId } = await params;
   if (!roleById(roleId)) notFound();
-  const [{ standings, choice, rows }, career, { chosen }, market, companies] = await Promise.all([careerMap(viewer), loadCareer(viewer).catch(() => null), searchParams, recentOffers(viewer).catch(() => []), listCompanies(viewer).catch(() => [])]);
+  const [{ standings, choice, rows }, career, { chosen }, market, companies, projects] = await Promise.all([careerMap(viewer), loadCareer(viewer).catch(() => null), searchParams, recentOffers(viewer).catch(() => []), listCompanies(viewer).catch(() => []), planProjects(viewer).catch(() => [])]);
   const matches = career?.matches ?? null, planned = career?.hasEvidence || career?.summary.goal ? career.summary.plan : [];
   const offers = matches && liveFirst(matches).filter((match) => roleOfOffer(match.job)?.id === roleId);
   const mine = choice.pathId === roleId, lately = market.filter((job) => roleOfOffer(job)?.id === roleId), asked = asks(lately), role = startWith([standings.find((standing) => standing.id === roleId)!], planned.map((item) => item.skill), asked)[0], usual = new Set([...role.coreSkills, ...role.tasks, ...role.further]);
@@ -57,6 +59,7 @@ export default async function CareerRolePage({ params, searchParams }: Props) {
       <AskAgent className="min-h-11 underline underline-offset-4" question={askAbout(role.title)}>Ask the agent about it</AskAgent>
     </div>
     <PageTabs label={role.title} tabs={[
+      { id: "mine", title: "My plan", body: <PersonalPlan key={role.id} userId={viewer.userId} roleId={role.id} title={role.title} projects={projects} shown={[...showsOf(rows).keys()]} /> },
       { id: "level", title: "Your level", body: <>
       <section className="rounded-lg border p-5" aria-labelledby="close">
         <div className="map-head"><h2 id="close" className="text-2xl font-semibold">How close you are</h2><RoleScore score={role.score} size="lg" /></div>
