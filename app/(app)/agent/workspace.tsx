@@ -54,6 +54,13 @@ export function Workspace({checkedAt,summaryStats,news,guide,moves,offers,feedba
   const asked = (current?.match.job.requiredSkills ?? []).map(name => ({ skill: name, projects: current!.shown.find(s => s.skill === name)?.projects ?? null })).sort((a, b) => Number(!a.projects) - Number(!b.projects));
   const ids = offers.map(o => o.match.job.id);
   const editing = mode === "edit" || !choice.approved;
+  // One tap to what matters now. The setup comes first, because every suggestion depends on it.
+  const [move] = moves;
+  const next = editing ? { label: "Continue my setup", href: "#mission-setup", run: () => reveal("mission-setup") }
+    : mode === "investigate" && current ? { label: "Track this offer", href: "#decision", run: () => { setMode("track"); reveal(); } }
+    : { label: move.kind === "investigate" && offers[0] ? `Check ${company(offers[0].match.job.companyId)}` : move.label, href: move.href, run: move.kind === "investigate" ? () => open("investigate")
+      : move.kind === "evidence" ? () => open("skills") : move.kind === "path" || move.kind === "search" ? () => open("edit")
+      : move.kind === "follow-up" && move.jobId ? () => updateApplication(move.jobId!) : undefined };
   const reveal = (id = "decision") => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({block:"nearest"}));
   function open(next:Mode, index = 0, focus?:string) {
     const [direction] = rolesNamed(focus ?? "");
@@ -80,25 +87,28 @@ export function Workspace({checkedAt,summaryStats,news,guide,moves,offers,feedba
   }
   const repeated = Object.entries(reasons).find(([key]) => key !== "other" && feedback.filter(f => f.reason === key).length >= 2);
   const focused = !editing && mode === "investigate" ? current?.match.job : undefined;
-  return <div className={editing ? "career-home" : "career-home agent-room"}>
+  return <div className="career-home agent-room">
     <PageContext selected={focused ? {kind:"job",id:focused.id} : null} label={focused?.title} visibleJobIds={editing ? [] : ids}/>
     <header className="career-index">
-      <span className="micro">GetHired / Career agent</span>
+      <h1 className="micro">Career agent</h1>
+      {choice.approved && <div className="view-switch" role="group" aria-label="Show">
+        <button aria-pressed={!panel} onClick={() => setPanel(false)}>Chat</button>
+        <button aria-pressed={panel} aria-controls="mission-panel" onClick={() => setPanel(true)}>My plan</button></div>}
       <div className="controls">
-        {!editing && <button className="panel-switch" aria-expanded={panel} aria-controls="mission-panel" onClick={()=>setPanel(!panel)}>{panel ? "Back to chat" : "Mission & roles"}</button>}
-        {!editing && <button onClick={() => open("edit")}><SlidersHorizontal size={15}/>Edit mission</button>}<RefreshBriefing/></div>
+        {!editing && <button aria-label="Edit my search" onClick={() => open("edit")}><SlidersHorizontal size={16} aria-hidden="true"/><span>Edit my search</span></button>}<RefreshBriefing/></div>
     </header>
 
-    {editing ? <MissionGuide {...guide} proposal={proposal} onClose={() => setMode("brief")}/> : <>
-      <div className="career-grid" data-panel={panel}>
-        <section className="career-dialog" aria-label="Career conversation">
-          <ChatPanel inline onGuide={open} focusedId={mode === "investigate" ? current?.match.job.id : undefined}
-            welcome={<Briefing {...{offers, company, guide, moves, summaryStats, open, updateApplication}}/>}
+      <div className="career-grid" data-panel={panel} data-setup={!choice.approved || undefined}>
+        {/* The chat never leaves the screen: the setup and the plan open around it, and a question brings the answer back into view (UX-110). */}
+        <section className="career-dialog" aria-label="Career conversation" onSubmit={() => setPanel(false)}>
+          <ChatPanel inline onGuide={open} next={next} focusedId={mode === "investigate" ? current?.match.job.id : undefined}
+            welcome={editing ? undefined : <Briefing {...{offers, company, guide, moves, summaryStats, open, updateApplication}}/>}
           >
+            {editing && <div aria-live="off">{!choice.approved && <p className="guide-hello"><b>Hi, I’m your career agent.</b> A few answers here and I find offers that fit you. You can also ask me anything below, at any time.</p>}<MissionGuide key={JSON.stringify(proposal)} {...guide} proposal={proposal} onClose={() => setMode("brief")}/></div>}
             <div id="decision">
               {notice && <p role="status">{notice}</p>}
               {repeated && mode === "brief" && <p className="proposal">You’ve skipped multiple roles for “{repeated[1]}”. <button className="underline" onClick={() => open("edit")}>Review your mission</button></p>}
-              {mode !== "brief" && <div className="decision">
+              {!editing && mode !== "brief" && <div className="decision">
                 <button className="float-right underline" onClick={() => open("brief")}>Close</button>
                 {selected && !current && ["skip","investigate"].includes(mode) && <p role="status">{active.some(a => a.jobId === selected) ? <><b>Saved.</b> This offer is now in <Link href="/applications">your applications</Link>.</> : <>This offer is no longer in your list. <Link href="/opportunities">See all offers</Link></>}</p>}
                 {mode === "skills" && <Contributions {...guide}/>}
@@ -139,13 +149,17 @@ export function Workspace({checkedAt,summaryStats,news,guide,moves,offers,feedba
             </div>
           </ChatPanel>
         </section>
-        <aside id="mission-panel" aria-label="Mission and roles" className="career-side">
+        {choice.approved && <aside id="mission-panel" aria-label="My plan" className="career-side">
           <Signal/>
-          <span className="micro">Current mission</span>
+          <span className="micro">I’m looking for</span>
           <h2>{path}</h2>
           <p>{prefs.engagement === "internship" ? "Internship" : "Job"} · {placesText(prefs.cities)}</p>
           {prefs.remoteOk && <p>Open to remote work</p>}
           {prefs.startFrom && <p>From {prefs.startFrom}</p>}
+          <nav className="plan-links" aria-label="My plan">
+            {choice.pathId && <Link href={`/roadmap/${choice.pathId}`}>My week by week plan ↗</Link>}
+            <Link href="/roadmap#map">Map of all roles ↗</Link>
+          </nav>
           {active.length > 0 && <Link href="/applications">{active.length} active · {due.length} due ↗</Link>}
           {goal && <Link href="/roadmap#next">Practise {goal} ↗</Link>}
           <button onClick={() => open("skills")}>Review skills ↗</button>
@@ -162,9 +176,9 @@ export function Workspace({checkedAt,summaryStats,news,guide,moves,offers,feedba
           </section>}
           {checkedAt && !summaryStats.demo && <small className="mt-4 block">Last employer board check · {day(checkedAt)} · {new Date(checkedAt).toISOString().slice(11,16)} UTC</small>}
           <Link href="/opportunities?scope=42">Check 42 Intra separately ↗</Link>
-          <details className="career-list">
-            <summary>Decisions ({ids.length})</summary>
-            <header><h2>Shortlist</h2><Link href="/opportunities">All live offers ↗</Link></header>
+          <details className="career-list" open={panel}>
+            <summary>My shortlist ({ids.length})</summary>
+            <header><h2>Offers to look at</h2><Link href="/opportunities">All live offers ↗</Link></header>
             {!ids.length && <Note title="No new suggestions" href="/opportunities" action="See all live offers">New offers appear here when they fit your mission. You can also change your mission or restore a role you skipped.</Note>}
             <Offers {...{offers, company, sources, open}}/>
             <small>Fit measures alignment with the role. It does not predict hiring.</small>
@@ -179,8 +193,7 @@ export function Workspace({checkedAt,summaryStats,news,guide,moves,offers,feedba
               <AskAgent className="min-h-11 text-sm underline underline-offset-4" question={askAbout(role.title)}>Ask me about it</AskAgent>
             </div><RoleScore score={role.score}/></li>)}</ul>
           </details>
-        </aside>
+        </aside>}
       </div>
-    </>}
   </div>;
 }

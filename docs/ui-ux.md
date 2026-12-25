@@ -71,7 +71,7 @@ In Career roadmap, Coding tests, a student marks each pattern New, Shaky or Soli
 
 Student stories is one list, with no section per source and no survey totals. Each row carries exactly one origin label: **Student story** (its author published it here), **Team story**, **Student form** (SRC-54) or **Demo**. Demo rows come last and say inside that they are made up. The list MUST NOT show how many stories come from each source.
 
-One bar works like the one on Opportunities (UX-103): a search over company, role and story text, then About, Field, From and Sort by (Student stories first, Newest first, Company A to Z). What is on shows as a tag the student can remove. The choices live in the address. A story without a field shows only when no Field is chosen, and one without a year comes after the dated ones in Newest first. Demo rows stay last in every order.
+One bar works like the one on Opportunities (UX-103): a search over company, role and story text, then About, Field, From and Sort by (Students first, Newest first, Company A to Z). What is on shows as a tag the student can remove. The choices live in the address. A story without a field shows only when no Field is chosen, and one without a year comes after the dated ones in Newest first. Demo rows stay last in every order.
 
 ## A CV starts with who it is for (UX-107)
 
@@ -83,8 +83,22 @@ An animation MUST end or stop off screen. The only endless one is the loading li
 
 ## The map of offers (UX-97)
 
-The map of live offers by city is a section of Job market and appears nowhere else. `/opportunities/map` leads to it. The map also lists each city with its number of offers, so Job market has no separate Cities chart.
+The map of live offers by city is the Where part of Job market and appears nowhere else. `/opportunities/map` leads to it. The map also lists each city with its number of offers, so Job market has no separate Cities chart.
 
 ## Research on the market (UX-105)
 
 Job market and My CV show what published studies say about jobs and skills in Morocco, apart from what we count in our offers. Each item MUST show its source, its publication month and the period of its data when known, and a goal MUST NOT read as a result. My CV shows at most two, the ones that name a skill of the target first, and lists each skill of the target with what the CV says and how many recent offers in Morocco ask for it. The numbers, news and resources are stored in `research` and change only through the admin connector, which logs each change and can undo it. The first ones come with the migration. If they can't be read, the rest of the page still works.
+
+## On a phone, the chat is always there (UX-110)
+
+The Career agent page MUST keep its input on screen in every state: while a new student sets up their search, while they edit it, and while they read My plan. The setup is part of the conversation. A question asked from My plan brings the messages back.
+
+When a phone keyboard opens, only the conversation and the input stay, in the space that is left. On every other page, one button at the bottom of the screen opens the agent.
+
+The assistant suggests the next step from what the student really has, and its questions fit the page they are on. Both work without AI (ARCH-25). An offer comes before the explanation of how it was chosen.
+
+Every page MUST work from 320 px wide: no word is cut in a tab, a filter or a list, two filters fit on a row, and the map of roles slides sideways with the selected role in the middle instead of disappearing.
+
+## Job market in four parts (UX-111)
+
+Job market opens with the skill to prove next and four numbers. Then it has four parts, one at a time: Skills (with the kinds of work), Where (the map), Trends (new offers and what moved) and Research. A link to something inside a part opens that part.

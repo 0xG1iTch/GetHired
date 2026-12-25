@@ -6,13 +6,13 @@
 /* Four choices read as two rows of two, never three and one. */
 .choice-grid:not([data-small]):has(>:nth-child(4):last-child){grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
 .choice-grid[data-small]{grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr))}
-.choice{position:relative;display:flex;gap:11px;align-items:flex-start;min-height:48px;padding:12px 38px 12px 13px;border:1px solid var(--input);border-radius:4px;background:var(--card);line-height:1.35;cursor:pointer;transition:border-color .15s,background .15s}
+.choice{position:relative;display:flex;gap:11px;align-items:flex-start;min-height:48px;padding:12px 38px 12px 13px;border:1px solid var(--input);border-radius:10px;background:var(--card);line-height:1.35;cursor:pointer;transition:border-color .15s,background .15s}
 .choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
 .choice>svg{flex:none}
 .choice b{display:block;font-weight:570;overflow-wrap:break-word;hyphens:auto}
 .choice small{display:block;margin-top:2px;font-size:13px;color:var(--muted-foreground)}
 .choice::after{content:"";position:absolute;top:14px;right:12px;width:18px;height:18px;border:1.5px solid var(--input);border-radius:50%}
-.choice:has([type=checkbox])::after{border-radius:3px}
+.choice:has([type=checkbox])::after{border-radius:10px}
 .choice-grid[data-small] .choice{padding:10px 32px 10px 11px;font-size:14px}
 .choice-grid[data-small] .choice::after{top:12px;right:9px;width:16px;height:16px}
 @media(hover:hover){.choice:hover{border-color:var(--hot)}}
@@ -22,11 +22,11 @@
 .choice:has(:focus-visible){outline:3px solid var(--hot);outline-offset:2px}
 .choice:has(:disabled){opacity:.5;cursor:default}
 /* A card that shows what is being filled in, as others will see it. */
-.preview{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px dashed var(--input);border-radius:4px;background:var(--card);min-width:0;overflow-wrap:anywhere}
+.preview{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px dashed var(--input);border-radius:10px;background:var(--card);min-width:0;overflow-wrap:anywhere}
 .preview p{margin-top:2px;font-size:14px;color:var(--muted-foreground)}
 .preview strong{font-size:18px;font-weight:570;letter-spacing:-.02em}
 /* What is still missing, and one step to each field. */
-.missing{display:grid;gap:8px;padding:16px;border:1px solid var(--hot);border-radius:4px;background:var(--card)}
+.missing{display:grid;gap:8px;padding:16px;border:1px solid var(--hot);border-radius:10px;background:var(--card)}
 .missing li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;font-size:15px}
 .missing li>svg{margin-top:3px;color:var(--hot)}
 .missing a{font-weight:570;text-decoration:underline;text-underline-offset:4px}

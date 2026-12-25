@@ -56,7 +56,7 @@ export function AppShell({children,chat,reviewer,waiting}:{children:React.ReactN
           const target=document.getElementById("assistant-input") ?? document.getElementById("mission-setup");
           if(target){ e.preventDefault(); target.focus(); target.scrollIntoView({block:"center"}); }
         }}><Terminal size={17}/>Career agent</a> :
-        <button className="open-agent" onClick={()=>chatOpen?dialog.current?.close():openChat()} aria-expanded={chatOpen} aria-controls="assistant"><Terminal size={17}/>Career agent</button>}
+        <button className="open-agent" onClick={()=>chatOpen?dialog.current?.close():openChat()} aria-expanded={chatOpen} aria-controls="assistant"><Terminal size={17}/><span className="agent-name">Career agent</span><span className="agent-ask">Ask agent</span></button>}
       </header>
       <div className="flex flex-1">
         <main id="content" tabIndex={-1} className="work-area">{children}</main>

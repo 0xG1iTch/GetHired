@@ -7,37 +7,37 @@
 .my-plan a svg{display:inline;vertical-align:-2px}
 .my-plan article[aria-busy=true]{opacity:.5}
 .plan-small{font-size:14px;color:var(--muted-foreground)}
-.plan-ask{display:grid;justify-items:start;gap:12px;padding:22px;border:1px solid var(--border);border-top:3px solid var(--hot);border-radius:8px;background:var(--card)}
+.plan-ask{display:grid;justify-items:start;gap:12px;padding:22px;border:1px solid var(--border);border-top:3px solid var(--hot);border-radius:14px;background:var(--card)}
 .my-plan:has(article) .plan-ask{order:2;border-top-width:1px;border-top-color:var(--border)}
 .plan-fields{display:grid;gap:14px;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .plan-fields label{display:grid;align-content:start;gap:6px;font-weight:600}
 .plan-fields small{font-weight:400;color:var(--muted-foreground)}
-.plan-fields :is(select,input){width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--input);border-radius:6px;background:var(--background);font:inherit;font-weight:400}
+.plan-fields :is(select,input){width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--input);border-radius:10px;background:var(--background);font:inherit;font-weight:400}
 .plan-position{margin:6px 0 8px;font-size:21px;line-height:1.45;letter-spacing:-.01em}
 .plan-features{display:grid;gap:14px;margin-top:14px}
-.plan-features>li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:20px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.plan-features>li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 .plan-features>li>div{display:grid;gap:10px}
 .plan-number{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--hot);color:var(--background);font-weight:700}
 .plan-skills{display:flex;flex-wrap:wrap;gap:6px}
-.plan-skills li{padding:3px 9px;border:1px solid var(--hot);border-radius:4px;font-size:14px}
+.plan-skills li{padding:3px 9px;border:1px solid var(--hot);border-radius:10px;font-size:14px}
 .plan-skills [data-have]{border-color:var(--have);color:var(--have)}
 .plan-market,.plan-proof{display:flex;gap:8px;font-size:15px}
 .plan-market>svg,.plan-proof>svg{flex:none;margin-top:3px;color:var(--hot)}
-.plan-proof{padding:10px 12px;border-radius:6px;background:var(--background)}
+.plan-proof{padding:10px 12px;border-radius:10px;background:var(--background)}
 .plan-features summary{min-height:32px;width:fit-content;cursor:pointer;font-weight:600}
 .plan-features details ol{display:grid;gap:6px;padding-left:20px;list-style:decimal}
 .plan-cards{display:grid;gap:12px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
-.plan-cards>li{display:grid;align-content:start;gap:8px;padding:16px 18px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.plan-cards>li{display:grid;align-content:start;gap:8px;padding:16px 18px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 .plan-links{display:flex;flex-wrap:wrap;gap:4px 18px}
 .plan-links a{min-height:26px}
 .plan-progress{display:flex;align-items:center;gap:14px;margin-top:10px}
 .plan-progress progress{flex:1;height:8px;accent-color:var(--have)}
 .plan-weeks{display:grid;gap:12px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
-.plan-weeks>li{display:grid;align-content:start;gap:4px;padding:16px 18px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.plan-weeks>li{display:grid;align-content:start;gap:4px;padding:16px 18px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 .plan-weeks h3 span{display:block;font-size:14px;color:var(--hot)}
 .plan-weeks label{display:flex;gap:10px;min-height:44px;padding:8px 0;cursor:pointer}
 .plan-weeks input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--have)}
 .plan-weeks label:has(:checked) span{color:var(--muted-foreground);text-decoration:line-through}
-.plan-say{display:grid;justify-items:start;gap:12px;padding:22px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.plan-say{display:grid;justify-items:start;gap:12px;padding:22px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 .plan-say blockquote{font-size:18px;line-height:1.55}
 @media(max-width:560px){.plan-features>li{grid-template-columns:1fr;gap:10px;padding:16px}}

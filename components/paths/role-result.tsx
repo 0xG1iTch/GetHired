@@ -25,9 +25,7 @@ export function RoleResult({ output }: { output: unknown }) {
   return <>
     {complete && <details className="chat-map">
       <summary className="cursor-pointer py-3 font-medium underline underline-offset-4">Explore the interactive career map</summary>
-      <div className="overflow-x-auto">
-        <div className="min-w-[620px]"><MapBoard roles={roles} chosen={chosen} selected={active.id} select={select}/></div>
-      </div>
+      <MapBoard roles={roles} chosen={chosen} selected={active.id} select={select}/>
       <ol aria-live="polite" className="chat-roles">{row(active)}</ol>
     </details>}
     <Link className="text-primary underline" href="/settings/career">Edit career preferences</Link>

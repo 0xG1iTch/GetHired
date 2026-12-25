@@ -28,8 +28,9 @@ export function Contributions({ rows, cards }: Pick<GuideProps, "rows"|"cards">)
     {confirmed.length > 0 && <p>Confirmed · {confirmed.join(" / ")}</p>}
     {waiting.length > 0 && <ul className="grid gap-4">{waiting.slice(0, 2).map(card =>
       <SkillCard key={card.id + card.chips.map(chip => chip.skill + chip.state).join()} card={card}/>)}</ul>}
-    {!waiting.length && !confirmed.length && <><p>Bring in your work and we suggest its skills, or add one by hand.</p><ByHand/></>}
-    <Link href={cards.length ? "/settings/projects" : "/settings/projects/import"}>{cards.length ? "Review all projects" : "Add GitHub projects"} ↗</Link>
+    {!waiting.length && !confirmed.length && <p>Bring in your work and we suggest its skills. Only the ones you confirm count.</p>}
+    <Link className={cards.length ? undefined : "solid"} href={cards.length ? "/settings/projects" : "/settings/projects/import"}>{cards.length ? "Review all projects" : "Add GitHub projects"}</Link>
+    {!waiting.length && !confirmed.length && <details><summary>Or add one skill by hand</summary><ByHand/></details>}
   </div>;
 }
 
@@ -91,7 +92,7 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
     {step === "evidence" && <>
       <p>Start with one project. I’ll use only the work you confirm to suggest a direction.</p>
       <Contributions {...{rows,cards}}/>
-      <div className="controls"><button className="solid" onClick={pickDirection}>Explore directions <ArrowRight size={16}/></button>
+      <div className="controls"><button className={cards.length || rows.length ? "solid" : ""} onClick={pickDirection}>Explore directions <ArrowRight size={16}/></button>
       <Link href="/settings/connections">Connect accounts</Link></div>
     </>}
     {step === "direction" && <>
