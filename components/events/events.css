@@ -11,7 +11,7 @@
 .event-why li{padding:3px 10px;border-radius:99px;background:var(--accent);color:var(--accent-foreground);font-size:14px}
 .event-actions{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px}
 .event-actions>*{display:inline-flex;min-height:44px;align-items:center;text-decoration:underline;text-underline-offset:4px}
-.event-actions>a{padding:0 16px;border:1px solid var(--input);border-radius:99px;background:var(--background);font-size:15px;font-weight:550;text-decoration:none}
+.event-actions>a{padding:0 16px;border:1px solid var(--input);border-radius:10px;background:var(--background);font-size:15px;font-weight:550;text-decoration:none}
 .filters{display:flex;flex-wrap:wrap;gap:8px}
 .filters a,.filters button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--input);border-radius:10px;background:var(--card);font-size:15px}
 .filters a[aria-current],.filters button[aria-pressed=true]{border-color:var(--foreground);background:var(--foreground);color:var(--background)}

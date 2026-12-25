@@ -1,7 +1,7 @@
 /* Swiss workspace. Use the shell's theme tokens and the actual available width. */
 .career-index,.career-list header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .career-index{border-bottom:1px solid var(--foreground);padding-bottom:14px}
-.career-lead h1{font-size:clamp(40px,6.6cqw,76px);line-height:1.02;letter-spacing:-.06em;font-weight:540;text-wrap:balance}
+.career-lead .lead-title{font-size:clamp(40px,6.6cqw,76px);line-height:1.02;letter-spacing:-.06em;font-weight:540;text-wrap:balance}
 .career-lead p{max-width:54ch;font-size:clamp(16px,2cqw,20px);color:var(--muted-foreground);margin:18px 0 24px}
 .career-side{font-size:14px}
 .career-side h2{font-size:18px}
@@ -30,7 +30,7 @@
 .career-dialog button.underline{text-decoration:none;border:1px solid var(--border);padding:8px 11px;border-radius:10px}
 .career-dialog button.underline:hover{background:var(--muted)}
 .guide{max-width:790px;margin:42px auto}
-.guide h1{margin:12px 0;font-size:clamp(32px,5cqw,50px);line-height:1.08;letter-spacing:-.055em;font-weight:550}
+.guide .lead-title{margin:12px 0;font-size:clamp(32px,5cqw,50px);line-height:1.08;letter-spacing:-.055em;font-weight:550}
 .guide>p,.guide form>p{max-width:64ch;font-size:18px;color:var(--muted-foreground);margin:20px 0}
 .guide .controls,.decision .controls,.career-list .controls{margin-top:16px}
 .direction{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 16px;align-items:start;width:100%;text-align:left;padding:14px;border-top:1px solid var(--border)}
@@ -90,7 +90,7 @@
 .agent-thread .chat-brief[open] summary{margin-bottom:16px}
 .agent-thread .career-lead:only-of-type{margin:auto 0}
 .agent-thread [role=log]:has([data-turn],.decision) .career-lead{margin:0}
-.agent-thread .career-lead h1{font-size:clamp(28px,3.5cqw,48px);margin-bottom:18px}
+.agent-thread .career-lead .lead-title{font-size:clamp(28px,3.5cqw,48px);margin-bottom:18px}
 .agent-thread .career-lead p{max-width:68ch;margin:14px 0 20px;font-size:clamp(16px,1.45cqw,20px)}
 .agent-thread .eyebrow{margin-bottom:16px}
 .agent-thread .eyebrow svg{color:var(--hot)}
@@ -101,7 +101,7 @@
 .agent-thread>form #assistant-input:focus-visible{outline:0}
 .agent-thread>.chat-prompts{order:0;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:2px 26px 2px 0;mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
 .agent-thread>.chat-prompts>*{white-space:nowrap}
-.agent-thread>p{order:2;color:var(--muted-foreground)}
+.agent-thread>p{order:-1;color:var(--muted-foreground)}
 .agent-thread>label{display:flex;align-items:center;gap:6px}
 .agent-room .agent-thread>p button.underline{padding:0;border:none;text-decoration:underline}
 .agent-thread .chat-jobs{container-type:inline-size}
@@ -124,14 +124,17 @@
 .view-switch{display:none;padding:3px;border-radius:12px;background:var(--track)}
 .view-switch button{min-height:40px;padding:0 18px;border-radius:9px;font-weight:570;color:var(--muted-foreground)}
 .view-switch button[aria-pressed=true]{background:var(--card);color:var(--foreground);box-shadow:0 1px 3px #0000001f}
-.plan-links{display:grid;gap:8px;margin-top:16px}
+.plan-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:16px}
 .agent-room .career-side .plan-links a{display:flex;align-items:center;min-height:44px;margin:0;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--foreground)}
 .agent-room .career-grid[data-setup]{grid-template-columns:100%}
 /* The setup is part of the conversation. */
+#mission-setup,#decision{scroll-margin:16px}
+.setup-back+#mission-setup{scroll-margin-top:72px}
+.career-dialog .setup-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px;font-weight:570}
 .guide-hello{max-width:790px;margin:0 auto 24px;padding:14px 16px;border-radius:14px 14px 14px 4px;background:var(--muted);font-size:16px}
 .contributions summary{min-height:44px;padding-block:10px;cursor:pointer}
 .agent-thread .guide{width:100%;margin:0 auto}
-.agent-thread .guide h1{font-size:clamp(28px,3.5cqw,44px)}
+.agent-thread .guide .lead-title{font-size:clamp(28px,3.5cqw,44px)}
 .agent-thread .guide>p{margin:12px 0 18px;font-size:16px}
 .agent-thread .guide .direction{border:1px solid var(--border);border-radius:14px;margin-bottom:10px;background:var(--card)}
 .agent-thread .guide .direction[aria-pressed=true]{border-color:var(--foreground)}
@@ -145,7 +148,7 @@
  .agent-room .career-grid[data-panel=true] .agent-thread>:is([role=log],.chat-prompts,.chat-about){display:none}
  .agent-room .career-side{grid-area:1/1;border:0}
  .view-switch{display:inline-flex}
- .agent-room .career-index:has(.view-switch)>.micro{display:none}
+ .agent-room .career-index:has(.view-switch)>.micro{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .agent-room .career-index{flex-wrap:nowrap}
  .agent-room .career-index .controls{flex-wrap:nowrap;gap:4px}
  .agent-room .career-index .controls button{min-width:44px;min-height:44px;justify-content:center}
@@ -181,7 +184,10 @@
 .desk .career-list li.boxed{padding:14px;margin-bottom:10px;border-width:1px;border-style:solid;border-radius:14px}
 /* On a phone the offers come first: the way to answer and its warning share one line, and the tools above take less room. */
 @media(max-width:610px){
- .agent-room .career-index{padding-block:2px}
+ /* One bar on a phone: the menu, Chat or My plan, the tools and the theme. The messages get the room. */
+ .bench:has(.agent-room) .jump{visibility:hidden}
+ .agent-room .career-index{position:relative;z-index:1;height:54px;margin:-54px 52px 0 56px;padding:0;border:0;gap:6px}
+ .agent-room .view-switch button{min-height:38px;padding:0 clamp(8px,3.4vw,14px);font-size:15px;white-space:nowrap}
 }
 
 /* Keep the brief in reading order on narrow screens. */
@@ -189,12 +195,12 @@
 .brief-tally { display:flex;flex-wrap:wrap;gap:6px 20px;margin:20px 0 8px;padding:12px 0;border-block:1px solid var(--border);font:12px/1.55 monospace;color:var(--muted-foreground) }
 .brief-tally span:nth-child(2) { color:var(--foreground);font-weight:700 }
 .brief-options { display:grid;gap:12px }
-.brief-options li { padding:16px 18px;border:1px solid var(--border);border-radius:14px;background:var(--card) }
+.brief-options li { padding:16px 14px;border:1px solid var(--border);border-radius:14px;background:var(--card) }
 .brief-options li[data-first] { border-color:var(--foreground) }
 .brief-options .controls { gap:8px }
 .brief-options .controls>button { min-height:44px }
 .brief-options .controls>.solid { padding-inline:16px }
-.brief-options .controls>button:not(.solid) { padding:0 14px;border:1px solid var(--border);border-radius:99px }
+.brief-options .controls>button:not(.solid) { padding:0 14px;border:1px solid var(--input);border-radius:10px }
 .brief-options { margin-bottom:14px }
 .brief-label { color:var(--primary);margin-bottom:10px }
 .brief-position { display:flex;align-items:center;gap:12px }
@@ -223,3 +229,5 @@
   .guide .direction>.score-ring{grid-column:3;grid-row:1;--ring-size:46px}
   .guide .direction-text>:is(span,small){grid-column:1/-1}
 }
+
+.agent-thread .map-scroll{margin-inline:calc(var(--gutter)*-1)}

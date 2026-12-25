@@ -9,7 +9,8 @@
 .map-head{display:flex;justify-content:space-between;align-items:start;gap:20px}
 .map-section{margin-top:34px}
 .map-section>h2{font-size:24px;font-weight:600}
-.map-scroll{margin-top:-14px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.map-scroll{margin-top:-14px;overflow-x:auto;overscroll-behavior-x:contain}
+@media(pointer:coarse){.map-scroll{scrollbar-width:none}}
 @media(prefers-reduced-motion:no-preference){.map-scroll{scroll-behavior:smooth}}
 .map-board{position:relative;aspect-ratio:5/4;min-width:600px}
 .map-swipe{display:none}

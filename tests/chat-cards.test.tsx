@@ -17,7 +17,8 @@ test("shortlist cards link internally and keep the complete ranking for follow-u
   const openings = Array.from({length:16},(_,i)=>({...role, jobId:"job/"+i}));
   const html=render(openings);
   expect(openingIds({openings})).toEqual(openings.map(o=>o.jobId));
-  expect(html.match(/href="\/opportunities\/job%2F/g)).toHaveLength(3);
+  expect(html.match(/class="chat-job" href="\/opportunities\/job%2F/g)).toHaveLength(3);
+  expect(html.match(/href="\/opportunities\/job%2F[^"]*#application"/g)).toHaveLength(3); // each one can be tracked
   expect(html).toContain("Show 13 more roles");
   expect(html.match(/Example source/g)).toHaveLength(1);
   for(const value of ["Software intern","Example Co · Rabat",">70%<","Fictional","C++","Embedded systems","2026-12-23"]) expect(html).toContain(value);

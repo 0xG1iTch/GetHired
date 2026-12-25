@@ -11,7 +11,7 @@
 .market-next em{font-style:normal;color:#ff8e66}
 .market-next p{margin-top:8px;color:#d8d0c8}
 .market-next>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:16px}
-.market .market-next .solid{min-height:44px;text-decoration:none;background:var(--hot);color:#141312}
+.market .market-next .solid{min-height:44px;text-decoration:none;background:#f6f3ee;color:#141312}
 .market-next a:not(.solid){display:inline-flex;align-items:center;min-height:44px;color:#f6f3ee;text-decoration:underline;text-underline-offset:4px}
 .market-more{margin-top:16px;border-top:1px solid var(--border)}
 .market-more summary{display:flex;align-items:center;min-height:48px;font-weight:600;cursor:pointer}

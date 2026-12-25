@@ -37,8 +37,8 @@ export function Contributions({ rows, cards }: Pick<GuideProps, "rows"|"cards">)
 export function MissionGuide({ choice, rows, cards, standings, onClose, proposal }: GuideProps) {
   const [step, setStep] = useState<"evidence"|"direction"|"preferences"|"review">(
     proposal ? "review" : choice.draft?.step ?? (choice.approved || (rows.some(r => r.status === "confirmed") && !rows.some(r => r.status === "proposed")) ? "direction" : "evidence"));
-  const [mission, set] = useState<Mission>(choice.draft?.mission ?? {
-    ...choice.preferences, pathId: choice.pathId ?? standings[0].id, qualification: choice.qualification ?? "unknown", ...proposal,
+  const [mission, set] = useState<Mission>({
+    ...choice.preferences, pathId: choice.pathId ?? standings[0].id, qualification: choice.qualification ?? "unknown", ...choice.draft?.mission, ...proposal,
   });
   const [busy, start] = useTransition();
   const [error, setError] = useState(false);
@@ -87,10 +87,10 @@ export function MissionGuide({ choice, rows, cards, standings, onClose, proposal
   if (closed) return <Link className="solid" href="/agent">Return to briefing</Link>;
   const labels = { evidence:"What did you build?", direction:"Where should we focus?", preferences:"What should I look for?", review:"Does this sound right?" };
   return <section className="guide" id="mission-setup" tabIndex={-1}>
-    <div className="micro">Your search / {{evidence:"Project evidence",direction:"Career direction",preferences:"Preferences",review:"Review"}[step]}</div>
-    <h1>{labels[step]}</h1>
+    <div className="micro">Step {{evidence:"1 of 4 · Your projects",direction:"2 of 4 · Your direction",preferences:"3 of 4 · Your preferences",review:"4 of 4 · Check it"}[step]}</div>
+    <h2 className="lead-title">{labels[step]}</h2>
     {step === "evidence" && <>
-      <p>Start with one project. I’ll use only the work you confirm to suggest a direction.</p>
+      {(cards.length > 0 || rows.length > 0) && <p>Start with one project. I’ll use only the work you confirm to suggest a direction.</p>}
       <Contributions {...{rows,cards}}/>
       <div className="controls"><button className={cards.length || rows.length ? "solid" : ""} onClick={pickDirection}>Explore directions <ArrowRight size={16}/></button>
       <Link href="/settings/connections">Connect accounts</Link></div>

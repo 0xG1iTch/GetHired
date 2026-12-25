@@ -2,10 +2,13 @@
 .chat-jobs ol{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 .chat-job{
   display:grid;gap:6px;min-width:0;padding:14px 16px;background:var(--card);
-  color:var(--foreground);border:1px solid var(--border);border-left:3px solid var(--border);
+  color:var(--foreground);border:1px solid var(--border);border-radius:14px;
   overflow-wrap:anywhere;transition:border-color .18s,background .18s;
 }
-.chat-jobs li:first-child .chat-job{border-left-color:var(--hot)}
+.chat-jobs li:first-child .chat-job{border-color:var(--foreground)}
+.chat-jobs li{position:relative}
+.chat-job{padding-bottom:52px}
+.chat-job-track{position:absolute;left:12px;bottom:6px;display:inline-flex;align-items:center;min-height:40px;padding:0 4px;font-size:14px;font-weight:570;text-decoration:underline;text-underline-offset:4px}
 .chat-job-meta,.chat-job-title,.chat-jobs>button{display:flex;justify-content:space-between;gap:10px}
 .chat-job-meta{font:11px/1.45 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em;align-items:center}
 .chat-job-meta>span:last-child{white-space:nowrap}
@@ -15,9 +18,9 @@
 .chat-job-meta,.chat-job-company,.chat-job-note,.chat-jobs small{color:var(--muted-foreground)}
 .chat-job-company,.chat-job-note{font-size:13px;line-height:1.45}
 .chat-job-skills{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
-.chat-job-skills>span:not(.sr-only){background:var(--muted);padding:2px 7px;font-size:12px;font-weight:520}
+.chat-job-skills>span:not(.sr-only){background:var(--muted);padding:2px 9px;border-radius:99px;font-size:12px;font-weight:520}
 .chat-jobs small{display:block;font-size:11px;line-height:1.55}
-.chat-jobs>button{align-items:center;justify-content:center;font-weight:540;padding:9px;border:1px solid var(--border)}
+.chat-jobs>button{align-items:center;justify-content:center;font-weight:540;min-height:44px;padding:9px;border:1px solid var(--border);border-radius:10px}
 .chat-jobs>button[aria-expanded=true] svg{transform:rotate(180deg)}
 .chat-job:is(:hover,:focus-visible),.chat-jobs>button:hover,.work-area a.chat-job:hover{border-color:var(--hot);text-decoration:none}
 .chat-job:is(:hover,:focus-visible) .chat-job-title svg{color:var(--hot)}

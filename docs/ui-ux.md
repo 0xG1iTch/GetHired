@@ -99,6 +99,8 @@ The assistant suggests the next step from what the student really has, and its q
 
 Every page MUST work from 320 px wide: no word is cut in a tab, a filter or a list, two filters fit on a row, and the map of roles slides sideways with the selected role in the middle instead of disappearing.
 
+The answer to "What should I learn next?" names one skill first, then one week of work and the offers that ask for it. A result with a score of 0 reads "No match yet".
+
 ## Job market in four parts (UX-111)
 
 Job market opens with the skill to prove next and four numbers. Then it has four parts, one at a time: Skills (with the kinds of work), Where (the map), Trends (new offers and what moved) and Research. A link to something inside a part opens that part.

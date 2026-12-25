@@ -8,11 +8,16 @@ export function brief(c: Awaited<ReturnType<typeof readCareer>>, topic: "learnin
   const label = (r: typeof c.companies[number]) =>
     (r.isFictional ? "Fictional · " : "") + r.title + " at " + r.companyId + " (" + r.href + ")";
   if (topic === "memory" || topic === "learning") {
-    lines.push([c.path, c.preferences.engagement, ...c.preferences.cities].filter(Boolean).join(" · "));
+    if (topic === "memory") lines.push([c.path, c.preferences.engagement, ...c.preferences.cities].filter(Boolean).join(" · "));
     if (c.goal) lines.push("Goal · " + skillLabel(c.goal.skill) + (c.goalMet ? " confirmed" : c.goal.targetDay ? " by " + c.goal.targetDay : ""));
     if (topic === "memory") lines.push(c.applications.length + " tracked, " + c.dismissed.length + " dismissed.");
     if (topic === "learning") {
-      for (const p of c.plan) lines.push("Week " + p.week + " · " + skillLabel(p.skill), ...p.steps, ...p.sources.map(label));
+      const [now, ...later] = c.plan; // the answer first; the other weeks are on Progress
+      if (now) lines.push("**Learn " + skillLabel(now.skill) + " next.** " + (now.why === "goal" ? "It is the goal you chose."
+        : now.why === "tracked" ? "An offer you track asks for it." : "Offers that fit you ask for it, and your projects don’t show it yet."),
+        "**This week:** " + now.steps.join(" "),
+        ...(now.sources.length ? ["Offers that ask for it:"] : []), ...now.sources.map(r => "- " + (r.isFictional ? "Fictional · " : "") + r.title + " (" + r.href + ")"));
+      if (later.length) lines.push("After that: " + later.map(p => skillLabel(p.skill)).join(", then ") + ". The full plan is on Progress.");
       if (!c.plan.length) lines.push("No uncovered skills in your current targets. Confirm a project or choose a new goal.");
     }
   }

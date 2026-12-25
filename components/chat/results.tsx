@@ -72,7 +72,7 @@ function JobCard({item, rank, label, sharedSource}: {
   return <Link className="chat-job" href={roleHref(item.jobId)} prefetch={false}>
     <span className="chat-job-meta">
       <span>{rank && `#${rank} · `}{item.isFictional && "Fictional · "}{item.engagement || "Role"}</span>
-      <span>{item.fit === null ? "Not scored" : <>Fit <strong>{Math.round(item.fit)}%</strong></>}</span>
+      <span>{item.fit === null ? "Not scored" : !item.fit ? "No match yet" : <>Fit <strong>{Math.round(item.fit)}%</strong></>}</span>
     </span>
     {item.advice && <span className="chat-job-note"><b>{actionLabels[item.advice.kind]}</b> · {item.advice.reason}</span>}
     <strong className="chat-job-title">{title}<ArrowUpRight size={18} aria-hidden="true"/></strong>
@@ -82,7 +82,7 @@ function JobCard({item, rank, label, sharedSource}: {
       {skills.slice(0,4).map(skill => <span key={skill}>{skill}</span>)}
       {skills.length > 4 && <span>+{skills.length - 4}</span>}
     </span>}
-    {!!missing?.length && <span className="chat-job-note">To build · {missing.slice(0,2).join(", ")}{missing.length > 2 && ` +${missing.length - 2}`}</span>}
+    {!!missing?.length && <span className="chat-job-note">You don’t show yet · {missing.slice(0,2).join(", ")}{missing.length > 2 && ` +${missing.length - 2}`}</span>}
     {label && <span className="chat-job-note">{label.detail}</span>}
     {!sharedSource && sourceLine(item) && <small>{sourceLine(item)}</small>}
   </Link>;
@@ -99,6 +99,7 @@ function Openings({ items }: { items: Opening[] }) {
     <ol aria-label="Matching roles">
       {visible.map((item, i) => <li key={item.jobId}>
         <JobCard item={item} rank={i+1} label={labels[item.jobId]} sharedSource={shared}/>
+        <Link className="chat-job-track" href={roleHref(item.jobId) + "#application"} prefetch={false} aria-label={`Track ${item.title || labels[item.jobId]?.title || "this role"}`}>Track</Link>
       </li>)}
     </ol>
     {shared && <small>{shared}</small>}

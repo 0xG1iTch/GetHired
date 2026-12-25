@@ -30,27 +30,27 @@ export function Briefing({ offers, company, guide, moves, summaryStats, open, up
   return <section className="career-lead">
     <div className="micro eyebrow"><ArrowDownRight size={18}/> Your next step {demo && " / Fictional listings"}</div>
     {!lead || !first ? <>
-      <h1>{!total && counts.skip && action.kind === "search" ? "Hold off for now." : action.title}</h1>
+      <h2 className="lead-title">{!total && counts.skip && action.kind === "search" ? "Hold off for now." : action.title}</h2>
       <p>{action.detail}</p>
       <div className="controls">{action.kind === "follow-up" && action.jobId
         ? <button className="solid" onClick={() => updateApplication(action.jobId!)}>Update application</button>
         : <Link className="solid" href={action.href}>{action.label} <ArrowUpRight size={16}/></Link>}</div>
     </> : <>
-      <h1>{first.advice.kind === "apply" ? "Start with " : first.advice.kind === "prepare" ? "Build proof for " : "Check with "}
-        <em>{company(first.match.job.companyId)}.</em></h1>
+      <h2 className="lead-title">{first.advice.kind === "prepare" ? "Prepare for " : "Start with "}
+        <em>{company(first.match.job.companyId)}.</em></h2>
     </>}
     {rejected && !!focus.length && <p>These alternatives exclude roles where you recorded a rejection.</p>}
     <ol className="brief-options">{focus.map(({ match, advice, shown }, index) => {
       const { job } = match;
       const evidence = shown.find(item => item.projects?.length && match.met.some(m => m.skill === item.skill));
       return <li key={job.id} data-first={index === 0 || undefined}>
-        <div className="brief-label micro" data-kind={advice.kind}>{index+1}. {labels[advice.kind]}</div>
+        <div className="brief-label micro" data-kind={advice.kind}>{labels[advice.kind]}</div>
         <div className="brief-position">
           <CompanyLogo name={company(job.companyId)} logo={logoOf(job.companyId)} />
           <div><h2><button onClick={() => open("investigate",index)}>{job.title}</button></h2>
             <small>{job.isFictional && "Fictional · "}{company(job.companyId)}{job.city && " · " + job.city}</small></div>
         </div>
-        <p>{evidence && <>You used <strong>{skillLabel(evidence.skill)}</strong> in {evidence.projects![0]}. </>}{advice.reason}</p>
+        <p>{evidence && <>You used <strong>{skillLabel(evidence.skill)}</strong> {evidence.projects![0] !== "Learned elsewhere" && <> in {evidence.projects![0]}</>}. </>}{advice.reason}</p>
         <StudyNote compact text={job.educationText}/>
         {match.placement.visible && <PlacementLine match={match}/>}
         <div className="controls">

@@ -61,7 +61,7 @@ function friendlyError(error: Error): string {
     return "Today's AI questions are used up. They come back tomorrow. Questions like “What should I do next?” and “Compare the first two roles” still work without AI.";
   }
   if (message.includes("model-unavailable") || message.includes("isn't configured")) {
-    return "I can't answer that one without AI. Try “What should I do next?”, “Which roles fit me right now?” or “Compare the first two roles”.";
+    return "I can't answer that one without AI. I can answer these:";
   }
   if (message.includes("unauthenticated") || message.includes("Sign in")) {
     return "Sign in again to use the assistant.";
@@ -72,7 +72,7 @@ function friendlyError(error: Error): string {
 type Guide = (mode: "compare"|"edit"|"track"|"skills"|"skip"|"investigate", index?:number, focus?:string) => void;
 /** The one thing to do now, worked out from the student's own data. It stays one tap away during a conversation (UX-110). */
 type Next = { label: string; href: string; run?: () => void };
-export function ChatPanel({ inline = false, onGuide, focusedId, next, welcome, children }: { inline?: boolean; onGuide?: Guide; focusedId?:string; next?: Next; welcome?:React.ReactNode; children?:React.ReactNode } = {}) {
+export function ChatPanel({ inline = false, onGuide, focusedId, next, pinned, welcome, children }: { inline?: boolean; onGuide?: Guide; focusedId?:string; next?: Next; pinned?:React.ReactNode; welcome?:React.ReactNode; children?:React.ReactNode } = {}) {
   const path = usePathname() ?? "", keyboard = useKeyboard();
   const { label, ...page } = usePageContext();
   const [pageOrderFor, setPageOrderFor] = useState<string>();
@@ -88,51 +88,42 @@ export function ChatPanel({ inline = false, onGuide, focusedId, next, welcome, c
   const context = fromChat ? { selected: null, visibleJobIds: chatIds } : page;
   const prompts = pagePrompts(path, context);
   // The panel opens with the student's own next steps, read again when they come from another page or track an offer.
-  const [steps, setSteps] = useState<NextStep[] | null>(null);
+  const [steps, setSteps] = useState<NextStep[] | null>(null), loaded = useRef(false);
   const empty = !messages.length;
   useEffect(() => {
     if (inline) return;
     let abort = new AbortController();
     const read = () => { abort.abort(); abort = new AbortController();
-      fetch("/api/next-steps", { signal: abort.signal }).then((r) => r.ok ? r.json() : { steps: [] }).then((d: { steps: NextStep[] }) => setSteps(d.steps), () => {}); };
-    if (empty) read();
+      fetch("/api/next-steps", { signal: abort.signal }).then((r) => r.ok ? r.json() : { steps: [] }).then((d: { steps: NextStep[] }) => { loaded.current = true; setSteps(d.steps); }, () => {}); };
+    if (empty || !loaded.current) read();
     window.addEventListener("career-change", read);
     return () => { abort.abort(); window.removeEventListener("career-change", read); };
   }, [inline, empty, label]);
   const [first] = steps ?? [], now = inline ? next : first && { label: first.label, href: first.href } as Next;
   const followUps: [string, string][] = [
     ...(inline ? [["Find jobs for me","Find jobs based on my profile"], ["Next skill", "What should I learn next?"], ["Confirm a skill", "Review skills"]] as [string, string][] : prompts.slice(0, 2).map((prompt) => [prompt, prompt] as [string, string])),
-    ...((!inline || fromChat) && context.visibleJobIds.length >= 2 ? [["Compare the first two", "Compare the first two roles"]] as [string, string][] : []),
+    ...((!inline || fromChat) && context.visibleJobIds.length >= 2 && !prompts[0].startsWith("Compare") ? [["Compare the first two", "Compare the first two roles"]] as [string, string][] : []),
     ...(context.selected?.kind === "job" ? [["Prepare for this role", "Prepare me for this role"]] as [string, string][]
       : context.visibleJobIds.length >= 2 ? [["Prepare for role 2", "Prepare me for the second role"]] as [string, string][] : []),
   ];
   const isBusy = status === "submitted" || status === "streaming";
 
-  // Follow the newest message, unless the student scrolled up to read.
-  const log = useRef<HTMLDivElement>(null);
-  const follow = useRef(true);
+  // The newest question goes to the top with its answer under it, so a long answer is read from its start. Any scroll by the student wins.
+  const log = useRef<HTMLDivElement>(null), follow = useRef(true), placed = useRef(0), asked = useRef(0);
   useEffect(() => {
-    const scroller = log.current?.closest("[data-chat-scroll]");
+    const scroller = log.current;
     if (!scroller) return;
-    let last = scroller.scrollTop;
-    const onScroll = () => {
-      if (scroller.scrollTop < last) follow.current = false;
-      if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 40) follow.current = true;
-      last = scroller.scrollTop;
-    };
+    const onScroll = () => { if (Math.abs(scroller.scrollTop - placed.current) > 4) follow.current = false; };
     scroller.addEventListener("scroll", onScroll);
     return () => scroller.removeEventListener("scroll", onScroll);
   }, []);
   useEffect(() => {
-    const scroller = log.current?.closest("[data-chat-scroll]");
-    if (!scroller || !messages.length || !follow.current) return;
-    // Keep the top match visible as the assistant finishes streaming below the cards.
-    // An open offer sits below the messages, so the bottom of the page would hide the answer.
-    const cards = log.current?.querySelector("[data-latest-turn] [data-job-cards]")
-      ?? (scroller.querySelector(".decision, #mission-setup") && log.current?.querySelector("[data-latest-turn]"));
-    scroller.scrollTop = cards
-      ? scroller.scrollTop + cards.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 44
-      : scroller.scrollHeight;
+    const scroller = log.current, questions = scroller?.querySelectorAll("[data-turn=user]") ?? [], question = questions[questions.length - 1];
+    if (questions.length !== asked.current) { asked.current = questions.length; follow.current = true; }
+    // Never move the page while they fill in the setup or a tracking form above their keyboard.
+    if (!scroller || !question || !follow.current || document.activeElement?.closest("#mission-setup,.decision")) return;
+    scroller.scrollTop += question.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12;
+    placed.current = scroller.scrollTop;
   }, [messages, status, error, keyboard]);
 
   // The guided question is the last thing in the messages. Asking for it brings it into view.
@@ -176,7 +167,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId, next, welcome, c
         aria-relevant="additions text"
         className="flex flex-1 flex-col gap-3"
       >
-        {inline && welcome && (messages.length ? <details className="chat-brief"><summary>Your next move</summary>{welcome}</details> : welcome)}
+        {pinned}
+        {inline && welcome && (messages.length ? <details className="chat-brief"><summary>Your next step</summary>{welcome}</details> : welcome)}
         {messages.length === 0 ? (
           inline ? null : <div className="flex flex-col gap-6">
             {!guided && <div className={context.selected ? undefined : "order-1"}>
@@ -282,7 +274,8 @@ export function ChatPanel({ inline = false, onGuide, focusedId, next, welcome, c
             className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive"
           >
             <p>{friendlyError(error)}</p>
-            <Button
+            {/model-unavailable|isn't configured/.test(error.message) ? <div className="flex flex-wrap gap-2">{["What should I do next?", "Which roles fit me right now?", "What should I learn next?"].map((question) =>
+              <button key={question} type="button" className="chat-chip text-foreground" onClick={() => submit(question)}>{question}</button>)}</div> : <Button
               type="button"
               variant="outline"
               size="sm"
@@ -294,7 +287,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, next, welcome, c
             >
               <RotateCcwIcon data-icon="inline-start" />
               Try again
-            </Button>
+            </Button>}
           </div>
         ) : null}
         {children}
@@ -302,7 +295,7 @@ export function ChatPanel({ inline = false, onGuide, focusedId, next, welcome, c
       </div>
 
       {!guided && (inline || messages.length > 0) && <div className="chat-prompts" role="group" aria-label="Suggestions">
-        {now && (now.run ? <button type="button" className="chat-chip" data-next="" onClick={now.run}>{now.label}<ArrowRightIcon aria-hidden="true" className="size-3.5" /></button>
+        {now && messages.length > 0 && (now.run ? <button type="button" className="chat-chip" data-next="" onClick={now.run}>{now.label}<ArrowRightIcon aria-hidden="true" className="size-3.5" /></button>
           : <Link href={now.href} className="chat-chip" data-next="">{now.label}<ArrowRightIcon aria-hidden="true" className="size-3.5" /></Link>)}
         {followUps.map(([name, prompt]) => <button key={name} type="button" disabled={isBusy} className="chat-chip" onClick={() => submit(prompt)}>{name}</button>)}
       </div>}

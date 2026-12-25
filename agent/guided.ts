@@ -7,6 +7,7 @@ import { readCareer } from "@/services/career";
 import { brief, notices } from "./career-brief";
 import { createReadTools, AGENT_TIMEOUT_MS } from "./tools";
 import { jobNameIn } from "@/lib/job-names";
+import { cityIn } from "@/lib/cities";
 import { rolesNamed } from "@/lib/roles";
 import { proofText, skillLabel } from "@/lib/skills";
 import type { ModelRole } from "@/services/career-map";
@@ -38,7 +39,9 @@ export function interpret(text: string) {
   const word = q.match(/\b(first|second|third|fourth|fifth|\d+(?:st|nd|rd|th))\b/)?.[1]
     ?? q.match(/(?:role|job|option|number|#)\s*#?([1-9]\d?)\b/)?.[1];
   const ordinal = word ? parseInt(word) || ["first","second","third","fourth","fifth"].indexOf(word)+1 : undefined;
-  const action = !others && /\b(delete|apply|publish|withdraw|disconnect|save|consent|dismiss|forget|update|mark)\b/.test(q) ? "refuse"
+  // "Which offer should I apply to first?" asks for advice. "Apply for me" is an order.
+  const orders = /^\s*(which|what|where|when|should|how|why)\b/.test(q) ? q.replace(/\bapply\b/g, "") : q;
+  const action = !others && /\b(delete|apply|publish|withdraw|disconnect|save|consent|dismiss|forget|update|mark)\b/.test(orders) ? "refuse"
     : !others && /\b(applications?|follow[ -]?ups?|interview reminders?)\b/.test(q) ? "tracking"
     : /my goals?|remember|my preferences|career memory/.test(q) ? "memory"
     : !ordinal && aboutRole(q) ? "role"
@@ -50,7 +53,7 @@ export function interpret(text: string) {
     : /\bcompare\b/.test(q) ? "compare"
     : ordinal || /\b(explain|gaps?|missing|this role|why)\b/.test(q) ? "explain"
     : /\b(paths?|career (direction|map)|(which|what) (direction|career)|(all|other|every) (the )?(roles?|careers?)|(can|could|should) i become)\b/.test(q) ? "paths"
-    : /\b(jobs?|offers?|roles?|openings|internships?|shortlist|fit only)\b/.test(q) ? "find"
+    : !others && /\b(jobs?|offers?|roles?|openings|internships?|shortlist|fit only)\b/.test(q) ? "find"
     : /\b(skills?|evidence|projects?)\b/.test(q) ? "profile" : null;
   return { action, ordinal, fitOnly: q.includes("fit only"), scope: /\bintra (offers?|jobs?|roles?|openings?|internships?)\b|\b(from|on|in) (the )?intra\b|\b42(.s)? (network|intra|offers?|jobs?|roles?|openings?|internships?)\b|\b(from|on|in) (the )?42\b/.test(q) ? "42" as const : /morocco|moroccan/.test(q) ? "morocco" as const : undefined };
 }
@@ -131,6 +134,8 @@ export function guidedResponse(viewer: Viewer, context: ChatContext, text: strin
         const args = { scope: plan.scope, sortByFitOnly: plan.fitOnly };
         const result = await step("findOpenings", args, () => tools.findOpenings.execute!(args, options));
         if ("openings" in result) say(result.openings.length ? "Open a role, compare the first two, or ask me to prepare you for one by number." : "No roles available for these preferences and source. Try another engagement or source.");
+        const city = cityIn(text);
+        if (city && "openings" in result && result.openings.length) say(`This list covers every city in your search, not only ${city}. To keep ${city} only, change your city in Edit my search.`);
       } else {
         const positions = plan.action === "compare" ? [1,2] : [plan.ordinal];
         if (positions.some(n => n ? !context.visibleJobIds[n-1] : context.selected?.kind !== "job")) {
