@@ -16,7 +16,7 @@ import { logoOf } from "@/lib/logos";
 import { whyNext } from "@/lib/career";
 import { asks, rising, rolesAsked } from "@/lib/market";
 import { jobNameIn } from "@/lib/job-names";
-import { roleOfOffer } from "@/lib/roles";
+import { roleById, roleOfOffer } from "@/lib/roles";
 import { skillLabel } from "@/lib/skills";
 import { stages } from "@/lib/stages";
 import { readCareer } from "@/services/career";
@@ -86,7 +86,7 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
     </section>;
   const testsTab = <section>
       <h2 id="coding-tests" className="text-2xl font-semibold">Train for coding tests</h2>
-      <CodingTests />
+      <CodingTests userId={viewer.userId} role={roleById(chosen?.id)} />
       <h3 className="get-in-title">Do these along the way</h3>
       <Basics />
     </section>;

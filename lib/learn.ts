@@ -199,14 +199,15 @@ export const basics: readonly Basic[] = [
 // Coding tests: the eight ideas behind most of their problems, in the order to learn them. LeetCode lists each problem below as free (24 December 2026).
 type Problem = readonly [title: string, slug: string];
 export const problemUrl = (slug: string) => `https://leetcode.com/problems/${slug}/`;
-export const patterns: readonly { title: string; use: string; problems: readonly Problem[] }[] = [
-  { title: "Lists and hash maps", use: "Find or count something in one pass.", problems: [["Two Sum", "two-sum"], ["Group Anagrams", "group-anagrams"]] },
-  { title: "Two pointers, sliding window", use: "Walk a list or a text from two places.", problems: [["Valid Palindrome", "valid-palindrome"], ["Longest Substring", "longest-substring-without-repeating-characters"]] },
-  { title: "Stack", use: "The last thing opened is the first closed.", problems: [["Valid Parentheses", "valid-parentheses"]] },
-  { title: "Binary search", use: "Cut a sorted list in half each time.", problems: [["Binary Search", "binary-search"]] },
-  { title: "Linked lists", use: "Move links without losing one.", problems: [["Reverse a List", "reverse-linked-list"], ["LRU Cache", "lru-cache"]] },
-  { title: "Trees and graphs", use: "Visit everything once: folders, maps, networks.", problems: [["Tree Depth", "maximum-depth-of-binary-tree"], ["Number of Islands", "number-of-islands"]] },
-  { title: "Heap", use: "Keep only the best few.", problems: [["Top K Frequent", "top-k-frequent-elements"]] },
-  { title: "Dynamic programming", use: "Solve the small case, then reuse it.", problems: [["Climbing Stairs", "climbing-stairs"]] },
+/** `after`: the ideas each one builds on, always listed above it (UX-104). */
+export const patterns: readonly { id: string; title: string; use: string; after: readonly string[]; problems: readonly Problem[] }[] = [
+  { id: "hash-maps", title: "Lists and hash maps", after: [], use: "Find or count something in one pass.", problems: [["Two Sum", "two-sum"], ["Group Anagrams", "group-anagrams"]] },
+  { id: "two-pointers", title: "Two pointers, sliding window", after: ["hash-maps"], use: "Walk a list or a text from two places.", problems: [["Valid Palindrome", "valid-palindrome"], ["Longest Substring", "longest-substring-without-repeating-characters"]] },
+  { id: "stack", title: "Stack", after: [], use: "The last thing opened is the first closed.", problems: [["Valid Parentheses", "valid-parentheses"]] },
+  { id: "binary-search", title: "Binary search", after: ["two-pointers"], use: "Cut a sorted list in half each time.", problems: [["Binary Search", "binary-search"]] },
+  { id: "linked-lists", title: "Linked lists", after: ["hash-maps"], use: "Move links without losing one.", problems: [["Reverse a List", "reverse-linked-list"], ["LRU Cache", "lru-cache"]] },
+  { id: "graphs", title: "Trees and graphs", after: ["stack"], use: "Visit everything once: folders, maps, networks.", problems: [["Tree Depth", "maximum-depth-of-binary-tree"], ["Number of Islands", "number-of-islands"]] },
+  { id: "heap", title: "Heap", after: ["hash-maps", "graphs"], use: "Keep only the best few.", problems: [["Top K Frequent", "top-k-frequent-elements"]] },
+  { id: "dynamic", title: "Dynamic programming", after: ["graphs"], use: "Solve the small case, then reuse it.", problems: [["Climbing Stairs", "climbing-stairs"]] },
 ];
 export const practiceSites: readonly Resource[] = [r("NeetCode roadmap, with free videos", "https://neetcode.io/roadmap"), r("See algorithms move", "https://visualgo.net/en"), r("CodinGame", "https://www.codingame.com/start/")];

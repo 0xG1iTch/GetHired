@@ -62,3 +62,7 @@ In Projects & skills, a student says what they are working on: a project they ha
 ## Offer filters and dropdowns (UX-103)
 
 Opportunities has a search, Field, Date posted and Sort by (Recommended, Newest first, Best fit only). Each choice shows how many offers it leaves. What is on shows as a tag the student can remove, with Clear all when there are several. Filters live in the address, so Back and shared links keep them. Career preferences and study conditions work as before. Every dropdown shares one style where the browser allows it.
+
+## Adaptive coding practice (UX-104)
+
+In Career roadmap, Coding tests, a student marks each pattern New, Shaky or Solid. The page says what to practise next and why. A pattern comes after the ones it builds on until those are solid. A Shaky one comes back after 3 days, or after 1 day in the last week before an interview. A Solid one goes to the end. The chosen role moves a few patterns forward: this is our own suggestion, never an employer's list. With an interview date, the page says which patterns may not fit at one problem a day. The rules are fixed and use no AI (`lib/practice.ts`). Every pattern, problem and link stays on the page in one place, so nothing moves while the student marks. Marks and the date stay in the browser, and signing out clears them.
