@@ -63,8 +63,9 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   ]);
   const addHref = `/companies/new${q ? `?name=${encodeURIComponent(q)}` : ""}`;
   const open = new Map([...Map.groupBy(offers, (job) => job.companyId)].map(([id, jobs]) => [id, jobs.length]));
+  const otherNames = new Map(names.map((c) => [c.id, c.aliases]));
   const shown = cards.filter((c) => (!sector || c.sector === sector) && (!city || c.cities.includes(city))
-    && hasWords([c.name, c.sector, c.about, ...c.cities].join(" "), q));
+    && hasWords([c.name, ...(otherNames.get(c.id) ?? []), c.sector, c.about, ...c.cities].join(" "), q));
   const stories = (id: string) => formStoriesAt(id).length + told.filter((c) => c.id === id).length;
   const rank = (id: string) => open.has(id) ? 0 : stories(id) > 0 ? 1 : 2;
   // One list, the most useful first. The tabs narrow it; a new search or filter starts again from all of it.
