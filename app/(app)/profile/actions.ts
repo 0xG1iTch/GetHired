@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { AppError, type Viewer } from "@/lib/contracts";
 import { addSkillsByHand, confirmAllSuggestions, saveProjectSkills } from "@/services/evidence";
 import { identity } from "@/services/identity";
+import { saveStage } from "@/services/project-stage";
 import { removeProject } from "@/services/projects";
 
 export type ActionState = { ok: boolean; message: string } | null;
@@ -37,4 +38,8 @@ export async function addByHandAction(_previous: ActionState, form: FormData): P
     await addSkillsByHand(viewer, String(form.get("name") ?? "").trim() || null, form.getAll("skill").map(String), form.getAll("customSkill").map(String));
     return "Added and confirmed.";
   });
+}
+
+export async function saveStageAction(input: unknown): Promise<ActionState> {
+  return change(async (viewer) => { await saveStage(viewer, input); revalidatePath("/settings/profile"); return "Saved."; });
 }

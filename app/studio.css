@@ -483,11 +483,18 @@ body:has(.tour[open]){overflow:hidden}
 .tabs a:has([data-pending]){color:var(--foreground);border-color:var(--hot)}
 :is(form[aria-busy=true],form:has([data-pending]),nav:has([data-pending]),p:has([data-pending])) ~ *{opacity:.5;transition:opacity .15s .1s}
 
-.offer-search{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.offer-search{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-top:22px}
 .offer-search :is(.offer-query,select){min-height:44px}
 .offer-search select{width:100%;color:var(--foreground)}
-.offer-search label:has(select){flex:0 1 230px;min-width:0}
-.offer-query{display:flex;flex:1 1 230px;align-items:center;gap:9px;padding-inline:12px;border:1px solid var(--input);border-radius:4px;background:var(--card)}
+.offer-search label:has(select){flex:1 1 150px;min-width:0}
+.offer-search label:has(select)>span{display:block;margin-bottom:5px;font-size:14px;color:var(--muted-foreground)}
+.offer-search select[data-on]{border-color:var(--foreground);font-weight:600}
+.offer-active{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 24px}
+.offer-active p{margin-right:6px}
+.offer-active a{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 11px;border:1px solid var(--input);border-radius:5px;background:var(--card);font-size:15px}
+.offer-active a:hover{border-color:var(--foreground)}
+.offer-active a[data-clear]{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:4px}
+.offer-query{display:flex;flex:1 1 100%;align-items:center;gap:9px;padding-inline:12px;border:1px solid var(--input);border-radius:4px;background:var(--card)}
 .offer-query svg{flex:none;color:var(--muted-foreground)}
 .offer-query input{width:100%;min-width:0;min-height:42px;background:none;outline:0}
 .offer-query:focus-within{outline:2px solid var(--ring);outline-offset:2px}
@@ -635,4 +642,44 @@ body:has(.tour[open]){overflow:hidden}
   .drawer-button{padding:12px;margin:-12px 0 -12px -12px}
   .jump{min-width:44px;min-height:44px;justify-content:center}
   :is(#assistant header,.finder header,[data-slot=sheet-content]) button{display:grid;place-items:center;min-width:44px;min-height:44px}
+}
+/* UX-102: what a student is working on, on their page and on their public profile. */
+.working-on{display:grid;gap:14px;margin-bottom:40px}
+.working-on a{color:var(--link);text-decoration:underline;text-underline-offset:4px}
+.working-on>ul{display:grid;gap:12px}
+.working-on li{display:grid;gap:12px;padding:18px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.working-on h3{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.working-on li div p{color:var(--muted-foreground)}
+.working-on fieldset{display:flex;flex-wrap:wrap;gap:8px}
+.working-on fieldset button{min-height:44px;padding:0 15px;border:1px solid var(--input);border-radius:5px}
+.working-on fieldset [aria-pressed=true]{border-color:var(--have);color:var(--have);font-weight:600}
+.working-on fieldset .working-off{border-color:transparent;color:var(--muted-foreground);text-decoration:underline;text-underline-offset:4px}
+.working-on summary{width:fit-content;min-height:44px;cursor:pointer;font-weight:600}
+.working-on form{display:grid;gap:14px;max-width:560px;padding-top:6px}
+.working-on label{font-weight:500}
+.student-projects{display:grid;gap:14px}
+.student-projects div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.student-projects b{font-weight:600;overflow-wrap:anywhere}
+.student-projects a{display:inline-flex;align-items:center;gap:6px;color:var(--link);text-decoration:underline;text-underline-offset:4px}
+.student-projects span{padding:1px 9px;border:1px solid var(--input);border-radius:4px;font-size:14px}
+.student-projects [data-stage=working]{border-color:var(--hot)}
+.student-projects [data-stage=finished]{border-color:var(--have);color:var(--have)}
+.student-projects small{font-size:14px;color:var(--muted-foreground)}
+
+/* One look for every dropdown. Browsers that can't style the open list keep their own, and it works the same. */
+@supports (appearance:base-select){
+  select,::picker(select){appearance:base-select}
+  select{align-items:center;gap:10px;text-align:left;cursor:pointer}
+  select:not(.settings-nav select){display:flex!important}
+  select:hover{border-color:var(--foreground)}
+  select:disabled{cursor:not-allowed;opacity:.6}
+  select::picker-icon{content:"";flex:none;width:8px;height:8px;margin:-4px 3px 0 auto;border:solid var(--muted-foreground);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+  select:open::picker-icon{margin-top:4px;transform:rotate(225deg)}
+  ::picker(select){max-height:min(360px,60vh);margin:6px 0;padding:6px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--foreground);box-shadow:0 14px 34px #0000002e;overflow-y:auto}
+  select option,select legend{display:flex;align-items:center;gap:10px;min-height:42px;padding:8px 12px;border-radius:6px;font-size:16px;font-weight:400;white-space:normal}
+  select option:is(:hover,:focus-visible){background:var(--muted);outline:0}
+  select option:checked{font-weight:600}
+  select option:disabled{opacity:.5}
+  select option::checkmark{order:1;margin-left:auto;color:var(--hot)}
+  @media (prefers-reduced-motion:reduce){select::picker-icon{transition:none}}
 }

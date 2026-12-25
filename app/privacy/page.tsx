@@ -23,7 +23,7 @@ const sections: { title: string; points: string[] }[] = [
     title: "Who can see it",
     points: [
       "Your CV, profile, skills, goals, applications, experiences and the stories you keep for yourself are private to you, until you choose to share a part.",
-      "Your public profile is closed at first. If you open it, signed-in students can see only the parts you ticked: links, skills, what you look for, stories under your name. My profile shows a preview, and you can close it at any time.",
+      "Your public profile is closed at first. If you open it, signed-in students can see only the parts you ticked: links, skills, what you look for, stories under your name, and the projects you gave a status. My profile shows a preview, and you can close it at any time.",
       "If you turn on Students can ask me about a company, signed-in students see your 42 login, your field and type of work there, and a link to your open public profile. Turn it off, or close your profile, and you leave the list at once.",
       "A question or answer about a company shows only after a reviewer reads it. Readers never see who asked. Your answer shows your 42 login only if you choose it.",
       "A story says if it is yours, a friend's or something you heard. Only your own work can ever be counted.",

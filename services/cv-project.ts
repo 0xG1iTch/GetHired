@@ -20,7 +20,7 @@ export async function writeForRecruiter(viewer: Viewer, input: { projectId: stri
   if (!source && !confirmed.length && !input.mine) throw new AppError("invalid", "We can't read this project's code. Write what you built in it, then try again.");
   if (!(await takeAiTurn(viewer, "question"))) throw new AppError("model-unavailable", "Today's AI questions are used up. Try again tomorrow.");
   const readme = Object.entries(source?.texts ?? {}).find(([path]) => /^readme(\.\w+)?$/i.test(path))?.[1];
-  const project = { name: card.name, confirmed, files: source?.paths.filter((path) => !generatedPath.test(path)).slice(0, 220) ?? [], readme: readme?.slice(0, 7000) ?? null, extract: source?.excerpt.slice(0, 9000) ?? null };
+  const project = { name: card.name, confirmed, files: source?.paths.filter((path) => !generatedPath.test(path)).slice(0, 220) ?? [], readme: readme?.slice(0, 7000) ?? null, extract: source?.excerpt.slice(0, 20_000) ?? null };
   try {
     const { output } = await generateText({
       model, output: Output.object({ schema: ProjectWordsDraft }), abortSignal: AbortSignal.timeout(55_000), maxRetries: 1,

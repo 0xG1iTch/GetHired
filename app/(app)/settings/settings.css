@@ -24,7 +24,7 @@
   .settings-nav { position:static; display:flex; align-items:center; gap:14px; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:16px }
   .settings-nav .micro { margin:0 }
   .settings-nav a { display:none }
-  .settings-nav select { display:block; height:44px; font-size:14px }
+  .settings-nav select { display:flex; height:44px; font-size:14px }
 }
 @container(max-width:660px) {
   .settings-content .profile-lines>div { grid-template-columns:1fr }

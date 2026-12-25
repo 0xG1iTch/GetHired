@@ -72,5 +72,5 @@ export async function readRepositoryEvidence(owner: string, name: string) {
   // Only text actually read is eligible as model evidence; don't invent project files.
   const contents = await Promise.all(filesToRead(paths, MAX_FILES).map(async path => [path, await readFile(owner, name, path)] as const));
   const texts = Object.fromEntries(contents.filter((entry): entry is [string, string] => entry[1] !== null));
-  return { files: Object.keys(texts), excerpt: Object.entries(texts).map(([file, text]) => `${file}:\n${text.slice(0, 750)}`).join("\n\n"), paths, texts };
+  return { files: Object.keys(texts), excerpt: Object.entries(texts).map(([file, text]) => `${file}:\n${text.slice(0, 2800)}`).join("\n\n"), paths, texts };
 }
