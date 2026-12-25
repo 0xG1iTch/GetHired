@@ -48,3 +48,9 @@ Check keyboard focus, dark mode, reduced motion, 320px width, long French titles
 ## Personal plan (UX-100)
 
 Each role page opens on **My plan**. The student picks one of their own projects and, if they want, says what they would like to work on. The AI MUST extend that project and MUST NOT propose a new one. It gets the project's file list and README, confirmed skills only, the skills offers ask for and our sourced market facts. Skill names, offer counts and learning links MUST come from our data, never from the model. A plan uses one AI question, stays in the student's browser and goes away when they sign out. Without AI, **What to add** still works (ARCH-25).
+
+## Recruiter words for a project (UX-101)
+
+In My CV, under Fix, the student chooses one project and says what they built in it. The AI reads that project's files, the confirmed skills and the answer, then writes the CV lines, a 15 second pitch and the meaning of terms a recruiter may not know. The CV itself is never sent. A number the project doesn't contain becomes a [number] blank, and the lines can't be saved while a blank is open. The student edits, then replaces the old lines or adds the project. Without the AI, the fixed rules of the page still work.
+
+"What hiring software finds" lists the skills the target asks for in three groups: the CV says it, the student proved it and doesn't say it, and not proven yet.

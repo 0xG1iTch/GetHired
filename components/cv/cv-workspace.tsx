@@ -8,7 +8,7 @@ import { Choice, Choices } from "@/components/ui/choice";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { cvLength, missingContact, readCv, shownIn, siteOf } from "@/lib/cv";
 import { checkCv, type CvFile } from "@/lib/cv-check";
-import { cvText, type Proof, tailorCv } from "@/lib/cv-tailor";
+import { cvText, isFrench, type Proof, tailorCv } from "@/lib/cv-tailor";
 import { proofFor } from "@/lib/messages";
 import { skillLabel } from "@/lib/skills";
 import { CompanyLogo } from "@/components/companies/logo";
@@ -17,6 +17,7 @@ import { BetterLines, CvReview } from "./cv-review";
 import { ContactCard } from "./contact-card";
 import { CvPage } from "./cv-sheet";
 import { type CvTarget, targetName, TargetPicker } from "./cv-target";
+import { ProjectWriter, type WriterProject } from "./project-writer";
 import { MessageMaker } from "./message-maker";
 import { CannotRead, readFile } from "./read-file";
 import { CannotReadPicture } from "@/components/ocr/read-picture";
@@ -53,7 +54,7 @@ function AddCv({ onSaved }: { onSaved?: () => void }) {
   </section>;
 }
 
-export function CvWorkspace({ cv, targets, first, proof, links, role, internship }: { cv: Saved | null; targets: CvTarget[]; first: string; proof: Proof[]; links: string[]; role: string | null; internship: boolean }) {
+export function CvWorkspace({ cv, projects: own, targets, first, proof, links, role, internship }: { cv: Saved | null; projects: WriterProject[]; targets: CvTarget[]; first: string; proof: Proof[]; links: string[]; role: string | null; internship: boolean }) {
   const [view, setView] = useState<View>("check"), [targetId, setTargetId] = useState(first), [accepted, setAccepted] = useState<string[]>([]), [written, setWritten] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState<string | null>(null), [problem, setProblem] = useState<string | null>(null), [busy, start] = useTransition(), [copied, setCopied] = useState(false), [picking, setPicking] = useState(false), top = useRef<HTMLDivElement>(null);
   const target = targets.find((one) => one.id === targetId) ?? targets[0], body = cv?.body ?? "";
@@ -67,6 +68,7 @@ export function CvWorkspace({ cv, targets, first, proof, links, role, internship
   const facts = (one: CvTarget) => ({ company: one.company!.name, internship, role, proof: proofFor(proof, one.skills), asks: one.skills.map(skillLabel), name: parsed.contact.name, phone: parsed.contact.phone, links: [...new Set([...parsed.contact.links, ...links])] });
   const pick = (id: string) => { setTargetId(id); setAccepted([]); setCopied(false); setPicking(false); }, go = (next: View) => { setView(next); top.current?.scrollIntoView(); }, save = (text: string) => start(async () => { const failed = await saveCvAction({ body: text, ...file }); setProblem(failed); if (!failed) setDraft(null); });
   const offered = tailored.suggestions.filter((one) => one.add.section !== "projects"), projects = tailored.suggestions.filter((one) => one.add.section === "projects").slice(0, 2), missing = missingContact(parsed).filter((kind) => !links.some((link) => siteOf(link) === kind));
+  const skillAdds = offered.filter((one) => one.add.section === "skills"), otherAdds = offered.filter((one) => one.add.section !== "skills"), skillIds = skillAdds.map((one) => one.id);
   const todo = offered.filter((one) => !accepted.includes(one.id)), name = targetName(target), others = offers.filter((one) => one !== target).slice(0, 3);
   const choices = (all: CvTarget[]) => <ul className="cv-picks">{all.map((one) => <li key={one.id}><button type="button" onClick={() => { pick(one.id); top.current?.scrollIntoView(); }}>
     <CompanyLogo name={one.company!.name} logo={logoOf(one.company!.id)} size="sm" /><span><b>{one.label}</b><small>{one.company!.name}{one.tracked && ", you track it"}</small></span></button></li>)}</ul>;
@@ -80,18 +82,21 @@ export function CvWorkspace({ cv, targets, first, proof, links, role, internship
     <nav className="tabs cv-steps" aria-label="Three steps">{steps.map(([id, label], i) => <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => setView(id)}><b aria-hidden="true">{i + 1}</b>{label}</button>)}
       <button type="button" className="cv-edit" aria-current={view === "text" ? "page" : undefined} onClick={() => setView("text")}>Edit or replace</button></nav>
 
-    {view === "check" && <><CvReview check={check} name={name} />
+    {view === "check" && <><CvReview check={check} name={name} proven={new Set(confirmed.keys())} file={file} />
       <Button type="button" className="h-11 w-fit px-5" onClick={() => go("fix")}>Next: fix it <ArrowRight size={17} aria-hidden="true" /></Button></>}
 
     {view === "fix" && <>
+      <ProjectWriter projects={own} cv={parsed} body={body} target={target.role ?? target.label} asks={target.skills} french={isFrench(parsed)} save={save} busy={busy} />
       <section className="cv-card"><div className="cv-score"><ScoreRing value={after.score} size="lg" label="Score after the changes" />
         <div className="grid gap-3"><div><h2>{after.score > check.score ? `From ${check.score}% to ${after.score}%` : todo.length ? "Ready to improve" : "Nothing to add here"}</h2>
           <p>{offered.length ? "Everything below comes from what you confirmed in your profile. Take off what you don't want." : "Your CV already says what you confirmed in your profile."}</p></div>
           {todo.length > 0 && <Button type="button" className="h-11 w-fit px-5" onClick={() => setAccepted(offered.map((one) => one.id))}><Sparkles size={17} aria-hidden="true" />{accepted.length ? "Add the rest" : todo.length === 1 ? "Add it" : `Add all ${todo.length}`}</Button>}</div></div>
         {tailored.moved.length > 0 && <ul className="cv-moved">{tailored.moved.map((line) => <li key={line}>{line}</li>)}</ul>}</section>
       <ContactCard key={body} missing={missing} body={body} save={save} busy={busy} />
-      {offered.length > 0 && <Choices legend="What we add">{offered.map((one) => <Choice key={one.id} type="checkbox" name={one.id} title={one.text} hint={one.why} checked={accepted.includes(one.id)}
-        onChange={() => setAccepted((now) => now.includes(one.id) ? now.filter((id) => id !== one.id) : [...now, one.id])} />)}</Choices>}
+      {offered.length > 0 && <Choices legend="What we add">{otherAdds.map((one) => <Choice key={one.id} type="checkbox" name={one.id} title={one.text} hint={one.why} checked={accepted.includes(one.id)}
+        onChange={() => setAccepted((now) => now.includes(one.id) ? now.filter((id) => id !== one.id) : [...now, one.id])} />)}
+        {skillAdds.length > 0 && <Choice type="checkbox" name="skills" title={skillAdds.length === 1 ? "Add a skill you confirmed" : `Add ${skillAdds.length} skills you confirmed`} hint={`${skillAdds.map((one) => one.add.section === "skills" ? one.add.line : "").join(", ")}. This target asks for them and your CV doesn't say them.`} checked={skillIds.every((one) => accepted.includes(one))}
+          onChange={() => setAccepted((now) => skillIds.every((one) => now.includes(one)) ? now.filter((one) => !skillIds.includes(one)) : [...new Set([...now, ...skillIds])])} />}</Choices>}
       {projects.length > 0 && <section className="cv-card"><h2>Projects your CV leaves out</h2><p>Write one line on what you built, and it goes after your other projects.</p>
         <div className="cv-contact">{projects.map((one) => <label key={one.id}>{one.text}<small>{one.why}</small><input value={written[one.text] ?? ""} maxLength={200} placeholder="What it does, and what you did in it" onChange={(e) => setWritten({ ...written, [one.text]: e.target.value })} /></label>)}</div></section>}
       <h2>Lines to write better</h2>

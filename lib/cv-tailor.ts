@@ -11,7 +11,7 @@ export type Tailored = { contact: string[]; sections: Section[]; moved: string[]
 
 /** The line under the name when it says what they do or look for. A city stays where it is. */
 const aims = /intern|stag|pfe|engineer|ing[ée]nieur|develop|d[ée]velopp|student|[ée]tudiant|analyst|designer|scientist|architect|admin|devops|full.?stack|back.?end|front.?end|cyber|data|software|logiciel/i;
-const isFrench = (cv: Cv) => cv.sections.some((section) => /formation|projets|comp[ée]tences|langues|exp[ée]riences? pro|profil$/i.test(section.title));
+export const isFrench = (cv: Cv) => cv.sections.some((section) => /formation|projets|comp[ée]tences|langues|exp[ée]riences? pro|profil$/i.test(section.title));
 /** Two sentences from facts we hold: the school, the target, and one project with skills they confirmed. */
 function summaryFor({ role, company, internship }: TailorFor, best: Proof | undefined, fr: boolean): string {
   const tools = best?.skills.slice(0, 3).map(skillLabel).join(", ");
