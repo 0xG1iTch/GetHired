@@ -102,7 +102,7 @@ Agent tests MUST include valid output, invalid input rejection, cross-account re
 
 ## 6. Checks to run before you finish
 
-Today `make check` runs lint, types and tests, and `.github/workflows/pipeline.yml` also runs the database, container and secret checks. The table is the full target; a script missing from `package.json` doesn't exist yet (`PLAN-09`):
+Run `make check` locally for lint, types and tests. Run database and container checks separately when relevant. The table is the full target; a script missing from `package.json` doesn't exist yet (`PLAN-09`):
 
 | Command (planned) | Checks |
 |---|---|

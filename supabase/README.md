@@ -62,6 +62,6 @@ erDiagram
 - Use the signed-in user's client, so the database hides what isn't theirs. The secret key skips every rule: server only, and only for imports and new unreviewed companies.
 - `insert` into `story_reports` without `.select()`: a reporter can't read reports back.
 - Changing a table: add a new file with `npx supabase@3.7.0 migration new <name>`, never edit an old one. Turn on row level security and grant access in the same file, because new tables are closed by default.
-- The pipeline runs `checks/rls.sql` and `checks/access.sql`. New table with private data: add it to `access.sql`.
+- Run `checks/rls.sql` and `checks/access.sql` against a disposable test database. New table with private data: add it to `access.sql`.
 - `node --env-file=.env.development.local scripts/access-test.mjs` asks the public API for every private record as the wrong student (A8). Local database only. It fails when a new table isn't covered.
 - `scripts/demo-reset.sql` puts the demo back to its start (`docs/demo.md`). It only touches fictional records of the accounts in `ai_testers`.

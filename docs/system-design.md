@@ -24,30 +24,9 @@ The test for a system change is whether a student can trace a recommendation bac
 
 The signed-in layout installs a tab-scoped recovery layer. Selected application and goal saves also have a durable outbox. Apply the additive receipt migration first. See [connectivity](connectivity.md) for retry boundaries and [database setup](../supabase/README.md) for ownership.
 
-### Delivery pipeline
+### Manual releases
 
-`.github/workflows/pipeline.yml` runs on every pull request and on `main`.
-
-```mermaid
-flowchart LR
-  PR[Pull request or main] --> C[Lint, types, tests, known vulnerabilities]
-  PR --> S[Secret scan]
-  PR --> D[Migrations on an empty database, access rules on every table]
-  PR --> I[Build and start the container]
-  C & S & D & I --> P{Which?}
-  P -->|pull request| V[Preview link for the reviewer]
-  P -->|main| M[Migrate database] --> N[Deploy, no users yet] --> H[Health check] --> G[Send users to it]
-```
-
-- A version that fails its health check never reaches users; the previous one stays live.
-- Migrations run first, so each must work with the version already live: add first, remove in a later release.
-- Going back: `vercel promote <previous deployment>`. Migrations are fixed forward, never undone by hand.
-- Actions are pinned to exact commits, and the workflow can only read the repository.
-
-The deployment target is `gethired` in the `gethired-1337` Vercel team. A previous release failed with `TEAM_ACCESS_REQUIRED` because the commit author lacked deployment access. Check the author’s team role before merging. Verify the promoted revision separately from GitHub checks.
-
-**To switch deploying on:** add the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_REF`, then the variable `DEPLOY_ENABLED` = `true`. Don't also connect the repository inside Vercel, or everything deploys twice.
-
+Run `pnpm check` and `pnpm build` locally. Test database migrations and access policies against a disposable Supabase database. Apply compatible migrations before deploying a new version, then verify the deployment before promoting it.
 
 ## Failure review
 

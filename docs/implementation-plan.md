@@ -5,7 +5,7 @@
 ## Release sequence
 
 1. **Protect existing decisions (R2).** Run migrations on a clean test database and upgrade a populated copy. Test row ownership and delivery receipts. Simulate offline tracking, dropped responses and another signed-in account.
-2. **Check the release (R3).** Run `pnpm check` and the pipeline. Verify the deployment author has access to the target team. Test a preview with two accounts. Record the revision, environment and result of each scenario. Repeat critical checks after promotion.
+2. **Check the release (R3).** Run `pnpm check` and `pnpm build` locally. Verify the deployment author has access to the target team. Test a preview with two accounts. Record the revision, environment and result of each scenario. Repeat critical checks after promotion.
 3. **Validate sources and attribution (F4, P3).** Check live 42 access separately from catalogue matching. Ask two collaborators to correct the same project description independently.
 4. **Validate the recommendation (D3, G3).** Have a student explain the decision without help. Change one fact at a time. A new skill can change fit. A previous placement cannot remove an employer's degree condition. An interview should move preparation ahead of discovery.
 5. **Decide what to build next (F5, R4).** Record recurring unanswered questions and lost work before investing in employer confirmations or resumable chat.
