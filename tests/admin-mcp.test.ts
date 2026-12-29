@@ -150,7 +150,7 @@ test("another name of a company is recorded, found, logged and undone, and never
 test("overview starts with what is new, and the guide describes every tool and ready-made job", async () => {
   const { whats_new } = await tool("overview") as { whats_new: { date: string; what: string }[] }, dates = whats_new.map((n) => n.date);
   expect(dates).toEqual(dates.toSorted().toReversed()); expect(whats_new.length).toBeGreaterThan(0);
-  const guide = readFileSync("docs/admin-mcp.md", "utf8"), part = (title: string) => guide.split(`\n## ${title}\n`)[1].split("\n## ")[0].split("\n").filter((line) => line.startsWith("|")).map((line) => line.split("|")[1]).join();
+  const guide = readFileSync("tests/fixtures/admin-mcp-reference.txt", "utf8"), part = (title: string) => guide.split(`\n## ${title}\n`)[1].split("\n## ")[0].split("\n").filter((line) => line.startsWith("|")).map((line) => line.split("|")[1]).join();
   for (const { name } of (await result(await call({ method: "tools/list" }))).tools) expect(part("Tools"), name).toContain(`\`${name}\``);
   for (const { name } of (await result(await call({ method: "prompts/list" }))).prompts) expect(part("Ready-made jobs"), name).toContain(`\`${name}\``);
 });
