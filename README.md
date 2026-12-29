@@ -1,6 +1,7 @@
-[![Watch GetHired Agent Explained](media/gethired-demo.jpg)](media/GetHired-Agent-Explained.mp4)
+[![Watch GetHired Agent Explained](media/gethired-demo.jpg)](https://cdn.jsdelivr.net/gh/0xG1iTch/GetHired@main/media/GetHired-Agent-Explained-Web.mp4)
 
-[Watch the 74-second walkthrough](media/GetHired-Agent-Explained.mp4)
+[Watch the 74-second walkthrough](https://cdn.jsdelivr.net/gh/0xG1iTch/GetHired@main/media/GetHired-Agent-Explained-Web.mp4)
+ · [Original MP4 in the repository](media/GetHired-Agent-Explained.mp4)
 
 # GetHired
 
